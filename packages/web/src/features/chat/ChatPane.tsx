@@ -23,7 +23,7 @@ import {
 } from 'react';
 
 import { AgentBadge } from '@/components/AgentLogo';
-import { blockedText } from '@/features/issues/run-fields';
+import { blockedText, budgetPlaceholder, parseBudget } from '@/features/issues/run-fields';
 import { AV, profileLetter } from '@/lib/board';
 import { useBoard } from '@/lib/queries';
 
@@ -314,12 +314,15 @@ export function ChatPane({
     : modes.includes(caps?.default_permission_mode ?? '')
       ? caps!.default_permission_mode
       : (modes[0] ?? 'default');
-  const [budgetEdit, setBudget] = useState<string | null>(null);
-  const budget =
-    budgetEdit ?? (caps?.default_budget_usd != null ? String(caps.default_budget_usd) : '');
-  const budgetValue = budget.trim() === '' ? null : Number(budget);
-  const budgetBad =
-    budget.trim() !== '' && !(Number.isFinite(Number(budget)) && Number(budget) > 0);
+  // empty = no limit (or the configured default, when there is one)
+  const [budget, setBudget] = useState('');
+  const parsed = parseBudget(budget);
+  const budgetBad = parsed === 'bad';
+  const budgetValue = parsed === 'bad' ? null : parsed;
+  const defaultBudget =
+    typeof caps?.default_budget_usd === 'number' && caps.default_budget_usd > 0
+      ? caps.default_budget_usd
+      : null;
   const prev = useIssueChats(fresh ? iid : '');
   // a new chat with no workspace behind it (⌘K / board "新对话") needs a repo to run in
   const repos = (caps?.repos ?? []).filter((r) => r.path);
@@ -374,7 +377,7 @@ export function ChatPane({
     const body = text.trim();
     if (!body || sending) return;
     if (budgetBad) {
-      toast.show('预算要填大于 0 的数字（美元）', 'error');
+      toast.show('预算要填大于 0 的数字（美元），或者留空 = 不限', 'error');
       return;
     }
     setSending(true);
@@ -474,7 +477,7 @@ export function ChatPane({
     .filter(Boolean)
     .join(' · ');
   const cost = view?.cost ?? chat?.cost_usd ?? 0;
-  const lim = chat ? chat.budget_usd : budgetValue;
+  const lim = chat ? chat.budget_usd : (budgetValue ?? defaultBudget);
   const over = typeof lim === 'number' && cost > lim;
   const modeOptions = (chat ? [chat.permission_mode] : modes).map((m) => ({
     value: m,
@@ -531,7 +534,7 @@ export function ChatPane({
             label={m3 ? '预算' : '预算 $'}
             prefix={m3 ? '$' : undefined}
             className={m3 ? 'budget' : undefined}
-            placeholder="不填 = 没有上限"
+            placeholder={budgetPlaceholder(caps?.default_budget_usd)}
             ariaLabel="预算（美元）"
           />
         ) : null}
@@ -540,9 +543,9 @@ export function ChatPane({
           title="这次对话已经花的钱 / 每个进程的预算上限"
         >
           {fresh
-            ? typeof lim === 'number'
+            ? typeof lim === 'number' && lim > 0
               ? `上限 ${money(lim)}`
-              : '没有预算上限'
+              : '不限'
             : costLine(cost, lim)}
         </span>
       </div>

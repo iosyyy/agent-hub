@@ -76,7 +76,7 @@ class LifecycleTest(RunBase):
         self.assertIn('HUB-7', p)
         self.assertIn(wt, p)
         self.assertIn('{"ts":"<UTC ISO>"', p)
-        self.assertIn('预算上限 2.5 美元', p)
+        self.assertIn('预算：上限 $2.5。', p)
         self.assertNotIn('<!--', p)
         # run dir files
         rd = os.path.join(self.env.data, 'runs', run['id'])
@@ -106,7 +106,8 @@ class LifecycleTest(RunBase):
         a = call['argv']
         self.assertEqual(a[a.index('--model') + 1], 'claude-sonnet-5-5')
         self.assertEqual(a[a.index('--permission-mode') + 1], 'manual')     # CLI has no "default" choice
-        self.assertEqual(a[a.index('--max-budget-usd') + 1], '3.00')          # config default budget
+        self.assertNotIn('--max-budget-usd', a)          # no budget given and none configured = no limit
+        self.assertIn('预算：不限。', call['stdin'])
 
     def test_no_permission_prompts_flag_when_cli_lacks_it(self):
         self.env.set_ctl(no_prompts_flag=True)

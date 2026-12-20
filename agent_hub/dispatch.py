@@ -44,7 +44,7 @@ PERMISSION_MODES = ('default', 'acceptEdits', 'plan', 'auto', 'approve')
 BASE_MODES = ('default', 'acceptEdits', 'plan', 'auto')
 APPROVE_TOOL = 'mcp__agent_hub__approve'
 PLACEHOLDERS = ('key', 'title', 'project', 'repo', 'worktree', 'branch', 'base', 'body', 'progress_dir',
-                'open_pr_rule', 'budget_usd')
+                'open_pr_rule', 'budget_usd', 'title_rule')
 NEEDS_RX = re.compile(r'^\s*需要你\s*[:：]?\s*')
 DEFAULT_TEMPLATE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src', 'progress-page.html')
 FALLBACK_BINS = {'claude-print': ('~/.local/bin/claude', '/opt/homebrew/bin/claude', '/usr/local/bin/claude'),
@@ -496,6 +496,24 @@ def fill_prompt(template, values):
     return rx.sub(lambda m: str(values.get(m.group(1), '')), template)
 
 
+def budget_text(budget):
+    """'上限 $3' for a run with a budget cap, '不限' for one without (budget_usd null)."""
+    return f'上限 ${float(budget):g}' if has_budget(budget) else '不限'
+
+
+def has_budget(budget):
+    return isinstance(budget, (int, float)) and not isinstance(budget, bool) and budget > 0
+
+
+def title_rule(run):
+    """The prompt line asking the agent to name a task created without a title (empty when it has one)."""
+    if (run.get('title') or '').strip():
+        return ''
+    ref = run.get('issue_id') or ''
+    return ('这个任务还没有标题。读完说明后先给它起一个简短的中文标题（不超过 20 字），用 MCP 工具 set_meta 的 title 参数写回'
+            f'（或运行 `hub meta --issue {ref} --title "<标题>"`），然后再开始干活。')
+
+
 def build_prompt(cfg, run, issue_body):
     open_pr = _disp(cfg).get('open_pr_needs_approval', True)
     body = (issue_body or '').strip() or '（没有更多说明，按标题做；不清楚就按规矩 5 停下问。）'
@@ -509,7 +527,8 @@ def build_prompt(cfg, run, issue_body):
         'base': run.get('base') or '', 'body': body,
         'progress_dir': os.path.join(run.get('worktree') or '', '.live-progress'),
         'open_pr_rule': '这次的设置：推送和开 PR 都要先等人同意' if open_pr else '这次的设置：测试通过后可以自己推送、开 PR，但不能合并',
-        'budget_usd': f"{float(run.get('budget_usd') or 0):g}",
+        'budget_usd': budget_text(run.get('budget_usd')),
+        'title_rule': title_rule(run),
     }
     return fill_prompt(_template_text(cfg), values)
 
@@ -538,15 +557,16 @@ def build_argv(cfg, run, binary, resume=False, prompt=''):
     later = int(run.get('turn') or 1) > 1
     if run['runner'] == 'claude-print':
         feats = claude_features(binary)
-        budget = float(run.get('budget_usd') or 0)
-        if resume or later:
-            budget = max(0.01, budget - float(run.get('cost_usd') or 0))
         approve = run['permission_mode'] == 'approve'
         argv = [binary, '-p']
         argv += ['--resume', run['session_id']] if resume else ['--session-id', run['session_id']]
         argv += ['--output-format', 'stream-json', '--verbose', '--model', run['model'],
-                 '--permission-mode', _cli_mode('default' if approve else run['permission_mode'], feats),
-                 '--max-budget-usd', f'{budget:.2f}']
+                 '--permission-mode', _cli_mode('default' if approve else run['permission_mode'], feats)]
+        if has_budget(run.get('budget_usd')):           # no budget = no limit: no --max-budget-usd at all
+            budget = float(run['budget_usd'])
+            if resume or later:
+                budget = max(0.01, budget - float(run.get('cost_usd') or 0))
+            argv += ['--max-budget-usd', f'{budget:.2f}']
         if feats['permission_prompts_none'] and not approve:
             argv += ['--permission-prompts', 'none']
         elif approve and feats.get('permission_prompts_host'):
@@ -1028,7 +1048,7 @@ def _start_agent(store, cfg, run):
         marker = {'type': 'hub', 'subtype': 'turn', 'turn': turn, 'ts': time.time(),
                   'text': ((f"新会话 · 第 {turn} 轮 · 你说：{prompt}" if fresh else f"第 {turn} 轮 · 你说：{prompt}") if turn > 1
                            else f"派发 · {run.get('label') or run['profile']}"
-                           f" · 预算 ${float(run.get('budget_usd') or 0):g} · 权限 {run['permission_mode']}"
+                           f" · 预算 {budget_text(run.get('budget_usd'))} · 权限 {run['permission_mode']}"
                            + (f" · {run['_note']}" if run.get('_note') else ''))}
         with open(stream, 'ab') as fh:
             fh.write((json.dumps(marker, ensure_ascii=False) + '\n').encode())
@@ -1127,7 +1147,7 @@ def _finish(store, cfg, run, rc, lost='进程退出了，没有留下结果'):
     if isinstance(res, dict) and res.get('is_error'):
         sub = str(res.get('subtype') or '')
         budget_hit = 'budget' in sub
-        err = (f"预算用完了（${cost:.2f} / ${float(run.get('budget_usd') or 0):g}）" if budget_hit
+        err = (f"预算用完了（${cost:.2f} / {budget_text(run.get('budget_usd'))}）" if budget_hit
                else f"agent 报错：{sub or '未知'}")
         state = 'failed'
     elif sc.failed:
@@ -1340,10 +1360,15 @@ def capabilities(cfg=None, records=None):
 
 
 def _budget(cfg, budget_usd):
+    """A run's budget cap in dollars, or None for no limit: an empty budget falls back to dispatch.budget_usd and,
+    when that is null too (the default), the run has no cap (no --max-budget-usd). Non-numbers and values ≤ 0 or
+    above dispatch.max_budget_usd are refused."""
     if budget_usd is None or budget_usd == '':
         budget_usd = _disp(cfg).get('budget_usd')
     if budget_usd is None or budget_usd == '':
-        raise DispatchError('请填预算（美元）')
+        return None
+    if isinstance(budget_usd, bool):
+        raise DispatchError('预算要填数字（美元）')
     try:
         b = float(budget_usd)
     except (TypeError, ValueError):
@@ -1485,7 +1510,8 @@ def _continue_checks(cfg, run, fresh):
         raise DispatchError('没拿到会话 id，没法接着聊', 409)
     if not run.get('worktree') or not os.path.isdir(run['worktree']):
         raise DispatchError('worktree 不在了，没法接着做', 409)
-    if run['runner'] == 'claude-print' and float(run.get('cost_usd') or 0) >= float(run.get('budget_usd') or 0):
+    if (run['runner'] == 'claude-print' and has_budget(run.get('budget_usd'))
+            and float(run.get('cost_usd') or 0) >= float(run['budget_usd'])):
         raise DispatchError(f"预算已经用完（${float(run.get('cost_usd') or 0):.2f} / ${float(run.get('budget_usd') or 0):g}），"
                             '请重新派发并给新预算', 409)
 

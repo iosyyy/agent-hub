@@ -53,12 +53,28 @@ describe('approvals', () => {
       </Wrap>,
     );
     expect(getByText('agent 申请派发 1')).toBeInTheDocument();
-    fireEvent.change(getByLabelText('本单预算上限（美元）'), { target: { value: '4.5' } });
+    fireEvent.change(getByLabelText('预算上限（美元，留空 = 不限）'), { target: { value: '4.5' } });
     fireEvent.click(getByText('批准派发'));
     await waitFor(() => expect(f).toHaveBeenCalled());
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/v2/run-requests/rq_1/approve');
     expect(JSON.parse(String(init.body))).toMatchObject({ budget_usd: 4.5 });
+  });
+
+  it('run request: an empty budget approves with no limit (no budget_usd sent)', async () => {
+    withToken('tok-4');
+    const f = vi.fn(async () => new Response(JSON.stringify({ ok: true, run_request: { id: 'rq_1' }, run: { state: 'running' } }), { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    const { getByText, getByLabelText } = render(
+      <Wrap>
+        <RunRequestBox board={b} issue={dwh} />
+      </Wrap>,
+    );
+    fireEvent.change(getByLabelText('预算上限（美元，留空 = 不限）'), { target: { value: '' } });
+    fireEvent.click(getByText('批准派发'));
+    await waitFor(() => expect(f).toHaveBeenCalled());
+    const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).not.toHaveProperty('budget_usd');
   });
 
   it('deny asks for an optional reason and sends it as message', async () => {

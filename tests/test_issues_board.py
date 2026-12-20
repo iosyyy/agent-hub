@@ -92,7 +92,7 @@ class Board(unittest.TestCase):
         rq = A.request_run(self.st, cfg, iid, 'opus', 2)
         b = self.build()
         i = self.issue(b, iid)
-        self.assertEqual(i['needs'], '等你批准派发：opus · $2')
+        self.assertEqual(i['needs'], '等你批准派发：opus · 上限 $2')
         self.assertEqual(i['column'], 'attention')
         self.assertEqual([x['id'] for x in b['run_requests']], [rq['id']])
         self.assertEqual(i['run_requests'][0]['profile'], 'opus')

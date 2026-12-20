@@ -49,10 +49,15 @@ class RefuseTest(Base):
         self.env.write_config()
         self.assertIn('$5', self.refused('i_hand_1', 'opus', budget_usd=6))
 
-    def test_budget_missing_without_default(self):
+    def test_budget_missing_without_default_means_no_limit(self):
         self.env.config['dispatch']['budget_usd'] = None
         self.env.write_config()
-        self.assertIn('请填预算', self.refused('i_hand_1', 'opus'))
+        self.assertIsNone(D._budget(self.env.config, None))
+        self.assertIsNone(D._budget(self.env.config, ''))
+        self.assertIn('数字', self.refused('i_hand_1', 'opus', budget_usd=True))
+        self.env.config['dispatch']['budget_usd'] = 4
+        self.env.write_config()
+        self.assertEqual(D._budget(self.env.config, None), 4)      # a configured default still applies
 
     def test_no_repo_path(self):
         self.env.add_issue('i_x', '', 'backend thing', repo='backend')      # in config, no local path anywhere
@@ -149,7 +154,7 @@ class CapabilitiesTest(Base):
         self.assertEqual(caps['permission_modes'],
                          ['default', 'acceptEdits', 'plan', 'auto'] + (['approve'] if D.approvals_module() else []))
         self.assertEqual(caps['default_profile'], 'opus')
-        self.assertEqual(caps['default_budget_usd'], 3)
+        self.assertIsNone(caps['default_budget_usd'])      # no default budget = no limit
         self.assertEqual(caps['default_permission_mode'], 'auto')
         self.assertEqual(caps['caps'], {'global': 2, 'per_repo_writer': 1})
         p = caps['profiles'][0]

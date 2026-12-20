@@ -117,7 +117,7 @@ describe('ChatPane', () => {
     );
     await waitFor(() => expect(screen.getByLabelText('模型')).toHaveValue('sonnet'));
     expect(screen.getByLabelText('权限')).toHaveValue('acceptEdits');
-    expect(screen.getByLabelText('预算 $')).toHaveValue('3');
+    expect(screen.getByLabelText('预算 $')).toHaveValue('');      // empty = 不限 (or the configured default)
     fireEvent.change(screen.getByLabelText('权限'), { target: { value: 'approve' } });
     fireEvent.change(screen.getByLabelText('消息'), { target: { value: '把 store 拆成两个文件' } });
     fireEvent.click(screen.getByRole('button', { name: '开始对话' }));
@@ -130,7 +130,6 @@ describe('ChatPane', () => {
       wid: 'w_r_hub12a',
       issue_id: 'i_hub12',
       permission_mode: 'approve',
-      budget_usd: 3,
       resume_session: 'hub12a-0000-4000-8000-000000000000',
       fork: true,
     });

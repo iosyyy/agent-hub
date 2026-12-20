@@ -7,7 +7,7 @@ import { useState } from 'react';
 export const MODE_LABEL: Record<string, string> = { approve: 'approve（每个工具调用等你批准）' };
 const USE: Record<string, string> = { opus: '设计、跨仓库、难题', sonnet: '小修小改、审查', codex: '并行切片、复核' };
 
-export type RunBody = { profile: string; budget_usd: number; permission_mode?: string };
+export type RunBody = { profile: string; budget_usd?: number; permission_mode?: string };
 
 /** Short Chinese text for an account failure (spend cap, quota), the CLI's own words otherwise. */
 export function blockedText(reason: string) {
@@ -22,6 +22,20 @@ export function agoText(at: number, now = Date.now() / 1000) {
   return m < 1 ? '刚刚' : m < 60 ? `${m} 分钟前` : `${Math.round(m / 60)} 小时前`;
 }
 
+/** A budget field: '' = no limit (null), a number > 0, or 'bad'. */
+export function parseBudget(raw: string): number | null | 'bad' {
+  const t = raw.trim();
+  if (!t) return null;
+  const b = Number(t);
+  return Number.isFinite(b) && b > 0 ? b : 'bad';
+}
+
+export const BUDGET_LABEL = '预算上限（美元，留空 = 不限）';
+
+/** The budget field's placeholder: "不限", or the configured default an empty field falls back to. */
+export const budgetPlaceholder = (def: number | null | undefined) =>
+  typeof def === 'number' && def > 0 ? `留空用默认 $${def}` : '不限';
+
 /** "谁来做" + budget + permission mode, shared by 新建任务 and ＋ 再派一个. `todo` adds "只建任务，先不派". */
 export function useRunFields(caps: Capabilities | undefined, opts: { todo: boolean }) {
   const [who, setWho] = useState<string>(opts.todo ? 'todo' : 'free');
@@ -35,11 +49,10 @@ export function useRunFields(caps: Capabilities | undefined, opts: { todo: boole
   const value = (): { body: RunBody } | { error: string } => {
     const profile = who === 'free' || who === 'todo' ? free?.name : who;
     if (!profile) return { error: '没有可用的档位' };
-    const raw = budget.trim() || String(caps?.default_budget_usd ?? '');
-    const b = Number(raw);
-    if (!raw || !Number.isFinite(b) || b <= 0) return { error: '派发要填本单预算上限（美元，大于 0）' };
+    const b = parseBudget(budget);
+    if (b === 'bad') return { error: '预算要填大于 0 的数字（美元），或者留空 = 不限' };
     const m = mode || caps?.default_permission_mode || '';
-    return { body: { profile, budget_usd: b, ...(m ? { permission_mode: m } : {}) } };
+    return { body: { profile, ...(b !== null ? { budget_usd: b } : {}), ...(m ? { permission_mode: m } : {}) } };
   };
   return { who, setWho, budget, setBudget, mode, setMode, free, profiles, caps, todo: opts.todo, value, dispatching: who !== 'todo' };
 }
@@ -104,10 +117,10 @@ export function RunFields({ run, board, showWho = true }: { run: ReturnType<type
       ) : null}
       <div className="two" style={{ opacity: run.dispatching ? 1 : 0.5 }}>
         <TextField
-          label="本单预算上限（美元，必填）"
+          label={BUDGET_LABEL}
           value={run.budget}
           onChange={run.setBudget}
-          placeholder={caps?.default_budget_usd ? `默认 ${caps.default_budget_usd}` : '由你定默认值'}
+          placeholder={budgetPlaceholder(caps?.default_budget_usd)}
           prefix={m3 ? '$' : undefined}
           disabled={!run.dispatching}
         />

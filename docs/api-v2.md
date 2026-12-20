@@ -142,8 +142,9 @@ transcripts are NOT indexed in phase 2 (privacy; revisit with the user).
 4. Prompt: `config/runner-prompt.md` filled in (`{open_pr_rule}` from `open_pr_needs_approval`).
 5. Process, started detached (own process group), cwd = worktree, prompt on stdin:
    - claude profiles: `claude -p --session-id <uuid> --output-format stream-json --verbose --model <model>
-     --permission-mode <mode> --max-budget-usd <budget>` (+ `--permission-prompts none` if the CLI supports it,
-     so a run never hangs on a prompt). Never `--dangerously-skip-permissions`; `bypassPermissions` is refused.
+     --permission-mode <mode> [--max-budget-usd <budget>]` (+ `--permission-prompts none` if the CLI supports it,
+     so a run never hangs on a prompt). `budget_usd` is optional: empty / null falls back to `dispatch.budget_usd`,
+     and when that is null too (the default) the run has no cap and gets no `--max-budget-usd`. Never `--dangerously-skip-permissions`; `bypassPermissions` is refused.
    - codex profile: `codex exec --json -m <model> -C <worktree> -s workspace-write -o <data>/runs/<id>/last.md -`.
    Stream → `<data>/runs/<id>/stream.jsonl`, stderr → `stderr.log`.
 6. Caps: `dispatch.caps.global` running at once, `dispatch.caps.per_repo_writer` per repo; extra runs wait as

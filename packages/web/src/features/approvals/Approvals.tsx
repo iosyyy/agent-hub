@@ -11,7 +11,7 @@ import { useAction } from '@/lib/mutations';
 import type { ApprovalX, RunRequest } from '@/lib/types-extra';
 import { NeedIcon, Sym } from '@/views/bits';
 
-import { MODE_LABEL } from '../issues/run-fields';
+import { BUDGET_LABEL, budgetPlaceholder, MODE_LABEL, parseBudget } from '../issues/run-fields';
 
 /** allow / deny / always-allow one pending tool call (docs/api-v3.md § H, needs the page token). */
 function useDecide() {
@@ -125,14 +125,14 @@ function RunRequestRow({ board, rq }: { board: Board | undefined; rq: RunRequest
   const act = useAction(fixture);
   const toast = useToast();
   const caps = board?.capabilities;
-  const [budget, setBudget] = useState(String(rq.budget_usd ?? caps?.default_budget_usd ?? ''));
+  const [budget, setBudget] = useState(rq.budget_usd != null ? String(rq.budget_usd) : '');
   const [mode, setMode] = useState(caps?.default_permission_mode ?? '');
   const profile = caps?.profiles.find((p) => p.name === rq.profile);
   const now = board?.now ?? 0;
   const approve = () => {
-    const b = Number(budget);
-    if (!budget.trim() || !Number.isFinite(b) || b <= 0) return toast.show('预算要填大于 0 的数字（美元）', 'error');
-    void act(() => approveRunRequest(rq.id, { budget_usd: b, ...(mode ? { permission_mode: mode } : {}) }), { ok: (r) => (r.run?.state === 'queued' ? '已批准，派发在排队' : '已批准并派发') });
+    const b = parseBudget(budget);
+    if (b === 'bad') return toast.show('预算要填大于 0 的数字（美元），或者留空 = 不限', 'error');
+    void act(() => approveRunRequest(rq.id, { ...(b !== null ? { budget_usd: b } : {}), ...(mode ? { permission_mode: mode } : {}) }), { ok: (r) => (r.run?.state === 'queued' ? '已批准，派发在排队' : '已批准并派发') });
   };
   const reject = () => void act(() => rejectRunRequest(rq.id, {}), { ok: '已拒绝这个派发申请' });
   const modes = caps?.permission_modes?.length ? caps.permission_modes : ['default', 'acceptEdits', 'plan'];
@@ -147,7 +147,7 @@ function RunRequestRow({ board, rq }: { board: Board | undefined; rq: RunRequest
       {rq.note ? <pre>{rq.note}</pre> : null}
       {rq.error ? <div className="formerr">上次批准没派出去：{rq.error}</div> : null}
       <div className="two">
-        <TextField label="本单预算上限（美元）" value={budget} onChange={setBudget} prefix={m3 ? '$' : undefined} />
+        <TextField label={BUDGET_LABEL} value={budget} onChange={setBudget} placeholder={budgetPlaceholder(caps?.default_budget_usd)} prefix={m3 ? '$' : undefined} />
         <Select label="权限模式" value={mode} onChange={setMode} options={[...(caps?.default_permission_mode ? [] : [{ value: '', label: '默认' }]), ...modes.map((m) => ({ value: m, label: MODE_LABEL[m] ?? m }))]} />
       </div>
       <div className="btnrow">

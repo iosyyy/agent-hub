@@ -48,7 +48,7 @@ for (const skin of SKINS) {
       await field(page, skin, '标题').fill(title);
       if (skin === 'material3') await page.locator('.who label', { hasText: '派给有空的档位' }).click();
       else await page.locator('.opt', { hasText: '派给有空的档位' }).click();
-      await field(page, skin, '本单预算上限（美元，必填）').fill('2');
+      await field(page, skin, '预算上限（美元，留空 = 不限）').fill('2');
       await button(page, '创建并派发').click();
       await expect(toast(page, /已创建/)).toBeVisible();
       await expect(page.locator('.panel h2')).toHaveText(title);

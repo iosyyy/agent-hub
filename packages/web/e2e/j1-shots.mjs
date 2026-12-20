@@ -157,7 +157,7 @@ const SCREENS = {
       await p.getByRole('textbox', { name: '任务说明（原样交给 agent）', exact: true }).fill('按设计稿应两行省略。修完在进度页放 390 / 1024 两个宽度的截图对比。');
       if (skin === 'material3') await p.locator('.who label', { hasText: '派给有空的档位' }).click();
       else await p.locator('.opt', { hasText: '派给有空的档位' }).click();
-      await p.getByRole('textbox', { name: '本单预算上限（美元，必填）', exact: true }).fill('3');
+      await p.getByRole('textbox', { name: '预算上限（美元，留空 = 不限）', exact: true }).fill('3');
       await p.evaluate(() => {
         const v2 = document.querySelector('.dlg');
         if (v2) v2.scrollTop = 0;

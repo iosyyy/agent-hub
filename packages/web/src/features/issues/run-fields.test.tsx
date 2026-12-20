@@ -52,3 +52,34 @@ describe('RunFields', () => {
     expect(screen.getByText(/暂不可用：工作区花费额度用完了（10 分钟前）/)).toBeInTheDocument();
   });
 });
+
+describe('budget field', () => {
+  it('empty = no limit, a positive number = a cap, anything else is refused', async () => {
+    const { parseBudget, budgetPlaceholder, BUDGET_LABEL } = await import('./run-fields');
+    expect(parseBudget('')).toBeNull();
+    expect(parseBudget('  ')).toBeNull();
+    expect(parseBudget('2.5')).toBe(2.5);
+    expect(parseBudget('0')).toBe('bad');
+    expect(parseBudget('-1')).toBe('bad');
+    expect(parseBudget('lots')).toBe('bad');
+    expect(budgetPlaceholder(null)).toBe('不限');
+    expect(budgetPlaceholder(4)).toBe('留空用默认 $4');
+    expect(BUDGET_LABEL).toBe('预算上限（美元，留空 = 不限）');
+  });
+
+  it('dispatches without budget_usd when the field is empty', () => {
+    let got: unknown = null;
+    function Probe() {
+      const run = useRunFields({ ...board.capabilities!, default_budget_usd: null }, { todo: false });
+      got = run.value();
+      return <RunFields run={run} board={board} />;
+    }
+    render(
+      <Wrap>
+        <Probe />
+      </Wrap>,
+    );
+    expect(got).toEqual({ body: expect.not.objectContaining({ budget_usd: expect.anything() }) });
+    expect(screen.getAllByText('预算上限（美元，留空 = 不限）').length).toBeGreaterThan(0);
+  });
+});

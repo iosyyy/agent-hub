@@ -55,12 +55,12 @@ export function wsName(w: Workspace): string {
 export const money = (v: number | null | undefined) =>
   typeof v === 'number' && Number.isFinite(v) ? `$${Number.isInteger(v) ? v : v.toFixed(2)}` : '—';
 
-/** "已花 $0.84 / 上限 $3" (or only the limit before anything was spent). */
+/** "已花 $0.84 / 上限 $3", or "已花 $0.84 / 不限" for a run or chat without a budget cap. */
 export function costLine(
   cost: number | null | undefined,
   budget: number | null | undefined,
 ): string {
-  const lim = typeof budget === 'number' ? ` / 上限 ${money(budget)}` : '';
+  const lim = typeof budget === 'number' && budget > 0 ? ` / 上限 ${money(budget)}` : ' / 不限';
   return `已花 ${money(cost ?? 0)}${lim}`;
 }
 

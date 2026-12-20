@@ -82,7 +82,7 @@ carries `wip` ({column: max}) from settings `ui.wip` (PATCH /api/v2/settings {ui
   {issue_id, title?, description?, column?, archived?, priority?, parent_id?, tags?: [name]}`, `add_tag {tag, issue_id?,
   color?}`, `create_relation {type, related_id, issue_id?}`, `add_doc {title, kind, path|content, format?, issue_id?}`
   (links to the caller's issue by default, else to the caller's session), `report_progress {step, status, text,
-  major?}`, `start_run {profile, budget_usd, issue_id?, note?}` → a run request awaiting approval (an agent never
+  major?}`, `start_run {profile, budget_usd?, issue_id?, note?}` (no budget = no limit) → a run request awaiting approval (an agent never
   spends money without the user's click), `message_run {run_id, text}`, `get_run {run_id, tail?}`, `approve` (below).
   `bin/hub mcp --print-config` prints the `mcpServers` JSON (server name `agent_hub`) to paste into Claude / Codex.
 - Run requests: `run_request(id, issue_id, profile, budget_usd, note, requested_by, state: pending|approved|rejected,
@@ -201,8 +201,9 @@ storage, or whether the dashboard can chat directly. Decision: drive the officia
   `POST /api/v2/chats/<id>/interrupt`; `POST /api/v2/chats/<id>/close`; `GET /api/v2/chats/<id>/stream` (SSE:
   `delta` text chunks, `tool` {name, input_summary}, `tool_result` {summary}, `result` {cost_usd, duration}, `state`,
   `error`). A chat bound to an issue shows as a workspace (source `hub-chat`) on that issue.
-- Budget: each chat carries `--max-budget-usd` per process from the profile (default `dispatch.default_budget_usd`);
-  cost so far shown in the chat header.
+- Budget: optional. A chat with a budget carries `--max-budget-usd` (what is left) per process; an empty budget
+  falls back to `dispatch.budget_usd`, and with none configured (the default) the chat has no cap and its header
+  shows "不限". Cost so far is shown in the chat header.
 - UI: the chat pane uses the approved design system (design/board-v2.html
   tokens and components), not vibe-kanban's look. A "聊天栏" screen is added to the draft first, shown on the progress
   page, then built exactly to it.

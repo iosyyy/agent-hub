@@ -108,7 +108,7 @@ class RunRequests(unittest.TestCase):
     def test_approve_calls_dispatch_start(self):
         rq = A.request_run(self.st, CFG, self.iid, 'opus', 4, note='先看测试', requested_by='claude-cli:abc')
         self.assertEqual((rq['state'], rq['budget_usd']), ('pending', 4.0))
-        self.assertEqual(self.st.events()[0]['text'], '等你批准派发 · Claude Opus 5.5 · $4')
+        self.assertEqual(self.st.events()[0]['text'], '等你批准派发 · Claude Opus 5.5 · 上限 $4')
         d = FakeDispatch()
         rq2, run = A.approve_request(self.st, CFG, rq['id'], d)
         self.assertEqual(d.calls, [(self.iid, 'opus', 4.0, None, '先看测试')])

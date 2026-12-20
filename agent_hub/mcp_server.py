@@ -51,6 +51,10 @@ ERR_PARSE, ERR_REQUEST, ERR_METHOD, ERR_PARAMS, ERR_INTERNAL, ERR_VERSION = -327
 
 # ---------------------------------------------------------------- HTTP to the app port
 
+
+def _budget_text(b):
+    return f'上限 ${float(b):g}' if isinstance(b, (int, float)) and b else '不限'
+
 class HubError(Exception):
     def __init__(self, msg, status=0):
         super().__init__(msg)
@@ -182,9 +186,9 @@ TOOLS = [
      'inputSchema': _obj({'step': S, 'status': {'type': 'string', 'enum': ['RUNNING', 'PASS', 'FAIL', 'DONE', 'PENDING']},
                           'text': S, 'major': {'type': 'boolean'}}, ['step', 'status', 'text'])},
     {'name': 'start_run', 'title': '申请派发',
-     'description': '申请让一个 agent 档位去做某个任务，带预算（美元）。只提交申请：用户在看板上点批准后才开始，不会自动花钱。',
+     'description': '申请让一个 agent 档位去做某个任务，可带预算上限（美元，不填 = 不限）。只提交申请：用户在看板上点批准后才开始，不会自动花钱。',
      'inputSchema': _obj({'issue_id': S, 'profile': S, 'budget_usd': {'type': 'number', 'exclusiveMinimum': 0},
-                          'note': S}, ['profile', 'budget_usd'])},
+                          'note': S}, ['profile'])},
     {'name': 'message_run', 'title': '给运行发消息',
      'description': '给一个已停下的 hub 运行发一条消息，让它在同一个 worktree 里接着做（预算内）。',
      'inputSchema': _obj({'run_id': S, 'text': S}, ['run_id', 'text'])},
@@ -382,11 +386,11 @@ class Tools:
     def start_run(self, a):
         iid = self.my_issue(a)
         j = self.c.call('POST', '/api/v2/run-requests', {'issue_id': iid, 'profile': a['profile'],
-                                                         'budget_usd': a['budget_usd'], 'note': a.get('note'),
+                                                         'budget_usd': a.get('budget_usd'), 'note': a.get('note'),
                                                          'requested_by': caller_label(self.who)})
         rq = j['run_request']
         return {'run_request': rq, 'state': 'awaiting_approval',
-                'note': f"已提交派发申请 {rq['id']}：等用户在看板上批准后才会开始（预算 ${rq['budget_usd']:g}）"}
+                'note': f"已提交派发申请 {rq['id']}：等用户在看板上批准后才会开始（预算 {_budget_text(rq.get('budget_usd'))}）"}
 
     def message_run(self, a):
         return self.c.call('POST', f"/api/v2/runs/{urllib.parse.quote(a['run_id'], safe='')}/message", {'text': a['text']})

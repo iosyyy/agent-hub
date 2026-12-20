@@ -804,7 +804,8 @@ class ChatManager:
             row = _row(st, cid)
             if live.running:
                 raise ChatError(409, '它还在回答，等它说完或先点停止')
-            if row['executor'] == 'claude' and float(row.get('cost_usd') or 0) >= float(row.get('budget_usd') or 0):
+            if (row['executor'] == 'claude' and D.has_budget(row.get('budget_usd'))
+                    and float(row.get('cost_usd') or 0) >= float(row['budget_usd'])):
                 raise ChatError(409, f"预算已经用完（${float(row.get('cost_usd') or 0):.2f} / "
                                      f"${float(row.get('budget_usd') or 0):g}），请开个新对话")
             if row['executor'] == 'claude':
@@ -877,12 +878,13 @@ class ChatManager:
         """--session-id while the CLI has not written the session yet (also after a first turn that crashed),
         --resume once the session file exists, --resume <other> --fork-session for a copy of someone else's."""
         feats = D.claude_features(binary)
-        left = max(0.01, float(row.get('budget_usd') or 0) - float(row.get('cost_usd') or 0))
         mode = row.get('permission_mode') or 'auto'
         argv = [binary, '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose',
                 '--include-partial-messages', '--model', row['model'],
-                '--permission-mode', D._cli_mode('default' if mode == 'approve' else mode, feats),
-                '--max-budget-usd', f'{left:.2f}']
+                '--permission-mode', D._cli_mode('default' if mode == 'approve' else mode, feats)]
+        if D.has_budget(row.get('budget_usd')):          # a chat without a budget has no cap
+            left = max(0.01, float(row['budget_usd']) - float(row.get('cost_usd') or 0))
+            argv += ['--max-budget-usd', f'{left:.2f}']
         sid = row.get('session_id')
         if sid and claude_file(sid, cfg, row.get('dir')):
             argv += ['--resume', sid]

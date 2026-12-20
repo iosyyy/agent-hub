@@ -97,6 +97,26 @@ class ClaudeChat(Base):
         self.assertEqual(line['message']['role'], 'user')
         self.assertEqual(line['message']['content'], [{'type': 'text', 'text': '你好'}])
 
+    def test_no_budget_means_no_cap(self):
+        self.env.config['dispatch']['budget_usd'] = None
+        self.env.write_config()
+        chat = self.m.create(executor='claude', dir=self.env.work)
+        self.assertIsNone(chat['budget_usd'])
+        evs = self.turn(chat['id'], '你好')
+        self.assertTrue(any(is_result(e) for e in evs))
+        self.assertNotIn('--max-budget-usd', self.claude_calls()[-1]['argv'])
+        self.assertEqual(self.turn(chat['id'], '再来')[-1]['data']['state'], 'idle')   # never "budget used up"
+        with self.assertRaises(C.ChatError) as cm:
+            self.m.create(executor='claude', dir=self.env.work, budget_usd=-1)
+        self.assertEqual(cm.exception.status, 400)
+
+    def test_deltas_arrive_before_the_turn_ends(self):
+        """A hub chat streams: text deltas are published as the CLI writes them, before the result."""
+        chat = self.m.create(executor='claude', dir=self.env.work)
+        evs = self.turn(chat['id'], '你好')
+        names = [e['event'] for e in evs]
+        self.assertLess(names.index('delta'), names.index('result'))
+
     def test_second_message_reuses_the_process(self):
         chat = self.m.create(executor='claude', dir=self.env.work)
         self.turn(chat['id'], '一')

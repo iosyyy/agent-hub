@@ -768,7 +768,7 @@ def attach_meta(issues, store, cfg=None, auto_parents=None):
                 if (w.get('run') or {}).get('id') in {a.get('run_id') for a in mine}:
                     w.update(state='waiting', live=True, needs=need)
         elif reqs:
-            need = f"等你批准派发：{reqs[0]['profile']} · ${float(reqs[0]['budget_usd'] or 0):g}"
+            need = f"等你批准派发：{reqs[0]['profile']} · " + (f"上限 ${float(reqs[0]['budget_usd']):g}" if reqs[0]['budget_usd'] else '预算不限')
         if need:
             i['needs'] = need
             if i.get('column_source') != 'manual':

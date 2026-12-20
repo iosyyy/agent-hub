@@ -332,7 +332,7 @@ export function WorkspaceExtras({ board, issue, w, overview, onMessage }: { boar
           {run ? (
             <div className="runline">
               <b>{RUN_STATE[run.state] ?? run.state}</b>·{' '}
-              {run.cost_usd != null && run.budget_usd != null ? `$${run.cost_usd.toFixed(2)} / $${run.budget_usd}` : run.budget_usd != null ? `预算 $${run.budget_usd}` : ''}
+              {run.budget_usd != null ? (run.cost_usd != null ? `$${run.cost_usd.toFixed(2)} / $${run.budget_usd}` : `预算 $${run.budget_usd}`) : run.cost_usd != null ? `$${run.cost_usd.toFixed(2)} / 不限` : '预算不限'}
               {run.permission_mode ? ` · ${run.permission_mode === 'approve' ? 'approve（逐个批准）' : run.permission_mode}` : ''}
               {run.started_at ? ` · 开始于 ${hhmm(run.started_at)}` : ''}
               {run.error ? <span style={{ color: m3 ? 'var(--md-sys-color-error)' : 'var(--red)' }}> · {run.error}</span> : null}

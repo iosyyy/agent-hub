@@ -289,6 +289,8 @@ def _budget(cfg, v):
     disp = (cfg or {}).get('dispatch') or {}
     if v is None or v == '':
         v = disp.get('budget_usd')
+    if v is None or v == '':
+        return None                      # no budget = no limit
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
         raise ValueError('budget_usd 要填数字（美元）')
     mx = float(disp.get('max_budget_usd') or 20)
@@ -310,7 +312,7 @@ def request_run(st, cfg, issue_id, profile, budget_usd=None, note=None, requeste
                   "VALUES (?,?,?,?,?,?,'pending',?)", (rqid, issue_id, profile, budget, (note or '').strip() or None,
                                                        requested_by or None, now))
     label = (profiles.get(profile) or {}).get('label') or profile
-    st.add_event('needs_attention', 'issue:' + issue_id, f'等你批准派发 · {label} · ${budget:g}',
+    st.add_event('needs_attention', 'issue:' + issue_id, '等你批准派发 · ' + label + ' · ' + (f'上限 ${float(budget):g}' if budget else '预算不限'),
                  dedupe=f'runreq|{rqid}', ts=now)
     st._bump()
     return get_request(st, rqid)

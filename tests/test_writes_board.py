@@ -226,7 +226,7 @@ class BoardWrites(Base):
             self.assertLessEqual({'name', 'label', 'model', 'cap', 'running', 'queued'}, set(p))
         self.assertEqual(c['permission_modes'][:3], ['default', 'acceptEdits', 'plan'])
         self.assertEqual((c['default_profile'], c['default_budget_usd'], c['default_permission_mode']),
-                         ('opus', 3, 'auto'))
+                         ('opus', None, 'auto'))
         self.assertEqual({r['short'] for r in c['repos']}, {'h5', 'backend', 'agent-hub'})
         self.assertTrue(all(set(r) == {'name', 'short', 'side', 'path'} for r in c['repos']))
         self.assertEqual(c['switches']['sound'], False)
