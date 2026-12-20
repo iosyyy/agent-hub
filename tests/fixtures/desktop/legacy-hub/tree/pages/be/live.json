@@ -1,0 +1,6 @@
+{
+ "state": "running",
+ "upstream": "http://127.0.0.1:9",
+ "fallbacks": [],
+ "commit": "abc1234"
+}

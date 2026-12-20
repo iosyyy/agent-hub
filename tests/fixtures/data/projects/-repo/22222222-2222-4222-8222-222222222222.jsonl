@@ -1,0 +1,3 @@
+{"type": "user", "entrypoint": "claude-desktop", "cwd": "{ROOT}/repos/acme-h5", "gitBranch": "fix/welcome-1949", "message": {"role": "user", "content": "PLACEHOLDER"}}
+{"type": "assistant", "entrypoint": "claude-desktop", "message": {"model": "claude-sonnet-5-5", "stop_reason": "end_turn", "content": [], "usage": {"input_tokens": 1000, "cache_read_input_tokens": 50000, "cache_creation_input_tokens": 2000, "output_tokens": 9}}}
+{"type": "assistant", "entrypoint": "claude-desktop", "message": {"model": "<synthetic>", "stop_reason": "end_turn", "content": [], "usage": {"input_tokens": 0}}}

@@ -1,0 +1,4 @@
+{"type": "user", "entrypoint": "cli", "cwd": "{ROOT}/repos/agent-hub", "gitBranch": "feat/cli-job", "sessionId": "99999999-9999-4999-8999-999999999999", "message": {"role": "user", "content": "PLACEHOLDER"}}
+{"type": "custom-title", "customTitle": "HUB-12 cli job", "sessionId": "99999999-9999-4999-8999-999999999999"}
+{"type": "pr-link", "prNumber": 7, "prRepository": "ExampleOrg/agent-hub", "prUrl": "https://github.com/ExampleOrg/agent-hub/pull/7", "sessionId": "99999999-9999-4999-8999-999999999999"}
+{"type": "assistant", "entrypoint": "cli", "message": {"model": "claude-opus-5-5", "stop_reason": "end_turn", "content": [], "usage": {"input_tokens": 5, "cache_read_input_tokens": 7000, "cache_creation_input_tokens": 0, "output_tokens": 1}}}

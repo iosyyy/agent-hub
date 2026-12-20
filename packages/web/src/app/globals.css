@@ -1,0 +1,12 @@
+/* Tailwind v4 without its preflight reset: the board-v2 skin is the approved draft's CSS verbatim and relies on the
+   browser defaults the draft was drawn with. Utilities stay available for new code. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* Skins (packages/ui). Both are loaded; <html data-skin> picks one. */
+@import '@agent-hub/ui/skins/board-v2.css';
+@import '@agent-hub/ui/tokens/material3.css';
+@import '@agent-hub/ui/skins/material3.css';
+/* Material Symbols, self-hosted from the material-symbols package (only downloaded when an icon is drawn). */
+@import 'material-symbols/outlined.css';

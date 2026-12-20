@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI 构建 · 实时进度</title>
+<style>
+:root{--bg:#0b0b0c;--panel:#141416;--panel2:#1c1c1f;--line:#2a2a2e;--ink:#f4f4f5;--sec:#9a9ba3;--ter:#64656d;--ok:#28fcae;--bad:#ff5b5b;--run:#f5b84b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(11,11,12,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{max-width:1600px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+h1{margin:0;font-size:18px;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--panel2);color:var(--sec);font-size:12px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--run);box-shadow:0 0 0 0 rgba(245,184,75,.6);animation:p 1.6s infinite}
+.dot.ok{background:var(--ok);animation:none}.dot.bad{background:var(--bad);animation:none}
+@keyframes p{70%{box-shadow:0 0 0 8px rgba(245,184,75,0)}100%{box-shadow:0 0 0 0 rgba(245,184,75,0)}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+main{max-width:1600px;margin:0 auto;padding:20px 24px 48px;display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+section>h2{margin:0;padding:14px 16px;font-size:14px;font-weight:600;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.log{max-height:calc(100vh - 140px);overflow:auto;padding:6px 0}
+.e{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;padding:10px 16px}
+.e+.e{border-top:1px solid #1f1f23}
+.e .m{width:10px;height:10px;border-radius:50%;margin-top:5px;background:var(--run)}
+.e.ok .m{background:var(--ok)}.e.bad .m{background:var(--bad)}
+.e .s{font-weight:600}.e .t{color:var(--ter);font-size:12px}.e .x{color:var(--sec);white-space:pre-wrap;overflow-wrap:anywhere}
+.right{display:grid;gap:20px;align-content:start}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 16px 0}
+.tab{border:1px solid var(--line);background:var(--panel2);color:var(--sec);border-radius:8px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer;min-height:32px}
+.tab[aria-pressed=true]{color:#000;background:var(--ok);border-color:var(--ok)}
+.live{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 16px 16px}
+.frame{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000}
+.frame .cap{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;background:var(--panel2);color:var(--sec);font-size:12px}
+.frame .cap a{color:var(--ok);text-decoration:none}
+.frame iframe{display:block;width:100%;height:620px;border:0;background:#000}
+.pairs{padding:12px 16px 16px;display:grid;gap:16px}
+.pair{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel2)}
+.pair h3{margin:0 0 8px;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--sec)}
+.tag.ok{color:var(--ok);border-color:rgba(40,252,174,.4)}.tag.bad{color:var(--run);border-color:rgba(245,184,75,.4)}
+.imgs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.imgs figure{margin:0}.imgs img{width:100%;border-radius:8px;border:1px solid var(--line);background:#000;cursor:zoom-in}
+figcaption{color:var(--ter);font-size:12px;margin-top:4px}
+.diff{margin-top:8px;color:var(--run);font-size:13px;white-space:pre-wrap}
+.empty{color:var(--ter);padding:16px}
+.lstat{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 16px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--sec);font-size:12.5px}
+.lstat b{color:var(--ink);font-weight:600}.lstat code{color:var(--run)}
+.lstat.up{border-color:rgba(40,252,174,.35)}.lstat.warn{border-color:rgba(245,184,75,.45)}.lstat.down{border-color:rgba(255,91,91,.5)}
+.lstat .dot{animation:none}.lstat.up .dot{background:var(--ok)}.lstat.warn .dot{background:var(--run)}.lstat.down .dot{background:var(--bad)}
+.dead{height:620px;display:grid;place-items:center;padding:24px;text-align:center;color:var(--sec);background:#140f10}
+.dead b{display:block;color:var(--bad);font-size:16px;margin-bottom:6px}
+dialog{max-width:96vw;max-height:94vh;padding:0;border:0;background:transparent}dialog img{max-width:96vw;max-height:94vh;border-radius:8px}
+dialog::backdrop{background:rgba(0,0,0,.8)}
+@media(max-width:1000px){main{grid-template-columns:1fr}.live,.imgs{grid-template-columns:1fr}.log{max-height:420px}}
+.rep{padding:12px 16px;display:grid;gap:14px}.rep .sum{color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.rep h3{margin:0 0 6px;font-size:13px;color:var(--sec);font-weight:600}
+.rep table{width:100%;border-collapse:collapse;font-size:13px}.rep td{padding:7px 8px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.rep td.k{color:var(--ink);width:34%}.rep td.v{color:var(--sec)}.rep td.st{width:64px;white-space:nowrap}
+.rep .b{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--sec)}
+.rep .b.PASS,.rep .b.DONE{color:var(--ok);border-color:rgba(40,252,174,.4)}.rep .b.FAIL{color:var(--bad);border-color:rgba(255,91,91,.45)}.rep .b.WARN,.rep .b.PENDING,.rep .b.RUNNING{color:var(--run);border-color:rgba(245,184,75,.4)}
+.rep .links a{color:var(--ok);text-decoration:none;margin-right:14px}.rep .counts{display:flex;gap:8px;flex-wrap:wrap}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <h1 id="title">UI 构建 · 实时进度</h1>
+  <span class="pill"><span class="dot" id="dot"></span><span id="state">读取中</span></span>
+  <div class="stats"><span class="pill" id="cPass">通过 0</span><span class="pill" id="cFail">失败 0</span><span class="pill" id="cRun">进行中 0</span><span class="pill" id="upd">—</span></div>
+</div></header>
+<main>
+  <section><h2>进度记录</h2><div class="log" id="log"><div class="empty">还没有进度</div></div></section>
+  <div class="right" id="uiPanels">
+    <section><h2>实时页面（左：设计稿，右：正在构建的页面）</h2>
+      <div class="lstat" id="lstat">正在读取 live.json…</div>
+      <div class="tabs" id="tabs"></div>
+      <div class="live" id="live"><div class="empty">等待 config.json 提供页面地址</div></div>
+    </section>
+    <section><h2>逐项截图对比</h2><div class="pairs" id="pairs"><div class="empty">还没有截图</div></div></section>
+  </div>
+  <div class="right" id="reportPanel" hidden>
+    <section><h2 id="reportTitle">报告</h2><div class="rep" id="report"><div class="empty">还没有 report.json</div></div></section>
+  </div>
+</main>
+<dialog id="zoom"><img id="zoomImg" alt=""></dialog>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safe=u=>/^(https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/|https:\/\/claude\.ai\/)/.test(String(u||''))?u:'';
+let cfg=null,view=0,lastLive='',ls=null;
+const cls=s=>s==='PASS'||s==='DONE'?'ok':s==='FAIL'?'bad':'';
+const tm=t=>{if(!t)return '—';const d=new Date(typeof t==='number'?t*1000:t);return isNaN(d)?String(t):d.toLocaleString('zh-CN',{hour12:false})};
+// Live build status. In the hub: /p/<id>/__live. Standalone: live.json + <fixed url>/__livehub/status.
+async function liveStatus(){
+  try{const r=await fetch('__live?'+Date.now());if(r.ok&&/json/.test(r.headers.get('content-type')||''))return await r.json()}catch(e){}
+  let j=null;try{const r=await fetch('live.json?'+Date.now());if(r.ok)j=await r.json()}catch(e){}
+  if(!j)return {state:'none'};
+  if(!j.url)return {state:'unknown',live:j};
+  try{const st=await (await fetch(j.url+'/__livehub/status',{cache:'no-store'})).json();return {...st,url:j.url,proxy:true}}
+  catch(e){return {state:'noproxy',url:j.url,live:j}}
+}
+function resolveActual(u){if(!u)return '';if(u.startsWith('/')&&ls&&ls.url)return ls.url+u;return u}
+function renderStat(){
+  const el=document.getElementById('lstat'),s=ls||{},j=s.live||{};
+  const build=j.commit?` · 提交 <code>${esc(String(j.commit).slice(0,9))}</code>${j.dirty?'（含未提交改动）':''}`:'';
+  const who=j.by?` · ${esc(j.by)}`:'',when=j.started_at?` · 登记于 ${esc(tm(j.started_at))}`:'';
+  const stale=s.stale?` · <code>源码已到 ${esc(s.stale.head)}，页面还是 ${esc(s.stale.built)} 的构建</code>`:'';
+  const M={up:['up',`实时页面<b>正常</b> · 固定地址 ${esc(s.url)} → 构建 ${esc(s.used||j.upstream)}${build}${who}${when}${stale}`],
+    fallback:['warn',`主构建 ${esc(j.upstream)} 连不上，正在显示<b>备用构建</b> ${esc(s.used)}${build}${stale}`],
+    down:['down',`<b>实时页面未运行</b>：live.json 登记的 ${esc(j.upstream||'—')} 连不上（进程退出或换了端口没更新 live.json）${build}`],
+    stopped:['down',`<b>实时页面已停止</b>（构建者标记）${build}`],
+    none:['down',`<b>没有 live.json</b>：构建者启动页面后要运行 <code>hub.py live --dir &lt;进度目录&gt; --upstream http://127.0.0.1:&lt;端口&gt;</code>`],
+    noproxy:['down',`<b>固定地址的代理没在跑</b>（${esc(s.url)}）：运行 <code>bin/hub ensure</code>`],
+    unknown:['warn',`live.json 没有固定地址：这个目录还没登记到统筹页（hub.py register）`]};
+  const [k,h]=M[s.state]||M.none;el.className='lstat '+k;el.innerHTML=`<span class="dot"></span><span>${h}</span>`;
+}
+function renderLive(){
+  renderStat();
+  if(!cfg||!Array.isArray(cfg.views)||!cfg.views.length)return;
+  document.getElementById('tabs').innerHTML=cfg.views.map((v,i)=>`<button class="tab" aria-pressed="${i===view}" data-i="${i}">${esc(v.title)}</button>`).join('');
+  const v=cfg.views[view],act=resolveActual(v.actual),s=ls||{};
+  const dead=['down','stopped','noproxy'].includes(s.state)||(s.state==='none'&&String(v.actual||'').startsWith('/'));
+  // re-mount the iframe when the build behind the fixed URL changes, so a restart shows up without a manual reload
+  const key=JSON.stringify([v,act,dead,s.used,(s.live||{}).started_at]); if(key===lastLive)return; lastLive=key;
+  const fr=(label,url,isLive)=>{const u=safe(url);
+    const body=isLive&&dead?`<div class="dead"><div><b>实时页面未运行</b>${esc(document.getElementById('lstat').textContent)}</div></div>`:u?`<iframe src="${esc(u)}" loading="lazy"></iframe>`:'<div class="empty">没有地址</div>';
+    return `<div class="frame"><div class="cap"><span>${esc(label)}</span>${u&&!(isLive&&dead)?`<a href="${esc(u)}" target="_blank" rel="noopener">新窗口打开</a>`:''}</div>${body}</div>`};
+  document.getElementById('live').innerHTML=fr('设计稿',v.design,false)+fr('实际页面（实时）',act,true);
+}
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;view=+b.dataset.i;lastLive='';renderLive()});
+document.getElementById('pairs').addEventListener('click',e=>{const img=e.target.closest('img');if(!img)return;document.getElementById('zoomImg').src=img.src;document.getElementById('zoom').showModal()});
+document.getElementById('zoom').addEventListener('click',()=>document.getElementById('zoom').close());
+const BADGE={PASS:'通过',DONE:'完成',FAIL:'失败',WARN:'注意',PENDING:'待做',RUNNING:'进行中',INFO:'信息',SKIP:'跳过'};
+async function renderReport(kind){
+  document.getElementById('uiPanels').hidden=true;document.getElementById('reportPanel').hidden=false;
+  document.getElementById('reportTitle').textContent=kind==='e2e'?'E2E 测试报告':'后端报告';
+  let r=null;try{const x=await fetch('report.json?'+Date.now());if(x.ok)r=await x.json()}catch(e){}
+  const el=document.getElementById('report');
+  if(!r){el.innerHTML='<div class="empty">还没有 report.json（构建者每完成一步更新它）</div>';return}
+  const rows=(r.sections||[]).flatMap(s=>s.rows||[]);const c=st=>rows.filter(x=>x.status===st).length;
+  const counts=kind==='e2e'?`<div class="counts"><span class="pill">通过 ${c('PASS')}</span><span class="pill">失败 ${c('FAIL')}</span><span class="pill">注意 ${c('WARN')}</span><span class="pill">跳过 ${c('SKIP')}</span></div>`:'';
+  el.innerHTML=(r.summary?`<div class="sum">${esc(r.summary)}</div>`:'')+counts+
+    (r.sections||[]).map(s=>`<div><h3>${esc(s.title)}</h3><table>${(s.rows||[]).map(x=>`<tr><td class="st">${x.status?`<span class="b ${esc(x.status)}">${esc(BADGE[x.status]||x.status)}</span>`:''}</td><td class="k">${esc(x.name)}</td><td class="v">${esc(x.value||'')}${x.note?`<br>${esc(x.note)}`:''}</td></tr>`).join('')}</table></div>`).join('')+
+    ((r.links||[]).length?`<div class="links">${r.links.map(l=>safe(l.url)?`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`:'').join('')}</div>`:'')+
+    (r.updated?`<div class="t" style="color:var(--ter);font-size:12px">报告更新于 ${esc(r.updated)}</div>`:'');
+}
+async function tick(){
+  try{
+    const t=await (await fetch('progress.jsonl?'+Date.now())).text();
+    const rows=t.trim()?t.trim().split('\n').map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(Boolean):[];
+    const n=s=>rows.filter(r=>r.status===s).length;
+    document.getElementById('cPass').textContent='通过 '+(n('PASS')+n('DONE'));
+    document.getElementById('cFail').textContent='失败 '+n('FAIL');
+    document.getElementById('cRun').textContent='进行中 '+n('RUNNING');
+    const last=rows[rows.length-1];
+    document.getElementById('state').textContent=last?`${last.step} · ${last.status}`:'等待开始';
+    document.getElementById('dot').className='dot '+(last?cls(last.status):'');
+    document.getElementById('log').innerHTML=rows.length?rows.slice().reverse().map(r=>`<div class="e ${cls(r.status)}"><span class="m"></span><div><div class="s">${esc(r.step)} · ${esc(r.status)}</div><div class="t">${esc(r.ts)}</div><div class="x">${esc(r.text)}</div></div></div>`).join(''):'<div class="empty">还没有进度</div>';
+    try{cfg=await (await fetch('config.json?'+Date.now())).json();if(cfg.title)document.getElementById('title').textContent=cfg.title}catch(e){}
+    const kind=(cfg&&cfg.kind)||'ui';
+    if(kind!=='ui'){await renderReport(kind);document.getElementById('upd').textContent='刷新于 '+new Date().toLocaleTimeString();return}
+    ls=await liveStatus();renderLive();
+    const m=await (await fetch('shots/manifest.json?'+Date.now())).json();
+    document.getElementById('pairs').innerHTML=m.length?m.map(p=>{const ok=!p.diff||p.diff==='无';return `<div class="pair"><h3>${esc(p.title)}<span class="tag ${ok?'ok':'bad'}">${ok?'一致':'有差异'}</span></h3><div class="imgs"><figure><img src="shots/${encodeURIComponent(p.design)}?${Date.now()}" alt="设计稿"><figcaption>设计稿</figcaption></figure><figure><img src="shots/${encodeURIComponent(p.actual)}?${Date.now()}" alt="实际页面"><figcaption>实际页面</figcaption></figure></div>${ok?'':`<div class="diff">${esc(p.diff)}</div>`}</div>`}).join(''):'<div class="empty">还没有截图</div>';
+    document.getElementById('upd').textContent='刷新于 '+new Date().toLocaleTimeString();
+  }catch(e){document.getElementById('upd').textContent='读取失败，稍后重试'}
+}
+tick();setInterval(tick,5000);
+</script>
+</body>
+</html>

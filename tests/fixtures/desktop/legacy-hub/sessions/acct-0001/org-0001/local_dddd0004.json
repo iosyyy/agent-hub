@@ -1,0 +1,17 @@
+{
+ "recordKind": "ccd",
+ "sessionId": "local_dddd0004",
+ "title": "/review DATA-12 数据核对",
+ "model": "gpt-6.3-astra",
+ "cwd": "__ROOT__/repos/acme-data",
+ "createdAt": -200000000,
+ "lastActivityAt": -172800000,
+ "isArchived": true,
+ "prs": [
+  {
+   "url": "https://github.com/acme/acme-data/pull/709",
+   "repo": "acme/acme-data",
+   "prNumber": 709
+  }
+ ]
+}

@@ -1,0 +1,38 @@
+[
+ {
+  "id": "be-page",
+  "title": "后端 · 合并与上线",
+  "dir": "__ROOT__/pages/be",
+  "session": "ACME-1949 V3 上线",
+  "added": "2026-12-18T09:00:00+0800",
+  "live_port": "__LIVE0__",
+  "owner": {
+   "session": "ACME-1949 V3 上线",
+   "session_id": "local_aaaa0001",
+   "model": "Opus 5.5"
+  }
+ },
+ {
+  "id": "done-page",
+  "title": "收尾页",
+  "dir": "__ROOT__/pages/done",
+  "session": "",
+  "added": "2026-12-18T09:00:00+0800",
+  "live_port": "__LIVE1__"
+ },
+ {
+  "id": "codex-run",
+  "title": "Codex 复核",
+  "session": "codex",
+  "added": "2026-12-18T09:00:00+0800",
+  "touched": "2026-12-18T09:30:00+0800",
+  "owner": {
+   "session": "codex",
+   "session_id": "",
+   "model": "gpt-6.3-astra"
+  },
+  "dir": null,
+  "manual": true,
+  "note": "复核 ACME-1949 后端"
+ }
+]

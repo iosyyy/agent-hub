@@ -1,0 +1,32 @@
+{
+ "recordKind": "ccd",
+ "sessionId": "local_aaaa0001",
+ "title": "ACME-1949 V3 上线",
+ "model": "claude-opus-5-5",
+ "effort": "high",
+ "cwd": "__ROOT__/repos/acme-backend",
+ "branch": "feat/release",
+ "worktreeName": "",
+ "createdAt": -7200000,
+ "lastActivityAt": -3600000,
+ "cliSessionId": "cli-aaaa0001",
+ "lastAssistantCliSessionId": "cli-aaaa0001",
+ "lastAssistantUuid": "u-a1",
+ "postTurnSummaryFor": "u-a1",
+ "postTurnSummary": {
+  "status_category": "blocked",
+  "status_detail": "等合并",
+  "needs_action": "确认合并 #3081"
+ },
+ "turnWrapUp": {
+  "description": "后端发布准备好了"
+ },
+ "isArchived": false,
+ "prs": [
+  {
+   "url": "https://github.com/acme/acme-backend/pull/3081",
+   "repo": "acme/acme-backend",
+   "prNumber": 3081
+  }
+ ]
+}

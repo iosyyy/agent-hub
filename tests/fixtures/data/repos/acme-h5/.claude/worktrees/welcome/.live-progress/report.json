@@ -1,0 +1,29 @@
+{
+ "updated": "x",
+ "summary": "s",
+ "sections": [
+  {
+   "title": "PR",
+   "rows": [
+    {
+     "name": "h5 #3123",
+     "status": "PENDING",
+     "value": "未合并",
+     "note": ""
+    },
+    {
+     "name": "backend 修复",
+     "status": "WARN",
+     "value": "#3078 已提",
+     "note": ""
+    },
+    {
+     "name": "无关仓库",
+     "status": "PASS",
+     "value": "other-repo #55",
+     "note": ""
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "recordKind": "ccd",
+ "sessionId": "local_gggg0007",
+ "title": "",
+ "model": "claude-haiku-4-5",
+ "cwd": "__ROOT__/repos/lonely",
+ "createdAt": -50000,
+ "lastActivityAt": -40000,
+ "interruptedAwaitingPerson": true
+}

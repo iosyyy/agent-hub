@@ -1,0 +1,39 @@
+[
+ {
+  "id": "page-b",
+  "title": "后端 · 合并与上线",
+  "dir": "{ROOT}/repos/acme-h5/.claude/worktrees/welcome/.live-progress",
+  "session": "x",
+  "added": "2026-12-18T09:00:00+0800",
+  "live_port": 18811,
+  "owner": {
+   "session": "x",
+   "session_id": "local_bbbbbbbb-0000-4000-8000-000000000002",
+   "model": "Sonnet 5.5"
+  }
+ },
+ {
+  "id": "orphan-page",
+  "title": "孤立进度页",
+  "dir": "{ROOT}/pages/orphan",
+  "session": "y",
+  "added": "2026-12-18T09:00:00+0800",
+  "live_port": 18812,
+  "owner": {}
+ },
+ {
+  "id": "codex-agent",
+  "title": "Codex 手动登记",
+  "dir": null,
+  "manual": true,
+  "session": "codex",
+  "added": "{ADDED}",
+  "touched": "{TOUCHED}",
+  "owner": {
+   "session": "codex run",
+   "session_id": "",
+   "model": "gpt-6.3"
+  },
+  "note": "跑回归"
+ }
+]

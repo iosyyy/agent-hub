@@ -1,0 +1,139 @@
+import { fireEvent, render } from '@testing-library/react';
+import type { ReactNode } from 'react';
+
+import { SkinProvider } from '../lib/skin';
+import { Button } from './Button';
+import { Card } from './Card';
+import { Chip } from './Chip';
+import { Fab } from './Fab';
+import { IconButton } from './IconButton';
+import { LinearProgress } from './LinearProgress';
+import { Tabs } from './Tabs';
+
+vi.mock('../lib/material', () => ({ useMaterial: (on: boolean) => on }));
+
+const inSkin = (skin: 'board-v2' | 'material3', ui: ReactNode) => render(<SkinProvider serverSkin={skin}>{ui}</SkinProvider>);
+
+describe('board-v2 skin renders the draft markup', () => {
+  it('Button variants map to .btn / .btn.pri / .link', () => {
+    const { container } = inSkin(
+      'board-v2',
+      <>
+        <Button variant="primary">派发</Button>
+        <Button>停止</Button>
+        <Button variant="text">＋ 关联</Button>
+      </>,
+    );
+    expect(container.querySelector('button.btn.pri')).toHaveTextContent('派发');
+    expect(container.querySelector('button.btn:not(.pri)')).toHaveTextContent('停止');
+    expect(container.querySelector('button.link.linkbtn')).toHaveTextContent('＋ 关联');
+    expect(container.querySelector('md-filled-button')).toBeNull();
+  });
+
+  it('a Button with href is a link', () => {
+    const { container } = inSkin('board-v2', <Button href="claude://x">在 Claude 里打开</Button>);
+    expect(container.querySelector('a.btn')).toHaveAttribute('href', 'claude://x');
+  });
+
+  it('Chip is a .facet toggle', () => {
+    const onClick = vi.fn();
+    const { container } = inSkin('board-v2', <Chip label="h5" selected onClick={onClick} />);
+    const b = container.querySelector('button.facet.on')!;
+    expect(b).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(b);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('Fab is the top bar .create button, IconButton is .ibtn with a badge', () => {
+    const { container } = inSkin(
+      'board-v2',
+      <>
+        <Fab label="新建任务" />
+        <IconButton icon="notifications" glyph="🔔" label="通知" badge={3} />
+      </>,
+    );
+    expect(container.querySelector('button.create')).toHaveTextContent('＋ 新建任务');
+    expect(container.querySelector('.ibtn .b')).toHaveTextContent('3');
+  });
+
+  it('LinearProgress is the .b > i bar with the tone colour', () => {
+    const { container } = inSkin('board-v2', <LinearProgress value={0.71} tone="warn" />);
+    const i = container.querySelector('.b > i') as HTMLElement;
+    expect(i.style.width).toBe('71%');
+    expect(i.style.background).toBe('var(--yellow)');
+  });
+
+  it('Tabs mark the active one and keep disabled ones as .tab.off', () => {
+    const { container } = inSkin(
+      'board-v2',
+      <Tabs
+        active="board"
+        items={[
+          { id: 'board', label: '看板', href: '/' },
+          { id: 'timeline', label: '时间线', disabled: true },
+        ]}
+      />,
+    );
+    expect(container.querySelector('a.tab.on')).toHaveTextContent('看板');
+    expect(container.querySelector('span.tab.off')).toHaveTextContent('时间线');
+  });
+});
+
+describe('material3 skin renders Material Web elements', () => {
+  it('Button variants map to md-*-button', () => {
+    const { container } = inSkin(
+      'material3',
+      <>
+        <Button variant="primary" icon="send">
+          派发
+        </Button>
+        <Button>停止</Button>
+        <Button variant="text">取消</Button>
+      </>,
+    );
+    expect(container.querySelector('md-filled-button')).toHaveTextContent('派发');
+    expect(container.querySelector('md-filled-button .sym[slot="icon"]')).toHaveTextContent('send');
+    expect(container.querySelector('md-outlined-button')).toHaveTextContent('停止');
+    expect(container.querySelector('md-text-button')).toHaveTextContent('取消');
+    expect(container.querySelector('.btn')).toBeNull();
+  });
+
+  it('Chip is md-filter-chip and cancels its own toggle', () => {
+    const onClick = vi.fn();
+    const { container } = inSkin('material3', <Chip label="h5" onClick={onClick} />);
+    const chip = container.querySelector('md-filter-chip')!;
+    expect(chip.getAttribute('label')).toBe('h5');
+    const ev = new MouseEvent('click', { bubbles: true, cancelable: true });
+    chip.dispatchEvent(ev);
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(ev.defaultPrevented).toBe(true);
+  });
+
+  it('Fab is an extended md-fab, IconButton an md-icon-button with an M3 badge', () => {
+    const { container } = inSkin(
+      'material3',
+      <>
+        <Fab label="新建任务" />
+        <IconButton icon="notifications" label="通知" badge={3} />
+      </>,
+    );
+    expect(container.querySelector('md-fab')?.getAttribute('label')).toBe('新建任务');
+    expect(container.querySelector('md-icon-button md-icon')).toHaveTextContent('notifications');
+    expect(container.querySelector('.badge-wrap .badge')).toHaveTextContent('3');
+  });
+
+  it('Card keeps the shared .card markup and adds a ripple', () => {
+    const { container } = inSkin(
+      'material3',
+      <Card label="任务" selected>
+        x
+      </Card>,
+    );
+    expect(container.querySelector('.card.sel md-ripple')).not.toBeNull();
+  });
+
+  it('LinearProgress is md-linear-progress', () => {
+    const { container } = inSkin('material3', <LinearProgress value={0.5} />);
+    expect(container.querySelector('md-linear-progress')).not.toBeNull();
+  });
+});

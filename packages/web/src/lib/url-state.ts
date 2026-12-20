@@ -1,0 +1,186 @@
+// UI state that lives in the URL (filters, the open issue panel, the chat pane), held in Zustand.
+// The store is the single source; every change is mirrored to location.search (replace for filters, push for
+// panels so Back closes them), and popstate / in-app navigation reads it back.
+import { create } from 'zustand';
+
+import { EMPTY_FILTERS, type Filters, type SortBy } from './board';
+
+/** List view: grouping and sort, kept in the URL like the filters. */
+export type ListGroup = '' | 'project' | 'none';
+export type SortKey = SortBy;
+/** Board view: lanes per requirement ('' = the default, design B), lanes per parent task ('parent', Jira's
+ *  "Group: Subtask") or one set of columns ('none'). */
+export type BoardGroup = '' | 'parent' | 'none';
+
+export type UrlState = Filters & {
+  group: ListGroup;
+  lanes: BoardGroup;
+  sort: SortKey;
+  dir: '' | 'desc';
+  issue: string;
+  chat: string;
+  fixture: boolean;
+  skin: string;
+  /** Page parameters, read only here (/project?id=&tab=, /doc?id=); kept as they are when the store writes. */
+  id: string;
+  tab: string;
+  /** /docs: the selected doc (`?doc=`), read here and written by setDocs. */
+  doc: string;
+};
+
+export const URL_KEYS = ['space', 'repo', 'mine', 'archived', 'older', 'q', 'prio', 'tag', 'agent', 'group', 'lanes', 'sort', 'dir', 'issue', 'chat', 'fixture', 'skin'] as const;
+
+const GROUPS: ListGroup[] = ['', 'project', 'none'];
+const SORTS: SortKey[] = ['', 'key', 'title', 'priority', 'project', 'repo', 'updated', 'column'];
+
+export function parseSearch(search: string): UrlState {
+  const sp = new URLSearchParams(search);
+  return {
+    space: sp.get('space') ?? '',
+    repo: sp.get('repo') ?? '',
+    mine: sp.get('mine') === '1',
+    archived: sp.get('archived') === '1',
+    older: sp.get('older') === '1',
+    q: sp.get('q') ?? '',
+    prio: sp.get('prio') ?? '',
+    tag: sp.get('tag') ?? '',
+    agent: sp.get('agent') ?? '',
+    group: (GROUPS as string[]).includes(sp.get('group') ?? '') ? (sp.get('group') as ListGroup) : '',
+    lanes: sp.get('lanes') === 'none' ? 'none' : sp.get('lanes') === 'parent' ? 'parent' : '',
+    sort: (SORTS as string[]).includes(sp.get('sort') ?? '') ? (sp.get('sort') as SortKey) : '',
+    dir: sp.get('dir') === 'desc' ? 'desc' : '',
+    issue: sp.get('issue') ?? '',
+    chat: sp.get('chat') ?? '',
+    fixture: sp.has('fixture') && sp.get('fixture') !== '0',
+    skin: sp.get('skin') ?? '',
+    id: sp.get('id') ?? '',
+    tab: sp.get('tab') ?? '',
+    doc: sp.get('doc') ?? '',
+  };
+}
+
+/** Writes the state into a query string, keeping unrelated parameters (e.g. `id` on /project). */
+export function toSearch(s: UrlState, base = ''): string {
+  const sp = new URLSearchParams(base);
+  const put = (k: string, v: string) => (v ? sp.set(k, v) : sp.delete(k));
+  put('space', s.space);
+  put('repo', s.repo);
+  put('mine', s.mine ? '1' : '');
+  put('archived', s.archived ? '1' : '');
+  put('older', s.older ? '1' : '');
+  put('q', s.q);
+  put('prio', s.prio);
+  put('tag', s.tag);
+  put('agent', s.agent);
+  put('group', s.group);
+  put('lanes', s.lanes);
+  put('sort', s.sort);
+  put('dir', s.dir);
+  put('issue', s.issue);
+  put('chat', s.chat);
+  put('fixture', s.fixture ? '1' : '');
+  put('skin', s.skin);
+  const qs = sp.toString();
+  return qs ? `?${qs}` : '';
+}
+
+/** What a view-to-view switch (看板 / 列表 / PR / 时间线) carries along: the shared filters, the chat pane, the
+ *  skin preview and fixture mode. The open task panel, the list's own grouping and sort and the board's own grouping
+ *  (lanes) stay behind. */
+export function carryQuery(s: UrlState): string {
+  return toSearch({ ...s, issue: '', group: '', lanes: '', sort: '', dir: '' });
+}
+
+type Actions = {
+  setFilters: (patch: Partial<Filters>) => void;
+  setList: (patch: Partial<Pick<UrlState, 'group' | 'sort' | 'dir'>>) => void;
+  /** Board grouping: lanes per requirement (''), per parent task ('parent') or none. */
+  setLanes: (lanes: BoardGroup) => void;
+  openIssue: (id: string) => void;
+  closeIssue: () => void;
+  /** The right-hand chat pane: a chat id, 'new' for a new chat, '' to close. */
+  setChat: (id: string) => void;
+  setSkinPreview: (skin: string) => void;
+  /** /docs: the selected doc, the tab (页面 '' / 博客 'blog') and the tree filter (`q`). Selecting a doc or switching
+   *  the tab is a history step (Back returns), typing in the filter replaces. */
+  setDocs: (patch: Partial<Pick<UrlState, 'doc' | 'tab' | 'q'>>) => void;
+  /** Re-read the URL (popstate, in-app navigation). */
+  syncFromUrl: () => void;
+};
+
+// Starts empty on the server and on the client alike (no hydration mismatch); <UrlSync> reads the URL after mount.
+const initial = (): UrlState => ({ ...EMPTY_FILTERS, group: '', lanes: '', sort: '', dir: '', issue: '', chat: '', fixture: false, skin: '', id: '', tab: '', doc: '' });
+
+function mirror(s: UrlState, mode: 'push' | 'replace') {
+  if (typeof window === 'undefined') return;
+  const url = window.location.pathname + toSearch(s, window.location.search) + window.location.hash;
+  if (url === window.location.pathname + window.location.search + window.location.hash) return;
+  if (mode === 'push') window.history.pushState(window.history.state, '', url);
+  else window.history.replaceState(window.history.state, '', url);
+}
+
+export const useUrlState = create<UrlState & Actions>()((set, get) => ({
+  ...initial(),
+  setFilters: (patch) => {
+    set(patch);
+    mirror(get(), 'replace');
+  },
+  setList: (patch) => {
+    set(patch);
+    mirror(get(), 'replace');
+  },
+  setLanes: (lanes) => {
+    set({ lanes });
+    mirror(get(), 'replace');
+  },
+  openIssue: (id) => {
+    if (get().issue === id) return;
+    set({ issue: id });
+    mirror(get(), 'push');
+  },
+  closeIssue: () => {
+    if (!get().issue) return;
+    set({ issue: '' });
+    mirror(get(), 'push');
+  },
+  setChat: (id) => {
+    if (get().chat === id) return;
+    const opening = !get().chat;
+    set({ chat: id });
+    mirror(get(), opening || !id ? 'push' : 'replace');
+  },
+  setSkinPreview: (skin) => {
+    set({ skin });
+    mirror(get(), 'replace');
+  },
+  setDocs: (patch) => {
+    const before = get();
+    const step = (patch.doc !== undefined && patch.doc !== before.doc) || (patch.tab !== undefined && patch.tab !== before.tab);
+    set(patch);
+    if (typeof window === 'undefined') return;
+    const s = get();
+    const sp = new URLSearchParams(toSearch(s, window.location.search));
+    for (const k of ['doc', 'tab'] as const) {
+      if (s[k]) sp.set(k, s[k]);
+      else sp.delete(k);
+    }
+    const qs = sp.toString();
+    const url = window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash;
+    if (url === window.location.pathname + window.location.search + window.location.hash) return;
+    if (step) window.history.pushState(window.history.state, '', url);
+    else window.history.replaceState(window.history.state, '', url);
+  },
+  syncFromUrl: () => set(parseSearch(window.location.search)),
+}));
+
+export const selectFilters = (s: UrlState): Filters => ({
+  space: s.space,
+  repo: s.repo,
+  mine: s.mine,
+  archived: s.archived,
+  older: s.older,
+  q: s.q,
+  prio: s.prio,
+  tag: s.tag,
+  agent: s.agent,
+});

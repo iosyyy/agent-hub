@@ -1,0 +1,124 @@
+import { fireEvent, render, waitFor } from '@testing-library/react';
+
+import { fixtureBoard, NO_TOKEN } from '@/lib/api';
+import { Wrap } from '@/test-utils';
+
+import { ApprovalBox, RunRequestBox } from './Approvals';
+
+vi.mock('@agent-hub/ui/lib/material', () => ({ useMaterial: (on: boolean) => on }));
+
+const b = fixtureBoard();
+const waiting = b.issues.find((i) => i.id === 'i_local_0f0f0f0f')!;
+const dwh = b.issues.find((i) => i.id === 'i_codex_ckb')!;
+
+function withToken(t: string) {
+  document.head.querySelector('meta[name="agent-hub-token"]')?.remove();
+  const m = document.createElement('meta');
+  m.name = 'agent-hub-token';
+  m.content = t;
+  document.head.appendChild(m);
+}
+
+describe('approvals', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  for (const skin of ['board-v2', 'material3'] as const) {
+    it(`${skin}: lists the pending call and allows it with the page token`, async () => {
+      withToken('tok-1');
+      const f = vi.fn(async () => new Response(JSON.stringify({ ok: true, approval: { id: 'ap_1', state: 'allowed' } }), { status: 200 }));
+      vi.stubGlobal('fetch', f);
+      const { container, getByText } = render(
+        <Wrap skin={skin}>
+          <ApprovalBox board={b} issue={waiting} />
+        </Wrap>,
+      );
+      expect(container.querySelector('.box.appr h3')).toHaveTextContent('等你批准 1');
+      expect(container.querySelector('.ap pre')).toHaveTextContent('pnpm vitest run src/features/merge-queue');
+      fireEvent.click(getByText('本次运行总是允许 Bash'));
+      await waitFor(() => expect(f).toHaveBeenCalled());
+      const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+      expect(url).toBe('/api/v2/approvals/ap_1');
+      expect((init.headers as Record<string, string>)['X-Agent-Hub-Token']).toBe('tok-1');
+      expect(JSON.parse(String(init.body))).toEqual({ decision: 'allow', remember: true });
+    });
+  }
+
+  it('run request: approve sends the edited budget', async () => {
+    withToken('tok-2');
+    const f = vi.fn(async () => new Response(JSON.stringify({ ok: true, run_request: { id: 'rq_1' }, run: { state: 'running' } }), { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    const { getByText, getByLabelText } = render(
+      <Wrap>
+        <RunRequestBox board={b} issue={dwh} />
+      </Wrap>,
+    );
+    expect(getByText('agent 申请派发 1')).toBeInTheDocument();
+    fireEvent.change(getByLabelText('本单预算上限（美元）'), { target: { value: '4.5' } });
+    fireEvent.click(getByText('批准派发'));
+    await waitFor(() => expect(f).toHaveBeenCalled());
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/v2/run-requests/rq_1/approve');
+    expect(JSON.parse(String(init.body))).toMatchObject({ budget_usd: 4.5 });
+  });
+
+  it('deny asks for an optional reason and sends it as message', async () => {
+    withToken('tok-3');
+    const f = vi.fn(async () => new Response(JSON.stringify({ ok: true, approval: { id: 'ap_1', state: 'denied' } }), { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    const { getByText, getByLabelText, findByText } = render(
+      <Wrap>
+        <ApprovalBox board={b} issue={waiting} />
+      </Wrap>,
+    );
+    fireEvent.click(getByText('拒绝'));
+    expect(f).not.toHaveBeenCalled(); // first the reason box
+    fireEvent.change(getByLabelText('拒绝理由（可选，会转告 agent）'), { target: { value: '只跑改动的测试' } });
+    fireEvent.click(getByText('确认拒绝'));
+    await waitFor(() => expect(f).toHaveBeenCalled());
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/v2/approvals/ap_1');
+    expect(JSON.parse(String(init.body))).toEqual({ decision: 'deny', message: '只跑改动的测试' });
+    expect(await findByText('已拒绝 Bash')).toBeInTheDocument();
+  });
+
+  it('run request: reject posts to …/reject with the token', async () => {
+    withToken('tok-4');
+    const f = vi.fn(async () => new Response(JSON.stringify({ ok: true, run_request: { id: 'rq_1', state: 'rejected' } }), { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    const { getByText, findByText } = render(
+      <Wrap>
+        <RunRequestBox board={b} issue={dwh} />
+      </Wrap>,
+    );
+    fireEvent.click(getByText('拒绝'));
+    await waitFor(() => expect(f).toHaveBeenCalled());
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/v2/run-requests/rq_1/reject');
+    expect((init.headers as Record<string, string>)['X-Agent-Hub-Token']).toBe('tok-4');
+    expect(await findByText('已拒绝这个派发申请')).toBeInTheDocument();
+  });
+
+  it('without the page token nothing is sent and the user is told why', async () => {
+    document.head.querySelector('meta[name="agent-hub-token"]')?.remove();
+    const f = vi.fn();
+    vi.stubGlobal('fetch', f);
+    const { getByText, findByText } = render(
+      <Wrap>
+        <ApprovalBox board={b} issue={waiting} />
+      </Wrap>,
+    );
+    fireEvent.click(getByText('允许'));
+    expect(await findByText(NO_TOKEN)).toBeInTheDocument();
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('nothing pending -> nothing rendered', () => {
+    const { container } = render(
+      <Wrap>
+        <ApprovalBox board={b} issue={dwh} />
+        <RunRequestBox board={b} issue={waiting} />
+      </Wrap>,
+    );
+    expect(container.querySelector('.box')).toBeNull();
+  });
+});

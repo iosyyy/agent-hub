@@ -1,0 +1,1274 @@
+#!/usr/bin/env python3
+"""Development-only mock of the Agent Hub API (docs/api-v2.md, phase 2): the dev fixture server.
+
+NOT part of the product: the real server never imports or serves this file. Ported from the phase-1 front end's
+web/dev/mock-api.py (branch p2/actions). It serves fake /api/v2/* replies seeded from
+packages/web/src/fixtures/board-v2.json (kept in memory, lost on exit), a tiny read-only "content port" with /d/<id>/
+pages, and, with --static, a built static export (packages/web/out) the way the Python server will serve it.
+
+    python3 scripts/dev/mock_api.py [--port 18962] [--content-port 18963] [--static packages/web/out]
+                                    [--allow-origin http://127.0.0.1:3000] [--skin material3]
+
+`pnpm dev --mock` starts it behind `next dev`; the Playwright e2e starts it with --static. Writes follow the real
+rules: header X-Agent-Hub: 1 and an allowed Origin, else 403; errors are {"ok": false, "error": "<中文>"}.
+GET /api/v2/board answers with an ETag and 304 on If-None-Match, like the real server is meant to.
+Wave 3 (docs/api-v3.md § G/H, added for the web track J1): priority / tags / parent via PATCH …/meta, tags, relations
+(DELETE too), approvals and run requests (decisions need X-Agent-Hub-Token, stamped into served HTML as
+<meta name="agent-hub-token">), and POST /api/v2/uploads.
+Docs space (design D1): the found-docs tree, a doc's detail, link, the blog and the docs roots (scripts/dev/mock_docs.py).
+Design H1 (docs/design-h1.md): the artboard's sample requirements and tasks in space HUB (themes 前端 / 协作 / 数据,
+requirement IDs HUB-R<n>, tasks by category), every task's category / source, PATCH …/meta {category, estimate},
+PATCH projects/<id> {theme, body, status, priority, eta}, column WIP limits (board `wip`, settings ui.wip).
+"""
+
+import argparse
+import copy
+import hashlib
+import html
+import json
+import os
+import re
+import secrets
+import sys
+import threading
+import time
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import mock_docs  # docs space (design D1)
+import mock_j2  # J2: workspace UI routes (git / review / chats / settings / worktrees), kept in their own module
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+from agent_hub import categories as K  # noqa: E402  (pure: the same category rules as the real board)
+
+FIXTURE = os.path.join(ROOT, 'packages', 'web', 'src', 'fixtures', 'board-v2.json')
+TYPES = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.ico': 'image/x-icon',
+    '.woff2': 'font/woff2',
+    '.txt': 'text/plain; charset=utf-8',
+}
+COLS = ('todo', 'attention', 'running', 'review', 'done')
+LOCK = threading.Lock()
+RUN_SECONDS = 25  # a dispatched or messaged run finishes on its own after this long
+TOKEN = secrets.token_urlsafe(16)  # decision token, like agent_hub.approvals.decision_token()
+mock_j2.TOKEN = TOKEN  # one token for both mocks
+PRIORITIES = ('urgent', 'high', 'medium', 'low')
+INVERSE = {'blocks': 'blocked_by', 'blocked_by': 'blocks', 'related': 'related', 'duplicate': 'duplicate'}
+
+
+V3_FIELDS = (
+    ('priority', None),
+    ('tags', []),
+    ('parent_id', None),
+    ('children', []),
+    ('relations', []),
+    ('approvals', []),
+    ('run_requests', []),
+)
+
+
+def with_v3(i):
+    """Wave-3 issue fields (docs/api-v3.md § H) with their empty values."""
+    for k, v in V3_FIELDS:
+        i.setdefault(k, copy.deepcopy(v))
+    return i
+
+
+# Spaces (Jira-style projects, board `spaces`) for the project switcher. The fixture predates them; the mock files each
+# task and requirement by its key, requirement and repo, and leaves `seq` out so task IDs stay as the fixture has them.
+# Same spaces and colours as the docs mock (mock_docs.py): ACME tickets belong to Shop.
+MOCK_SPACES = [('SHOP', 'Shop', '#4c9aff'), ('HUB', 'Agent Hub', '#6cc3e0'), ('MISC', '其他', '#8c8f94')]
+_SPACE_PREFIX = (('SHOP', 'SHOP'), ('ACME', 'SHOP'), ('HUB', 'HUB'))
+
+
+def _space_of(key, project_id, repo):
+    for prefix, k in _SPACE_PREFIX:  # the task's own key first, then its requirement's
+        if (key or '').upper().startswith(prefix):
+            return k
+    for prefix, k in _SPACE_PREFIX:
+        if (project_id or '').upper().startswith('P_' + prefix):
+            return k
+    if repo == 'agent-hub' or project_id == 'p_agent-hub':
+        return 'HUB'
+    return 'MISC'
+
+
+def mock_spaces(out):
+    """Sets issue / project `space` (when missing) and the board's `spaces` with live counts."""
+    for p in out['projects']:
+        p.setdefault('space', _space_of(p.get('key') or p['id'][2:], p['id'], (p.get('repos') or [''])[0]))
+    for i in out['issues']:
+        i.setdefault('space', _space_of(i.get('key'), i.get('project_id'), i.get('repo')))
+    live = [i for i in out['issues'] if not i.get('archived')]
+    out['spaces'] = [{'key': k, 'name': n, 'color': c,
+                      'issue_count': sum(1 for i in live if i['space'] == k),
+                      'waiting': sum(1 for i in live if i['space'] == k and (i.get('column') == 'attention' or i.get('ci_red'))),
+                      'running': sum(1 for i in live if i['space'] == k and i.get('column') == 'running')}
+                     for k, n, c in MOCK_SPACES]
+
+
+# Design H1: the artboard's sample (design/hierarchy-h1.dc.html) — requirements by theme in space HUB, and the five child
+# tasks of HUB-R3「模仿 Jira 看板」split by category. Task numbers are HUB-21…25 (the artboard's HUB-12 / 14 are taken by
+# the fixture's own tasks).
+H1_PROJECTS = [
+    # id, title, theme, rid, body
+    ('p_hub-jira', '模仿 Jira 看板', '前端', 'HUB-R3',
+     '看板、卡片、侧栏和文档空间照 Jira 的交互做；任务编号可点，详情里有 项目 / 主题 / 需求 / 任务 的路径。需求由 agent 自己挂上，'
+     '归不上的进未归类，由 AI 建议归属。'),
+    ('p_hub-docs', '文档空间 D1', '前端', 'HUB-R4', ''),
+    ('p_hub-side', '侧栏 S3', '前端', 'HUB-R5', ''),
+    ('p_hub-collab', 'agent 自报状态 + MCP', '协作', 'HUB-R6', ''),
+    ('p_hub-seq', '按项目编号', '数据', 'HUB-R7', ''),
+]
+H1_TASKS = [
+    # id, seq, title, category, source, column, model or ''
+    ('i_h1_pm', 22, '[PM] 模仿 Jira 看板 - 写清需求和验收', 'pm', 'agent', 'done', 'Opus 5.5'),
+    ('i_h1_design', 23, '[设计] 模仿 Jira 看板 - 方向 B、侧栏 S3、项目切换 P2', 'design', 'agent', 'done', 'Opus 5.5'),
+    ('i_h1_be', 24, '[后端] 模仿 Jira 看板 - 项目编号、父子任务、文档收录', 'backend', 'agent', 'done', 'Sonnet 5.5'),
+    ('i_h1_fe', 21, '[前端] 模仿 Jira 看板 - Material 3、S3 侧栏、文档页', 'frontend', 'agent', 'running', 'Opus 5.5'),
+    ('i_h1_qa', 25, '[测试] 模仿 Jira 看板 - 和设计稿并排核对 + e2e', 'qa', 'title', 'todo', ''),
+]
+
+
+def mock_h1(b):
+    """Adds the H1 sample and fills every task's category / source and every requirement's H1 fields."""
+    now = b['now']
+    proto = next(p for p in b['projects'] if p['id'] == 'p_agent-hub')
+    new = []
+    for pid, title, theme, rid, body in H1_PROJECTS:
+        new.append({**copy.deepcopy(proto), 'id': pid, 'key': None, 'title': title, 'pinned': False, 'docs': [],
+                    'theme': theme, 'rid': rid, 'seq': int(rid.rsplit('R', 1)[1]), 'body': body, 'space': 'HUB',
+                    'source': 'auto:agent', 'evidence': '由 agent 自己声明', 'last_at': now - 600})
+    b['projects'] = new + b['projects']
+    tmpl = next(i for i in b['issues'] if i['id'] == 'i_hub12')
+    now = time.time()  # the mock's clock runs on real time (tick): fresh, so 已完成 shows them
+    for n, (iid, seq, title, cat, src, col, model) in enumerate(H1_TASKS):
+        ws = []
+        if model:
+            w = copy.deepcopy(tmpl['workspaces'][0])
+            w.update(id='w_' + iid, native_id=iid + '-0000', model=model, state='running' if col == 'running' else 'idle',
+                     live=col == 'running', progress=None, report='', branch='hub/h1', last_at=now - 900 + n * 60)
+            ws = [w]
+        b['issues'].append(with_v3({
+            **{k: copy.deepcopy(v) for k, v in tmpl.items() if k not in ('workspaces', 'docs', 'runs')},
+            'id': iid, 'key': '', 'title': title, 'type': 'task', 'project_id': 'p_hub-jira', 'repo': 'agent-hub',
+            'column': col, 'column_source': 'derived', 'needs': None, 'last_step': '', 'context': None,
+            'workspaces': ws, 'docs': [], 'runs': [], 'space': 'HUB', 'seq': seq, 'last_at': now - 900 + n * 60,
+            'tags': [], 'relations': [], 'children': [], 'parent_id': None, 'priority': None, 'approvals': [],
+            'run_requests': [], 'ci_red': False,
+            'category': cat, 'category_source': src, 'claims': [], 'estimate': {'pm': 1, 'design': 2, 'backend': 3,
+                                                                                 'frontend': 5}.get(cat),
+            'membership': {'source': 'agent', 'evidence': '由 agent 自己声明：归入需求', 'locked': False}}))
+    agent_set = {'i_hub12': ('backend', 'high'), 'i_acme1924': ('frontend', None)}
+    for i in b['issues']:
+        i.setdefault('estimate', None)
+        if i['id'] in agent_set:
+            i['category'], i['category_source'] = agent_set[i['id']][0], 'agent'
+            if agent_set[i['id']][1]:
+                i['priority'], i['priority_source'] = agent_set[i['id']][1], 'agent'
+        if not i.get('category'):
+            i['category'], i['category_source'] = K.derive(i)
+        i.setdefault('priority_source', 'user' if i.get('priority') else None)
+        i.setdefault('tags_source', 'user' if i.get('tags') else None)
+    for p in b['projects']:
+        p.setdefault('theme', None)
+        p.setdefault('body', '')
+        p.setdefault('priority', None)
+        p.setdefault('eta', {})
+        p.setdefault('status_manual', None)
+    next(p for p in b['projects'] if p['id'] == 'p_agent-hub')['theme'] = '协作'
+    b['projects'][0]['priority'] = 'medium'
+    b['projects'][0]['eta'] = {'pm': '2026-12-10', 'frontend': '2026-12-24', 'qa': '2026-12-15'}
+    b['wip'] = {}
+
+
+def project_rids(out):
+    """Requirement IDs for the fixture's own requirements (after spaces are known), and every requirement's status."""
+    used = {}
+    for p in out['projects']:
+        if p.get('rid'):
+            used.setdefault(p['space'], set()).add(p['seq'])
+    for p in out['projects']:
+        if not p.get('rid'):
+            n = 1
+            while n in used.setdefault(p['space'], set()):
+                n += 1
+            used[p['space']].add(n)
+            p['seq'], p['rid'] = n, f"{p['space']}-R{n}"
+        live = [i for i in out['issues'] if i.get('project_id') == p['id'] and not i.get('archived')]
+        derived = ('done' if live and all(i['column'] == 'done' for i in live) else
+                   'running' if any(i['column'] != 'todo' for i in live) else 'todo')
+        p['status'] = p.get('status_manual') or derived
+
+
+class Mock:
+    def __init__(self, content_port, skin=None):
+        with open(FIXTURE, encoding='utf-8') as fh:
+            b = json.load(fh)
+        b['_note'] = '模拟接口（scripts/dev/mock_api.py），不是真实数据'
+        b['capabilities']['content_port'] = content_port
+        b['capabilities']['ui'] = {'skin': skin or 'material3', 'skins': ['board-v2', 'material3']}
+        for i in b['issues']:
+            for d in i['docs']:
+                d['url'] = f'http://127.0.0.1:{content_port}/d/{d["id"]}/'
+        for p in b['projects']:
+            for d in p.get('docs', []):
+                d['url'] = f'http://127.0.0.1:{content_port}/d/{d["id"]}/'
+        b.setdefault('tags', [])
+        b.setdefault('approvals', [])
+        b.setdefault('run_requests', [])
+        for i in b['issues']:
+            with_v3(i)
+        mock_h1(b)
+        self.uploads = {}
+        self.b = b
+        self.content_port = content_port
+        self.j2 = mock_j2.WorkspaceMock(self)  # J2
+        self.seq = 100
+        self.logs = {}
+        self.docs = {}
+        for i in b['issues']:
+            for w in i['workspaces']:
+                r = w.get('run')
+                if r:
+                    self.logs[r['id']] = self.seed_log(r)
+                    if r['state'] == 'running':
+                        r['_until'] = time.time() + RUN_SECONDS
+        for d in self.all_docs():
+            self.docs[d['id']] = {
+                'id': d['id'],
+                'title': d['title'],
+                'kind': d['kind'],
+                'url': d['url'],
+                'html': f'<h1>{html.escape(d["title"])}</h1><p>示例文档（模拟接口）。</p>',
+            }
+        self.dm = mock_docs.DocsMock(self)  # docs space (design D1)
+
+    # ---- helpers ------------------------------------------------------------------------------
+    def nid(self, prefix):
+        self.seq += 1
+        return f'{prefix}{self.seq}'
+
+    def issue(self, iid):
+        return next((i for i in self.b['issues'] if i['id'] == iid), None)
+
+    def project(self, pid):
+        return next((p for p in self.b['projects'] if p['id'] == pid), None)
+
+    def all_docs(self):
+        seen = {}
+        for i in self.b['issues']:
+            for d in i['docs']:
+                seen.setdefault(d['id'], d)
+        for p in self.b['projects']:
+            for d in p.get('docs', []):
+                seen.setdefault(d['id'], d)
+        return list(seen.values())
+
+    def seed_log(self, r):
+        t = r.get('started_at') or time.time()
+        out = [
+            {
+                'ts': t,
+                'kind': 'system',
+                'text': f'开始：{r["model"]} · 权限 {r["permission_mode"]} · 预算 ${r["budget_usd"]}',
+            },
+            {'ts': t + 5, 'kind': 'text', 'text': '先读任务说明和相关文件。'},
+            {'ts': t + 9, 'kind': 'tool', 'text': 'Read web/js/views/panel.js'},
+            {'ts': t + 12, 'kind': 'tool', 'text': 'Bash git status --short'},
+            {'ts': t + 14, 'kind': 'result', 'text': '工作区干净，在 ' + (r.get('branch') or 'hub/…') + ' 上'},
+        ]
+        if r['state'] == 'failed':
+            out.append({'ts': t + 900, 'kind': 'error', 'text': r.get('error') or '运行失败'})
+        if r['state'] in ('done', 'stopped'):
+            out.append({'ts': t + 600, 'kind': 'system', 'text': '已停止' if r['state'] == 'stopped' else '完成'})
+        return out
+
+    def derive(self, i):
+        if i.get('column_source') == 'manual':
+            return
+        ws = i['workspaces']
+        waiting = any(a.get('state') == 'pending' for a in i.get('approvals', [])) or any(
+            r.get('state') == 'pending' for r in i.get('run_requests', [])
+        )
+        if waiting or any(w.get('state') == 'waiting' for w in ws) or i.get('ci_red'):
+            c = 'attention'
+        elif any(w.get('live') or (w.get('run') or {}).get('state') in ('running', 'queued') for w in ws):
+            c = 'running'
+        elif any(p.get('state') == 'OPEN' for w in ws for p in w.get('prs', [])):
+            c = 'review'
+        elif not ws:
+            c = 'todo'
+        else:
+            c = 'done'
+        i['column'] = c
+
+    def profile(self, name):
+        return next((p for p in self.b['capabilities']['profiles'] if p['name'] == name), None)
+
+    def recount(self):
+        caps = self.b['capabilities']
+        for p in caps['profiles']:
+            p['running'] = p['queued'] = 0
+        for i in self.b['issues']:
+            for w in i['workspaces']:
+                r = w.get('run')
+                if r and r['state'] in ('running', 'queued'):
+                    p = self.profile(r['profile'])
+                    if p:
+                        p['running' if r['state'] == 'running' else 'queued'] += 1
+        for a in self.b['agents']:
+            p = self.profile(a['profile'])
+            if p:
+                a['running'] = p['running']
+        for t in self.b['tags']:
+            t['count'] = sum(1 for i in self.b['issues'] if t['id'] in i.get('tags', []) and not i.get('archived'))
+        for i in self.b['issues']:
+            i['children'] = [c['id'] for c in self.b['issues'] if c.get('parent_id') == i['id']]
+        self.b['approvals'] = [a for i in self.b['issues'] for a in i.get('approvals', []) if a['state'] == 'pending']
+        self.b['run_requests'] = [
+            r for i in self.b['issues'] for r in i.get('run_requests', []) if r['state'] == 'pending'
+        ]
+        for p in self.b['projects']:
+            p['issue_count'] = sum(
+                1 for i in self.b['issues'] if i.get('project_id') == p['id'] and not i.get('archived')
+            )
+
+    def tick(self):
+        now = time.time()
+        for i in self.b['issues']:
+            for w in i['workspaces']:
+                r = w.get('run')
+                if not r:
+                    continue
+                if r['state'] == 'running':
+                    r['cost_usd'] = round(min(r['budget_usd'], r['cost_usd'] + 0.03), 2)
+                    log = self.logs.setdefault(r['id'], [])
+                    if len(log) < 60:
+                        n = len(log)
+                        log.append(
+                            {
+                                'ts': now,
+                                'kind': ('tool', 'text', 'result')[n % 3],
+                                'text': (f'Edit web/js/file{n}.js', f'第 {n} 步：改完一处，接着看下一处。', 'ok')[
+                                    n % 3
+                                ],
+                            }
+                        )
+                    if r.get('_until') and now > r['_until']:
+                        r['state'] = 'done'
+                        r['ended_at'] = now
+                        w['live'] = False
+                        w['state'] = 'done'
+                        log.append({'ts': now, 'kind': 'system', 'text': '完成'})
+                        self.event('run_done', i, f'{i["title"]} · 执行完成')
+                        self.start_queued()
+        for i in self.b['issues']:
+            self.derive(i)
+        self.recount()
+        self.b['now'] = now
+
+    def start_queued(self):
+        for i in self.b['issues']:
+            for w in i['workspaces']:
+                r = w.get('run')
+                if r and r['state'] == 'queued' and not self.busy(r['profile'], exclude=r['id']):
+                    r['state'] = 'running'
+                    r['started_at'] = time.time()
+                    r['_until'] = time.time() + RUN_SECONDS
+                    w['live'] = True
+                    w['state'] = 'running'
+                    self.logs[r['id']] = self.seed_log(r)
+                    return
+
+    def busy(self, profile, exclude=''):
+        p = self.profile(profile)
+        n = sum(
+            1
+            for i in self.b['issues']
+            for w in i['workspaces']
+            if (w.get('run') or {}).get('profile') == profile
+            and w['run']['state'] == 'running'
+            and w['run']['id'] != exclude
+        )
+        return n >= (p or {}).get('cap', 1)
+
+    def event(self, kind, i, text):
+        self.b['events'].append(
+            {
+                'id': int(time.time() * 1000) % 10_000_000,
+                'ts': time.time(),
+                'kind': kind,
+                'ref': f'issue:{i["id"]}',
+                'text': text,
+                'major': False,
+                'seen': False,
+            }
+        )
+
+    def start_run(self, i, profile, budget, mode, repo=None):
+        p = self.profile(profile)
+        if not p:
+            raise ApiErr(400, f'没有这个档位：{profile}')
+        if mode == 'bypassPermissions':
+            raise ApiErr(400, '不允许 bypassPermissions')
+        repo = repo or i.get('repo')
+        caps_repo = next((r for r in self.b['capabilities']['repos'] if r['name'] == repo or r['short'] == repo), None)
+        if not caps_repo or not caps_repo.get('path'):
+            raise ApiErr(400, f'找不到 {repo or "（没选仓库）"} 的本地仓库')
+        rid = self.nid('r_')
+        slug = (i.get('key') or i['id']).lower()
+        queued = self.busy(profile)
+        r = {
+            'id': rid,
+            'state': 'queued' if queued else 'running',
+            'profile': profile,
+            'model': p['model'],
+            'cost_usd': 0.0,
+            'budget_usd': budget,
+            'permission_mode': mode,
+            'worktree': f'{caps_repo["short"]}/.claude/worktrees/hub-{slug}',
+            'branch': f'hub/{slug}',
+            'started_at': None if queued else time.time(),
+            'ended_at': None,
+            'error': '',
+            'session_id': rid + '-sess',
+        }
+        if not queued:
+            r['_until'] = time.time() + RUN_SECONDS
+        label = {'opus': 'Opus 5.5', 'sonnet': 'Sonnet 5.5', 'codex': 'Codex gpt-6.3'}.get(profile, p['label'])
+        w = {
+            'id': 'w_' + rid,
+            'source': 'hub-run',
+            'native_id': rid,
+            'model': label,
+            'state': r['state'],
+            'live': not queued,
+            'branch': r['branch'],
+            'worktree': r['worktree'],
+            'open_url': '',
+            'progress': None,
+            'prs': [],
+            'report': '',
+            'last_at': time.time(),
+            'run': r,
+        }
+        i['workspaces'].append(w)
+        i.setdefault('runs', []).append(r)
+        self.logs[rid] = (
+            self.seed_log(r) if not queued else [{'ts': time.time(), 'kind': 'system', 'text': '排队中，等空档'}]
+        )
+        self.event('run_start', i, f'{i["title"]} · 派给 {p["label"]}')
+        return r
+
+    # ---- routes -------------------------------------------------------------------------------
+    def handle(self, method, path, q, body):
+        self.tick()
+        b = self.b
+        seg = [urllib.parse.unquote(s) for s in path.split('/') if s][2:]  # after api/v2
+        if method == 'GET' and seg == ['board']:
+            out = copy.deepcopy(b)
+            for i in out['issues']:
+                for w in i['workspaces']:
+                    if w.get('run'):
+                        w['run'].pop('_until', None)
+                for r in i.get('runs', []):
+                    r.pop('_until', None)
+            self.j2.decorate_board(out)  # J2
+            out['docs_count'] = len(self.dm.items) + len(self.all_docs())
+            mock_spaces(out)
+            project_rids(out)  # design H1
+            # sidebar 近 24 小时 (design S3): the fixture's events per local hour, as the real board counts its event table
+            # (the fixture's events are dated; when all are older than a day, count back from the newest one)
+            ref = out['now'] if any(e['ts'] > out['now'] - 86400 for e in out['events']) else max([e['ts'] for e in out['events']] or [out['now']])
+            recent = [e['ts'] for e in out['events'] if ref - 86400 < e['ts'] <= ref]
+            out['activity_24h'] = [sum(1 for t in recent if time.localtime(t).tm_hour == h) for h in range(24)]
+            out['events_24h'] = len(recent)
+            return out
+        if method == 'GET' and seg == ['search']:
+            t = (q.get('q', [''])[0]).strip().lower()
+            res = []
+            if t:
+                for i in b['issues']:
+                    hay = ' '.join(
+                        filter(
+                            None,
+                            [i['title'], i.get('key'), i.get('body')]
+                            + [w.get('report') or '' for w in i['workspaces']],
+                        )
+                    ).lower()
+                    if t in hay:
+                        hit = next((w['report'] for w in i['workspaces'] if t in (w.get('report') or '').lower()), '')
+                        res.append(
+                            {
+                                'kind': 'issue',
+                                'id': i['id'],
+                                'title': i['title'],
+                                'sub': '模拟搜索',
+                                'hit': hit,
+                                'href': f'/?issue={i["id"]}',
+                            }
+                        )
+                for d in self.docs.values():
+                    if t in d['title'].lower() or t in d['html'].lower():
+                        res.append(
+                            {
+                                'kind': 'doc',
+                                'id': d['id'],
+                                'title': d['title'],
+                                'sub': '文档正文',
+                                'hit': '',
+                                'href': f'#/d/{d["id"]}',  # as the real server (docs/api-v2.md)
+                            }
+                        )
+            return {'results': res[:30]}
+        out = self.dm.handle(method, seg, q, body)  # docs space (design D1)
+        if out is not mock_docs.UNHANDLED:
+            return out
+        if method == 'GET' and len(seg) == 2 and seg[0] == 'runs':
+            r = self.find_run(seg[1])
+            tail = int(q.get('tail', ['200'])[0])
+            return {'run': {k: v for k, v in r.items() if k != '_until'}, 'log': self.logs.get(r['id'], [])[-tail:]}
+        if method == 'GET' and len(seg) == 2 and seg[0] == 'docs':
+            d = self.docs.get(seg[1])
+            if not d:
+                raise ApiErr(404, '找不到这篇文档')
+            links = [{'issue_id': i['id']} for i in b['issues'] if any(x['id'] == d['id'] for x in i['docs'])]
+            links += [
+                {'project_id': p['id']} for p in b['projects'] if any(x['id'] == d['id'] for x in p.get('docs', []))
+            ]
+            return {'doc': {k: v for k, v in d.items() if k != 'html'}, 'links': links}
+        if method == 'POST' and seg == ['issues']:
+            title = (body.get('title') or '').strip()
+            if not title:
+                raise ApiErr(400, '标题不能为空')
+            pid = body.get('project_id')
+            if pid and not self.project(pid):
+                raise ApiErr(404, '找不到这个需求')
+            iid = self.nid('i_user_')
+            i = {
+                'id': iid,
+                'key': '',
+                'title': title,
+                'type': 'task',
+                'project_id': pid,
+                'repo': self.short(body.get('repo')),
+                'column': 'todo',
+                'column_source': 'derived',
+                'needs': '',
+                'ci_red': False,
+                'last_step': '',
+                'context': None,
+                'membership': {'source': 'manual' if pid else 'inbox', 'evidence': '手动建立', 'locked': bool(pid)},
+                'state_guessed': False,
+                'workspaces': [],
+                'docs': [],
+                'runs': [],
+                'archived': False,
+                'created_by': 'user',
+                'body': body.get('body') or '',
+                'last_at': time.time(),
+            }
+            with_v3(i)
+            if body.get('category') is not None and body['category'] not in K.CATEGORIES:
+                raise ApiErr(400, 'category 只能是 ' + K.menu())
+            i['category'], i['category_source'] = (body['category'], 'user') if body.get('category') else K.derive(i)
+            i.update(estimate=None, priority_source=None, tags_source=None)
+            out = {'ok': True, 'issue_id': iid}
+            if body.get('then') == 'dispatch':
+                if not body.get('profile'):
+                    raise ApiErr(400, '派发要选档位')
+                b['issues'].append(i)
+                try:
+                    out['run'] = self.start_run(
+                        i,
+                        body['profile'],
+                        float(body.get('budget_usd') or 3),
+                        body.get('permission_mode') or 'acceptEdits',
+                        body.get('repo'),
+                    )
+                except ApiErr:
+                    b['issues'].remove(i)
+                    raise
+            else:
+                b['issues'].append(i)
+            self.derive(i)
+            return out
+        if method == 'PATCH' and len(seg) == 2 and seg[0] == 'issues':
+            i = self.issue(seg[1]) or self.missing('任务')
+            if 'title' in body:
+                i['title'] = body['title']
+            if 'body' in body:
+                i['body'] = body['body']
+            if 'column' in body:
+                c = body['column']
+                if c is None:
+                    i['column_source'] = 'derived'
+                    self.derive(i)
+                elif c in COLS:
+                    i['column'] = c
+                    i['column_source'] = 'manual'
+                else:
+                    raise ApiErr(400, f'没有这一列：{c}')
+            if 'archived' in body:
+                i['archived'] = bool(body['archived'])
+            if 'project_id' in body:
+                self.set_project(i, body['project_id'])
+            return {'ok': True}
+        if method == 'POST' and seg == ['sessions', 'move']:
+            src, _, native = (body.get('session') or '').partition(':')
+            target = body.get('target')
+            owner = next(
+                (i for i in b['issues'] for w in i['workspaces'] if w['source'] == src and w['native_id'] == native),
+                None,
+            )
+            if not owner:
+                raise ApiErr(404, '找不到这个对话')
+            w = next(w for w in owner['workspaces'] if w['source'] == src and w['native_id'] == native)
+            if target and target.startswith('issue:'):
+                dest = self.issue(target[6:]) or self.missing('任务')
+                owner['workspaces'].remove(w)
+                dest['workspaces'].append(w)
+                self.derive(dest)
+            elif target and target.startswith('project:'):
+                if len(owner['workspaces']) > 1:
+                    owner['workspaces'].remove(w)
+                    ni = copy.deepcopy(owner)
+                    ni.update(
+                        {
+                            'id': self.nid('i_moved_'),
+                            'workspaces': [w],
+                            'docs': [],
+                            'runs': [],
+                            'column_source': 'derived',
+                        }
+                    )
+                    b['issues'].append(ni)
+                    owner = ni
+                self.set_project(owner, target[8:])
+            elif target == 'inbox':
+                self.set_project(owner, 'inbox')
+            elif target is None:
+                owner['membership']['locked'] = False
+            else:
+                raise ApiErr(400, '目标不对')
+            self.derive(owner)
+            return {'ok': True}
+        if method == 'POST' and seg == ['projects']:
+            title = (body.get('title') or '').strip()
+            if not title:
+                raise ApiErr(400, '需求名称不能为空')
+            pid = self.nid('p_user_')
+            b['projects'].append(
+                {
+                    'id': pid,
+                    'key': body.get('key') or '',
+                    'title': title,
+                    'color': '#6cc3e0',
+                    'source': 'manual',
+                    'evidence': '手动建立',
+                    'pinned': True,
+                    'issue_count': 0,
+                    'repos': [],
+                    'last_at': time.time(),
+                    'archived': False,
+                    'docs': [],
+                }
+            )
+            return {'ok': True, 'project_id': pid}
+        if method == 'PATCH' and len(seg) == 2 and seg[0] == 'projects':
+            p = self.project(seg[1]) or self.missing('需求')
+            if body.get('status') not in (None, 'todo', 'running', 'done'):
+                raise ApiErr(400, 'status 只能是 todo / running / done 或 null')
+            for k in ('title', 'pinned', 'archived', 'theme', 'body', 'priority'):
+                if k in body:
+                    p[k] = body[k]
+            if 'status' in body:
+                p['status_manual'] = body['status']
+            if 'theme' in body:
+                p['theme_manual'] = True
+            if 'eta' in body:
+                eta = dict(p.get('eta') or {})
+                for c, d in (body['eta'] or {}).items():
+                    if d:
+                        eta[c] = d
+                    else:
+                        eta.pop(c, None)
+                p['eta'] = eta
+            return {'ok': True}
+        if method == 'POST' and seg == ['inbox', 'accept']:
+            i = self.issue(body.get('issue_id')) or self.missing('任务')
+            self.set_project(i, body.get('project_id'))
+            b['inbox_suggestions'] = [s for s in b['inbox_suggestions'] if s['issue_id'] != i['id']]
+            return {'ok': True}
+        if method == 'POST' and len(seg) == 3 and seg[0] == 'issues' and seg[2] == 'dispatch':
+            i = self.issue(seg[1]) or self.missing('任务')
+            r = self.start_run(
+                i,
+                body.get('profile'),
+                float(body.get('budget_usd') or 3),
+                body.get('permission_mode') or 'acceptEdits',
+                body.get('repo'),
+            )
+            if body.get('note'):
+                self.logs[r['id']].insert(1, {'ts': time.time(), 'kind': 'system', 'text': '补充说明：' + body['note']})
+            if body.get('images'):
+                self.logs[r['id']].insert(
+                    1, {'ts': time.time(), 'kind': 'system', 'text': f'附图 {len(body["images"])} 张'}
+                )
+            self.derive(i)
+            return {'ok': True, 'run': {k: v for k, v in r.items() if k != '_until'}}
+        if method == 'POST' and len(seg) == 3 and seg[0] == 'runs' and seg[2] == 'stop':
+            r = self.find_run(seg[1])
+            if r['state'] not in ('running', 'queued'):
+                raise ApiErr(409, '这个执行已经停了')
+            r['state'] = 'stopped'
+            r['ended_at'] = time.time()
+            for i in b['issues']:
+                for w in i['workspaces']:
+                    if w.get('run') is r:
+                        w['live'] = False
+                        w['state'] = 'stopped'
+            self.logs.setdefault(r['id'], []).append({'ts': time.time(), 'kind': 'system', 'text': '你停止了这个执行'})
+            self.start_queued()
+            return {'ok': True}
+        if method == 'POST' and len(seg) == 3 and seg[0] == 'runs' and seg[2] == 'message':
+            r = self.find_run(seg[1])
+            text = (body.get('text') or '').strip()
+            if not text:
+                raise ApiErr(400, '消息不能为空')
+            if r['state'] in ('running', 'queued'):
+                raise ApiErr(409, '它还在跑，等它停下再发')
+            r['state'] = 'running'
+            r['ended_at'] = None
+            r['error'] = ''
+            r['_until'] = time.time() + RUN_SECONDS
+            for i in b['issues']:
+                for w in i['workspaces']:
+                    if w.get('run') is r:
+                        w['live'] = True
+                        w['state'] = 'running'
+                        w['report'] = ''
+            self.logs.setdefault(r['id'], []).append({'ts': time.time(), 'kind': 'system', 'text': '你说：' + text})
+            return {'ok': True}
+        if method == 'POST' and seg == ['docs']:
+            title = (body.get('title') or '').strip()
+            if not title:
+                raise ApiErr(400, '标题不能为空')
+            path = body.get('path') or ''
+            content = body.get('content')
+            if path:
+                path = os.path.expanduser(path)
+                if not os.path.isabs(path) or not os.path.isfile(path):
+                    raise ApiErr(400, f'找不到文件：{path}')
+                content = open(path, encoding='utf-8', errors='replace').read()
+            if content is None:
+                raise ApiErr(400, '要给文件路径或内容')
+            if body.get('format') == 'md':
+                content = '<pre style="white-space:pre-wrap;font:14px/1.6 system-ui">' + html.escape(content) + '</pre>'
+            did = self.nid('d_')
+            url = f'http://127.0.0.1:{self.content_port}/d/{did}/'
+            d = {'id': did, 'title': title, 'kind': body.get('kind') or 'note', 'url': url}
+            self.docs[did] = dict(d, html=content)
+            if body.get('issue_id'):
+                (self.issue(body['issue_id']) or self.missing('任务'))['docs'].append(d)
+            elif body.get('project_id'):
+                (self.project(body['project_id']) or self.missing('需求')).setdefault('docs', []).append(d)
+            return {'ok': True, 'doc_id': did, 'url': url}
+        if method == 'POST' and len(seg) == 3 and seg[0] == 'docs' and seg[2] == 'link':
+            d = self.docs.get(seg[1]) or self.missing('文档')
+            ref = {k: v for k, v in d.items() if k in ('id', 'title', 'kind', 'url')}
+            owner = self.issue(body['issue_id']) if body.get('issue_id') else self.project(body.get('project_id'))
+            if not owner:
+                self.missing('任务或需求')
+            lst = owner.setdefault('docs', [])
+            if body.get('unlink'):
+                owner['docs'] = [x for x in lst if x['id'] != d['id']]
+            elif not any(x['id'] == d['id'] for x in lst):
+                lst.append(ref)
+            return {'ok': True}
+        if method == 'POST' and seg == ['events', 'seen']:
+            ids = set(body.get('ids') or [])
+            for e in b['events']:
+                if e['id'] in ids:
+                    e['seen'] = True
+            return {'ok': True}
+        out = self.handle_v3(method, seg, q, body)
+        if out is not None:
+            return out
+        try:  # J2
+            out = self.j2.handle(method, seg, q, body)
+        except mock_j2.Err as e:
+            raise ApiErr(e.code, e.msg) from None
+        if out is not mock_j2.UNHANDLED:
+            return out
+        raise ApiErr(404, f'模拟接口没有 {method} {path}')
+
+    # ---- wave 3 (docs/api-v3.md § G/H) -------------------------------------------------------------------
+    def tag(self, tid):
+        return next((t for t in self.b['tags'] if t['id'] == tid), None)
+
+    def tag_by_name(self, name):
+        return next((t for t in self.b['tags'] if t['name'].lower() == str(name).lower()), None)
+
+    def new_tag(self, name, color=None):
+        name = (name or '').strip()
+        if not name:
+            raise ApiErr(400, '标签名不能为空')
+        t = {'id': self.nid('t_'), 'name': name, 'color': color or '#738496', 'count': 0}
+        self.b['tags'].append(t)
+        return t
+
+    def find_approval(self, aid):
+        for i in self.b['issues']:
+            for a in i.get('approvals', []):
+                if a['id'] == aid:
+                    return i, a
+        raise ApiErr(404, f'没有这个批准请求：{aid}')
+
+    def find_request(self, rid):
+        for i in self.b['issues']:
+            for r in i.get('run_requests', []):
+                if r['id'] == rid:
+                    return i, r
+        raise ApiErr(404, f'没有这个派发申请：{rid}')
+
+    def handle_v3(self, method, seg, q, body):
+        b = self.b
+        if method == 'GET' and seg == ['tags']:
+            return {'tags': b['tags']}
+        if method == 'POST' and seg == ['tags']:
+            if self.tag_by_name(body.get('name')):
+                raise ApiErr(409, '已经有这个标签了')
+            return {'ok': True, 'tag': self.new_tag(body.get('name'), body.get('color'))}
+        if method in ('PATCH', 'POST') and len(seg) == 3 and seg[0] == 'issues' and seg[2] == 'meta':
+            i = self.issue(seg[1]) or self.missing('任务')
+            keys = [k for k in ('priority', 'tags', 'parent_id', 'category', 'estimate') if k in body]
+            if not keys:
+                raise ApiErr(400, '没有要改的字段（priority / tags / parent_id / category / estimate）')
+            if body.get('category') is not None and body['category'] not in K.CATEGORIES:
+                raise ApiErr(400, 'category 只能是 ' + K.menu())
+            if 'estimate' in body and body['estimate'] is not None and not isinstance(body['estimate'], (int, float)):
+                raise ApiErr(400, 'estimate 要是数字或 null')
+            if 'priority' in body and body['priority'] is not None and body['priority'] not in PRIORITIES:
+                raise ApiErr(400, 'priority 只能是 urgent / high / medium / low 或 null')
+            if 'tags' in body:
+                if not isinstance(body['tags'], list) or not all(isinstance(t, str) for t in body['tags']):
+                    raise ApiErr(400, 'tags 必须是标签 id 的列表')
+                for t in body['tags']:
+                    if not self.tag(t):
+                        raise ApiErr(404, f'没有这个标签：{t}')
+            pid = body.get('parent_id')
+            if pid:
+                self.issue(pid) or self.missing('父任务')
+                x = pid
+                while x:
+                    if x == i['id']:
+                        raise ApiErr(400, '父任务不能是它自己或它的子任务')
+                    x = (self.issue(x) or {}).get('parent_id')
+            if 'priority' in body:
+                i['priority'] = body['priority']
+                i['priority_source'] = 'user' if body['priority'] else None
+            if 'tags' in body:
+                i['tags'] = list(dict.fromkeys(body['tags']))
+                i['tags_source'] = 'user' if i['tags'] else None
+            if 'category' in body:
+                if body['category']:
+                    i['category'], i['category_source'] = body['category'], 'user'
+                else:
+                    i['category'], i['category_source'] = K.derive({**i, 'category': None})
+            if 'estimate' in body:
+                i['estimate'] = body['estimate']
+            if 'parent_id' in body:
+                i['parent_id'] = pid or None
+            self.recount()
+            return {'ok': True, 'issue_id': i['id'], 'changed': keys}
+        if method == 'POST' and len(seg) == 3 and seg[0] == 'issues' and seg[2] == 'tags':
+            i = self.issue(seg[1]) or self.missing('任务')
+            t = self.tag(body.get('tag_id')) if body.get('tag_id') else self.tag_by_name(body.get('name'))
+            if not t and body.get('tag_id'):
+                raise ApiErr(404, '没有这个标签')
+            t = t or self.new_tag(body.get('name'), body.get('color'))
+            if t['id'] not in i['tags']:
+                i['tags'].append(t['id'])
+            self.recount()
+            return {'ok': True, 'tag': t}
+        if method == 'POST' and len(seg) == 3 and seg[0] == 'issues' and seg[2] == 'relations':
+            i = self.issue(seg[1]) or self.missing('任务')
+            typ = body.get('type')
+            if typ not in INVERSE:
+                raise ApiErr(400, 'type 只能是 blocks / blocked_by / related / duplicate')
+            other = self.issue(body.get('issue_id')) or self.missing('任务')
+            if other['id'] == i['id']:
+                raise ApiErr(400, '不能和自己关联')
+            old = next((r for r in i['relations'] if r['type'] == typ and r['issue_id'] == other['id']), None)
+            if old:
+                return {'ok': True, 'relation': old}
+            rid = self.nid('rl_')
+            r = {'id': rid, 'type': typ, 'issue_id': other['id']}
+            i['relations'].append(r)
+            other['relations'].append({'id': rid, 'type': INVERSE[typ], 'issue_id': i['id']})
+            return {'ok': True, 'relation': r}
+        if method == 'DELETE' and len(seg) == 2 and seg[0] == 'relations':
+            found = False
+            for i in b['issues']:
+                n = len(i['relations'])
+                i['relations'] = [r for r in i['relations'] if r['id'] != seg[1]]
+                found = found or len(i['relations']) != n
+            if not found:
+                raise ApiErr(404, '没有这条关联')
+            return {'ok': True}
+        if method == 'GET' and seg == ['approvals']:
+            return {'approvals': b['approvals']}
+        if method == 'POST' and seg == ['approvals']:
+            # what `bin/hub mcp` sends for a run in permission mode approve (needs X-Agent-Hub-Caller: mcp)
+            if getattr(self, 'request_caller', None) != 'mcp':
+                raise ApiErr(403, '这个接口只给 agent_hub MCP 用（缺少 X-Agent-Hub-Caller: mcp）')
+            tool = (body.get('tool_name') or '').strip()
+            if not tool:
+                raise ApiErr(400, '缺少 tool_name')
+            run = self.find_run(body.get('run_id') or '')
+            owner = next(i for i in b['issues'] for w in i['workspaces'] if w.get('run') is run)
+            inp = body.get('input') or {}
+            summary = inp.get('command') or inp.get('file_path') or json.dumps(inp, ensure_ascii=False)[:200]
+            a = {
+                'id': self.nid('ap_'),
+                'run_id': run['id'],
+                'tool': tool,
+                'summary': summary,
+                'input_summary': summary,
+                'state': 'pending',
+                'remember': False,
+                'requested_by': run['id'],
+                'message': '',
+                'created_at': time.time(),
+                'decided_at': None,
+                'issue_id': owner['id'],
+            }
+            owner['approvals'].append(a)
+            for w in owner['workspaces']:
+                if w.get('run') is run:
+                    w['state'] = 'waiting'
+                    w['report'] = f'等你批准：{tool} {summary}'
+            self.derive(owner)
+            self.recount()
+            return {'ok': True, 'approval': a}
+        if method == 'POST' and len(seg) == 2 and seg[0] == 'approvals':
+            self.need_token()
+            i, a = self.find_approval(seg[1])
+            if a['state'] != 'pending':
+                raise ApiErr(409, '这个批准请求已经处理过了')
+            if body.get('decision') not in ('allow', 'deny'):
+                raise ApiErr(400, 'decision 只能是 allow 或 deny')
+            a['state'] = 'allowed' if body['decision'] == 'allow' else 'denied'
+            a['remember'] = bool(body.get('remember')) and a['state'] == 'allowed'
+            a['decided_at'] = time.time()
+            for w in i['workspaces']:
+                if (w.get('run') or {}).get('id') == a['run_id']:
+                    w['state'] = 'running'
+                    w['report'] = ('已允许 ' if a['state'] == 'allowed' else '已拒绝 ') + a['tool']
+                    self.logs.setdefault(a['run_id'], []).append(
+                        {
+                            'ts': time.time(),
+                            'kind': 'system',
+                            'text': w['report'] + (' · 本次运行之后都允许' if a['remember'] else ''),
+                        }
+                    )
+            i['approvals'] = [x for x in i['approvals'] if x['state'] == 'pending']
+            self.derive(i)
+            self.recount()
+            return {'ok': True, 'approval': a}
+        if method == 'GET' and seg == ['run-requests']:
+            return {'run_requests': b['run_requests']}
+        if method == 'POST' and seg == ['run-requests']:
+            i = self.issue(body.get('issue_id')) or self.missing('任务')
+            if not self.profile(body.get('profile')):
+                raise ApiErr(400, f'没有这个档位：{body.get("profile")}')
+            r = {
+                'id': self.nid('rq_'),
+                'issue_id': i['id'],
+                'profile': body['profile'],
+                'budget_usd': body.get('budget_usd'),
+                'note': body.get('note') or '',
+                'requested_by': body.get('requested_by') or 'agent',
+                'state': 'pending',
+                'run_id': None,
+                'error': None,
+                'created_at': time.time(),
+                'decided_at': None,
+            }
+            i['run_requests'].append(r)
+            self.derive(i)
+            self.recount()
+            return {'ok': True, 'run_request': r}
+        if method == 'POST' and len(seg) == 3 and seg[0] == 'run-requests' and seg[2] in ('approve', 'reject'):
+            self.need_token()
+            i, r = self.find_request(seg[1])
+            if r['state'] != 'pending':
+                raise ApiErr(409, '这个派发申请已经处理过了')
+            run = None
+            if seg[2] == 'approve':
+                budget = body.get('budget_usd', r.get('budget_usd'))
+                if not isinstance(budget, (int, float)) or isinstance(budget, bool) or budget <= 0:
+                    raise ApiErr(400, 'budget_usd 要填数字（美元）')
+                try:
+                    run = self.start_run(i, r['profile'], float(budget), body.get('permission_mode') or 'acceptEdits')
+                except ApiErr as e:
+                    r['error'] = e.msg
+                    raise
+                r.update(state='approved', run_id=run['id'], decided_at=time.time(), error=None)
+            else:
+                r.update(state='rejected', decided_at=time.time())
+            i['run_requests'] = [x for x in i['run_requests'] if x['state'] == 'pending']
+            self.derive(i)
+            self.recount()
+            out = {'ok': True, 'run_request': r}
+            if run:
+                out['run'] = {k: v for k, v in run.items() if k != '_until'}
+            return out
+        if method == 'POST' and seg == ['uploads']:
+            mime = body.get('mime') or ''
+            if mime not in ('image/png', 'image/jpeg', 'image/gif', 'image/webp'):
+                raise ApiErr(400, '只收 png / jpg / gif / webp 图片')
+            data = body.get('data_base64') or ''
+            if not isinstance(data, str) or len(data) * 3 // 4 > 10 * 1024 * 1024:
+                raise ApiErr(400, '图片超过 10 MB')
+            uid = self.nid('up_')
+            name = re.sub(r'[^A-Za-z0-9._-]+', '_', body.get('name') or 'image')[:80]
+            self.uploads[uid] = {'name': name, 'mime': mime, 'bytes': len(data) * 3 // 4}
+            return {'ok': True, 'id': uid, 'path': f'/mock-uploads/{uid}/{name}', 'url': f'/api/v2/uploads/{uid}'}
+        return None
+
+    def need_token(self):
+        if getattr(self, 'request_token', None) != TOKEN:
+            raise ApiErr(403, '需要看板页面里的确认令牌（X-Agent-Hub-Token），请从看板页面操作')
+
+    def short(self, repo):
+        r = next((x for x in self.b['capabilities']['repos'] if x['name'] == repo), None)
+        return r['short'] if r else repo
+
+    def set_project(self, i, pid):
+        if pid is None:
+            i['membership']['locked'] = False
+            return
+        if pid == 'inbox':
+            i['project_id'] = None
+        else:
+            if not self.project(pid):
+                raise ApiErr(404, '找不到这个需求')
+            i['project_id'] = pid
+        i['membership'] = {'source': 'manual', 'evidence': '你手动放的', 'locked': True}
+
+    def find_run(self, rid):
+        for i in self.b['issues']:
+            for w in i['workspaces']:
+                if (w.get('run') or {}).get('id') == rid:
+                    return w['run']
+        raise ApiErr(404, '找不到这个执行')
+
+    @staticmethod
+    def err(code, msg):
+        return ApiErr(code, msg)
+
+    def missing(self, what):
+        raise ApiErr(404, f'找不到这个{what}')
+
+
+class ApiErr(Exception):
+    def __init__(self, code, msg):
+        super().__init__(msg)
+        self.code = code
+        self.msg = msg
+
+
+def make_app(mock, port, static_dir=None, extra_origins=()):
+    allowed = {f'http://127.0.0.1:{port}', f'http://localhost:{port}', *extra_origins}
+
+    class App(BaseHTTPRequestHandler):
+        def log_message(self, fmt, *a):
+            pass
+
+        head_only = False
+
+        def send(self, code, data, ctype='application/json; charset=utf-8'):
+            raw = data if isinstance(data, bytes) else json.dumps(data, ensure_ascii=False).encode('utf-8')
+            self.send_response(code)
+            self.send_header('Content-Type', ctype)
+            self.send_header('Content-Length', str(len(raw)))
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            if not self.head_only:
+                self.wfile.write(raw)
+
+        def do_HEAD(self):
+            # Next.js prefetches export segments (*.txt) with HEAD first; the real server must answer it too.
+            self.head_only = True
+            self.do_GET()
+
+        def api(self, method):
+            u = urllib.parse.urlsplit(self.path)
+            body = {}
+            if method != 'GET':
+                origin = self.headers.get('Origin')
+                if self.headers.get('X-Agent-Hub') != '1' or (origin and origin not in allowed):
+                    return self.send(403, {'ok': False, 'error': '写操作要从看板发出（缺少 X-Agent-Hub 或来源不对）'})
+                n = int(self.headers.get('Content-Length') or 0)
+                try:
+                    body = json.loads(self.rfile.read(n) or b'{}')
+                except ValueError:
+                    return self.send(400, {'ok': False, 'error': '请求体不是 JSON'})
+                if method == 'DELETE':  # J2: like app.py, a DELETE query fills missing body keys (?confirm=1)
+                    for k, v in urllib.parse.parse_qs(u.query).items():
+                        body.setdefault(k, v[0])
+            try:
+                with LOCK:
+                    mock.request_token = self.headers.get('X-Agent-Hub-Token')
+                    mock.request_caller = self.headers.get('X-Agent-Hub-Caller')
+                    mock.j2.headers = dict(self.headers.items())  # J2
+                    out = mock.handle(method, u.path, urllib.parse.parse_qs(u.query), body)
+            except ApiErr as e:
+                return self.send(e.code, {'ok': False, 'error': e.msg})
+            if method == 'GET' and u.path == '/api/v2/board':
+                raw = json.dumps(out, ensure_ascii=False, sort_keys=True).encode('utf-8')
+                # the clock alone does not make a new board
+                same = json.dumps({k: v for k, v in out.items() if k != 'now'}, ensure_ascii=False, sort_keys=True)
+                tag = '"' + hashlib.sha1(same.encode('utf-8')).hexdigest()[:16] + '"'
+                if self.headers.get('If-None-Match') == tag:
+                    self.send_response(304)
+                    self.send_header('ETag', tag)
+                    self.end_headers()
+                    return
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json; charset=utf-8')
+                self.send_header('Content-Length', str(len(raw)))
+                self.send_header('ETag', tag)
+                self.send_header('Cache-Control', 'no-cache')
+                self.end_headers()
+                self.wfile.write(raw)
+                return
+            self.send(200, out)
+
+        def do_GET(self):
+            u = urllib.parse.urlsplit(self.path)
+            # J2: SSE chat stream and uploaded images (outside the lock: the stream stays open)
+            if mock_j2.serve_stream(self, mock.j2, u.path, u.query) or mock_j2.serve_upload(self, mock.j2, u.path):
+                return
+            if u.path.startswith('/api/v2/'):
+                return self.api('GET')
+            if not static_dir:
+                return self.send(
+                    404,
+                    '没有这个地址（模拟接口只提供 /api/v2/*；加 --static 才托管前端）'.encode(),
+                    'text/plain; charset=utf-8',
+                )
+            f = static_file(static_dir, u.path)
+            if not f:
+                f = os.path.join(static_dir, '404.html')
+                if not os.path.isfile(f):
+                    return self.send(404, b'not found', 'text/plain')
+                with open(f, 'rb') as fh:
+                    return self.send(404, fh.read(), TYPES['.html'])
+            with open(f, 'rb') as fh:
+                raw = fh.read()
+            if f.endswith('.html') and b'name="agent-hub-token"' not in raw:
+                # like the real server (agent_hub/server/app.py): the decision token goes into every served page
+                raw = re.sub(
+                    rb'(<head[^>]*>)',
+                    rb'\g<1><meta name="agent-hub-token" content="' + TOKEN.encode() + rb'">',
+                    raw,
+                    count=1,
+                )
+            self.send(200, raw, TYPES.get(os.path.splitext(f)[1], 'application/octet-stream'))
+
+        def do_DELETE(self):
+            self.api('DELETE')
+
+        def do_POST(self):
+            self.api('POST')
+
+        def do_PATCH(self):
+            self.api('PATCH')
+
+    return App
+
+
+def static_file(root, path):
+    """How the Python server is meant to serve the Next.js export (trailingSlash: false): /x -> x.html, / -> index.html."""
+    root = os.path.realpath(root)
+    rel = urllib.parse.unquote(path).lstrip('/')
+    for cand in ([rel] if rel else []) + [rel + '.html' if rel else 'index.html', os.path.join(rel, 'index.html')]:
+        f = os.path.realpath(os.path.join(root, cand))
+        if (f == root or f.startswith(root + os.sep)) and os.path.isfile(f):
+            return f
+    return None
+
+
+def make_content(mock):
+    class Content(BaseHTTPRequestHandler):
+        def log_message(self, fmt, *a):
+            pass
+
+        def do_GET(self):
+            parts = [p for p in self.path.split('/') if p]
+            if parts[:1] == ['preview']:  # J2: what a workspace's dev server "serves" in the preview tab
+                raw = mock_j2.PREVIEW_PAGE.encode('utf-8')
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/html; charset=utf-8')
+                self.send_header('Content-Length', str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
+            d = mock.docs.get(parts[1]) if len(parts) >= 2 and parts[0] == 'd' else None
+            if not d:
+                self.send_response(404)
+                self.end_headers()
+                return
+            page = (
+                d['html']
+                if '<html' in d['html'].lower()
+                else (
+                    '<!DOCTYPE html><meta charset="utf-8"><body style="font:15px/1.6 system-ui;padding:24px;color:#172b4d;background:#fff">'
+                    + d['html']
+                )
+            )
+            raw = page.encode('utf-8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.send_header('Content-Length', str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+    return Content
+
+
+class Server(ThreadingHTTPServer):
+    # The default listen backlog (5) resets connections when a browser fetches the export's chunks in parallel.
+    request_queue_size = 128
+    daemon_threads = True
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--port', type=int, default=18962)
+    ap.add_argument('--content-port', type=int, default=18963)
+    ap.add_argument('--static', help='serve this built export (e.g. packages/web/out) at /')
+    ap.add_argument('--allow-origin', action='append', default=[], help='extra Origin allowed for writes (next dev)')
+    ap.add_argument('--skin', choices=('board-v2', 'material3'), help='capabilities.ui.skin to report')
+    a = ap.parse_args()
+    mock = Mock(a.content_port, a.skin)
+    content = Server(('127.0.0.1', a.content_port), make_content(mock))
+    threading.Thread(target=content.serve_forever, daemon=True).start()
+    app = Server(('127.0.0.1', a.port), make_app(mock, a.port, a.static, a.allow_origin))
+    print(f'模拟接口：http://127.0.0.1:{a.port}/  内容端口：{a.content_port}', flush=True)
+    app.serve_forever()
+
+
+if __name__ == '__main__':
+    main()

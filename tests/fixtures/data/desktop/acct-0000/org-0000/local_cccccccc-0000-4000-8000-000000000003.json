@@ -1,0 +1,39 @@
+{
+ "sessionId": "local_cccccccc-0000-4000-8000-000000000003",
+ "recordKind": "ccd",
+ "model": "claude-opus-5-5",
+ "effort": "high",
+ "createdAt": 1797582000000,
+ "lastActivityAt": 1797599880000,
+ "isArchived": false,
+ "interruptedAwaitingPerson": null,
+ "permissionMode": "acceptEdits",
+ "titleSource": "tool",
+ "title": "side check",
+ "cwd": "{ROOT}/repos/acme-backend",
+ "branch": "feat/shared",
+ "cliSessionId": "33333333-3333-4333-8333-333333333333",
+ "lastAssistantCliSessionId": "33333333-3333-4333-8333-333333333333",
+ "lastAssistantUuid": "u-c",
+ "priorCliSessionIds": [
+  "44444444-4444-4444-8444-444444444444"
+ ],
+ "spawnedFrom": {
+  "sessionId": "local_aaaaaaaa-0000-4000-8000-000000000001",
+  "taskId": "t2",
+  "title": "y",
+  "name": "y",
+  "sideSession": true
+ },
+ "startChain": {
+  "firstSessionId": "local_aaaaaaaa-0000-4000-8000-000000000001",
+  "depth": 1
+ },
+ "postTurnSummary": {
+  "status_category": "completed",
+  "status_detail": "checked",
+  "needs_action": "",
+  "summarizes_uuid": "u-c"
+ },
+ "postTurnSummaryFor": "u-c"
+}

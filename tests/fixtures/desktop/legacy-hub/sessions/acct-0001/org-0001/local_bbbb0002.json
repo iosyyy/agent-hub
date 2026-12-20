@@ -1,0 +1,30 @@
+{
+ "recordKind": "ccd",
+ "sessionId": "local_bbbb0002",
+ "title": "",
+ "model": "claude-sonnet-5-5",
+ "effort": "",
+ "cwd": "__ROOT__/repos/acme-h5",
+ "branch": "fix/3123",
+ "worktreeName": "fix-3123",
+ "createdAt": -3000000,
+ "lastActivityAt": -60000,
+ "cliSessionId": "cli-bbbb0002",
+ "spawnedFrom": {
+  "sessionId": "local_aaaa0001"
+ },
+ "startChain": {
+  "firstSessionId": "local_aaaa0001"
+ },
+ "turnWrapUp": {
+  "description": "h5 merge queue 修复进行中，等 CI 结果然后重新加入合并队列，再看一次"
+ },
+ "isArchived": false,
+ "prs": [
+  {
+   "url": "https://github.com/acme/acme-h5/pull/3123",
+   "repo": "acme/acme-h5",
+   "prNumber": 3123
+  }
+ ]
+}

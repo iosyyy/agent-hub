@@ -1,0 +1,27 @@
+[project]
+name = "agent-hub"
+version = "0.3.0.dev0"
+description = "A local workspace for the coding agents running on this machine"
+requires-python = ">=3.11"
+license = "MIT"
+# The backend is standard library only at runtime: no dependencies.
+dependencies = []
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+# src/ is the phase-1 single-file hub (hub.py), kept only until the switch-over and then removed; not linted.
+extend-exclude = ["node_modules", "packages", ".dev-data", "src", "web"]
+
+[tool.ruff.lint]
+# pycodestyle errors / warnings, pyflakes, isort, bugbear, pyupgrade
+select = ["E", "W", "F", "I", "B", "UP"]
+ignore = [
+  "E501", # long lines are the formatter's job; the limit above is the target
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["agent_hub"]
+
+[tool.ruff.format]
+quote-style = "preserve"

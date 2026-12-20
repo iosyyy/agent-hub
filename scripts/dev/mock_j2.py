@@ -1,0 +1,1207 @@
+"""Development-only mock routes for the workspace UI (track J2): git and review (§ G), workspace operations, settings,
+tags, worktrees (§ I), chats with SSE (§ K) and approvals (§ H decisions), uploads. NOT part of the product.
+
+Hooked into scripts/dev/mock_api.py through a few clearly marked lines (Mock.__init__, Mock.handle, the HTTP handler);
+everything else lives here so the board track's edits to mock_api.py merge cleanly. Replies follow the real routes'
+shapes (agent_hub/server/routes_git.py, routes_workspace.py, routes_chat.py, routes_issues.py), seeded with the data
+the drafts design/v2-workspace.html and design/m3-workspace.html show.
+
+Settings carry `ui: {skin, skins}` and `config_path`, and PATCH /api/v2/settings accepts {"ui": {"skin": …}}, like
+agent_hub/settings.py.
+"""
+
+import base64
+import copy
+import json
+import re
+import secrets
+import threading
+import time
+import urllib.parse
+
+UNHANDLED = object()
+TOKEN = None  # set by mock_api.py to its own TOKEN so both mocks accept the one token stamped into pages
+NEVER_MERGE = '按你的规矩不合并 PR'
+CONFIG_PATH = '~/.claude/live-hub/config.json'
+CHAT_STEP_S = 0.05
+
+
+class Err(Exception):
+    def __init__(self, code, msg):
+        super().__init__(msg)
+        self.code = code
+        self.msg = msg
+
+
+# ---------------------------------------------------------------- seed data (the drafts show the same)
+
+DIFF_FILES = [
+    {'path': 'agent_hub/server/writes.py', 'old_path': None, 'status': 'M', 'adds': 18, 'dels': 4, 'binary': False},
+    {'path': 'tests/test_writes.py', 'old_path': None, 'status': 'A', 'adds': 9, 'dels': 0, 'binary': False},
+    {'path': 'web/css/app.css', 'old_path': None, 'status': 'M', 'adds': 3, 'dels': 1, 'binary': False},
+    {'path': 'web/js/views/panel.js', 'old_path': None, 'status': 'M', 'adds': 6, 'dels': 2, 'binary': False},
+]
+
+
+def _hunk(header, a, b, rows):
+    out = []
+    for t, text in rows:
+        if t == ' ':
+            out.append({'t': ' ', 'a': a, 'b': b, 'text': text})
+            a += 1
+            b += 1
+        elif t == '-':
+            out.append({'t': '-', 'a': a, 'b': None, 'text': text})
+            a += 1
+        else:
+            out.append({'t': '+', 'a': None, 'b': b, 'text': text})
+            b += 1
+    return {'header': header, 'lines': out}
+
+
+HUNKS = {
+    'web/js/views/panel.js': [
+        _hunk(
+            '@@ -40,9 +40,13 @@ export function panel(issue) {',
+            40,
+            40,
+            [
+                (' ', '  const ws = issue.workspaces;'),
+                (' ', "  const row = el('div', 'btnrow');"),
+                ('-', "  row.append(button('发消息给 agent', { disabled: true }));"),
+                ('-', "  row.append(button('停止', { disabled: true }));"),
+                ('+', "  const run = ws.find((w) => w.run)?.run;"),
+                ('+', "  row.append(button('发消息给 agent', { disabled: !run, onClick: () => openMessage(run) }));"),
+                ('+', "  row.append(button('停止', {"),
+                ('+', "    disabled: !run || run.state !== 'running',"),
+                ('+', "    onClick: () => post(`/api/v2/runs/${run.id}/stop`, {}),"),
+                ('+', '  }));'),
+                (' ', "  row.append(button('归档', { onClick: () => archive(issue) }));"),
+                (' ', '  return row;'),
+                (' ', '}'),
+            ],
+        ),
+    ],
+    'agent_hub/server/writes.py': [
+        _hunk(
+            '@@ -88,12 +88,26 @@ def patch_issue(m, body):',
+            88,
+            88,
+            [
+                (' ', 'def stop_run(m, body):'),
+                (' ', '    rid = m.group(1)'),
+                ('-', '    raise WriteError(501, "下一步实现")'),
+                ('+', '    run = R.get(get_store(), rid)'),
+                ('+', '    if not run:'),
+                ('+', "        raise WriteError(404, '找不到这个执行')"),
+                ('+', "    if run['state'] not in ('queued', 'running'):"),
+                ('+', "        raise WriteError(409, '这个执行已经结束了')"),
+                ('+', '    return {"run": D.stop(rid)}'),
+                (' ', ''),
+                (' ', ''),
+                (' ', 'def message_run(m, body):'),
+            ],
+        ),
+    ],
+    'tests/test_writes.py': [
+        _hunk(
+            '@@ -0,0 +1,9 @@',
+            1,
+            1,
+            [
+                ('+', 'import unittest'),
+                ('+', ''),
+                ('+', 'from agent_hub.server import writes'),
+                ('+', ''),
+                ('+', ''),
+                ('+', 'class StopRunTest(unittest.TestCase):'),
+                ('+', '    def test_unknown_run_is_404(self):'),
+                ('+', "        with self.assertRaises(writes.WriteError):"),
+                ('+', "            writes.stop_run(_m('r_nope'), {})"),
+            ],
+        ),
+    ],
+    'web/css/app.css': [
+        _hunk(
+            '@@ -212,4 +212,6 @@',
+            212,
+            212,
+            [
+                (' ', '.btnrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}'),
+                ('-', '.btn{height:32px;padding:0 12px}'),
+                ('+', '.btn{height:32px;padding:0 12px;border-radius:6px}'),
+                ('+', '.btn:disabled{opacity:.5;cursor:not-allowed}'),
+                ('+', '.btn.pri:disabled{background:var(--line2)}'),
+                (' ', '.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}'),
+            ],
+        ),
+    ],
+}
+
+PR_COMMENTS = [
+    {
+        'author': 'dev',
+        'body': '停止按钮在 queued 状态也应该能点（取消排队）。',
+        'url': 'https://github.com/example/agent-hub/pull/41#discussion_r1',
+        'created_at': '2026-12-19T15:02:00Z',
+        'path': 'web/js/views/panel.js',
+        'line': 44,
+    },
+    {
+        'author': 'codex-review',
+        'body': 'stop_run 返回前最好重读一次 run，避免并发时状态过期。',
+        'url': 'https://github.com/example/agent-hub/pull/41#issuecomment-2',
+        'created_at': '2026-12-19T15:20:00Z',
+    },
+]
+
+SETTINGS = {
+    'profiles': {
+        'opus': {
+            'name': 'opus',
+            'label': 'Claude Opus 5.5',
+            'executor': 'claude',
+            'model': 'claude-opus-5-5',
+            'cap': 1,
+            'extra_args': ['--add-dir', '../shared'],
+            'mcp_config': None,
+            'use_for': '设计、跨仓库、难题',
+            'locked': {'mcp_config': True, 'extra_args': True},
+        },
+        'sonnet': {
+            'name': 'sonnet',
+            'label': 'Claude Sonnet 5.5',
+            'executor': 'claude',
+            'model': 'claude-sonnet-5-5',
+            'cap': 1,
+            'extra_args': [],
+            'mcp_config': None,
+            'use_for': '默认档位',
+            'locked': {'mcp_config': True, 'extra_args': True},
+        },
+        'codex': {
+            'name': 'codex',
+            'label': 'Codex gpt-6.3',
+            'executor': 'codex',
+            'model': 'gpt-6.3-astra',
+            'cap': 1,
+            'extra_args': [],
+            'mcp_config': None,
+            'use_for': '并行切片、复核',
+            'locked': {'mcp_config': True, 'extra_args': True},
+        },
+    },
+    'default_profile': 'sonnet',
+    'editor': None,
+    'editor_resolved': {'kind': 'command', 'value': '/usr/local/bin/idea'},
+    'terminal_app': 'Terminal',
+    'locked': {'editor': True, 'terminal_app': True},
+    'switches': {
+        'browser_notifications': False,
+        'sound': False,
+        'auto_dispatch_new_issues': False,
+        'publish_docs_to_claude_ai': False,
+    },
+    'executors': [
+        {'name': 'claude', 'label': 'Claude Code', 'installed': True, 'path': '/usr/local/bin/claude'},
+        {'name': 'codex', 'label': 'Codex', 'installed': True, 'path': '/usr/local/bin/codex'},
+        {'name': 'gemini', 'label': 'Gemini CLI', 'installed': False, 'path': None},
+    ],
+    'config_path': CONFIG_PATH,
+}
+LOCKED_PROFILE = ('mcp_config', 'extra_args')
+LOCKED_REPO = ('path', 'setup_script', 'cleanup_script', 'dev_script', 'copy_files')
+REPO_EXTRA = {
+    'acme-h5': {
+        'dev_script': 'pnpm dev',
+        'setup_script': 'pnpm i --frozen-lockfile',
+        'copy_files': ['.env.local'],
+    },
+    'agent-hub': {'dev_script': 'pnpm dev --mock', 'setup_script': 'pnpm i', 'dev_port_env': 'FRONTEND_PORT'},
+}
+SLASH = {
+    'claude': [
+        {'name': '/review', 'description': '审查当前分支的改动', 'scope': 'user'},
+        {'name': '/ship', 'description': '提交、推送并开 PR', 'scope': 'user'},
+        {'name': '/grill-with-docs', 'description': '把需求问清楚并写进文档', 'scope': 'skill'},
+    ],
+    'codex': [{'name': '/prompts:review', 'description': '按清单复核一个 PR', 'scope': 'user'}],
+}
+WORKTREES = [
+    {
+        'path': '/Users/me/code/agent-hub/.claude/worktrees/hub-hub-12-actions',
+        'repo': 'agent-hub',
+        'branch': 'hub/hub-12-actions',
+        'size_kb': 412000,
+        'run_id': 'r_hub12a',
+        'issue_id': 'i_hub12',
+        'run_state': 'running',
+        'orphaned': False,
+    },
+    {
+        'path': '/Users/me/code/acme-backend/.claude/worktrees/hub-be3150',
+        'repo': 'acme-backend',
+        'branch': 'hub/be3150-ci',
+        'size_kb': 1830000,
+        'run_id': 'r_be3150',
+        'issue_id': 'i_be3150',
+        'run_state': 'done',
+        'orphaned': False,
+    },
+    {
+        'path': '/Users/me/code/agent-hub/.claude/worktrees/hub-design-copy',
+        'repo': 'agent-hub',
+        'branch': 'hub/design-copy',
+        'size_kb': 96000,
+        'run_id': None,
+        'issue_id': None,
+        'run_state': None,
+        'orphaned': True,
+    },
+    {
+        'path': '/Users/me/code/acme-h5/.claude/worktrees/hub-old-landing',
+        'repo': 'acme-h5',
+        'branch': 'hub/old-landing',
+        'size_kb': 2240000,
+        'run_id': None,
+        'issue_id': None,
+        'run_state': None,
+        'orphaned': True,
+    },
+]
+CHAT_REPLY = [
+    '先看现在的 store.py 有哪些表和调用方。',
+    ('Bash', 'rg -n "from .store import" agent_hub', 'agent_hub/board.py:12  from .store import Store'),
+    '两个文件拆好了，import 都改到新位置。',
+]
+SID_PREFIX = 'mock-session-'
+
+
+def _now():
+    return time.time()
+
+
+class Chat:
+    def __init__(self, cid, row):
+        self.id = cid
+        self.row = row
+        self.messages = []
+        self.ring = []
+        self.seq = 0
+        self.cond = threading.Condition()
+        self.thread = None
+        self.stop = False
+
+    def emit(self, event, data, buffer=True):
+        with self.cond:
+            self.seq += 1
+            ev = {'id': self.seq, 'event': event, 'data': data}
+            if buffer:
+                self.ring.append(ev)
+            self.cond.notify_all()
+            return ev
+
+    def state(self, state=None):
+        r = self.row
+        return {
+            'state': state or r['state'],
+            'open': r['state'] == 'running',
+            'running': r['state'] == 'running',
+            'cost_usd': r['cost_usd'],
+            'session_id': r['session_id'],
+        }
+
+
+class WorkspaceMock:
+    def __init__(self, mock):
+        self.mock = mock
+        self.comments = {}  # wid -> [comment]
+        self.git = {}  # wid -> status dict
+        self.target = {}  # wid -> base
+        self.dev = {}  # wid -> dev dict
+        self.procs = {}  # run id -> [process]
+        self.uploads = {}  # id -> (bytes, mime)
+        self.chats = {}  # id -> Chat
+        self.approvals = {}  # id -> approval
+        self.settings = copy.deepcopy(SETTINGS)
+        self.repos = {}
+        for r in mock.b['capabilities']['repos']:
+            extra = REPO_EXTRA.get(r['name'], {})
+            self.repos[r['name']] = {
+                'name': r['name'],
+                'short': r['short'],
+                'side': r['side'],
+                'github': None,
+                'path': r['path'],
+                'path_configured': r['path'],
+                'locked': {k: True for k in LOCKED_REPO},
+                'setup_script': extra.get('setup_script'),
+                'cleanup_script': None,
+                'dev_script': extra.get('dev_script'),
+                'dev_port_env': extra.get('dev_port_env', 'PORT'),
+                'copy_files': extra.get('copy_files', []),
+            }
+        mock.b.setdefault(
+            'tags',
+            [
+                {'id': 't_1', 'name': '前端', 'color': '#579dff', 'count': 3},
+                {'id': 't_2', 'name': '安全', 'color': '#f87168', 'count': 1},
+                {'id': 't_3', 'name': '性能', 'color': '#f5cd47', 'count': 0},
+            ],
+        )
+        self.worktrees = copy.deepcopy(WORKTREES)
+        self.comments['w_r_hub12a'] = [
+            {
+                'id': 'rc_seed1',
+                'wid': 'w_r_hub12a',
+                'path': 'web/js/views/panel.js',
+                'line': 45,
+                'side': 'new',
+                'text': 'queued 的执行也要能停（取消排队），不要只看 running。',
+                'quote': "    disabled: !run || run.state !== 'running',",
+                'sent': False,
+                'sent_at': None,
+                'created_at': _now(),
+            },
+        ]
+
+    # ------------------------------------------------------------ board decoration
+    def decorate_board(self, out):
+        for i in out['issues']:
+            for w in i['workspaces']:
+                if w['id'] in self.dev:
+                    w['dev'] = copy.deepcopy(self.dev[w['id']])
+        out['approvals'] = [self._approval_json(a) for a in self.approvals.values() if a['state'] == 'pending']
+        ui = self.mock.b['capabilities'].get('ui')
+        if ui:
+            out['capabilities']['ui'] = copy.deepcopy(ui)
+
+    # ------------------------------------------------------------ lookup
+    def _ws(self, wid):
+        for i in self.mock.b['issues']:
+            for w in i['workspaces']:
+                if w['id'] == wid:
+                    return w, i
+        raise Err(404, f'没有这个工作区：{wid}')
+
+    def _dir(self, wid):
+        w, i = self._ws(wid)
+        if not (w.get('worktree') or (w.get('run') or {}).get('worktree')):
+            raise Err(400, '这个工作区没有记录目录，没法做 git 操作')
+        return w, i
+
+    def _status(self, wid):
+        w, i = self._dir(wid)
+        if wid not in self.git:
+            self.git[wid] = {
+                'repo': i.get('repo') or 'agent-hub',
+                'dir': '/Users/me/code/' + (w.get('worktree') or ''),
+                'branch': w.get('branch') or 'hub/x',
+                'base': 'main',
+                'base_ref': 'origin/main',
+                'ahead': 3,
+                'behind': 1,
+                'dirty': [{'path': 'web/css/app.css', 'status': 'M'}, {'path': 'tests/test_writes.py', 'status': '??'}],
+                'rebase_in_progress': False,
+                'conflicts': [],
+                'remote': True,
+                'remote_branch': False,
+                'pr': None,
+            }
+        st = self.git[wid]
+        st['base'] = self.target.get(wid, st['base'])
+        st['base_ref'] = 'origin/' + st['base']
+        pr_open = bool(st['pr']) and st['pr']['state'] == 'OPEN'
+        can_push = st['remote'] and not st['rebase_in_progress']
+        st['can'] = {
+            'push': can_push,
+            'pr_create': can_push and not pr_open and st['ahead'] > 0,
+            'pr_update': can_push and pr_open,
+            'rebase': not st['rebase_in_progress'] and not any(d['status'] != '??' for d in st['dirty']),
+            'merge': False,
+        }
+        st['workspace'] = wid
+        st['merge_blocked'] = NEVER_MERGE
+        return st
+
+    # ------------------------------------------------------------ routes
+    headers = {}  # request headers of the current call (set by mock_api.py under its lock)
+
+    def handle(self, method, seg, q, body):
+        """Raises Err (mock_api.py turns it into its ApiErr); returns UNHANDLED for routes it does not know."""
+        return self._route(method, seg, q, body, self.headers)
+
+    def _route(self, m, seg, q, body, headers):
+        n = len(seg)
+        if n >= 2 and seg[0] == 'workspaces':
+            return self._workspace(m, seg[1], seg[2:], q, body)
+        if seg[:1] == ['runs'] and n == 3 and seg[2] == 'processes' and m == 'GET':
+            return {'processes': self._processes(seg[1])}
+        if seg[:1] == ['processes'] and n == 3 and seg[2] == 'log' and m == 'GET':
+            for lst in self.procs.values():
+                for p in lst:
+                    if p['id'] == seg[1]:
+                        return {'process': p, 'log': p['log_tail']}
+            raise Err(404, '找不到这个进程')
+        if seg == ['uploads'] and m == 'POST':
+            return self._upload(body)
+        if seg[:1] == ['chats']:
+            return self._chat(m, seg[1:], q, body)
+        if seg[:1] == ['approvals'] and n == 2 and m == 'POST':
+            return self._decide(seg[1], body, headers)
+        if seg == ['approvals'] and m == 'GET':
+            return {'approvals': [self._approval_json(a) for a in self.approvals.values() if a['state'] == 'pending']}
+        if seg == ['settings']:
+            if m == 'GET':
+                return self._settings_json()
+            if m == 'PATCH':
+                self._patch_settings(body)
+                return {'settings': self._settings_json()}
+        if seg[:1] == ['repos'] and n == 2:
+            r = self.repos.get(seg[1]) or next((x for x in self.repos.values() if x['short'] == seg[1]), None)
+            if not r:
+                raise Err(404, f'没有这个仓库：{seg[1]}')
+            if m == 'GET':
+                return copy.deepcopy(r)
+            if m == 'PATCH':
+                return {'repo': self._patch_repo(r, body)}
+        if seg[:1] == ['tags']:
+            return self._tags(m, seg[1:], body)
+        if seg[:1] == ['agents'] and n == 3 and seg[2] == 'slash-commands' and m == 'GET':
+            if seg[1] not in ('claude', 'codex', 'gemini'):
+                raise Err(404, f'没有这个 agent：{seg[1]}')
+            return {'executor': seg[1], 'commands': SLASH.get(seg[1], [])}
+        if seg == ['worktrees'] and m == 'GET':
+            return {'worktrees': copy.deepcopy(self.worktrees)}
+        if seg == ['worktrees', 'cleanup'] and m == 'POST':
+            dry = body.get('dry_run', True)
+            if not isinstance(dry, bool):
+                raise Err(400, 'dry_run 只能是 true / false')
+            rows = [w for w in self.worktrees if w['orphaned']]
+            if dry:
+                return {'dry_run': True, 'would_remove': copy.deepcopy(rows), 'removed': [], 'kept': []}
+            self.worktrees = [w for w in self.worktrees if not w['orphaned']]
+            return {'dry_run': False, 'would_remove': [], 'removed': [dict(w, note='') for w in rows], 'kept': []}
+        return UNHANDLED
+
+    # ------------------------------------------------------------ § G / § I per workspace
+    def _workspace(self, m, wid, rest, q, body):
+        if m == 'GET' and rest == ['git']:
+            return copy.deepcopy(self._status(wid))
+        if m == 'GET' and rest == ['diff']:
+            self._dir(wid)
+            f = (q.get('file') or [None])[0]
+            if f is not None:
+                if f not in HUNKS:
+                    raise Err(404, f'没有这个文件的改动：{f}')
+                return {'path': f, 'hunks': copy.deepcopy(HUNKS[f]), 'binary': False, 'too_large': False}
+            st = self._status(wid)
+            return {'base': st['base'], 'base_ref': st['base_ref'], 'files': copy.deepcopy(DIFF_FILES)}
+        if rest == ['comments']:
+            self._dir(wid)
+            if m == 'GET':
+                return {'comments': sorted(self.comments.get(wid, []), key=lambda c: (c['path'], c['line']))}
+            if m == 'POST':
+                return {'comment': self._add_comment(wid, body)}
+        if m == 'DELETE' and len(rest) == 2 and rest[0] == 'comments':
+            lst = self.comments.get(wid, [])
+            if not any(c['id'] == rest[1] for c in lst):
+                raise Err(404, f'没有这条评审意见：{rest[1]}')
+            self.comments[wid] = [c for c in lst if c['id'] != rest[1]]
+            return {'deleted': rest[1]}
+        if m == 'POST' and rest == ['review', 'send']:
+            return self._send_review(wid, body)
+        if m == 'GET' and rest == ['git', 'pr', 'comments']:
+            st = self._status(wid)
+            if not st['pr']:
+                raise Err(404, '这个分支还没有 PR')
+            return {
+                'pr': {'url': st['pr']['url'], 'number': st['pr']['number']},
+                'comments': copy.deepcopy(PR_COMMENTS),
+            }
+        if m == 'POST' and rest and rest[0] == 'git':
+            return self._git_action(wid, rest[1:], body)
+        if m == 'GET' and rest == ['dev']:
+            return {'dev': copy.deepcopy(self._dev(wid))}
+        if m == 'POST' and rest in (['dev', 'start'], ['dev', 'stop']):
+            return self._dev_action(wid, rest[1])
+        if m == 'POST' and rest == ['open']:
+            if body.get('app') not in ('editor', 'terminal', 'finder'):
+                raise Err(400, 'app 只能是 editor / terminal / finder')
+            w, _ = self._dir(wid)
+            return {'opened': body['app'], 'dir': '/Users/me/code/' + w['worktree'], 'argv': ['open']}
+        if m == 'DELETE' and not rest:
+            if str(body.get('confirm')) not in ('1', 'True', 'true'):
+                raise Err(400, '删除要确认（confirm: 1）')
+            rid = wid.replace('w_hub-run_', '')
+            before = len(self.worktrees)
+            self.worktrees = [w for w in self.worktrees if w['run_id'] != rid]
+            if len(self.worktrees) == before:
+                raise Err(404, '找不到这个工作区')
+            return {'deleted': True, 'repos': [{'ok': True, 'note': ''}]}
+        return UNHANDLED
+
+    def _add_comment(self, wid, body):
+        path, line, side, text = body.get('path'), body.get('line'), body.get('side') or 'new', body.get('text')
+        if not isinstance(path, str) or not path.strip():
+            raise Err(400, '缺少文件路径（path）')
+        if isinstance(line, bool) or not isinstance(line, int) or line < 1:
+            raise Err(400, '行号（line）必须是正整数')
+        if side not in ('new', 'old'):
+            raise Err(400, 'side 只能是 new 或 old')
+        if not isinstance(text, str) or not text.strip():
+            raise Err(400, '评审意见（text）不能为空')
+        quote = ''
+        for h in HUNKS.get(path, []):
+            for ln in h['lines']:
+                if (ln['b'] if side == 'new' else ln['a']) == line:
+                    quote = ln['text']
+        c = {
+            'id': 'rc_' + secrets.token_hex(4),
+            'wid': wid,
+            'path': path,
+            'line': line,
+            'side': side,
+            'text': text.strip(),
+            'quote': quote,
+            'sent': False,
+            'sent_at': None,
+            'created_at': _now(),
+        }
+        self.comments.setdefault(wid, []).append(c)
+        return c
+
+    def _send_review(self, wid, body):
+        w, _ = self._dir(wid)
+        extra = (body.get('extra') or '').strip() if isinstance(body.get('extra'), str) else None
+        pending = [c for c in self.comments.get(wid, []) if not c['sent']]
+        if not pending and not extra:
+            raise Err(400, '没有还没发出的评审意见')
+        lines = [f'代码评审意见（共 {len(pending)} 条）：', '']
+        for k, c in enumerate(pending, 1):
+            lines.append(f"{k}. {c['path']}:{c['line']}" + ('（旧版本）' if c['side'] == 'old' else ''))
+            if c['quote'].strip():
+                lines.append(f"   > {c['quote'].strip()}")
+            lines.append('   意见：' + c['text'])
+            lines.append('')
+        if extra:
+            lines += ['补充：' + extra, '']
+        text = '\n'.join(lines).rstrip() + '\n'
+        for c in pending:
+            c['sent'] = True
+            c['sent_at'] = _now()
+        if w.get('run'):
+            return {'via': 'run', 'run': w['run'], 'text': text, 'sent': len(pending)}
+        return {'via': 'copy', 'text': text, 'sent': len(pending)}
+
+    def _git_action(self, wid, rest, body):
+        st = self._status(wid)
+        if rest == ['commit']:
+            msg = body.get('message')
+            if not isinstance(msg, str) or not msg.strip():
+                raise Err(400, '提交说明不能为空')
+            st['dirty'] = []
+            st['ahead'] += 1
+            return {'commit': secrets.token_hex(4), 'summary': msg.strip().splitlines()[0]}
+        if rest == ['push']:
+            st['remote_branch'] = True
+            return {'branch': st['branch'], 'remote': 'origin', 'head': secrets.token_hex(4)}
+        if rest == ['rebase']:
+            if any(d['status'] != '??' for d in st['dirty']):
+                raise Err(409, '有没提交的改动，先提交再 rebase')
+            st['behind'] = 0
+            return {'ok': True, 'head': secrets.token_hex(4), 'onto': st['base_ref'], 'note': ''}
+        if rest == ['rebase', 'abort']:
+            st['rebase_in_progress'] = False
+            st['conflicts'] = []
+            return {'head': secrets.token_hex(4)}
+        if rest == ['resolve-with-agent']:
+            if not st['rebase_in_progress']:
+                raise Err(409, '现在没有进行中的 rebase')
+            return {'via': 'run', 'text': '解决 rebase 冲突', 'conflicts': st['conflicts']}
+        if rest == ['target']:
+            base = body.get('base')
+            if not isinstance(base, str) or not base.strip():
+                raise Err(400, '缺少目标分支（base）')
+            if base.strip() not in ('main', 'dev', 'release'):
+                raise Err(400, f'远端没有这个分支：{base}')
+            self.target[wid] = base.strip()
+            return {'base': base.strip(), 'base_ref': 'origin/' + base.strip()}
+        if rest == ['pr']:
+            if body.get('draft', True) is not True:
+                raise Err(400, '看板只建草稿 PR（draft: true）')
+            if st['pr'] and st['pr']['state'] == 'OPEN':
+                raise Err(409, f"这个分支已经有 PR：{st['pr']['url']}")
+            st['remote_branch'] = True
+            st['pr'] = {
+                'url': 'https://github.com/example/agent-hub/pull/41',
+                'number': 41,
+                'state': 'OPEN',
+                'draft': True,
+                'title': body.get('title') or 'Agent Hub：P0 底座拆模块 + 安全底线',
+                'ci': {'pending': 3},
+                'review': '',
+            }
+            return {'pr': copy.deepcopy(st['pr'])}
+        if rest == ['pr', 'update']:
+            if not st['pr'] or st['pr']['state'] != 'OPEN':
+                raise Err(404, '这个分支还没有打开的 PR')
+            if body.get('title'):
+                st['pr']['title'] = body['title']
+            return {'pr': copy.deepcopy(st['pr']), 'head': secrets.token_hex(4)}
+        if rest == ['merge']:
+            raise Err(403, NEVER_MERGE)
+        return UNHANDLED
+
+    # ------------------------------------------------------------ processes and dev
+    def _processes(self, rid):
+        run = None
+        for i in self.mock.b['issues']:
+            for w in i['workspaces']:
+                if (w.get('run') or {}).get('id') == rid:
+                    run = w['run']
+        if not run:
+            raise Err(404, '找不到这个运行')
+        if rid not in self.procs:
+            t = _now() - 1200  # the drafts show a run that started 20 minutes ago
+            self.procs[rid] = [
+                {
+                    'id': f'p_{rid}_setup',
+                    'run_id': rid,
+                    'wid': 'w_' + rid,
+                    'kind': 'setup',
+                    'state': 'done',
+                    'pid': 4101,
+                    'port': None,
+                    'cwd': run.get('worktree'),
+                    'started_at': t - 40,
+                    'ended_at': t - 2,
+                    'exit': 0,
+                    'meta': {},
+                    'log_tail': [
+                        '$ pnpm i',
+                        'Lockfile is up to date, resolution step is skipped',
+                        'Packages: +451',
+                        'Done in 2.5s using pnpm v10.28.2',
+                    ],
+                },
+                {
+                    'id': f'p_{rid}_agent',
+                    'run_id': rid,
+                    'wid': 'w_' + rid,
+                    'kind': 'agent',
+                    'state': 'running' if run['state'] == 'running' else 'done',
+                    'pid': 4122,
+                    'port': None,
+                    'cwd': run.get('worktree'),
+                    'started_at': t,
+                    'ended_at': None,
+                    'exit': None,
+                    'meta': {},
+                    'log_tail': [
+                        '先读任务说明和相关文件。',
+                        'Read web/js/views/panel.js',
+                        'Bash git status --short',
+                        'Edit web/js/views/panel.js（+6 −2）',
+                        '第 3 步：面板按钮接上写接口',
+                    ],
+                },
+            ]
+        out = self.procs[rid]
+        d = self.dev.get('w_' + rid)
+        out = [p for p in out if p['kind'] != 'dev']
+        if d and d['state'] != 'none':
+            out.append(
+                {
+                    'id': f'p_{rid}_dev',
+                    'run_id': rid,
+                    'wid': 'w_' + rid,
+                    'kind': 'dev',
+                    'state': d['state'],
+                    'pid': 4188,
+                    'port': d['port'],
+                    'cwd': run.get('worktree'),
+                    'started_at': d['_at'],
+                    'ended_at': None if d['state'] in ('running', 'starting') else d['_at'] + 30,
+                    'exit': None,
+                    'meta': {},
+                    'log_tail': [
+                        '$ pnpm dev --mock',
+                        f"  ▲ Next.js 16.5.3 · http://127.0.0.1:{d['port']}",
+                        ' ✓ Ready in 1.1s',
+                    ],
+                }
+            )
+        self.procs[rid] = out
+        return copy.deepcopy(out)
+
+    def _dev(self, wid):
+        self._ws(wid)
+        d = self.dev.get(wid)
+        if d and d['state'] == 'starting' and _now() - d['_at'] > 1.0:
+            d['state'] = 'running'
+        if not d:
+            return {'state': 'none', 'port': None, 'url': None, 'preview_url': None, 'error': None}
+        return {k: v for k, v in d.items() if not k.startswith('_')}
+
+    def _dev_action(self, wid, what):
+        w, i = self._dir(wid)
+        cur = self._dev(wid)
+        if what == 'start':
+            if cur['state'] in ('running', 'starting'):
+                raise Err(409, 'dev 服务器已经在跑了')
+            port = 18930
+            url = f'http://127.0.0.1:{port}'
+            self.dev[wid] = {
+                'state': 'starting',
+                'port': port,
+                'url': url,
+                'preview_url': f'http://127.0.0.1:{self.mock.content_port}/preview/',
+                'error': None,
+                '_at': _now(),
+            }
+            return {'dev': self._dev(wid), 'process': None}
+        if wid in self.dev:
+            self.dev[wid]['state'] = 'stopped'
+        return {'dev': self._dev(wid), 'stopped': 1}
+
+    # ------------------------------------------------------------ settings, repos, tags
+    def _settings_json(self):
+        out = copy.deepcopy(self.settings)
+        out['ui'] = {**copy.deepcopy(self.mock.b['capabilities']['ui']), 'wip': dict(self.mock.b.get('wip') or {})}
+        return out
+
+    def _patch_settings(self, body):
+        if not isinstance(body, dict):
+            raise Err(400, '请求体要是 JSON 对象')
+        for k in body:
+            if k not in ('profiles', 'default_profile', 'editor', 'terminal_app', 'switches', 'ui'):
+                raise Err(400, f'不认识的设置：{k}')
+        s = self.settings
+        if 'profiles' in body:
+            ps = body['profiles']
+            if not isinstance(ps, dict) or not ps:
+                raise Err(400, '至少要留一个 agent 档位')
+            new = {}
+            for name, p in ps.items():
+                old = s['profiles'].get(name, {})
+                for k in LOCKED_PROFILE:
+                    if (
+                        k in p
+                        and (p[k] or None) != (old.get(k) or None)
+                        and not (k == 'extra_args' and list(p[k] or []) == list(old.get(k) or []))
+                    ):
+                        raise Err(
+                            403, f'档位 {name} 的 {k}：这一项只能在 {CONFIG_PATH} 里改（防止 agent 通过接口改脚本）'
+                        )
+                cap = p.get('cap')
+                if cap is not None and (isinstance(cap, bool) or not isinstance(cap, int) or not 1 <= cap <= 8):
+                    raise Err(400, f'档位 {name} 的 cap（同时跑几个）要是 1-8 的整数')
+                if not (p.get('model') or '').strip():
+                    raise Err(400, f'档位 {name} 的 model 不能为空')
+                q = dict(old, **{k: v for k, v in p.items() if k not in ('locked', 'name')})
+                q['name'] = name
+                q['locked'] = {'mcp_config': True, 'extra_args': True}
+                q.setdefault('extra_args', [])
+                q.setdefault('mcp_config', None)
+                new[name] = q
+            s['profiles'] = new
+        if 'default_profile' in body:
+            if body['default_profile'] not in s['profiles']:
+                raise Err(400, f"默认档位 {body['default_profile']} 不在档位列表里")
+            s['default_profile'] = body['default_profile']
+        for k in ('editor', 'terminal_app'):
+            if k in body and body[k] != s[k]:
+                raise Err(403, f'{k}：这一项只能在 {CONFIG_PATH} 里改（防止 agent 通过接口改脚本）')
+        if 'switches' in body:
+            for k, v in (body['switches'] or {}).items():
+                if k not in s['switches']:
+                    raise Err(400, f'没有这个开关：{k}（新开关要先问过你才能加）')
+                if not isinstance(v, bool):
+                    raise Err(400, f'开关 {k} 只能是 true / false')
+                s['switches'][k] = v
+            self.mock.b['capabilities']['switches'] = dict(s['switches'])
+        if 'ui' in body:
+            ui = body['ui'] or {}
+            if 'skin' in ui:
+                if ui['skin'] not in ('board-v2', 'material3'):
+                    raise Err(400, '界面只能是 board-v2 或 material3')
+                self.mock.b['capabilities']['ui']['skin'] = ui['skin']
+            if 'wip' in ui:  # design H1: column WIP limits (null / 0 = none)
+                wip = {}
+                for c, n in (ui['wip'] or {}).items():
+                    if n in (None, 0):
+                        continue
+                    if isinstance(n, bool) or not isinstance(n, int) or not 0 < n <= 999:
+                        raise Err(400, '列上限要是 1 到 999 的整数，或留空')
+                    wip[c] = n
+                self.mock.b['wip'] = wip
+        caps = self.mock.b['capabilities']
+        caps['default_profile'] = s['default_profile']
+        return copy.deepcopy(s)
+
+    def _patch_repo(self, r, body):
+        for k, v in body.items():
+            if k in LOCKED_REPO:
+                if (v or None) != (r.get(k) or None) and not (
+                    k == 'copy_files' and list(v or []) == list(r.get(k) or [])
+                ):
+                    raise Err(
+                        403, f"仓库 {r['name']} 的 {k}：这一项只能在 {CONFIG_PATH} 里改（防止 agent 通过接口改脚本）"
+                    )
+            elif k == 'dev_port_env':
+                v = v or 'PORT'
+                if not isinstance(v, str) or not re.match(r'^[A-Z_][A-Z0-9_]{0,63}$', v):
+                    raise Err(400, 'dev_port_env 要是环境变量名（大写字母、数字、下划线），比如 PORT')
+                if v in ('PATH', 'HOME', 'HOST') or v.startswith(('AGENT_HUB_', 'LD_', 'DYLD_', 'GIT_')):
+                    raise Err(400, f'dev_port_env 不能用系统保留的变量 {v}')
+                r['dev_port_env'] = v
+            else:
+                raise Err(400, f'仓库设置里不能改 {k}')
+        return copy.deepcopy(r)
+
+    def _tags(self, m, rest, body):
+        tags = self.mock.b['tags']
+        if not rest:
+            if m == 'GET':
+                return {'tags': copy.deepcopy(tags)}
+            if m == 'POST':
+                name = (body.get('name') or '').strip()
+                if not name:
+                    raise Err(400, '标签名不能为空')
+                if any(t['name'].lower() == name.lower() for t in tags):
+                    raise Err(409, f'已经有这个标签：{name}')
+                t = {
+                    'id': 't_' + secrets.token_hex(3),
+                    'name': name,
+                    'color': body.get('color') or '#738496',
+                    'count': 0,
+                }
+                tags.append(t)
+                return {'tag': copy.deepcopy(t)}
+        if len(rest) == 1:
+            t = next((x for x in tags if x['id'] == rest[0]), None)
+            if not t:
+                raise Err(404, '没有这个标签')
+            if m == 'PATCH':
+                if 'name' in body:
+                    name = (body.get('name') or '').strip()
+                    if not name:
+                        raise Err(400, '标签名不能为空')
+                    if any(x['name'].lower() == name.lower() and x is not t for x in tags):
+                        raise Err(409, f'已经有这个标签：{name}')
+                    t['name'] = name
+                if 'color' in body:
+                    t['color'] = body['color']
+                return {'tag': copy.deepcopy(t)}
+            if m == 'DELETE':
+                self.mock.b['tags'] = [x for x in tags if x is not t]
+                return {'deleted': t['id']}
+        return UNHANDLED
+
+    # ------------------------------------------------------------ uploads
+    def _upload(self, body):
+        mime = body.get('mime')
+        if mime not in ('image/png', 'image/jpeg', 'image/gif', 'image/webp'):
+            raise Err(400, '只能上传 png / jpg / gif / webp 图片')
+        try:
+            data = base64.b64decode(body.get('data_base64') or '', validate=True)
+        except ValueError:
+            raise Err(400, '图片数据不是 base64') from None
+        if not data or len(data) > 10 * 1024 * 1024:
+            raise Err(400, '图片是空的或超过 10 MB')
+        uid = 'up_' + secrets.token_hex(6)
+        self.uploads[uid] = (data, mime)
+        return {'id': uid, 'path': f'/Users/me/.claude/live-hub/uploads/{uid}.png', 'url': f'/api/v2/uploads/{uid}'}
+
+    # ------------------------------------------------------------ chats (§ K)
+    def _chat_json(self, c):
+        return copy.deepcopy(c.row)
+
+    def _chat(self, m, rest, q, body):
+        if not rest:
+            if m == 'GET':
+                iid = (q.get('issue_id') or [None])[0]
+                return {
+                    'chats': [self._chat_json(c) for c in self.chats.values() if not iid or c.row['issue_id'] == iid]
+                }
+            if m == 'POST':
+                return {'chat': self._create_chat(body)}
+        c = self.chats.get(rest[0])
+        if not c:
+            raise Err(404, f'没有这个对话：{rest[0]}')
+        if len(rest) == 1 and m == 'GET':
+            return {'chat': self._chat_json(c), 'messages': copy.deepcopy(c.messages)}
+        if len(rest) == 2 and m == 'POST':
+            if rest[1] == 'messages':
+                return {'chat': self._turn(c, body)}
+            if rest[1] == 'interrupt':
+                c.stop = True
+                return {'chat': self._chat_json(c)}
+            if rest[1] == 'close':
+                c.stop = True
+                c.row['state'] = 'closed'
+                c.emit('state', c.state('closed'), buffer=False)
+                return {'chat': self._chat_json(c)}
+        return UNHANDLED
+
+    def _create_chat(self, body):
+        ex = body.get('executor')
+        if ex not in ('claude', 'codex'):
+            raise Err(400, 'executor 只能是 claude 或 codex')
+        mode = body.get('permission_mode') or 'acceptEdits'
+        if mode == 'bypassPermissions':
+            raise Err(400, '不允许 bypassPermissions（跳过所有权限检查）')
+        if mode not in ('default', 'acceptEdits', 'plan', 'approve'):
+            raise Err(400, f'不支持的权限模式：{mode}')
+        if mode == 'approve' and ex == 'codex':
+            raise Err(400, 'Codex 不支持“逐个批准”模式')
+        where = [k for k in ('dir', 'wid', 'repo') if body.get(k)]
+        if len(where) > 1:
+            raise Err(400, 'dir / wid / repo 只能给一个')
+        if body.get('resume_session') and body.get('fork') is False:
+            raise Err(400, '不能直接接着写原来的对话，只能复制一份接着聊（fork）')
+        if not where and not body.get('resume_session'):
+            raise Err(400, '请选目录、工作区或仓库')
+        budget = body.get('budget_usd')
+        if budget is not None and (isinstance(budget, bool) or not isinstance(budget, (int, float)) or budget <= 0):
+            raise Err(400, '预算要填数字（美元）')
+        prof = self.settings['profiles'].get(body.get('profile') or '') or next(
+            (p for p in self.settings['profiles'].values() if p['executor'] == ex), {}
+        )
+        d = '/Users/me/code/agent-hub/.claude/worktrees/hub-hub-12-actions'
+        if body.get('wid'):
+            w, _ = self._ws(body['wid'])
+            d = '/Users/me/code/' + (w.get('worktree') or 'agent-hub')
+        cid = 'c_' + secrets.token_hex(5)
+        row = {
+            'id': cid,
+            'executor': ex,
+            'profile': prof.get('name') or ex,
+            'model': body.get('model') or prof.get('model', ''),
+            'dir': d,
+            'session_id': SID_PREFIX + cid,
+            'forked_from': body.get('resume_session'),
+            'issue_id': body.get('issue_id'),
+            'permission_mode': mode,
+            'budget_usd': budget if budget is not None else self.mock.b['capabilities'].get('default_budget_usd'),
+            'state': 'idle',
+            'title': None,
+            'error': None,
+            'turns': 0,
+            'created_at': _now(),
+            'last_at': _now(),
+            'cost_usd': 0.0,
+            'running': False,
+            'open': False,
+        }
+        c = Chat(cid, row)
+        if body.get('resume_session'):
+            c.messages = [
+                {'role': 'user', 'text': '（复制过来的对话）上一轮：把 store 拆成两个文件', 'ts': None},
+                {'role': 'assistant', 'text': '好的，我先列出调用方。', 'ts': None},
+            ]
+        self.chats[cid] = c
+        return self._chat_json(c)
+
+    def _turn(self, c, body):
+        text = body.get('text')
+        if not isinstance(text, str) or not text.strip():
+            raise Err(400, '消息不能为空')
+        if c.row['state'] == 'running':
+            raise Err(409, '上一轮还没结束')
+        if c.row['state'] == 'closed':
+            c.row['state'] = 'idle'
+        images = body.get('images') or []
+        c.messages.append({'role': 'user', 'text': text + (' [图片]' * len(images)), 'ts': _now()})
+        c.ring = []
+        c.stop = False
+        c.row['state'] = 'running'
+        c.row['turns'] += 1
+        c.emit('state', c.state('running'))
+        c.thread = threading.Thread(target=self._run_turn, args=(c,), daemon=True)
+        c.thread.start()
+        return self._chat_json(c)
+
+    def _run_turn(self, c):
+        t0 = _now()
+        out = []
+
+        def say(s):
+            for k in range(0, len(s), 4):
+                if c.stop:
+                    return False
+                c.emit('delta', {'text': s[k : k + 4]})
+                time.sleep(CHAT_STEP_S)
+            return True
+
+        ok = say(CHAT_REPLY[0])
+        out.append({'role': 'assistant', 'text': CHAT_REPLY[0], 'ts': _now()})
+        name, inp, res = CHAT_REPLY[1]
+        if ok:
+            tid = 'toolu_' + secrets.token_hex(4)
+            c.emit('tool', {'id': tid, 'name': name, 'input_summary': inp})
+            out.append({'role': 'tool', 'name': name, 'id': tid, 'text': f'{name} · {inp}', 'ts': _now()})
+            allowed = True
+            if c.row['permission_mode'] == 'approve':
+                aid = 'ap_' + secrets.token_hex(4)
+                self.approvals[aid] = {
+                    'id': aid,
+                    'run_id': 'chat:' + c.id,
+                    'tool': name,
+                    'summary': inp,
+                    'state': 'pending',
+                    'remember': False,
+                    'issue_id': c.row['issue_id'] or '',
+                    'created_at': _now(),
+                }
+                while self.approvals[aid]['state'] == 'pending' and not c.stop:
+                    time.sleep(0.05)
+                allowed = self.approvals[aid]['state'] == 'allowed'
+            summary = res if allowed else '用户拒绝了这个工具调用'
+            c.emit('tool_result', {'tool_use_id': tid, 'is_error': not allowed, 'summary': summary})
+            out.append(
+                {
+                    'role': 'tool_result',
+                    'text': summary,
+                    'tool_use_id': tid,
+                    'ts': _now(),
+                    **({} if allowed else {'is_error': True}),
+                }
+            )
+            ok = say(CHAT_REPLY[2])
+            out.append({'role': 'assistant', 'text': CHAT_REPLY[2], 'ts': _now()})
+        cost = 0.0 if c.stop else 0.0123
+        c.row['cost_usd'] = round(c.row['cost_usd'] + cost, 4)
+        c.emit(
+            'result',
+            {
+                'cost_usd': cost,
+                'total_cost_usd': c.row['cost_usd'],
+                'duration': round(_now() - t0, 3),
+                'is_error': False,
+                'subtype': 'success',
+                'interrupted': c.stop,
+            },
+        )
+        c.messages += out
+        c.row['state'] = 'idle' if c.row['state'] != 'closed' else 'closed'
+        c.row['last_at'] = _now()
+        c.emit('state', c.state())
+
+    # ------------------------------------------------------------ approvals (§ H decisions)
+    def _approval_json(self, a):
+        return {
+            'id': a['id'],
+            'run_id': a['run_id'],
+            'tool': a['tool'],
+            'summary': a['summary'],
+            'input_summary': a['summary'],
+            'state': a['state'],
+            'remember': a['remember'],
+            'requested_by': '',
+            'message': '',
+            'created_at': a['created_at'],
+            'decided_at': a.get('decided_at'),
+            'issue_id': a['issue_id'],
+        }
+
+    def _decide(self, aid, body, headers):
+        if headers.get('X-Agent-Hub-Token') != TOKEN:
+            raise Err(403, '需要看板页面里的确认令牌（X-Agent-Hub-Token），请从看板页面操作')
+        a = self.approvals.get(aid)
+        if not a:
+            raise Err(404, '没有这个批准请求')
+        if a['state'] != 'pending':
+            raise Err(409, '这个请求已经处理过了')
+        if body.get('decision') not in ('allow', 'deny'):
+            raise Err(400, 'decision 只能是 allow 或 deny')
+        a['state'] = 'allowed' if body['decision'] == 'allow' else 'denied'
+        a['remember'] = bool(body.get('remember'))
+        a['decided_at'] = _now()
+        return {'approval': self._approval_json(a)}
+
+
+# ---------------------------------------------------------------- HTTP helpers used by mock_api.py's handler
+
+
+def serve_stream(handler, wmock, path, query):
+    """GET /api/v2/chats/<id>/stream (SSE). Returns False when the path is not a chat stream."""
+    parts = [p for p in path.split('/') if p]
+    if len(parts) != 5 or parts[:3] != ['api', 'v2', 'chats'] or parts[4] != 'stream':
+        return False
+    c = wmock.chats.get(urllib.parse.unquote(parts[3]))
+    if not c:
+        handler.send(404, {'ok': False, 'error': '没有这个对话'})
+        return True
+    raw = handler.headers.get('Last-Event-ID') or (urllib.parse.parse_qs(query).get('last_id') or [None])[0]
+    try:
+        last = int(raw) if raw not in (None, '') else None
+    except ValueError:
+        last = None
+    handler.send_response(200)
+    handler.send_header('Content-Type', 'text/event-stream; charset=utf-8')
+    handler.send_header('Cache-Control', 'no-store')
+    handler.end_headers()
+    handler.close_connection = True
+
+    def frame(ev):
+        data = json.dumps(ev['data'], ensure_ascii=False)
+        head = f"id: {ev['id']}\n" if ev.get('id') is not None else ''
+        return f"{head}event: {ev['event']}\ndata: {data}\n\n".encode()
+
+    try:
+        handler.wfile.write(b'retry: 1000\n\n')
+        handler.wfile.write(frame({'event': 'state', 'data': c.state()}))
+        with c.cond:
+            backlog = [e for e in c.ring if last is None or e['id'] > last]
+            sent = c.seq
+        for e in backlog:
+            handler.wfile.write(frame(e))
+        handler.wfile.flush()
+        while True:
+            with c.cond:
+                if c.seq == sent:
+                    c.cond.wait(timeout=15)
+                new = [e for e in c.ring if e['id'] > sent]
+                hidden = c.seq > sent and not new  # an unbuffered event (state on close)
+                sent = c.seq
+                snap = c.state()
+            if not new and not hidden:
+                handler.wfile.write(b': keep-alive\n\n')
+            for e in new:
+                handler.wfile.write(frame(e))
+            if hidden:
+                handler.wfile.write(frame({'id': sent, 'event': 'state', 'data': snap}))
+            handler.wfile.flush()
+    except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+        pass
+    return True
+
+
+def serve_upload(handler, wmock, path):
+    parts = [p for p in path.split('/') if p]
+    if len(parts) != 4 or parts[:3] != ['api', 'v2', 'uploads']:
+        return False
+    hit = wmock.uploads.get(parts[3])
+    if not hit:
+        handler.send(404, {'ok': False, 'error': '没有这张图'})
+        return True
+    handler.send(200, hit[0], hit[1])
+    return True
+
+
+def stamp_token(raw):
+    """The real server stamps <meta name="agent-hub-token"> into the HTML it serves (agent_hub/server/app.py)."""
+    if b'name="agent-hub-token"' in raw:
+        return raw
+    return raw.replace(b'<head>', b'<head><meta name="agent-hub-token" content="' + TOKEN.encode() + b'">', 1)
+
+
+PREVIEW_PAGE = (
+    '<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    '<title>dev 预览</title><body style="margin:0;font:15px/1.6 system-ui;background:#fff;color:#172b4d">'
+    '<header style="padding:14px 20px;border-bottom:1px solid #dcdfe4;font-weight:600">Agent Hub · dev 预览（模拟）</header>'
+    '<main style="padding:20px"><h1 style="margin:0 0 8px;font-size:22px">面板按钮已接上写接口</h1>'
+    '<p>这是 dev 服务器返回的页面（scripts/dev/mock_j2.py 模拟）。</p></main></body>'
+)

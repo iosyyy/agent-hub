@@ -1,0 +1,20 @@
+{
+ "sessionId": "local_dddddddd-0000-4000-8000-000000000004",
+ "recordKind": "ccd",
+ "model": "claude-opus-5-5",
+ "effort": "high",
+ "createdAt": 1797582000000,
+ "lastActivityAt": 1797592800000,
+ "isArchived": false,
+ "interruptedAwaitingPerson": null,
+ "permissionMode": "acceptEdits",
+ "titleSource": "tool",
+ "title": "notes on utf-8, SHA-256 and ISO-8601",
+ "cwd": "{ROOT}/scratch/notes",
+ "postTurnSummary": {
+  "status_category": "completed",
+  "status_detail": "",
+  "needs_action": "",
+  "summarizes_uuid": "u-d"
+ }
+}

@@ -1,0 +1,447 @@
+'use client';
+
+import type { Board, Category, Issue, Project } from '@shared/types';
+import Link from 'next/link';
+import { type MouseEvent, useState } from 'react';
+
+import { useShell } from '@/components/shell-context';
+import { ActivityList } from '@/features/hierarchy/Activity';
+import { CategoryChip, StatusChip } from '@/features/hierarchy/bits';
+import { useIssuePickers } from '@/features/issues/pickers';
+import { patchProject } from '@/lib/api';
+import { DOC_KIND, handlingWorkspace, issueById, issuePrs, PRIORITIES, projectById, projectName, RELATION_LABEL, taskId } from '@/lib/board';
+import { CATEGORIES, categoryOf, catLong, estimateSum, fmtNum, isOverdue, linkedOutside, progressOf, reqDescription, reqId, themeColor, themeTree } from '@/lib/hierarchy';
+import { useAction } from '@/lib/mutations';
+import { useBoard } from '@/lib/queries';
+import { useUrlState } from '@/lib/url-state';
+
+import { AgentAvatar, FixtureTag, PrioChip } from './bits';
+import { IssuePanel } from './IssuePanel';
+
+const CAT_ORDER = new Map(CATEGORIES.map(([c], n) => [c, n]));
+const STATUS_LABEL: Record<string, string> = { todo: '待办', running: '进行中', done: '完成' };
+const el = (e: MouseEvent<HTMLElement>) => e.currentTarget as HTMLElement;
+
+/** The requirement's tasks in Jira's child-item order: by category (PM, 设计, 数据, 后端, 前端, 测试 …), then by ID. */
+function childRows(b: Board, p: Project, archived: boolean): Issue[] {
+  return b.issues
+    .filter((i) => i.project_id === p.id && (archived || !i.archived))
+    .sort((a, z) => (CAT_ORDER.get(categoryOf(a).cat) ?? 99) - (CAT_ORDER.get(categoryOf(z).cat) ?? 99) || (a.seq ?? a.num ?? 0) - (z.seq ?? z.num ?? 0));
+}
+
+/** /project?id=<id> — the requirement page of design H1 (artboard design/hierarchy-h1.dc.html): the space's themes and
+ *  requirements on the left, the requirement with its child tasks by category in the middle, its details on the right.
+ *  The task panel opens next to it (?issue=). */
+export function ProjectView() {
+  const { data, isPending } = useBoard();
+  const s = useUrlState();
+  const board = data?.board;
+  const p = projectById(board, s.id);
+  if (isPending || !board)
+    return (
+      <div className="head">
+        <div className="crumb">需求</div>
+        <div className="title">
+          <h1>加载中…</h1>
+        </div>
+      </div>
+    );
+  if (!p)
+    return (
+      <>
+        <div className="head">
+          <div className="crumb">需求</div>
+          <div className="title">
+            <h1>找不到这个需求</h1>
+          </div>
+        </div>
+        <div className="note">
+          它可能已经被合并或归档。
+          <Link className="link" href="/">
+            回到看板
+          </Link>
+        </div>
+      </>
+    );
+  const sel = issueById(board, s.issue);
+  return (
+    <div className="reqwrap">
+      <div className="reqpage" data-testid="reqpage">
+        <div className="rq3">
+          <ReqTree board={board} p={p} />
+          <ReqMain board={board} p={p} fixture={!!data?.fixture} />
+          <ReqSide board={board} p={p} />
+        </div>
+      </div>
+      {sel ? <IssuePanel board={board} issue={sel} onClose={s.closeIssue} /> : null}
+    </div>
+  );
+}
+
+/** Left 260 px: "<SPACE> 的主题和需求" — theme rows (caret, colour square, name, 主题) with their requirements under
+ *  them, the selected one blue, 未分主题 last. */
+function ReqTree({ board, p }: { board: Board; p: Project }) {
+  const space = (board.spaces ?? []).find((x) => x.key === p.space);
+  const groups = themeTree(board, p.space);
+  const [shut, setShut] = useState<Record<string, boolean>>({});
+  return (
+    <nav className="rtree" aria-label="主题和需求">
+      <div className="h1cap">{space?.name ?? p.space ?? '其他'} 的主题和需求</div>
+      {groups.map((g) => {
+        const open = !shut[g.theme];
+        return (
+          <div key={g.theme || '_'} id={`theme-${g.theme || '_'}`} role="group" aria-label={g.theme || '未分主题'}>
+            <button type="button" className="h1th" aria-expanded={open} onClick={() => setShut((x) => ({ ...x, [g.theme]: open }))}>
+              <span className="h1car">{open ? '▾' : '▸'}</span>
+              <span className="h1sq" style={{ background: g.color }} />
+              {g.theme || '未分主题'}
+              {g.theme ? <span className="h1k">主题</span> : null}
+            </button>
+            {open
+              ? g.items.map((r) => (
+                  <Link key={r.id} className={r.id === p.id ? 'h1rq h1on' : 'h1rq'} href={`/project?id=${encodeURIComponent(r.id)}`} aria-current={r.id === p.id ? 'page' : undefined} title={`${reqId(r)} ${projectName(r)}`}>
+                    {projectName(r)}
+                  </Link>
+                ))
+              : null}
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Centre: crumb (项目 / 主题 / 需求 ID), title, description, 子任务（按角色拆） with the segmented bar and the table,
+ *  then 关联任务 and 活动 (Jira's Linked work items and Activity → History). */
+function ReqMain({ board, p, fixture }: { board: Board; p: Project; fixture: boolean }) {
+  const s = useUrlState();
+  const { openNew, pick } = useShell();
+  const act = useAction(fixture);
+  const pk = useIssuePickers(board);
+  const [rename, setRename] = useState<string | null>(null);
+  const [desc, setDesc] = useState<string | null>(null);
+  const rows = childRows(board, p, s.archived);
+  const prog = progressOf(rows);
+  const est = estimateSum(rows);
+  const space = (board.spaces ?? []).find((x) => x.key === p.space);
+  const description = reqDescription(p, rows);
+  const links = linkedOutside(board, rows);
+  const rid = reqId(p);
+  const newChild = (anchor: HTMLElement) =>
+    pick({
+      anchor,
+      title: '新建子任务：选类型',
+      search: false,
+      groups: [{ items: CATEGORIES.map(([id, , long]) => ({ value: id, label: long })) }],
+      onPick: (v) => openNew({ project_id: p.id, category: v as Category }),
+    });
+  return (
+    <div className="rmain">
+      <div className="rcrumb">
+        <Link href={space ? `/?space=${encodeURIComponent(space.key)}` : '/'}>{space?.name ?? '全部项目'}</Link>
+        {' / '}
+        <a href={`#theme-${p.theme || '_'}`}>{p.theme ? `${p.theme}（主题）` : '未分主题'}</a>
+        {' / '}
+        <Link className="h1me" href={`/project?id=${encodeURIComponent(p.id)}`} title="需求编号（可复制链接）">
+          {rid || projectName(p)}
+        </Link>
+      </div>
+      <div className="rtitle">
+        <span className="h1ep" aria-hidden="true">
+          ⚡
+        </span>
+        {rename !== null ? (
+          <input
+            value={rename}
+            aria-label="需求名称"
+            autoFocus
+            onChange={(e) => setRename(e.target.value)}
+            onBlur={() => {
+              const t = rename.trim();
+              setRename(null);
+              if (t && t !== projectName(p)) void act(() => patchProject(p.id, { title: t }), { ok: '已改名' });
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+              if (e.key === 'Escape') setRename(null);
+            }}
+          />
+        ) : (
+          <h1 title="点一下改名" onClick={() => setRename(p.title)}>
+            {projectName(p)}
+          </h1>
+        )}
+        <FixtureTag on={fixture} />
+      </div>
+      {desc !== null ? (
+        <textarea
+          className="rdesc-edit"
+          value={desc}
+          aria-label="需求描述"
+          autoFocus
+          onChange={(e) => setDesc(e.target.value)}
+          onBlur={() => {
+            const t = desc.trim();
+            setDesc(null);
+            if (t !== (p.body ?? '')) void act(() => patchProject(p.id, { body: t || null }), { ok: '已保存描述' });
+          }}
+          onKeyDown={(e) => e.key === 'Escape' && setDesc(null)}
+        />
+      ) : (
+        <p className={description ? 'rdesc' : 'rdesc h1empty'} title="点一下编辑描述" onClick={() => setDesc(p.body ?? description)}>
+          {description || '添加描述…'}
+        </p>
+      )}
+      <section className="rsec" aria-label="子任务">
+        <div className="h1hd">
+          <span>子任务（按角色拆）</span>
+          <span className="h1r">
+            {prog.pct}% 完成{est !== null ? ` · 估算 ${fmtNum(est)}` : ''} ·{' '}
+            <button type="button" onClick={(e) => newChild(el(e))} aria-haspopup="dialog">
+              ＋ 新建子任务
+            </button>
+          </span>
+        </div>
+        <div className="rbar" role="img" aria-label={`完成 ${prog.done} · 进行中 ${prog.doing} · 待办 ${prog.todo}`}>
+          {prog.done ? <span className="h1d" style={{ flex: prog.done }} /> : null}
+          {prog.doing ? <span className="h1p" style={{ flex: prog.doing }} /> : null}
+          {prog.todo ? <span className="h1t" style={{ flex: prog.todo }} /> : null}
+          {!rows.length ? <span className="h1t" style={{ flex: 1 }} /> : null}
+        </div>
+        <table className="rtab">
+          <thead>
+            <tr>
+              <th>类型</th>
+              <th>编号</th>
+              <th>内容</th>
+              <th>状态</th>
+              <th>处理的 agent</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length ? (
+              rows.map((i) => {
+                const id = taskId(i);
+                const ws = handlingWorkspace(i);
+                const cat = categoryOf(i).cat;
+                return (
+                  <tr key={i.id} data-issue-row={i.id}>
+                    <td>
+                      <CategoryChip cat={cat} onClick={(e) => pk.category(el(e), i)} />
+                    </td>
+                    <td>
+                      <a
+                        className="h1k"
+                        href={`/project?id=${encodeURIComponent(p.id)}&issue=${encodeURIComponent(i.id)}`}
+                        onClick={(e) => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                          e.preventDefault();
+                          s.openIssue(i.id);
+                        }}
+                      >
+                        {id || '—'}
+                      </a>
+                    </td>
+                    <td className="h1ct">
+                      {i.title}
+                      {typeof i.estimate === 'number' ? <span className="h1est" title="估算">{fmtNum(i.estimate)}</span> : null}
+                    </td>
+                    <td>
+                      <StatusChip col={i.column} onClick={(e) => pk.column(el(e), i)} />
+                    </td>
+                    <td>{ws ? <AgentAvatar ws={ws} /> : <span className="h1noag" title="还没有 agent" aria-label="还没有 agent" />}</td>
+                  </tr>
+                );
+              })
+            ) : (
+              <tr className="h1empty">
+                <td colSpan={5}>还没有子任务：点「＋ 新建子任务」，或让 agent 用 link_requirement 归到这个需求</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </section>
+      {links.length ? (
+        <section className="rsec" aria-label="关联任务">
+          <div className="h1hd">
+            <span>关联任务</span>
+            <span className="h1r">{links.length} 条</span>
+          </div>
+          <div className="rlist">
+            {links.map((x) => (
+              <div className="h1it" key={`${x.from.id}-${x.type}-${x.to.id}`}>
+                <a href={`/?issue=${encodeURIComponent(x.from.id)}`} onClick={(e) => (e.preventDefault(), s.openIssue(x.from.id))}>
+                  {taskId(x.from)}
+                </a>
+                <span className="h1rel">{RELATION_LABEL[x.type as keyof typeof RELATION_LABEL] ?? x.type}</span>
+                <a href={`/?issue=${encodeURIComponent(x.to.id)}`} onClick={(e) => (e.preventDefault(), s.openIssue(x.to.id))}>
+                  {taskId(x.to)}
+                </a>
+                <span>{x.to.title}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+      <section className="rsec" aria-label="活动">
+        <div className="h1hd">
+          <span>活动</span>
+          <span className="h1r">历史，最新的在前</span>
+        </div>
+        <div className="rlist">
+          <ActivityList board={board} list={rows} onOpen={s.openIssue} limit={20} />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** Right 280 px on the column colour: 状态, 主题, 项目, 负责人, 优先级, 计划完成 (Jira's ETAs), 文档, PR. */
+function ReqSide({ board, p }: { board: Board; p: Project }) {
+  const s = useUrlState();
+  const { pick, fixture } = useShell();
+  const act = useAction(fixture);
+  const rows = childRows(board, p, false);
+  const space = (board.spaces ?? []).find((x) => x.key === p.space);
+  const themes = [...new Set((board.projects ?? []).map((x) => x.theme).filter((t): t is string => !!t))].sort((a, z) => a.localeCompare(z, 'zh'));
+  const docs = new Map<string, string>();
+  for (const d of p.docs ?? []) docs.set(d.id, d.kind);
+  for (const i of rows) for (const d of i.docs) docs.set(d.id, d.kind);
+  const byKind = new Map<string, number>();
+  for (const k of docs.values()) byKind.set(k, (byKind.get(k) ?? 0) + 1);
+  const prs = new Map<string, string>();
+  for (const i of rows) for (const x of issuePrs(i)) prs.set(x.url, x.state);
+  const openPrs = [...prs.values()].filter((x) => x === 'OPEN').length;
+  const merged = [...prs.values()].filter((x) => x === 'MERGED').length;
+  const status = p.status ?? 'todo';
+  const eta = p.eta ?? {};
+  const [added, setAdded] = useState<string[]>([]);
+  const etaCats = CATEGORIES.map(([c]) => c).filter((c) => eta[c] !== undefined || added.includes(c) || rows.some((i) => categoryOf(i).cat === c));
+  const setStatus = (anchor: HTMLElement) =>
+    pick({
+      anchor,
+      title: '需求状态',
+      search: false,
+      groups: [
+        {
+          items: [
+            { value: 'auto', label: '跟随子任务（自动）', sub: p.status_manual ? '' : '当前' },
+            ...(['todo', 'running', 'done'] as const).map((x) => ({ value: x, label: STATUS_LABEL[x]!, sub: p.status_manual === x ? '当前' : '' })),
+          ],
+        },
+      ],
+      onPick: (v) => void act(() => patchProject(p.id, { status: v === 'auto' ? null : (v as 'todo' | 'running' | 'done') }), { ok: '已改状态' }),
+    });
+  const setTheme = (anchor: HTMLElement) =>
+    pick({
+      anchor,
+      title: '主题',
+      placeholder: '筛选或输入新主题',
+      note: '你选的主题，agent 不会再改',
+      groups: [{ items: themes.map((t) => ({ value: `t:${t}`, label: t, icon: <i className="swc" style={{ background: themeColor(t) }} />, sub: t === p.theme ? '当前' : '' })) }, { items: p.theme ? [{ value: 'none', label: '不分主题' }] : [] }],
+      extra: (q) => (q && !themes.some((t) => t === q.trim()) ? [{ value: `t:${q.trim()}`, label: `＋ 新主题「${q.trim()}」` }] : []),
+      onPick: (v) => void act(() => patchProject(p.id, { theme: v === 'none' ? null : v.slice(2) }), { ok: '已改主题' }),
+    });
+  // A requirement with no priority of its own shows its highest task priority (agents set those), like Jira's
+  // roll-up; the user's own choice always shows as is.
+  const childPrio = PRIORITIES.map(([id]) => id).find((id) => rows.some((i) => i.priority === id)) ?? null;
+  const setPrio = (anchor: HTMLElement) =>
+    pick({
+      anchor,
+      title: '优先级',
+      search: false,
+      groups: [{ items: [...PRIORITIES.map(([id]) => ({ value: id, label: '', icon: <PrioChip p={id} />, sub: p.priority === id ? '当前' : '' })), { value: 'none', label: '未定' }] }],
+      onPick: (v) => void act(() => patchProject(p.id, { priority: v === 'none' ? null : (v as 'urgent' | 'high' | 'medium' | 'low') }), { ok: '已改优先级' }),
+    });
+  const addEta = (anchor: HTMLElement) =>
+    pick({
+      anchor,
+      title: '给哪个角色定计划完成日期',
+      search: false,
+      groups: [{ items: CATEGORIES.filter(([c]) => !etaCats.includes(c)).map(([id, , long]) => ({ value: id, label: long })) }],
+      onPick: (v) => setAdded((xs) => [...xs, v]),
+    });
+  return (
+    <aside className="rside" aria-label="需求详情">
+      <button type="button" className="h1st" data-st={status} onClick={(e) => setStatus(el(e))} aria-haspopup="dialog" title={p.status_manual ? '你手动设的状态' : '跟随子任务'}>
+        {STATUS_LABEL[status]} ▾
+      </button>
+      <div className="h1fld">
+        <span>主题</span>
+        <span className="h1v">
+          <button type="button" className={p.theme ? 'h1thchip' : 'h1thchip h1none'} onClick={(e) => setTheme(el(e))} aria-haspopup="dialog">
+            {p.theme || '设置主题'}
+          </button>
+        </span>
+      </div>
+      <div className="h1fld">
+        <span>项目</span>
+        <span className="h1v">
+          {space ? (
+            <Link href={`/?space=${encodeURIComponent(space.key)}`}>
+              {space.name}（{space.key}）
+            </Link>
+          ) : (
+            '其他'
+          )}
+        </span>
+      </div>
+      <div className="h1fld">
+        <span>负责人</span>
+        <span className="h1v">你 · 本机</span>
+      </div>
+      <div className="h1fld">
+        <span>优先级</span>
+        <span className="h1v">
+          <PrioChip p={p.priority ?? childPrio} onClick={(e) => setPrio(el(e))} />
+          {!p.priority && childPrio ? <span className="h1hint" title="需求本身没设优先级：显示子任务里最高的那个；点一下可以自己定">按子任务</span> : null}
+        </span>
+      </div>
+      <div className="h1fld">
+        <span>计划完成</span>
+        {etaCats.map((c) => {
+          const d = eta[c] ?? '';
+          const mineC = rows.filter((i) => categoryOf(i).cat === c);
+          const doneAll = mineC.length > 0 && mineC.every((i) => i.column === 'done'); // no task yet = nothing delivered
+          const over = isOverdue(d, board.now * 1000) && !doneAll;
+          return (
+            <span className={over ? 'h1eta h1over' : 'h1eta'} key={c}>
+              <CategoryChip cat={c} title={`${catLong(c)} 的计划完成日期`} />
+              <input type="date" value={d} aria-label={`${catLong(c)} 计划完成日期`} onChange={(e) => void act(() => patchProject(p.id, { eta: { ...eta, [c]: e.target.value || null } }), { ok: e.target.value ? '已设日期' : '已清空日期' })} />
+              {over ? <span className="h1ov">已逾期</span> : null}
+            </span>
+          );
+        })}
+        <span className="h1v">
+          <button type="button" className="h1vbtn" style={{ color: 'var(--sec)', fontSize: 12.5 }} onClick={(e) => addEta(el(e))} aria-haspopup="dialog">
+            ＋ 设日期
+          </button>
+        </span>
+      </div>
+      <div className="h1fld">
+        <span>文档</span>
+        <span className="h1v">
+          <Link href={space ? `/docs?space=${encodeURIComponent(space.key)}` : '/docs'}>
+            {byKind.size ? [...byKind].map(([k, n]) => `${DOC_KIND[k] ?? k} ${n} 份`).join(' · ') : '还没有文档'}
+          </Link>
+        </span>
+      </div>
+      <div className="h1fld">
+        <span>PR</span>
+        <span className="h1v">{prs.size ? `打开 ${openPrs} 个${merged ? ` · 已合并 ${merged} 个` : ''}${prs.size - openPrs - merged ? ` · 关闭 ${prs.size - openPrs - merged} 个` : ''}` : '还没有 PR'}</span>
+      </div>
+      <div className="h1more">
+        <button type="button" onClick={() => act(() => patchProject(p.id, { pinned: !p.pinned }), { ok: p.pinned ? '已取消置顶' : '已置顶' })}>
+          {p.pinned ? '取消置顶' : '置顶'}
+        </button>
+        <button type="button" onClick={() => act(() => patchProject(p.id, { archived: !p.archived }), { ok: p.archived ? '已取消归档' : '已归档（侧栏不再显示）' })}>
+          {p.archived ? '取消归档' : '归档'}
+        </button>
+        <Link href={`/?space=${encodeURIComponent(p.space ?? '')}`} style={{ color: 'var(--sec)' }}>
+          在看板里看
+        </Link>
+        {s.archived ? null : <span style={{ color: 'var(--ter)' }}>{rows.length} 个子任务</span>}
+      </div>
+    </aside>
+  );
+}

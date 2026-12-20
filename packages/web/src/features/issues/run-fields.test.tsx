@@ -1,0 +1,54 @@
+import type { Board } from '@shared/types';
+import { render, screen } from '@testing-library/react';
+
+import fixture from '@/fixtures/board-v2.json';
+import { Wrap } from '@/test-utils';
+
+import { RunFields, useRunFields } from './run-fields';
+
+vi.mock('@agent-hub/ui/lib/material', () => ({ useMaterial: (on: boolean) => on }));
+
+const board = ((fixture as { board?: Board }).board ?? fixture) as Board;
+
+function Harness({ todo, b = board }: { todo: boolean; b?: Board }) {
+  const run = useRunFields(b.capabilities, { todo });
+  return (
+    <>
+      <RunFields run={run} board={b} />
+      <output data-testid="free">{run.free?.name}</output>
+    </>
+  );
+}
+
+describe('RunFields', () => {
+  it.each([true, false])('offers every configured agent tier (todo=%s), none hidden to fit the grid', (todo) => {
+    render(
+      <Wrap>
+        <Harness todo={todo} />
+      </Wrap>,
+    );
+    expect(board.capabilities?.profiles.length).toBe(3);
+    for (const p of board.capabilities?.profiles ?? []) expect(screen.getByText(p.label)).toBeInTheDocument();
+  });
+
+  it('a tier blocked by an account failure is not "free" and says why', () => {
+    const caps = board.capabilities!;
+    const at = Date.now() / 1000 - 600;
+    const b = {
+      ...board,
+      capabilities: {
+        ...caps,
+        profiles: caps.profiles.map((p) =>
+          p.name === 'opus' ? { ...p, running: 0, blocked: { reason: 'You hit your spend cap', at } } : p,
+        ),
+      },
+    } as Board;
+    render(
+      <Wrap>
+        <Harness todo={false} b={b} />
+      </Wrap>,
+    );
+    expect(screen.getByTestId('free').textContent).not.toBe('opus');
+    expect(screen.getByText(/暂不可用：工作区花费额度用完了（10 分钟前）/)).toBeInTheDocument();
+  });
+});

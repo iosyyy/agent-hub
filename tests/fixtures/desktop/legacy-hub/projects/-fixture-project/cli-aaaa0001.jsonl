@@ -1,0 +1,2 @@
+{"type": "user", "message": {"role": "user"}}
+{"type": "assistant", "message": {"stop_reason": "end_turn"}}

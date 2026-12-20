@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-skin="material3" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Hub 设计稿 · Material 3 皮肤</title>
+<meta name="claude:search" content="Agent Hub 的 Material Design 3 皮肤设计稿：导航栏（navigation rail）+ 扩展 FAB 新建任务、M3 卡片看板、任务侧栏、聊天栏、新建任务对话框、设置页；和 board-v2 稿同样的信息，明暗两套。">
+<!-- Needs `pnpm i` once (the Material Symbols font comes from the material-symbols npm package). Serve the repo root over
+     http (e.g. python3 -m http.server) and open /design/board-m3.html. No CDN. -->
+<link rel="stylesheet" href="../packages/ui/src/tokens/material3.css">
+<link rel="stylesheet" href="../packages/ui/node_modules/material-symbols/outlined.css">
+<script type="module" src="../web/vendor/material-web/all.js"></script>
+<style>
+/* ============ material3 skin: layout containers (same markup as board-v2, M3 look) ============ */
+:root[data-skin=material3]{--m3-rail:256px;--m3-top:64px;--m3-gap:12px}
+[data-skin=material3] *{box-sizing:border-box;min-width:0}
+[data-skin=material3] body{margin:0;height:100vh;background:var(--md-sys-color-surface);color:var(--md-sys-color-on-surface);font-family:var(--md-ref-typeface-plain);font-size:var(--md-sys-typescale-body-medium-size);line-height:var(--md-sys-typescale-body-medium-line-height);letter-spacing:var(--md-sys-typescale-body-medium-tracking);display:grid;grid-template-rows:auto var(--m3-top) 1fr;grid-template-columns:var(--m3-rail) 1fr;overflow:hidden}
+[data-skin=material3] button,[data-skin=material3] input{font:inherit;color:inherit}
+[data-skin=material3] .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+[data-skin=material3] md-icon,[data-skin=material3] .sym{font-family:'Material Symbols Outlined';font-size:20px;line-height:1;font-weight:400;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;user-select:none}
+/* top app bar */
+[data-skin=material3] .top{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:0 12px 0 8px;background:var(--md-sys-color-surface)}
+[data-skin=material3] .brand{display:flex;align-items:center;gap:10px;font:var(--md-sys-typescale-title-large-weight) var(--md-sys-typescale-title-large-size)/var(--md-sys-typescale-title-large-line-height) var(--md-ref-typeface-brand);white-space:nowrap;color:var(--md-sys-color-on-surface);text-decoration:none;padding-right:8px}
+[data-skin=material3] .brand svg{width:28px;height:28px;flex:none}
+[data-skin=material3] .gsearch{flex:1;max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px;height:48px;padding:0 16px;border:0;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface-variant);cursor:text;position:relative;font-size:var(--md-sys-typescale-body-large-size)}
+[data-skin=material3] .gsearch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-skin=material3] kbd{font:11px ui-monospace,Menlo,monospace;border:1px solid var(--md-sys-color-outline-variant);border-radius:4px;padding:1px 6px;color:var(--md-sys-color-on-surface-variant)}
+[data-skin=material3] .gsearch kbd{margin-left:auto}
+[data-skin=material3] .badge-wrap{position:relative;display:inline-flex}
+[data-skin=material3] .badge{position:absolute;top:4px;right:4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--md-sys-color-error);color:var(--md-sys-color-on-error);font:500 11px/16px var(--md-ref-typeface-plain);text-align:center;pointer-events:none}
+/* navigation rail (expanded) */
+[data-skin=material3] .side{background:var(--md-sys-color-surface);padding:4px 12px 16px;overflow:auto;display:flex;flex-direction:column}
+[data-skin=material3] .side>*{flex-shrink:0}
+[data-skin=material3] .newfab{margin:4px 0 16px 4px;align-self:flex-start}
+[data-skin=material3] .side h4{margin:16px 16px 6px;font:var(--md-sys-typescale-title-small-weight) var(--md-sys-typescale-title-small-size)/var(--md-sys-typescale-title-small-line-height) var(--md-ref-typeface-plain);color:var(--md-sys-color-on-surface-variant);display:flex;justify-content:space-between;align-items:center}
+[data-skin=material3] .nav{position:relative;display:flex;align-items:center;gap:12px;height:48px;padding:0 16px;border-radius:var(--md-sys-shape-corner-full);color:var(--md-sys-color-on-surface-variant);cursor:pointer;text-decoration:none;font:var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-ref-typeface-plain);border:0;background:none;width:100%;text-align:left;flex:none}
+[data-skin=material3] .nav.on{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+[data-skin=material3] .nav .ic{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+[data-skin=material3] .nav .ic.sym{color:inherit;font-size:22px;background:none!important}
+[data-skin=material3] .nav .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-skin=material3] .nav .c{margin-left:auto;font:var(--md-sys-typescale-label-medium-weight) var(--md-sys-typescale-label-medium-size)/1 var(--md-ref-typeface-plain)}
+[data-skin=material3] .nav .pin{font-size:11px;white-space:nowrap;color:var(--md-sys-color-primary)}
+[data-skin=material3] .agent{display:flex;align-items:center;gap:12px;height:40px;padding:0 16px;font:var(--md-sys-typescale-body-medium-size)/1.2 var(--md-ref-typeface-plain);color:var(--md-sys-color-on-surface)}
+[data-skin=material3] .agent .s{margin-left:auto;font-size:12px;color:var(--md-sys-color-on-surface-variant);white-space:nowrap;flex:none}
+[data-skin=material3] .agent .an{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-skin=material3] .agent .s.busy{color:var(--md-sys-color-primary)}
+[data-skin=material3] .health{margin:12px 16px 0;font-size:12px;color:var(--md-sys-color-on-surface-variant);display:grid;gap:6px}
+[data-skin=material3] .health span{display:flex;gap:8px;align-items:center}
+[data-skin=material3] .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#111;flex:none;position:relative}
+[data-skin=material3] .av i{position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;border:2px solid var(--md-sys-color-surface)}
+[data-skin=material3] .dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+/* main */
+[data-skin=material3] .main{display:flex;flex-direction:column;overflow:hidden;background:var(--md-sys-color-surface-container-low);border-radius:var(--md-sys-shape-corner-large) 0 0 0}
+[data-skin=material3] .head{padding:16px 24px 0}
+[data-skin=material3] .crumb{color:var(--md-sys-color-on-surface-variant);font:var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-ref-typeface-plain)}
+[data-skin=material3] .title{display:flex;align-items:center;gap:12px;margin:2px 0 8px;flex-wrap:wrap}
+[data-skin=material3] .title h1{margin:0;font:var(--md-sys-typescale-headline-small-weight) var(--md-sys-typescale-headline-small-size)/var(--md-sys-typescale-headline-small-line-height) var(--md-ref-typeface-brand)}
+[data-skin=material3] md-tabs{--md-primary-tab-container-color:transparent;max-width:520px;background:transparent}
+[data-skin=material3] .tabsline{border-bottom:1px solid var(--md-sys-color-outline-variant)}
+[data-skin=material3] .bar{display:flex;align-items:center;gap:8px;padding:12px 24px;flex-wrap:wrap}
+[data-skin=material3] .bsearch{flex:none;width:220px;--md-outlined-text-field-top-space:6px;--md-outlined-text-field-bottom-space:6px;--md-outlined-text-field-container-shape:18px}
+[data-skin=material3] md-chip-set{flex-wrap:wrap}
+[data-skin=material3] .grow{flex:1}
+[data-skin=material3] .dm{height:36px;display:flex;align-items:center;gap:8px;padding:0 24px;overflow:hidden;white-space:nowrap}
+[data-skin=material3] .cap{flex:none;display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px 0 10px;border-radius:var(--md-sys-shape-corner-small);background:var(--md-sys-color-surface-container-highest);font-size:12px;color:var(--md-sys-color-on-surface-variant)}
+[data-skin=material3] .cap .sym{font-size:16px;color:var(--md-sys-color-primary);flex:none}
+[data-skin=material3] .cap.bad .sym{color:var(--md-sys-color-error)}
+[data-skin=material3] .cap b{color:var(--md-sys-color-on-surface);font-weight:600}
+[data-skin=material3] .body{flex:1;display:flex;overflow:hidden;position:relative}
+[data-skin=material3] .board{flex:1;display:flex;gap:var(--m3-gap);padding:0 24px 16px;overflow:auto}
+[data-skin=material3] .col{flex:1 0 256px;max-width:330px;background:var(--md-sys-color-surface-container);border-radius:var(--md-sys-shape-corner-large);display:flex;flex-direction:column;min-height:0}
+[data-skin=material3] .colh{padding:14px 16px 10px;font:var(--md-sys-typescale-title-small-weight) var(--md-sys-typescale-title-small-size)/var(--md-sys-typescale-title-small-line-height) var(--md-ref-typeface-plain);color:var(--md-sys-color-on-surface);display:flex;gap:8px;align-items:center}
+[data-skin=material3] .colh b{font:var(--md-sys-typescale-label-medium-weight) 12px/20px var(--md-ref-typeface-plain);color:var(--md-sys-color-on-surface-variant);background:var(--md-sys-color-surface-container-highest);border-radius:10px;padding:0 8px}
+[data-skin=material3] .colh .add{margin-left:auto;--md-icon-button-icon-size:20px;width:32px;height:32px}
+[data-skin=material3] .cards{padding:0 8px 12px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+[data-skin=material3] .card{position:relative;background:var(--md-sys-color-surface-container-lowest);border-radius:var(--md-sys-shape-corner-medium);padding:12px 14px 10px;box-shadow:var(--md-sys-elevation-level1);cursor:pointer;outline:0;transition:box-shadow .15s}
+:root[data-skin=material3][data-theme=dark] .card{background:var(--md-sys-color-surface-container-high)}
+[data-skin=material3] .card:hover{box-shadow:var(--md-sys-elevation-level2)}
+[data-skin=material3] .card.sel{outline:2px solid var(--md-sys-color-primary);outline-offset:0}
+[data-skin=material3] .card.focus{outline:2px solid var(--md-sys-color-primary);outline-offset:-2px}
+[data-skin=material3] .card.arch{opacity:.6}
+[data-skin=material3] .card .t{font:var(--md-sys-typescale-title-small-weight) var(--md-sys-typescale-title-small-size)/var(--md-sys-typescale-title-small-line-height) var(--md-ref-typeface-plain);margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+[data-skin=material3] .proj{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:24px;border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-sys-shape-corner-small);padding:0 8px;font:var(--md-sys-typescale-label-medium-weight) var(--md-sys-typescale-label-medium-size)/1 var(--md-ref-typeface-plain);color:var(--md-sys-color-on-surface-variant);margin-bottom:8px}
+[data-skin=material3] .proj i{width:10px;height:10px;border-radius:3px;flex:none}
+[data-skin=material3] .proj span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-skin=material3] .proj.auto{border-style:dashed}
+[data-skin=material3] .tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+[data-skin=material3] .tag{display:inline-flex;align-items:center;height:20px;font:var(--md-sys-typescale-label-small-weight) var(--md-sys-typescale-label-small-size)/1 var(--md-ref-typeface-plain);padding:0 6px;border-radius:var(--md-sys-shape-corner-extra-small);background:var(--md-sys-color-surface-container-highest);color:var(--md-sys-color-on-surface-variant);white-space:nowrap}
+[data-skin=material3] .tag.guess{background:var(--md-sys-color-warning-container);color:var(--md-sys-color-on-warning-container)}
+[data-skin=material3] .tag.lock{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+[data-skin=material3] .need{display:flex;gap:6px;align-items:flex-start;background:var(--md-sys-color-warning-container);color:var(--md-sys-color-on-warning-container);border-radius:var(--md-sys-shape-corner-small);padding:6px 8px;font-size:12px;line-height:16px;margin-bottom:8px;text-decoration:none}
+[data-skin=material3] .need .sym{font-size:16px;flex:none}
+[data-skin=material3] .need.ci-red{background:var(--md-sys-color-error-container);color:var(--md-sys-color-on-error-container)}
+[data-skin=material3] .last{font-size:12px;line-height:16px;color:var(--md-sys-color-on-surface-variant);margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+[data-skin=material3] .ctx{display:flex;align-items:center;gap:8px;font:var(--md-sys-typescale-label-small-weight) var(--md-sys-typescale-label-small-size)/1 var(--md-ref-typeface-plain);color:var(--md-sys-color-on-surface-variant);margin-bottom:8px}
+[data-skin=material3] .ctx md-linear-progress{flex:1;--md-linear-progress-track-height:4px;--md-linear-progress-active-indicator-height:4px;--md-linear-progress-track-shape:2px}
+[data-skin=material3] .ctx.warn md-linear-progress{--md-linear-progress-active-indicator-color:var(--md-sys-color-warning)}
+[data-skin=material3] .ctx.bad md-linear-progress{--md-linear-progress-active-indicator-color:var(--md-sys-color-error)}
+[data-skin=material3] .meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--md-sys-color-on-surface-variant);flex-wrap:wrap;row-gap:4px}
+[data-skin=material3] .meta .k{font-weight:600;color:var(--md-sys-color-on-surface);white-space:nowrap}
+[data-skin=material3] .meta .r{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0}
+[data-skin=material3] .ty{width:18px;height:18px;border-radius:4px;display:grid;place-items:center;color:#fff;font-size:14px;flex:none}
+[data-skin=material3] .pr{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+[data-skin=material3] .live{color:var(--md-sys-color-primary);font-size:12px;display:inline-flex;align-items:center;white-space:nowrap}
+[data-skin=material3] .live i{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;animation:m3p 1.4s infinite;margin-right:4px}
+@keyframes m3p{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){[data-skin=material3] .live i{animation:none}}
+/* side sheet (issue panel) */
+[data-skin=material3] .panel{width:440px;flex:none;overflow:auto;padding:16px 20px 24px;margin:0 16px 16px 0;background:var(--md-sys-color-surface);border-radius:var(--md-sys-shape-corner-large)}
+[data-skin=material3] .panel .k{color:var(--md-sys-color-on-surface-variant);font:var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/1 var(--md-ref-typeface-plain);display:flex;gap:8px;align-items:center;min-height:40px}
+[data-skin=material3] .panel h2{margin:4px 0 12px;font:var(--md-sys-typescale-headline-small-weight) var(--md-sys-typescale-headline-small-size)/var(--md-sys-typescale-headline-small-line-height) var(--md-ref-typeface-brand)}
+[data-skin=material3] .row{display:grid;grid-template-columns:88px 1fr;gap:8px;padding:6px 0;font-size:14px;align-items:center}
+[data-skin=material3] .row>span:first-child{color:var(--md-sys-color-on-surface-variant);font-size:13px}
+[data-skin=material3] .box{border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-sys-shape-corner-medium);padding:12px 16px;margin:12px 0;background:var(--md-sys-color-surface)}
+[data-skin=material3] .box h3{margin:0 0 8px;font:var(--md-sys-typescale-title-small-weight) var(--md-sys-typescale-title-small-size)/32px var(--md-ref-typeface-plain);color:var(--md-sys-color-on-surface);display:flex;justify-content:space-between;align-items:center}
+[data-skin=material3] .ws{border-top:1px solid var(--md-sys-color-outline-variant);padding:12px 0;display:grid;gap:8px}
+[data-skin=material3] .ws:first-of-type{border-top:0;padding-top:0}
+[data-skin=material3] .ws .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+[data-skin=material3] .step{display:flex;gap:10px;padding:3px 0;font-size:13px;color:inherit;text-decoration:none}
+[data-skin=material3] .step .dot{margin-top:6px}
+[data-skin=material3] .link{color:var(--md-sys-color-primary);text-decoration:none;font:var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/20px var(--md-ref-typeface-plain);cursor:pointer}
+[data-skin=material3] .btnrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+[data-skin=material3] .hint{font-size:12px;line-height:16px;color:var(--md-sys-color-on-surface-variant);background:var(--md-sys-color-surface-container-high);border-radius:var(--md-sys-shape-corner-small);padding:10px 12px}
+/* chat pane (§ K) */
+[data-skin=material3] .chat{width:440px;flex:none;display:flex;flex-direction:column;margin:0 16px 16px 0;background:var(--md-sys-color-surface);border-radius:var(--md-sys-shape-corner-large);overflow:hidden}
+[data-skin=material3] .chat .ch{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px;border-bottom:1px solid var(--md-sys-color-outline-variant)}
+[data-skin=material3] .chat .ch .tt{display:grid;line-height:1.25;min-width:0}
+[data-skin=material3] .chat .ch .tt>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-skin=material3] .chat .ch .tt b{font:var(--md-sys-typescale-title-small-weight) var(--md-sys-typescale-title-small-size)/20px var(--md-ref-typeface-plain)}
+[data-skin=material3] .chat .ch .tt span{font-size:12px;color:var(--md-sys-color-on-surface-variant)}
+[data-skin=material3] .chat .cfg{display:flex;gap:8px;padding:10px 16px;align-items:center;border-bottom:1px solid var(--md-sys-color-outline-variant);flex-wrap:wrap}
+[data-skin=material3] .chat .cfg md-outlined-select{--md-outlined-field-top-space:8px;--md-outlined-field-bottom-space:8px;min-width:0;width:150px}
+[data-skin=material3] .cost{margin-left:auto;font:var(--md-sys-typescale-label-medium-weight) 12px/1 var(--md-ref-typeface-plain);color:var(--md-sys-color-on-surface-variant);white-space:nowrap}
+[data-skin=material3] .msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+[data-skin=material3] .msg{max-width:92%;font-size:14px;line-height:20px}
+[data-skin=material3] .msg.u{align-self:flex-end;background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);padding:10px 14px;border-radius:20px 20px 4px 20px}
+[data-skin=material3] .msg.a{align-self:flex-start}
+[data-skin=material3] .tool{align-self:stretch;border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-sys-shape-corner-medium);font-size:13px;overflow:hidden}
+[data-skin=material3] .tool summary{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;list-style:none;color:var(--md-sys-color-on-surface-variant)}
+[data-skin=material3] .tool summary::-webkit-details-marker{display:none}
+[data-skin=material3] .tool summary b{color:var(--md-sys-color-on-surface);font-weight:600}
+[data-skin=material3] .tool summary .sym:last-child{margin-left:auto;transition:transform .15s}
+[data-skin=material3] .tool[open] summary .sym:last-child{transform:rotate(180deg)}
+[data-skin=material3] .tool pre{margin:0;padding:8px 12px 10px;background:var(--md-sys-color-surface-container);font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;color:var(--md-sys-color-on-surface-variant)}
+[data-skin=material3] .approve{align-self:stretch;background:var(--md-sys-color-warning-container);color:var(--md-sys-color-on-warning-container);border-radius:var(--md-sys-shape-corner-medium);padding:12px 14px;display:grid;gap:8px;font-size:13px}
+[data-skin=material3] .approve .mono{font-size:12px;opacity:.9}
+[data-skin=material3] .typing{display:flex;gap:4px;align-items:center;color:var(--md-sys-color-on-surface-variant);font-size:12px}
+[data-skin=material3] .composer{padding:12px 12px 14px;border-top:1px solid var(--md-sys-color-outline-variant);display:grid;gap:8px}
+[data-skin=material3] .composer md-outlined-text-field{width:100%;--md-outlined-text-field-container-shape:var(--md-sys-shape-corner-large)}
+[data-skin=material3] .composer .act{display:flex;align-items:center;gap:4px}
+[data-skin=material3] .composer .act .grow{flex:1}
+/* pages */
+[data-skin=material3] .page{flex:1;overflow:auto;padding:0 24px 24px}
+[data-skin=material3] .settings{max-width:880px;display:grid;gap:16px;padding-top:8px}
+[data-skin=material3] .settings section{background:var(--md-sys-color-surface);border-radius:var(--md-sys-shape-corner-large);padding:8px 0}
+[data-skin=material3] .settings h2{margin:8px 24px 4px;font:var(--md-sys-typescale-title-medium-weight) var(--md-sys-typescale-title-medium-size)/var(--md-sys-typescale-title-medium-line-height) var(--md-ref-typeface-plain)}
+[data-skin=material3] .srow{display:flex;align-items:center;gap:16px;padding:12px 24px;min-height:56px}
+[data-skin=material3] .srow+.srow{border-top:1px solid var(--md-sys-color-outline-variant)}
+[data-skin=material3] .srow .tx{flex:1;display:grid;gap:2px}
+[data-skin=material3] .srow .tx b{font:var(--md-sys-typescale-body-large-weight) var(--md-sys-typescale-body-large-size)/var(--md-sys-typescale-body-large-line-height) var(--md-ref-typeface-plain);font-weight:500}
+[data-skin=material3] .srow .tx span{font-size:13px;color:var(--md-sys-color-on-surface-variant)}
+[data-skin=material3] .seg{display:inline-flex;border:1px solid var(--md-sys-color-outline);border-radius:var(--md-sys-shape-corner-full);overflow:hidden;height:40px}
+[data-skin=material3] .seg button{border:0;background:none;padding:0 16px;font:var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/1 var(--md-ref-typeface-plain);color:var(--md-sys-color-on-surface);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+[data-skin=material3] .seg button+button{border-left:1px solid var(--md-sys-color-outline)}
+[data-skin=material3] .seg button.on{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+[data-skin=material3] .skinpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:4px 24px 16px}
+[data-skin=material3] .skinpick label{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-sys-shape-corner-medium);padding:12px 14px;cursor:pointer}
+[data-skin=material3] .skinpick label.on{border-color:var(--md-sys-color-primary);background:var(--md-sys-color-secondary-container)}
+[data-skin=material3] .skinpick small{display:block;color:var(--md-sys-color-on-surface-variant);margin-top:2px;font-size:12px}
+/* dialog (new task) */
+[data-skin=material3] md-dialog.newtask{width:min(640px,94vw);max-width:640px}
+[data-skin=material3] .dlgform{display:grid;gap:16px;padding-top:4px}
+[data-skin=material3] .dlgform md-outlined-text-field,[data-skin=material3] .dlgform md-outlined-select{width:100%}
+[data-skin=material3] .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+[data-skin=material3] .who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+[data-skin=material3] .who label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-sys-shape-corner-medium);padding:10px 12px;cursor:pointer;font-size:14px}
+[data-skin=material3] .who label.on{border-color:var(--md-sys-color-primary);background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+[data-skin=material3] .who small{display:block;color:var(--md-sys-color-on-surface-variant);font-size:12px;margin-top:2px}
+[data-skin=material3] .flabel{font:var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/20px var(--md-ref-typeface-plain);color:var(--md-sys-color-on-surface-variant);margin-bottom:6px}
+/* responsive (same breakpoints as board-v2) */
+@media(max-width:1200px){[data-skin=material3] .panel,[data-skin=material3] .chat{position:absolute;right:0;top:0;bottom:0;margin:0;width:min(440px,92vw);border-radius:var(--md-sys-shape-corner-large) 0 0 var(--md-sys-shape-corner-large);box-shadow:var(--md-sys-elevation-level3);z-index:5;background:var(--md-sys-color-surface-container-low)}}
+@media(max-width:760px){[data-skin=material3] body{grid-template-columns:1fr}[data-skin=material3] .side{display:none}[data-skin=material3] .gsearch span{display:none}[data-skin=material3] .gsearch kbd{display:none}[data-skin=material3] .brand .bt{display:none}[data-skin=material3] .main{border-radius:0}[data-skin=material3] .fab-float{display:inline-flex}[data-skin=material3] .two,[data-skin=material3] .who,[data-skin=material3] .skinpick{grid-template-columns:1fr}[data-skin=material3] .top .opt-ic{display:none}}
+[data-skin=material3] .fab-float{display:none;position:fixed;right:16px;bottom:16px;z-index:6}
+/* design switcher (not part of the product) */
+.ds{grid-column:1/-1;display:flex;gap:6px;align-items:center;padding:6px 14px;background:#0b0d0f;color:#cfd6dd;font:12px system-ui,sans-serif;overflow-x:auto;white-space:nowrap}
+.ds b{margin-right:6px}
+.ds button{flex:none;border:1px solid #3d454d;background:none;border-radius:4px;padding:2px 8px;cursor:pointer;color:inherit}
+.ds button.on{background:#2da44e;border-color:#2da44e;color:#fff}
+</style>
+</head>
+<body>
+<div class="ds" role="toolbar" aria-label="设计稿切换（不是产品的一部分）">
+  <b>Material 3 设计稿 · 切换屏幕：</b>
+  <button data-v="board" class="on">1 看板 + 任务侧栏</button>
+  <button data-v="chat">2 聊天栏</button>
+  <button data-o="new">3 新建任务</button>
+  <button data-v="settings">4 设置</button>
+  <button id="themebtn">明 / 暗</button>
+</div>
+<header class="top">
+  <md-icon-button class="menu" aria-label="收起导航栏"><md-icon>menu</md-icon></md-icon-button>
+  <a class="brand" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#22c98c"/><rect x="7" y="8" width="4.5" height="16" rx="1.5" fill="#fff"/><rect x="13.75" y="8" width="4.5" height="11" rx="1.5" fill="#fff" opacity=".8"/><rect x="20.5" y="8" width="4.5" height="7" rx="1.5" fill="#fff" opacity=".6"/><circle cx="22.75" cy="21.5" r="2.6" fill="#fff"/></svg><span class="bt">Agent Hub</span></a>
+  <button class="gsearch" aria-label="搜索（⌘K）"><md-icon>search</md-icon><span>搜索需求、任务、对话原话、PR、分支</span><kbd>⌘K</kbd><md-ripple></md-ripple></button>
+  <span class="badge-wrap"><md-icon-button aria-label="通知，3 条未读"><md-icon>notifications</md-icon></md-icon-button><span class="badge">3</span></span>
+  <md-icon-button class="opt-ic" toggle selected aria-label="弹幕"><md-icon>subtitles_off</md-icon><md-icon slot="selected">subtitles</md-icon></md-icon-button>
+  <md-icon-button class="opt-ic" aria-label="明暗" id="themeic"><md-icon>contrast</md-icon></md-icon-button>
+</header>
+<nav class="side" aria-label="导航">
+  <md-fab class="newfab" variant="primary" label="新建任务" data-o="new"><md-icon slot="icon">edit_square</md-icon></md-fab>
+  <a class="nav on"><span class="ic sym">view_kanban</span><span class="n">全部需求</span><span class="c">14</span><md-ripple></md-ripple></a>
+  <a class="nav"><span class="ic sym">back_hand</span><span class="n">等我处理</span><span class="c">3</span><md-ripple></md-ripple></a>
+  <a class="nav"><span class="ic sym">inbox</span><span class="n">未归类</span><span class="c">2</span><md-ripple></md-ripple></a>
+  <a class="nav" data-v="settings"><span class="ic sym">settings</span><span class="n">设置</span><md-ripple></md-ripple></a>
+  <h4>需求（= 项目，近 14 天）<md-icon-button aria-label="新建需求" style="--md-icon-button-icon-size:18px;width:32px;height:32px"><md-icon>add</md-icon></md-icon-button></h4>
+  <a class="nav"><span class="ic" style="background:#9f8fef">D</span><span class="n">ACME-1949 V3 上线</span><span class="c">6</span><md-ripple></md-ripple></a>
+  <a class="nav"><span class="ic" style="background:#4bce97">D</span><span class="n">ACME-1924 Welcome 与悬停卡</span><span class="c">2</span><md-ripple></md-ripple></a>
+  <a class="nav"><span class="ic" style="background:#fea362">S</span><span class="n">SHOP-033 EUR 价格变 USD</span><span class="c">1</span><md-ripple></md-ripple></a>
+  <a class="nav"><span class="ic" style="background:#6cc3e0">A</span><span class="n">Agent Hub 本地工作台</span><span class="pin">置顶</span><span class="c">3</span><md-ripple></md-ripple></a>
+  <a class="nav"><span class="ic sym">more_horiz</span><span class="n">更早的需求</span><span class="c">9</span><md-ripple></md-ripple></a>
+  <h4>Agent 档位</h4>
+  <div class="agent"><span class="av" style="background:#d97757">O<i style="background:var(--md-sys-color-primary)"></i></span><span class="an">Opus 5.5</span><span class="s busy">1 / 1 在跑</span></div>
+  <div class="agent"><span class="av" style="background:#b4a7f5">S<i style="background:var(--md-sys-color-outline)"></i></span><span class="an">Sonnet 5.5</span><span class="s">0 / 1 空闲</span></div>
+  <div class="agent"><span class="av" style="background:#e2e2e2">C<i style="background:var(--md-sys-color-outline)"></i></span><span class="an">Codex gpt-6.3</span><span class="s">0 / 1 空闲</span></div>
+  <div class="health"><span><i class="dot" style="background:var(--md-sys-color-primary)"></i>Desktop 37 个对话</span><span><i class="dot" style="background:var(--md-sys-color-primary)"></i>CLI 2 · Codex 4</span><span><i class="dot" style="background:var(--md-sys-color-warning)"></i>GitHub 限流，PR 状态 3 分钟前</span></div>
+</nav>
+<main class="main" id="main"></main>
+<md-fab class="fab-float" variant="primary" label="新建任务" data-o="new"><md-icon slot="icon">edit_square</md-icon></md-fab>
+
+<md-dialog class="newtask" id="ov-new">
+  <span slot="headline">新建任务</span>
+  <form slot="content" id="ntf" method="dialog" class="dlgform">
+    <md-outlined-text-field label="标题" value="Catalog 卡片在 390px 宽时标题只剩一行"></md-outlined-text-field>
+    <md-outlined-text-field label="任务说明（原样交给 agent）" type="textarea" rows="3" value="按设计稿应两行省略。修完在进度页放 390 / 1024 两个宽度的截图对比。"></md-outlined-text-field>
+    <div class="two">
+      <md-outlined-select label="需求"><md-select-option selected value="p2"><div slot="headline">ACME-1924 Welcome 与悬停卡（自动识别）</div></md-select-option><md-select-option value=""><div slot="headline">未归类</div></md-select-option><md-select-option value="new"><div slot="headline">＋ 新需求…</div></md-select-option></md-outlined-select>
+      <md-outlined-select label="仓库"><md-select-option selected value="h5"><div slot="headline">acme-h5（从需求推断）</div></md-select-option><md-select-option value="backend"><div slot="headline">acme-backend</div></md-select-option></md-outlined-select>
+    </div>
+    <div><div class="flabel">谁来做</div>
+      <div class="who" id="who">
+        <label class="on"><md-radio name="who" checked></md-radio><span>只建任务，先不派<small>放进"待办"，之后再派或自己做</small></span></label>
+        <label><md-radio name="who"></md-radio><span>派给有空的档位<small>现在是 Sonnet 5.5（0 / 1 在跑）</small></span></label>
+        <label><md-radio name="who"></md-radio><span>Claude Opus 5.5<small>设计、跨仓库、难题</small></span></label>
+        <label><md-radio name="who"></md-radio><span>Codex gpt-6.3<small>并行切片、复核</small></span></label>
+      </div></div>
+    <div class="two" id="runopts" style="opacity:.5">
+      <md-outlined-text-field label="本单预算上限（美元，必填）" placeholder="由你定默认值" prefix-text="$"></md-outlined-text-field>
+      <md-outlined-select label="权限模式"><md-select-option selected value="acceptEdits"><div slot="headline">acceptEdits</div></md-select-option><md-select-option value="plan"><div slot="headline">plan</div></md-select-option><md-select-option value="default"><div slot="headline">default</div></md-select-option></md-outlined-select>
+    </div>
+    <div class="hint">派发后：从最新 origin/main 建 worktree，agent 在里面干活；同一仓库同时只跑一个写代码的任务；做完只开草稿 PR，<b>永不自动合并</b>。"有空的档位"= 该模型还有并发名额，不是往已有对话里塞任务。</div>
+  </form>
+  <div slot="actions"><md-text-button form="ntf" value="cancel">取消</md-text-button><md-outlined-button form="ntf" value="todo">只建任务</md-outlined-button><md-filled-button form="ntf" value="dispatch">创建并派发</md-filled-button></div>
+</md-dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const AV={O:'#d97757',S:'#b4a7f5',C:'#e2e2e2'};
+const PJ={P1:['#9f8fef','ACME-1949 V3 上线'],P2:['#4bce97','ACME-1924 Welcome 与悬停卡'],P3:['#fea362','SHOP-033 EUR 价格变 USD'],P4:['#6cc3e0','Agent Hub 本地工作台'],P0:['#738496','未归类']};
+const TY={bug:['#e2483d','bug_report'],task:['#4688ec','check'],story:['#63ba3c','bookmark']};
+const cards=[
+ {c:'todo',t:'Catalog 卡片在 390px 宽时标题只剩一行',p:'P2',k:'HUB-14',ty:'bug',repo:'h5'},
+ {c:'todo',t:'报表页加载慢：DATA 目录接口加缓存，冷启动 9.8 秒降到 1 秒以内并补监控',p:'P1',k:'ACME-1532',ty:'task',repo:'backend',auto:'单号 ACME-1532'},
+ {c:'need',t:'Why h5 PR #3123 cannot merge',p:'P1',k:'ACME-1949',ty:'task',a:'S',need:'把 #3123 重新加进 merge queue',repo:'h5',ctx:.38,src:'Desktop'},
+ {c:'need',t:'acme-data 索引提交',p:'P0',k:'—',ty:'task',a:'C',need:'给 datalake 开写权限，或换账号提交',repo:'data',ctx:.71,src:'Codex',guess:1},
+ {c:'run',t:'Agent Hub：P0 底座拆模块 + 安全底线',p:'P4',k:'HUB-12',ty:'story',a:'O',live:1,repo:'agent-hub',ctx:.55,last:'第二轮交叉质询：Sonnet 已交，等 Haiku',src:'Desktop'},
+ {c:'run',t:'Assistant 汇率缺失时回退备用汇率源',p:'P1',k:'ACME-1949',ty:'story',a:'C',live:1,repo:'backend',ctx:.22,last:'本地验证：收敛到 4 小时窗口',src:'Codex',guess:1},
+ {c:'rev',t:'SHOP-033：EUR 订单进结算配置变成 USD',p:'P3',k:'SHOP-033',ty:'bug',a:'O',pr:['h5#3145','g'],repo:'h5'},
+ {c:'rev',t:'Welcome / 悬停卡：Catalog 写死数据、Analysis 方案 B、未登录进 Shop Analysis',p:'P2',k:'ACME-1924',ty:'story',a:'O',pr:['h5#3144','g'],repo:'h5',lock:1},
+ {c:'rev',t:'后端合并与上线：#3150 Catalog 迁移改号',p:'P1',k:'ACME-1949',ty:'task',a:'S',pr:['backend#3150','r'],red:1,repo:'backend'},
+ {c:'done',t:'帮我更新 Codex CLI 到 0.179',p:'P0',k:'—',ty:'task',a:'S',repo:'—'},
+ {c:'done',t:'后端 · 合并与上线（#3046 / #3077 / DATA #686）',p:'P1',k:'ACME-1949',ty:'task',a:'O',repo:'backend'},
+];
+const COLS=[['todo','待办'],['need','等你处理'],['run','进行中'],['rev','待 review'],['done','已完成']];
+let sel=4,view='board';
+const ctxk=v=>v>.8?' bad':v>.6?' warn':'';
+const sym=(n,st='')=>`<span class="sym"${st?` style="${st}"`:''}>${n}</span>`;
+function card(x,i){const [pc,pn]=PJ[x.p],[tc,tg]=TY[x.ty];
+ return `<div class="card${i===sel?' sel':''}" data-i="${i}" tabindex="0"><div class="t">${x.t}</div>
+  ${x.need?`<div class="need">${sym('back_hand')}${x.need}</div>`:''}${x.red?`<div class="need ci-red">${sym('error')}CI 失败 2 项</div>`:''}
+  ${x.last?`<div class="last">${x.last}</div>`:''}
+  ${x.ctx?`<div class="ctx${ctxk(x.ctx)}">上下文<md-linear-progress value="${x.ctx}"></md-linear-progress>${Math.round(x.ctx*100)}%</div>`:''}
+  <div class="proj${x.auto?' auto':''}"><i style="background:${pc}"></i><span>${pn}</span></div>
+  ${(x.auto||x.lock||x.guess)?`<div class="tags">${x.auto?`<span class="tag">自动归入 · ${x.auto}</span>`:''}${x.lock?'<span class="tag lock">已手动固定</span>':''}${x.guess?`<span class="tag guess">${x.src} · 状态为推断</span>`:''}</div>`:''}
+  <div class="meta"><span class="ty sym" style="background:${tc}">${tg}</span><span class="k">${x.k}</span><span class="tag">${x.repo}</span>
+   <span class="r">${x.live?'<span class="live"><i></i>在跑</span>':''}${x.pr?`<span class="pr"><span class="dot" style="background:var(--md-sys-color-${x.pr[1]==='g'?'primary':'error'})"></span>${x.pr[0]}</span>`:''}
+   ${x.a?`<span class="av" style="background:${AV[x.a]}">${x.a}</span>`:'<span class="av" style="background:var(--md-sys-color-surface-container-highest);color:var(--md-sys-color-on-surface-variant)" title="未派发">－</span>'}</span></div><md-ripple></md-ripple></div>`}
+function panel(){const x=cards[sel];return `<aside class="panel" aria-label="任务详情"><div class="k"><span class="ty sym" style="background:${TY[x.ty][0]}">${TY[x.ty][1]}</span>${x.k} · ${PJ[x.p][1]}<span class="grow"></span><md-icon-button aria-label="关闭 Esc"><md-icon>close</md-icon></md-icon-button></div>
+  <h2>${x.t}</h2>
+  <div class="row"><span>状态</span><span>${COLS.find(c=>c[0]===x.c)[1]}${x.guess?'（推断）':''}</span></div>
+  <div class="row"><span>需求</span><span>${PJ[x.p][1]} <a class="link">改</a></span></div>
+  <div class="row"><span>仓库</span><span>${x.repo}</span></div>
+  <div class="box"><h3>执行（Workspace）<md-text-button>＋ 再派一个</md-text-button></h3>
+   <div class="ws"><div class="h"><span class="av" style="background:${AV[x.a]||'var(--md-sys-color-surface-container-highest)'}">${x.a||'－'}</span><b>${x.a?{O:'Opus 5.5 · Desktop 对话',S:'Sonnet 5.5 · Desktop 对话',C:'Codex · exec'}[x.a]:'还没派发'}</b>${x.live?'<span class="live"><i></i>在跑</span>':''}</div>
+    <div class="mono" style="font-size:12px;color:var(--md-sys-color-on-surface-variant)">agent-hub/.claude/worktrees/hub-12 · hub/p0-base</div>
+    ${x.ctx?`<div class="ctx${ctxk(x.ctx)}">上下文<md-linear-progress value="${x.ctx}"></md-linear-progress>${Math.round(x.ctx*100)}% · 91k / 200k</div>`:''}
+    <div class="step"><span class="dot" style="background:var(--md-sys-color-primary)"></span>独立仓库建好，首个提交 1c1aa56</div>
+    <div class="step"><span class="dot" style="background:var(--md-sys-color-primary)"></span>三席第一轮交齐</div>
+    <div class="step"><span class="dot" style="background:var(--md-sys-color-warning)"></span>第二轮交叉质询 · 进行中</div>
+    <a class="link">打开完整进度页（截图对比、实时页面、报告）→</a>
+    <div class="btnrow" style="margin-top:4px"><md-outlined-button data-v="chat"><md-icon slot="icon">chat</md-icon>在看板里聊</md-outlined-button></div></div></div>
+  <div class="box"><h3>PR</h3>${x.pr?`<div class="step"><span class="dot" style="background:var(--md-sys-color-${x.pr[1]==='g'?'primary':'error'})"></span>${x.pr[0]} · ${x.pr[1]==='g'?'CI 通过 · 待 review · 可合并':'CI 失败 2 项'}</div>`:'<div class="step" style="color:var(--md-sys-color-on-surface-variant)">还没有 PR</div>'}</div>
+  <div class="box"><h3>文档与设计稿<md-text-button>＋ 关联</md-text-button></h3><div class="step">设计稿 v2 · 需求 = 项目</div><div class="step">会议纪要 2026-12-18</div></div>
+  <div class="btnrow"><md-filled-button>在 Claude 里打开</md-filled-button><md-outlined-button>发消息给 agent</md-outlined-button><md-outlined-button>停止</md-outlined-button><md-outlined-button>归档</md-outlined-button></div>
+  <div class="hint" style="margin-top:12px">"发消息给 agent"只对 Agent Hub 自己派发的执行有效；Desktop 对话只能复制到剪贴板。</div></aside>`}
+function chat(){return `<aside class="chat" aria-label="聊天栏">
+  <div class="ch"><span class="av" style="background:#d97757">O</span><div class="tt"><b>Agent Hub：P0 底座拆模块</b><span>Claude Code · agent-hub/.claude/worktrees/hub-12</span></div><span class="grow"></span><md-icon-button aria-label="在 Claude 里打开"><md-icon>open_in_new</md-icon></md-icon-button><md-icon-button aria-label="关闭聊天栏" data-v="board"><md-icon>close</md-icon></md-icon-button></div>
+  <div class="cfg"><md-outlined-select label="模型"><md-select-option selected><div slot="headline">Opus 5.5</div></md-select-option><md-select-option><div slot="headline">Sonnet 5.5</div></md-select-option></md-outlined-select><md-outlined-select label="权限"><md-select-option selected><div slot="headline">acceptEdits</div></md-select-option><md-select-option><div slot="headline">plan</div></md-select-option><md-select-option><div slot="headline">approve（逐个批准）</div></md-select-option></md-outlined-select><span class="cost">已花 $0.42 / 上限 $3</span></div>
+  <div class="msgs">
+   <div class="msg u">把 store 拆成 store/board.py 和 store/runs.py，测试保持全过</div>
+   <div class="msg a">先看现在的 store.py 有哪些表和调用方。</div>
+   <details class="tool"><summary>${sym('terminal')}<b>Bash</b>rg -n "from .store import" agent_hub${sym('expand_more')}</summary><pre>agent_hub/board.py:12  from .store import Store
+agent_hub/server/app.py:9  from ..store import Store</pre></details>
+   <details class="tool"><summary>${sym('edit_document')}<b>Edit</b>agent_hub/store/board.py（+120 −0）${sym('expand_more')}</summary><pre>新建文件，搬入 issues / projects / memberships 三张表的读写</pre></details>
+   <div class="approve"><b>等你批准：Bash</b><span class="mono">python3 -m unittest discover -s tests</span><div class="btnrow" style="margin:0"><md-filled-tonal-button>允许</md-filled-tonal-button><md-outlined-button>拒绝</md-outlined-button><md-text-button>这次运行都允许</md-text-button></div></div>
+   <div class="msg a">两个文件拆好了，import 都改到新位置。批准后我跑一遍测试。</div>
+   <div class="typing"><md-circular-progress indeterminate style="--md-circular-progress-size:20px"></md-circular-progress>正在写…</div>
+  </div>
+  <div class="composer"><md-outlined-text-field type="textarea" rows="2" placeholder="接着说…（⌘↵ 发送，可粘贴图片，@ 引用文件）"></md-outlined-text-field>
+   <div class="act"><md-icon-button aria-label="添加图片"><md-icon>image</md-icon></md-icon-button><md-icon-button aria-label="引用文件"><md-icon>alternate_email</md-icon></md-icon-button><span class="grow"></span><md-outlined-button><md-icon slot="icon">stop</md-icon>停止</md-outlined-button><md-filled-icon-button aria-label="发送"><md-icon>send</md-icon></md-filled-icon-button></div></div>
+ </aside>`}
+function boardHead(){return `<div class="head"><div class="crumb">需求 / 全部需求</div><div class="title"><h1>看板</h1></div>
+  <div class="tabsline"><md-tabs aria-label="视图"><md-primary-tab active>看板</md-primary-tab><md-primary-tab>列表</md-primary-tab><md-primary-tab>PR 与 CI</md-primary-tab><md-primary-tab>时间线</md-primary-tab></md-tabs></div></div>
+ <div class="bar"><md-outlined-text-field class="bsearch" placeholder="筛选看板（/）" aria-label="筛选看板"><md-icon slot="leading-icon">filter_list</md-icon></md-outlined-text-field>
+  <md-chip-set><md-filter-chip label="全部仓库" selected></md-filter-chip><md-filter-chip label="h5"></md-filter-chip><md-filter-chip label="backend"></md-filter-chip><md-filter-chip label="data"></md-filter-chip><md-filter-chip label="agent-hub"></md-filter-chip></md-chip-set><span class="grow"></span>
+  <md-chip-set><md-filter-chip label="只看等我的"></md-filter-chip><md-filter-chip label="显示已归档"></md-filter-chip></md-chip-set></div>
+ <div class="dm"><span class="cap">${sym('rocket_launch')}<b>SHOP-033</b> 突破 · 多币种测试 EUR / GBP / JPY 全过</span><span class="cap bad">${sym('error')}<b>ACME-1949</b> backend#3150 CI 失败 2 项</span></div>`}
+function columns(){return `<div class="board">${COLS.map(([id,l])=>{const list=cards.map((x,i)=>[x,i]).filter(([x])=>x.c===id);
+  return `<section class="col"><div class="colh">${l} <b>${list.length}</b>${id==='todo'?'<md-icon-button class="add" data-o="new" aria-label="新建（C）"><md-icon>add</md-icon></md-icon-button>':''}</div><div class="cards">${list.map(([x,i])=>card(x,i)).join('')}</div></section>`}).join('')}</div>`}
+function boardView(){return `${boardHead()}<div class="body">${columns()}${panel()}</div>`}
+function chatView(){return `${boardHead()}<div class="body">${columns()}${chat()}</div>`}
+function settingsView(){const sw=(t,d,on)=>`<div class="srow"><div class="tx"><b>${t}</b><span>${d}</span></div><md-switch${on?' selected':''} aria-label="${t}"></md-switch></div>`;
+ return `<div class="head"><div class="crumb">设置</div><div class="title"><h1>设置</h1></div></div><div class="page"><div class="settings">
+  <section><h2>外观</h2>
+   <div class="skinpick"><label><md-radio name="skin"></md-radio><span>board-v2（默认）<small>你选定的 Jira 风格稿 design/board-v2.html</small></span></label><label class="on"><md-radio name="skin" checked></md-radio><span>Material 3<small>Google Material Design 3，Material Web 2.5.0 组件</small></span></label></div>
+   <div class="srow"><div class="tx"><b>明暗</b><span>跟随系统时随 macOS 外观切换</span></div><div class="seg" role="group" aria-label="明暗"><button>${sym('brightness_auto','font-size:18px')}跟随系统</button><button>${sym('light_mode','font-size:18px')}浅色</button><button class="on">${sym('dark_mode','font-size:18px')}深色</button></div></div>
+   <div class="srow"><div class="tx"><b>弹幕</b><span>只飘"突破"类进展，每条至少隔 3 秒</span></div><md-switch selected aria-label="弹幕"></md-switch></div></section>
+  <section><h2>Agent 档位</h2>
+   <div class="srow"><span class="av" style="background:#d97757">O</span><div class="tx"><b>Claude Opus 5.5</b><span>claude-opus-5-5 · 并发 1 · 设计、跨仓库、难题</span></div><md-outlined-button>编辑</md-outlined-button></div>
+   <div class="srow"><span class="av" style="background:#b4a7f5">S</span><div class="tx"><b>Claude Sonnet 5.5</b><span>claude-sonnet-5-5 · 并发 1 · 默认档位</span></div><md-outlined-button>编辑</md-outlined-button></div>
+   <div class="srow"><span class="av" style="background:#e2e2e2">C</span><div class="tx"><b>Codex gpt-6.3</b><span>gpt-6.3-astra · 并发 1 · 并行切片、复核</span></div><md-outlined-button>编辑</md-outlined-button></div></section>
+  <section><h2>仓库与脚本</h2>
+   <div class="srow"><md-icon>folder</md-icon><div class="tx"><b>acme-h5 · 前端</b><span class="mono">/Users/me/code/acme-h5 · 启动脚本 pnpm dev</span></div><md-outlined-button>编辑</md-outlined-button></div>
+   <div class="srow"><md-icon>folder</md-icon><div class="tx"><b>acme-backend · 后端</b><span class="mono">/Users/me/code/acme-backend</span></div><md-outlined-button>编辑</md-outlined-button></div>
+   <div class="srow"><md-icon>folder_off</md-icon><div class="tx"><b>PromptKit · AI</b><span>没找到本地仓库，不能派发</span></div><md-outlined-button>设置路径</md-outlined-button></div></section>
+  <section><h2>开关（默认都关，要你点头才开）</h2>
+   ${sw('浏览器通知','等你处理、CI 失败、突破时弹系统通知',false)}${sw('提示音','和浏览器通知同时响',false)}${sw('自动接新任务','新建的任务自动派给有空的档位',false)}${sw('发布文档到 claude.ai','每篇仍要你点头',false)}</section>
+ </div></div>`}
+const V={board:boardView,chat:chatView,settings:settingsView};
+function render(){$('#main').innerHTML=V[view]();document.querySelectorAll('.ds [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+ document.querySelectorAll('.side .nav').forEach((n,i)=>n.classList.toggle('on',view==='settings'?n.dataset.v==='settings':i===0))}
+document.addEventListener('click',e=>{
+ const v=e.target.closest('[data-v]');if(v){view=v.dataset.v;render();return}
+ const o=e.target.closest('[data-o]');if(o){$('#ov-'+o.dataset.o).show();return}
+ const c=e.target.closest('[data-i]');if(c){sel=+c.dataset.i;view=view==='chat'?'chat':'board';render();return}
+ const w=e.target.closest('.who label');if(w){w.parentElement.querySelectorAll('label').forEach(x=>{x.classList.remove('on');x.querySelector('md-radio').checked=false});w.classList.add('on');w.querySelector('md-radio').checked=true;$('#runopts').style.opacity=w===w.parentElement.firstElementChild?.5:1}
+ const s=e.target.closest('.skinpick label');if(s){s.parentElement.querySelectorAll('label').forEach(x=>x.classList.remove('on'));s.classList.add('on')}
+ const sg=e.target.closest('.seg button');if(sg){sg.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('on'));sg.classList.add('on')}
+ if(e.target.id==='themebtn'||e.target.closest('#themeic')){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'dark':'light'}});
+addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault()}});
+const q=new URLSearchParams(location.search);
+if(q.get('theme'))document.documentElement.dataset.theme=q.get('theme');
+if(q.get('v')&&V[q.get('v')])view=q.get('v');
+render();
+if(q.get('o')==='new')customElements.whenDefined('md-dialog').then(()=>$('#ov-new').show());
+}
+</script>
+</body>
+</html>

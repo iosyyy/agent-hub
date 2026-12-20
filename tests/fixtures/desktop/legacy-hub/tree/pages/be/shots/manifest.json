@@ -1,0 +1,14 @@
+[
+ {
+  "title": "首页",
+  "design": "d.png",
+  "actual": "a.png",
+  "diff": "按钮差 2px"
+ },
+ {
+  "title": "空",
+  "design": "d2.png",
+  "actual": "a2.png",
+  "diff": "无"
+ }
+]

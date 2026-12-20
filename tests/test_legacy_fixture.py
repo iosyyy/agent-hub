@@ -1,0 +1,219 @@
+"""Shared helpers for the server / legacy tests (no tests in this module).
+
+Fixture: tests/fixtures/desktop/legacy-hub/ (fabricated; only the field structure of real records)
+  sessions/<acct>/<org>/local_*.json   Claude Desktop session records
+  projects/<dir>/<cli id>.jsonl        CLI transcripts (turn_open reads the tail)
+  registry.json                        hub registry
+  tree/                                progress dirs and repo working dirs
+Placeholders, filled by build(): "__ROOT__" -> the copied tree, "__LIVEn__" -> a free live port, and a negative
+lastActivityAt / createdAt -> now + that many milliseconds (so the fixture never ages out of the 7-day window).
+"""
+from __future__ import annotations
+
+import http.client
+import json
+import os
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+TESTS = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(TESTS)
+FIX = os.path.join(TESTS, 'fixtures', 'desktop', 'legacy-hub')
+BIN_HUB = os.path.join(REPO, 'bin', 'hub')
+OLD_HUB = os.path.join(REPO, 'src', 'hub.py')
+TEST_LIVE_RANGE = (28810, 28839)   # live ports for the new hub in tests: never the real 18810-18889
+
+GH_STUB = r'''#!/usr/bin/env python3
+import json, re, sys
+url = sys.argv[3] if len(sys.argv) > 3 else ''
+m = re.search(r'github\.com/([^/]+/[^/]+)/pull/(\d+)', url)
+if not m:
+    sys.exit(1)
+n = int(m.group(2))
+state = {3081: 'OPEN', 3123: 'OPEN', 709: 'MERGED'}.get(n, 'CLOSED')
+print(json.dumps({"number": n, "title": f"PR {n} title", "state": state, "isDraft": False,
+                  "reviewDecision": "REVIEW_REQUIRED", "mergeStateStatus": "BLOCKED",
+                  "statusCheckRollup": [{"conclusion": "SUCCESS"}, {"status": "IN_PROGRESS"}, {"conclusion": "FAILURE"}],
+                  "headRefName": "b%d" % n, "updatedAt": "2026-12-18T0%d:00:00Z" % (n % 10)}))
+'''
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+
+
+def free_ports(n):
+    out = []
+    while len(out) < n:
+        p = free_port()
+        if p not in out:
+            out.append(p)
+    return out
+
+
+def listening(port):
+    with socket.socket() as s:
+        s.settimeout(0.3)
+        return s.connect_ex(('127.0.0.1', port)) == 0
+
+
+def _fill(obj, root, live, now_ms):
+    if isinstance(obj, dict):
+        out = {}
+        for k, v in obj.items():
+            if k in ('lastActivityAt', 'createdAt') and isinstance(v, (int, float)) and v < 0:
+                out[k] = int(now_ms + v)
+            else:
+                out[k] = _fill(v, root, live, now_ms)
+        return out
+    if isinstance(obj, list):
+        return [_fill(x, root, live, now_ms) for x in obj]
+    if isinstance(obj, str):
+        if obj.startswith('__LIVE') and obj.endswith('__'):
+            return live[int(obj[6:-2])]
+        return obj.replace('__ROOT__', root)
+    return obj
+
+
+def _write(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(obj, f, ensure_ascii=False, indent=1)
+
+
+class Env:
+    """A temp world: copied tree, session records, a gh stub, and one fake HOME per hub under test."""
+
+    def __init__(self):
+        self.tmp = tempfile.mkdtemp(prefix='agent-hub-test-')
+        self.root = os.path.join(self.tmp, 'tree')
+        self.sessions = os.path.join(self.tmp, 'sessions')
+        self.stub = os.path.join(self.tmp, 'stubbin')
+        shutil.copytree(os.path.join(FIX, 'tree'), self.root)
+        # copytree keeps the committed mtimes; a page older than 24 h counts as archived, so the fixture would
+        # silently change meaning a day after it was committed (date rot). Make every file fresh.
+        for dp, _, files in os.walk(self.root):
+            for fn in files:
+                os.utime(os.path.join(dp, fn), None)
+        now_ms = time.time() * 1000
+        self.live = [p for p in range(TEST_LIVE_RANGE[0], TEST_LIVE_RANGE[1]) if not listening(p)][:2]
+        for dp, _, files in os.walk(os.path.join(FIX, 'sessions')):
+            for fn in files:
+                src = os.path.join(dp, fn)
+                with open(src, encoding='utf-8') as f:
+                    obj = json.load(f)
+                _write(os.path.join(self.sessions, os.path.relpath(src, os.path.join(FIX, 'sessions'))),
+                       _fill(obj, self.root, self.live, now_ms))
+        os.makedirs(self.stub)
+        gh = os.path.join(self.stub, 'gh')
+        with open(gh, 'w') as f:
+            f.write(GH_STUB)
+        os.chmod(gh, 0o755)
+        self.procs = []
+        self.homes = []
+
+    def registry(self):
+        with open(os.path.join(FIX, 'registry.json'), encoding='utf-8') as f:
+            return _fill(json.load(f), self.root, self.live, 0)
+
+    def home(self, name, with_registry=True, live_range=TEST_LIVE_RANGE):
+        """A fake HOME holding ~/.claude/live-hub (data) and ~/.claude/projects (transcripts)."""
+        h = os.path.join(self.tmp, name)
+        data = os.path.join(h, '.claude', 'live-hub')
+        os.makedirs(data, exist_ok=True)
+        shutil.copytree(os.path.join(FIX, 'projects'), os.path.join(h, '.claude', 'projects'), dirs_exist_ok=True)
+        # fresh mtimes so open turns count as running
+        for dp, _, files in os.walk(os.path.join(h, '.claude', 'projects')):
+            for fn in files:
+                os.utime(os.path.join(dp, fn), None)
+        if with_registry:
+            _write(os.path.join(data, 'registry.json'), self.registry())
+        cfg = os.path.join(data, 'config.json')
+        with open(os.path.join(REPO, 'config', 'defaults.json'), encoding='utf-8') as f:
+            c = json.load(f)
+        c['ports']['live'] = list(live_range)
+        _write(cfg, c)
+        self.homes.append(h)
+        return h
+
+    def env(self, home, **extra):
+        e = {k: v for k, v in os.environ.items() if not k.startswith(('AGENT_HUB_', 'LIVE_HUB_'))}
+        e.update({'HOME': home, 'LIVE_HUB_SESSIONS_ROOT': self.sessions, 'LIVE_HUB_IDLE_EXIT_S': '3600',
+                  'PATH': self.stub + os.pathsep + os.environ.get('PATH', ''), 'PYTHONDONTWRITEBYTECODE': '1'})
+        e.update({k: str(v) for k, v in extra.items()})
+        return e
+
+    def data(self, home):
+        return os.path.join(home, '.claude', 'live-hub')
+
+    def run(self, argv, home, old=False, check=False, **extra):
+        prog = OLD_HUB if old else BIN_HUB
+        r = subprocess.run([sys.executable, prog] + list(argv), env=self.env(home, **extra), capture_output=True,
+                           text=True, timeout=60, cwd=self.tmp)
+        if check and r.returncode != 0:
+            raise AssertionError(f'{argv} -> {r.returncode}\n{r.stdout}\n{r.stderr}')
+        return r
+
+    def serve(self, home, old=False, ports=(), **extra):
+        prog = OLD_HUB if old else BIN_HUB
+        p = subprocess.Popen([sys.executable, prog, 'serve'], env=self.env(home, **extra), cwd=self.tmp,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, start_new_session=True)
+        self.procs.append(p)
+        end = time.time() + 10
+        while time.time() < end and not all(listening(x) for x in ports):
+            if p.poll() is not None:
+                raise AssertionError('server exited: ' + p.stderr.read().decode())
+            time.sleep(0.05)
+        return p
+
+    def stop_port(self, port):
+        out = subprocess.run(['lsof', '-tiTCP:%d' % port, '-sTCP:LISTEN'], capture_output=True, text=True).stdout
+        for pid in out.split():
+            try:
+                os.kill(int(pid), signal.SIGTERM)
+            except Exception:
+                pass
+
+    def close(self):
+        for p in self.procs:
+            if p.poll() is None:
+                p.terminate()
+                try:
+                    p.wait(5)
+                except Exception:
+                    p.kill()
+            if p.stderr:
+                p.stderr.close()
+        for h in self.homes:          # live proxies started by register / live / check / ensure
+            pidf = os.path.join(self.data(h), 'live-proxy.pid')
+            try:
+                with open(pidf) as f:
+                    os.kill(int(f.read().strip()), signal.SIGTERM)
+            except Exception:
+                pass
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+
+def get(port, path, host=None, timeout=10):
+    c = http.client.HTTPConnection('127.0.0.1', port, timeout=timeout)
+    c.putrequest('GET', path, skip_host=True, skip_accept_encoding=True)
+    c.putheader('Host', host if host is not None else f'127.0.0.1:{port}')
+    c.endheaders()
+    r = c.getresponse()
+    body = r.read()
+    headers = {k.lower(): v for k, v in r.getheaders()}
+    c.close()
+    return r.status, headers, body
+
+
+def get_json(port, path):
+    st, _, body = get(port, path)
+    assert st == 200, (st, body[:200])
+    return json.loads(body)

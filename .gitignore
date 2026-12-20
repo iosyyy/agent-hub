@@ -1,0 +1,52 @@
+__pycache__/
+*.pyc
+.DS_Store
+*.bak*
+
+# node / pnpm
+node_modules/
+.pnpm-store/
+*.tsbuildinfo
+
+# next.js
+packages/web/.next/
+packages/web/out/
+packages/web/next-env.d.ts
+# the Material Web bundle (packages/web/scripts/build-material.mjs)
+packages/web/public/m3/
+
+# tests
+coverage/
+packages/web/test-results/
+packages/web/playwright-report/
+packages/web/e2e/__screenshots__/
+
+# local dev data for `pnpm dev` (seeded from the fixture)
+.dev-data/
+
+# env files
+.env*
+!.env.example
+.vitest/
+
+# build output and local databases
+out/
+.next/
+*.db
+*.db-wal
+*.db-shm
+
+# Runtime artifacts that may hold other projects' logos, screenshots or progress pages: never commit them.
+logos/
+*.tried
+.live-progress/
+shots/
+compare/
+design/**/*.png
+design/**/*.jpg
+design/**/*.jpeg
+design/**/*.webp
+design/private/
+# ...except the made-up test fixtures, which the Python tests read
+!tests/fixtures/**/.live-progress/
+!tests/fixtures/**/shots/

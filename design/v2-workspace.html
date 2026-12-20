@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Hub 设计稿 · 工作区（board-v2）</title>
+<meta name="claude:search" content="Agent Hub 工作区设计稿（board-v2 皮肤）：改动视图（文件树、统一/并排 diff、行评论、发送评审）、Git 头（领先落后、rebase、推送、草稿 PR、PR 评论、合并按规矩禁用）、进程与日志、dev 预览（桌面/平板/手机宽度）、聊天栏、设置页（档位、锁定字段、开关、标签、仓库、斜杠命令）、Worktree 页（大小、孤儿、清理预演、删除确认）。">
+<!-- Shell (tokens, top bar, sidebar) copied verbatim from design/board-v2.html. The block between the
+     "workspace screens" markers is copied verbatim into packages/web/src/features/workspace-tabs/workspace-v2.css. -->
+<style>
+:root{color-scheme:dark;--bg:#1d2125;--col:#161a1d;--card:#22272b;--cardh:#282e33;--line:#2c333a;--line2:#3d454d;--ink:#dee4ea;--sec:#9fadbc;--ter:#738496;--blue:#579dff;--blueb:#1c2b41;--green:#4bce97;--red:#f87168;--yellow:#f5cd47;--purple:#9f8fef;--orange:#fea362;--teal:#6cc3e0;--shadow:0 1px 1px rgba(0,0,0,.35),0 0 1px rgba(0,0,0,.5)}
+:root[data-theme=light]{color-scheme:light;--bg:#ffffff;--col:#f7f8f9;--card:#ffffff;--cardh:#f7f8f9;--line:#dcdfe4;--line2:#c1c7d0;--ink:#172b4d;--sec:#44546f;--ter:#626f86;--blue:#0c66e4;--blueb:#e9f2ff;--green:#1f845a;--red:#c9372c;--yellow:#946f00;--purple:#6e5dc6;--orange:#c25100;--teal:#227d9b;--shadow:0 1px 1px rgba(9,30,66,.25),0 0 1px rgba(9,30,66,.31)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",system-ui,sans-serif;display:grid;grid-template-rows:auto 52px 1fr;grid-template-columns:244px 1fr;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+/* design switcher (not part of the product) */
+.ds{grid-column:1/-1;display:flex;gap:6px;align-items:center;padding:6px 14px;background:#0b0d0f;color:#cfd6dd;font-size:12px;overflow-x:auto;white-space:nowrap}
+:root[data-theme=light] .ds{background:#091e42;color:#fff}
+.ds b{margin-right:6px}
+.ds button{flex:none;border:1px solid #3d454d;background:none;border-radius:4px;padding:2px 8px;cursor:pointer;color:inherit}
+.ds button.on{background:#579dff;border-color:#579dff;color:#fff}
+/* top */
+.top{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:650;white-space:nowrap}
+.brand svg{width:26px;height:26px;flex:none}
+.gsearch{flex:1;max-width:620px;margin:0 auto;display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid var(--line2);border-radius:6px;color:var(--ter);cursor:text;background:none}
+.gsearch kbd,kbd{font:11px ui-monospace,Menlo,monospace;border:1px solid var(--line2);border-radius:4px;padding:1px 5px;color:var(--ter)}
+.gsearch kbd{margin-left:auto}
+.create{height:34px;padding:0 14px;border:0;border-radius:6px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
+.ibtn{width:34px;height:34px;border:0;border-radius:6px;background:none;color:var(--sec);display:grid;place-items:center;cursor:pointer;position:relative}
+.ibtn:hover{background:var(--cardh)}
+.ibtn .b{position:absolute;top:3px;right:2px;background:var(--red);color:#fff;font-size:10px;border-radius:8px;padding:0 4px;line-height:15px}
+/* sidebar */
+.side{border-right:1px solid var(--line);padding:12px 8px;overflow:auto}
+.side h4{margin:16px 10px 6px;font-size:11px;color:var(--ter);font-weight:600;display:flex;justify-content:space-between}
+.nav{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:6px;color:var(--sec);cursor:pointer}
+.nav:hover{background:var(--cardh)}
+.nav.on{background:var(--blueb);color:var(--blue);font-weight:600}
+.nav .ic{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;flex:none}
+.nav .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav .c{margin-left:auto;font-size:12px;color:var(--ter)}
+.nav .pin{font-size:11px;color:var(--ter);white-space:nowrap}
+.agent{display:flex;align-items:center;gap:9px;padding:5px 10px;font-size:13px;color:var(--sec)}
+.agent .s{margin-left:auto;font-size:12px}
+.health{margin:14px 10px 0;font-size:12px;color:var(--ter);display:grid;gap:3px}
+.health span{display:flex;gap:6px;align-items:center}
+.av{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#111;flex:none;position:relative}
+.av i{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;border:2px solid var(--bg)}
+.dot{width:7px;height:7px;border-radius:50%;flex:none;display:inline-block}
+/* main */
+.main{display:flex;flex-direction:column;overflow:hidden}
+.head{padding:14px 24px 0}
+.crumb{color:var(--ter);font-size:13px}
+.title{display:flex;align-items:center;gap:10px;margin:4px 0 10px;flex-wrap:wrap}
+.title h1{margin:0;font-size:22px;font-weight:650}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{padding:8px 0 10px;color:var(--sec);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+.bar{display:flex;align-items:center;gap:8px;padding:12px 24px;flex-wrap:wrap}
+.bsearch{width:200px;height:32px;border:1px solid var(--line2);border-radius:6px;background:none;padding:0 10px}
+.facet{height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:14px;background:none;color:var(--sec);cursor:pointer;font-size:12.5px;white-space:nowrap}
+.facet.on{border-color:var(--blue);color:var(--blue);background:var(--blueb)}
+.grow{flex:1}
+.dm{height:30px;display:flex;align-items:center;gap:10px;padding:0 24px;overflow:hidden;white-space:nowrap}
+.cap{flex:none;display:inline-flex;align-items:center;gap:7px;height:22px;padding:0 10px;border:1px solid var(--line);border-left:3px solid var(--green);border-radius:11px;font-size:12px;color:var(--sec)}
+.cap b{color:var(--ink);font-weight:600}
+.body{flex:1;display:flex;overflow:hidden;position:relative}
+.board{flex:1;display:flex;gap:10px;padding:0 24px 16px;overflow:auto}
+.col{flex:1 0 250px;max-width:320px;background:var(--col);border-radius:8px;display:flex;flex-direction:column;min-height:0}
+.colh{padding:12px 12px 8px;font-size:12px;font-weight:600;color:var(--sec);display:flex;gap:6px;align-items:center}
+.colh b{font-weight:500;color:var(--ter)}
+.colh .add{margin-left:auto;color:var(--ter);cursor:pointer;border:0;background:none}
+.cards{padding:0 6px 10px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+.card{background:var(--card);border-radius:6px;padding:10px 12px 9px;box-shadow:var(--shadow);cursor:pointer;outline:0}
+.card:hover{background:var(--cardh)}
+.card.sel{box-shadow:0 0 0 2px var(--blue)}
+.card.focus{box-shadow:0 0 0 2px var(--blue) inset}
+.card.arch{opacity:.6}
+.card .t{font-size:14px;line-height:1.4;margin-bottom:7px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.proj{display:inline-flex;align-items:center;gap:6px;max-width:100%;border:1px solid var(--line2);border-radius:4px;padding:1px 7px;font-size:12px;color:var(--sec);margin-bottom:7px}
+.proj i{width:10px;height:10px;border-radius:2px;flex:none}
+.proj span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proj.auto{border-style:dashed}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px}
+.tag{font-size:11px;padding:0 6px;border-radius:3px;background:var(--cardh);color:var(--sec);line-height:18px;border:1px solid var(--line)}
+.tag.guess{color:var(--yellow)}
+.tag.lock{color:var(--blue)}
+.need{display:flex;gap:6px;align-items:flex-start;background:rgba(245,205,71,.12);color:var(--yellow);border-radius:4px;padding:5px 7px;font-size:12px;margin-bottom:7px}
+.ci-red{background:rgba(248,113,104,.12);color:var(--red)}
+.last{font-size:12px;color:var(--sec);margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ctx{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ter);margin-bottom:7px}
+.ctx .b{flex:1;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
+.ctx .b i{display:block;height:100%}
+.meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sec);flex-wrap:wrap;row-gap:4px}
+.meta .k,.meta .tag,.pr{white-space:nowrap}
+.meta .k{font-weight:600}
+.meta .r{margin-left:auto;display:flex;align-items:center;gap:6px;min-width:0}
+.ty{width:16px;height:16px;border-radius:3px;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700;flex:none}
+.pr{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--sec)}
+.live i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);animation:p 1.4s infinite;margin-right:4px}
+.live{color:var(--green);font-size:12px}
+@keyframes p{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.live i{animation:none}}
+.empty{margin:auto;text-align:center;color:var(--ter);padding:40px}
+.empty h3{color:var(--ink);margin:0 0 6px;font-size:16px}
+.skel{height:84px;border-radius:6px;background:linear-gradient(90deg,var(--card),var(--cardh),var(--card));background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+/* panel */
+.panel{width:460px;flex:none;border-left:1px solid var(--line);overflow:auto;padding:16px 20px;background:var(--bg)}
+.panel .k{color:var(--ter);font-size:13px;display:flex;gap:8px;align-items:center}
+.panel h2{margin:6px 0 12px;font-size:19px;line-height:1.3}
+.row{display:grid;grid-template-columns:90px 1fr;gap:8px;padding:5px 0;font-size:13px;align-items:center}
+.row>span:first-child{color:var(--ter)}
+.box{border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px 0}
+.box h3{margin:0 0 8px;font-size:12px;color:var(--ter);font-weight:600;display:flex;justify-content:space-between}
+.ws{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px}
+.ws:first-of-type{border-top:0;padding-top:0}
+.ws .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.step{display:flex;gap:8px;padding:3px 0;font-size:13px}
+.step .dot{margin-top:6px}
+.link{color:var(--blue);text-decoration:none;font-size:13px;cursor:pointer}
+.btnrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--line2);background:none;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.danger{color:var(--red)}
+/* project page / docs */
+.page{flex:1;overflow:auto;padding:0 24px 24px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+.doc{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;cursor:pointer}
+.doc:hover{background:var(--cardh)}
+.doc .th{width:72px;height:46px;border-radius:5px;background:var(--col);border:1px solid var(--line);display:grid;place-items:center;font-size:11px;color:var(--ter);flex:none}
+.doc .m{font-size:12px;color:var(--ter)}
+.tl{border-left:2px solid var(--line);margin-left:6px;padding-left:14px}
+.tl div{position:relative;padding:4px 0 10px;font-size:13px}
+.tl div::before{content:"";position:absolute;left:-20px;top:9px;width:10px;height:10px;border-radius:50%;background:var(--line2)}
+.tl div.ok::before{background:var(--green)}.tl div.warn::before{background:var(--yellow)}
+.docview{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.docbar{display:flex;gap:10px;align-items:center;padding:10px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.frame{flex:1;margin:16px 24px;border:1px solid var(--line);border-radius:8px;background:var(--col);display:grid;place-items:center;color:var(--ter)}
+/* overlays */
+.ov{position:fixed;inset:0;background:rgba(9,30,66,.55);display:none;align-items:flex-start;justify-content:center;padding-top:10vh;z-index:20}
+.ov.on{display:flex}
+.pal{width:min(640px,94vw);background:var(--bg);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.45);overflow:hidden}
+.pal input{width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:14px 16px;font-size:16px;outline:none}
+.pal .g{padding:6px 0}
+.pal .gh{font-size:11px;color:var(--ter);padding:6px 16px;font-weight:600}
+.pal .it{display:flex;gap:10px;align-items:center;padding:8px 16px;font-size:13.5px;cursor:pointer}
+.pal .it.on{background:var(--blueb)}
+.pal .it .s{margin-left:auto;font-size:12px;color:var(--ter)}
+.pal mark{background:rgba(245,205,71,.3);color:inherit;border-radius:2px}
+.pal .foot{display:flex;gap:14px;padding:8px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--ter)}
+.dlg{width:min(600px,94vw);background:var(--bg);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.45);padding:20px 22px;max-height:84vh;overflow:auto}
+.dlg h2{margin:0 0 14px;font-size:18px}
+.f{display:grid;gap:5px;margin-bottom:12px}
+.f label{font-size:12px;color:var(--ter);font-weight:600}
+.f input,.f select,.f textarea{border:1px solid var(--line2);border-radius:6px;background:none;padding:8px 10px}
+.f textarea{min-height:80px;resize:vertical}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opt{border:1px solid var(--line2);border-radius:8px;padding:9px 10px;cursor:pointer;font-size:13px}
+.opt.on{border-color:var(--blue);background:var(--blueb)}
+.opt small{display:block;color:var(--ter);margin-top:2px}
+.hint{font-size:12px;color:var(--ter);background:var(--col);border-radius:6px;padding:8px 10px}
+.bell{position:fixed;top:92px;right:14px;width:380px;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:15;display:none}
+.bell.on{display:block}
+.bell .h{display:flex;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:600}
+.ev{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.ev.unread{background:var(--blueb)}
+.ev .m{font-size:12px;color:var(--ter)}
+.inbox{flex:1;overflow:auto;padding:0 24px 24px}
+.sug{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
+.sug .why{font-size:12px;color:var(--ter)}
+.logos{display:flex;gap:18px;flex-wrap:wrap;padding:24px}
+.lg{border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:10px;justify-items:center;width:180px;cursor:pointer}
+.lg.on{border-color:var(--blue);background:var(--blueb)}
+.lg svg{width:64px;height:64px}
+.note{font-size:12px;color:var(--ter);padding:0 24px 8px}
+@media(max-width:1200px){.panel{position:absolute;right:0;top:0;bottom:0;width:min(440px,92vw);box-shadow:-8px 0 24px rgba(0,0,0,.35);z-index:5}.grid2{grid-template-columns:1fr}}
+@media(max-width:760px){body{grid-template-columns:1fr}.side{display:none}.gsearch span{display:none}.bell{left:8px;right:8px;width:auto}}
+
+/* product additions the draft draws with (packages/ui/src/skins/board-v2.css) */
+.sw{width:36px;height:20px;border-radius:10px;border:1px solid var(--line2);background:var(--col);position:relative;cursor:pointer;flex:none;padding:0}
+.sw i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--ter);transition:left .15s}
+.sw.on{background:var(--blue);border-color:var(--blue)}
+.sw.on i{left:18px;background:#fff}
+.tab{text-decoration:none}
+a.plain,.plain{color:inherit;text-decoration:none}
+.linkbtn{border:0;background:none;padding:0;cursor:pointer;font:inherit;font-size:13px;color:var(--blue)}
+@keyframes bv2-p{50%{opacity:.3}}
+</style>
+<style id="ws-css">
+/* ===== workspace screens (J2, 2026-12-20): changes, git, processes, preview, chat pane, settings, worktrees ===== */
+.wsh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wsh .tag{white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;height:32px;flex:none}
+.seg button{border:0;background:none;padding:0 11px;cursor:pointer;color:var(--sec);font-size:12.5px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line2)}
+.seg button.on{background:var(--blueb);color:var(--blue);font-weight:600}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.tbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0}
+.tbar .m{font-size:12.5px;color:var(--ter)}
+.n-add{color:var(--green)}.n-del{color:var(--red)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+a.btn{color:inherit;text-decoration:none;display:inline-flex;align-items:center}
+.btn.sm{height:26px;padding:0 9px;font-size:12.5px}
+.why{font-size:12px;color:var(--ter)}
+/* changes */
+.chg{container-type:inline-size}
+.chg-main{display:grid;grid-template-columns:250px minmax(0,1fr);gap:12px;align-items:start}
+.ftree{border:1px solid var(--line);border-radius:8px;padding:6px 0;font-size:13px;position:sticky;top:0;max-height:calc(100vh - 220px);overflow:auto}
+.ft-dir{padding:4px 12px;color:var(--ter);font-size:12px;display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft-file{display:flex;gap:8px;align-items:center;width:100%;padding:5px 12px 5px 22px;border:0;background:none;text-align:left;cursor:pointer;color:var(--ink);font-size:13px}
+.ft-file:hover{background:var(--cardh)}
+.ft-file.on{background:var(--blueb);color:var(--blue)}
+.ft-file .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ft-file .ct{font-size:11.5px;white-space:nowrap;flex:none}
+.ft-st{width:16px;height:16px;border-radius:3px;display:grid;place-items:center;font:600 10px ui-monospace,Menlo,monospace;flex:none;border:1px solid currentColor}
+.ft-st.A{color:var(--green)}.ft-st.M{color:var(--yellow)}.ft-st.D{color:var(--red)}.ft-st.R{color:var(--blue)}
+.ft-c{margin-left:auto;font-size:11px;color:var(--blue);flex:none}
+.dfile{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
+.dfile-h{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--col);border-bottom:1px solid var(--line);font-size:13px;flex-wrap:wrap}
+.dfile-h .p{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.dscroll{overflow-x:auto}
+.dtab{width:100%;border-collapse:collapse;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;table-layout:auto}
+.dtab td{padding:0 8px;vertical-align:top;white-space:pre}
+.dtab td.ln{width:1%;min-width:44px;text-align:right;color:var(--ter);user-select:none;cursor:pointer;border-right:1px solid var(--line)}
+.dtab td.ln:hover{color:var(--blue);text-decoration:underline}
+.dtab td.mk{width:1%;padding:0 4px;color:var(--ter);user-select:none}
+.dtab tr.add td{background:rgba(75,206,151,.10)}
+.dtab tr.add td.mk{color:var(--green)}
+.dtab tr.del td{background:rgba(248,113,104,.10)}
+.dtab tr.del td.mk{color:var(--red)}
+.dtab tr.hunk td{background:var(--blueb);color:var(--sec);padding:3px 8px}
+.dtab tr.sel td{box-shadow:inset 0 0 0 9999px rgba(87,157,255,.16)}
+.dtab td.e{background:var(--col)}
+.dtab.split td.code{width:50%}
+.dtab.split td.del{background:rgba(248,113,104,.10)}
+.dtab.split td.add{background:rgba(75,206,151,.10)}
+.dcom td{background:var(--bg);padding:8px 12px;white-space:normal;font:13px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",system-ui,sans-serif}
+.cmt{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:4px;margin:0 0 6px;max-width:min(720px,calc(100cqw - 290px));position:sticky;left:12px}
+.cmt .who{font-size:12px;color:var(--ter);display:flex;gap:8px;align-items:center}
+.cmt .who .grow{flex:1}
+.cmt.sent{opacity:.65}
+.cbox{border:1px solid var(--blue);border-radius:8px;padding:8px;display:grid;gap:8px;max-width:min(720px,calc(100cqw - 290px));position:sticky;left:12px}
+.cbox textarea{border:1px solid var(--line2);border-radius:6px;background:none;padding:7px 9px;min-height:64px;resize:vertical;font:inherit}
+.cbox .btnrow{margin:0;justify-content:flex-end}
+.dnote{padding:16px;color:var(--ter);font-size:13px}
+@container (max-width:720px){.chg-main{grid-template-columns:1fr}.ftree{position:static;max-height:180px}.cmt,.cbox{max-width:calc(100cqw - 26px)}}
+/* git */
+.gitc{display:grid;gap:12px;padding-top:12px;max-width:980px}
+.gitc .box{margin:0}
+.brline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.brline .mono{font-size:12.5px}
+.ab{display:inline-flex;gap:4px;align-items:center;height:22px;padding:0 8px;border:1px solid var(--line);border-radius:11px;font-size:12px;color:var(--sec);white-space:nowrap}
+.ab b{color:var(--ink)}
+.gstate{display:grid;gap:4px;margin:10px 0 2px}
+.gact{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.gact .why{flex-basis:100%}
+.conflict{background:rgba(248,113,104,.12);color:var(--red);border-radius:6px;padding:10px 12px;font-size:13px;display:grid;gap:6px}
+.conflict ul{margin:0;padding-left:18px;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+.prc{border-top:1px solid var(--line);padding:9px 0;display:grid;gap:3px;font-size:13px}
+.prc:first-of-type{border-top:0;padding-top:0}
+.prc .m{font-size:12px;color:var(--ter);display:flex;gap:8px;flex-wrap:wrap}
+.dirty{display:flex;gap:8px;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 0}
+.dirty b{width:22px;color:var(--yellow);font-weight:600}
+/* processes */
+.procs{display:grid;grid-template-columns:280px minmax(0,1fr);gap:12px;padding-top:12px;align-items:start}
+.plist{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.pitem{display:grid;gap:2px;width:100%;padding:9px 12px;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer;color:inherit;font-size:13px}
+.pitem:first-child{border-top:0}
+.pitem:hover{background:var(--cardh)}
+.pitem.on{background:var(--blueb)}
+.pitem .h{display:flex;gap:8px;align-items:center}
+.pitem .m{font-size:12px;color:var(--ter)}
+.plog{border:1px solid var(--line);border-radius:8px;overflow:hidden;min-width:0}
+.plog .h{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px;background:var(--col);flex-wrap:wrap}
+.plog pre{margin:0;padding:10px 12px;max-height:calc(100vh - 260px);min-height:240px;overflow:auto;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--sec);white-space:pre-wrap;word-break:break-all}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap}
+.st i{width:7px;height:7px;border-radius:50%;display:inline-block}
+/* preview */
+.pv{display:flex;flex-direction:column;gap:10px;padding-top:12px;min-height:calc(100vh - 210px)}
+.pvbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pvbar .url{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--sec);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+.pvframe{flex:1;border:1px solid var(--line);border-radius:8px;background:var(--col);display:flex;justify-content:center;overflow:auto;min-height:420px}
+.pvframe iframe{border:0;background:#fff;align-self:stretch;min-height:420px;display:block;max-width:100%}
+.pvempty{margin:auto;text-align:center;color:var(--ter);padding:40px;display:grid;gap:10px;justify-items:center}
+.pvempty h3{margin:0;color:var(--ink);font-size:16px}
+/* chat pane (§ K) */
+.chat{width:460px;flex:none;border-left:1px solid var(--line);display:flex;flex-direction:column;background:var(--bg);min-height:0}
+.chat.inline{width:auto;max-width:980px;border:1px solid var(--line);border-radius:8px;margin-top:12px;height:calc(100vh - 220px);min-height:480px;overflow:hidden}
+.chat .ch{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line)}
+.chat .ch .tt{display:grid;line-height:1.3;min-width:0}
+.chat .ch .tt>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat .ch .tt b{font-size:14px}
+.chat .ch .tt span{font-size:12px;color:var(--ter)}
+.chat .cfg{display:flex;gap:8px;padding:10px 16px;align-items:flex-end;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chat .cfg .f{margin:0;gap:3px}
+.chat .cfg .f select,.chat .cfg .f input{padding:5px 8px;font-size:13px}
+.chat .cfg .f input{width:72px}
+.cost{margin-left:auto;font-size:12px;color:var(--ter);white-space:nowrap;align-self:center}
+.cost.over{color:var(--red)}
+.msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msgs>*{flex-shrink:0}
+.msg{max-width:92%;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.msg.u{align-self:flex-end;background:var(--blueb);color:var(--ink);padding:8px 12px;border-radius:12px 12px 3px 12px}
+.msg.a{align-self:flex-start}
+.msg.sys{align-self:center;font-size:12px;color:var(--ter)}
+.msg.err{align-self:stretch;background:rgba(248,113,104,.12);color:var(--red);border-radius:6px;padding:7px 10px;font-size:13px}
+.msg img{max-width:160px;max-height:120px;border-radius:6px;display:block;margin-top:6px}
+.tool{align-self:stretch;border:1px solid var(--line);border-radius:8px;font-size:13px;overflow:hidden}
+.tool summary{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;list-style:none;color:var(--sec)}
+.tool summary::-webkit-details-marker{display:none}
+.tool summary b{color:var(--ink);font-weight:600}
+.tool summary .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+.tool summary .chev{margin-left:auto;color:var(--ter);transition:transform .15s}
+.tool[open] summary .chev{transform:rotate(180deg)}
+.tool pre{margin:0;padding:8px 10px 10px;background:var(--col);font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;color:var(--sec);border-top:1px solid var(--line)}
+.tool.bad summary b{color:var(--red)}
+.approve{align-self:stretch;background:rgba(245,205,71,.12);color:var(--yellow);border-radius:8px;padding:10px 12px;display:grid;gap:8px;font-size:13px}
+.approve .mono{font-size:12px;color:var(--ink);word-break:break-all}
+.approve .btnrow{margin:0}
+.approve .btn{color:var(--ink)}
+.approve .btn.pri{color:#fff}
+.result{align-self:center;font-size:12px;color:var(--ter)}
+.typing{display:flex;gap:6px;align-items:center;color:var(--ter);font-size:12px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--ter);animation:bv2-p 1.2s infinite}
+.composer{padding:10px 12px 12px;border-top:1px solid var(--line);display:grid;gap:8px}
+.composer textarea{width:100%;border:1px solid var(--line2);border-radius:8px;background:none;padding:8px 10px;min-height:60px;max-height:200px;resize:vertical;font:inherit}
+.composer .act{display:flex;align-items:center;gap:6px}
+.composer .act .grow{flex:1}
+.atts{display:flex;gap:6px;flex-wrap:wrap}
+.att{position:relative;width:52px;height:52px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--col)}
+.att img{width:100%;height:100%;object-fit:cover;display:block}
+.att button{position:absolute;top:1px;right:1px;width:18px;height:18px;border:0;border-radius:9px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;line-height:18px;padding:0;cursor:pointer}
+.chat-new{padding:16px;display:grid;gap:10px;font-size:13px}
+.chat-new .opts{grid-template-columns:1fr}
+/* settings */
+.settings{max-width:880px;display:grid;gap:16px;padding-top:12px}
+.settings section{border:1px solid var(--line);border-radius:8px;padding:6px 0}
+.settings h2{margin:8px 16px 4px;font-size:14px;font-weight:650;display:flex;align-items:center;gap:8px}
+.settings h2 .why{font-weight:400}
+.srow{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:52px}
+.srow+.srow{border-top:1px solid var(--line)}
+.srow .tx{flex:1;display:grid;gap:2px;min-width:0}
+.srow .tx b{font-weight:600;font-size:13.5px}
+.srow .tx span{font-size:12.5px;color:var(--ter);overflow:hidden;text-overflow:ellipsis}
+.srow .tx .mono{font-size:12px}
+.skinpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:6px 16px 12px}
+.lockv{display:flex;gap:8px;align-items:flex-start;border:1px dashed var(--line2);border-radius:6px;padding:7px 10px;font-size:12.5px;color:var(--sec);background:var(--col)}
+.lockv .mono{word-break:break-all;color:var(--ink)}
+.lockv .why{white-space:nowrap}
+.tagdot{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block}
+.tagadd{display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.tagadd input[type=text]{border:1px solid var(--line2);border-radius:6px;background:none;padding:6px 9px;width:180px}
+.tagadd input[type=color],.srow input[type=color]{width:30px;height:28px;border:1px solid var(--line2);border-radius:6px;background:none;padding:2px;cursor:pointer}
+.srow input.env{border:1px solid var(--line2);border-radius:6px;background:none;padding:5px 8px;width:140px;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+.lockpad{padding:0 16px 12px}
+.srow select,.srow .tx input{border:1px solid var(--line2);border-radius:6px;background:none;padding:6px 8px}
+.slash{display:grid;gap:0}
+.slash .srow{min-height:44px}
+/* worktrees */
+.wtl{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.wtr{display:grid;grid-template-columns:minmax(0,1fr) 80px 150px 340px;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font-size:13px}
+.wtr:first-child{border-top:0}
+.wtr.hd{background:var(--col);font-size:12px;color:var(--ter);font-weight:600;padding:8px 14px}
+.wtr .p{display:grid;gap:2px;min-width:0}
+.wtr .p .mono{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wtr .p span{font-size:12px;color:var(--ter)}
+.wtr .sz{font-variant-numeric:tabular-nums;color:var(--sec)}
+.wtr .ops{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.wtr.orph .p .mono{color:var(--yellow)}
+.dry{display:grid;gap:6px;max-height:50vh;overflow:auto;margin-bottom:12px}
+.dry .it{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12.5px}
+.dry .it .mono{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copybox{width:100%;min-height:200px;border:1px solid var(--line2);border-radius:6px;background:var(--col);padding:8px 10px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+/* workspace tabs inside the issue panel */
+.ws .wtabs{margin-top:4px}
+.ws .wtabs .tabs{gap:14px;font-size:13px}
+.ws .wtabs .chg-main{grid-template-columns:1fr}
+@media(max-width:1200px){.wtr{grid-template-columns:minmax(0,1fr) 80px 150px}.wtr .ops{grid-column:1/-1;justify-content:flex-start}.wtr.hd span:last-child{display:none}.chat:not(.inline){position:absolute;right:0;top:0;bottom:0;width:min(440px,92vw);box-shadow:-8px 0 24px rgba(0,0,0,.35);z-index:5}.procs{grid-template-columns:1fr}}
+@media(max-width:760px){.chg-main{grid-template-columns:1fr}.ftree{position:static;max-height:180px}.wtr{grid-template-columns:1fr;gap:8px}.wtr .sz,.wtr .rs{display:none}.wtr.hd{display:none}.wtr .ops{justify-content:flex-start}.skinpick{grid-template-columns:1fr}.srow{flex-wrap:wrap}.chat.inline{height:calc(100vh - 200px)}.tbar .seg{order:5}}
+</style>
+</head>
+<body>
+<div class="ds" role="toolbar" aria-label="设计稿切换（不是产品的一部分）">
+  <b>工作区设计稿 · board-v2 · 切换屏幕：</b>
+  <button data-v="changes" class="on">1 改动</button>
+  <button data-v="git">2 Git</button>
+  <button data-v="pr">2b 已建 PR</button>
+  <button data-v="conflict">2c rebase 冲突</button>
+  <button data-v="procs">3 进程</button>
+  <button data-v="preview">4 预览</button>
+  <button data-v="previewOff">4b 预览未启动</button>
+  <button data-v="chatTab" data-chat="live">5 聊天（工作区）</button>
+  <button data-v="chatTab" data-chat="new">5b 新对话</button>
+  <button data-v="chatBoard">5c 聊天栏（看板右侧）</button>
+  <button data-v="settings">6 设置</button>
+  <button data-v="worktrees">7 Worktree</button>
+  <button data-o="send">弹窗：发送评审</button>
+  <button data-o="copy">弹窗：复制给 Claude</button>
+  <button data-o="prof">弹窗：编辑档位</button>
+  <button data-o="repo">弹窗：仓库设置</button>
+  <button data-o="dry">弹窗：清理预演</button>
+  <button data-o="del">弹窗：删除工作区</button>
+  <button id="themebtn">明 / 暗</button>
+</div>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 32 32" id="brandlogo"><rect width="32" height="32" rx="8" fill="#22c98c"/><rect x="7" y="8" width="4.5" height="16" rx="1.5" fill="#fff"/><rect x="13.75" y="8" width="4.5" height="11" rx="1.5" fill="#fff" opacity=".8"/><rect x="20.5" y="8" width="4.5" height="7" rx="1.5" fill="#fff" opacity=".6"/><circle cx="22.75" cy="21.5" r="2.6" fill="#fff"/></svg>Agent Hub</div>
+  <button class="gsearch" data-o="pal">⌕ <span>搜索需求、任务、对话原话、PR、分支</span><kbd>⌘K</kbd></button>
+  <button class="create" data-o="new">＋ 新建任务</button>
+  <button class="ibtn" data-o="bell" title="通知">🔔<span class="b">3</span></button>
+</header>
+<aside class="side">
+  <div class="nav on" data-v="board"><span class="ic" style="background:#579dff">全</span><span class="n">全部需求</span><span class="c">14</span></div>
+  <div class="nav" data-v="board"><span class="ic" style="background:#f5cd47;color:#111">✋</span><span class="n">等我处理</span><span class="c">3</span></div>
+  <div class="nav" data-v="inbox"><span class="ic" style="background:#738496">?</span><span class="n">未归类</span><span class="c">2</span></div>
+  <h4>需求（= 项目，近 14 天）<span>＋</span></h4>
+  <div class="nav" data-v="project"><span class="ic" style="background:#9f8fef">D</span><span class="n">ACME-1949 V3 上线</span><span class="c">6</span></div>
+  <div class="nav" data-v="project"><span class="ic" style="background:#4bce97">D</span><span class="n">ACME-1924 Welcome 与悬停卡</span><span class="c">2</span></div>
+  <div class="nav" data-v="project"><span class="ic" style="background:#fea362">S</span><span class="n">SHOP-033 EUR 价格变 USD</span><span class="c">1</span></div>
+  <div class="nav" data-v="project"><span class="ic" style="background:#6cc3e0">A</span><span class="n">Agent Hub 本地工作台</span><span class="pin">置顶</span><span class="c">3</span></div>
+  <div class="nav"><span class="ic" style="background:var(--line2)">…</span><span class="n">更早的需求</span><span class="c">9</span></div>
+  <h4>Agent 档位</h4>
+  <div class="agent"><span class="av" style="background:#d97757">O<i style="background:var(--green)"></i></span>Opus 5.5<span class="s" style="color:var(--green)">1 / 1 在跑</span></div>
+  <div class="agent"><span class="av" style="background:#b4a7f5">S<i style="background:var(--ter)"></i></span>Sonnet 5.5<span class="s">0 / 1 空闲</span></div>
+  <div class="agent"><span class="av" style="background:#e2e2e2">C<i style="background:var(--ter)"></i></span>Codex gpt-6.3<span class="s">0 / 1 空闲</span></div>
+  <div class="health"><span><i class="dot" style="background:var(--green)"></i>Desktop 37 个对话</span><span><i class="dot" style="background:var(--green)"></i>CLI 2 · Codex 4</span><span><i class="dot" style="background:var(--yellow)"></i>GitHub 限流，PR 状态 3 分钟前</span></div>
+</aside>
+<main class="main" id="main"></main>
+
+<div class="ov" id="ov-send"><div class="dlg" role="dialog" aria-label="发送评审意见">
+  <h2>发送评审意见</h2>
+  <div class="hint" style="margin-bottom:12px">1 条还没发的意见会合成一条“代码评审意见”（文件:行号 + 引用那一行 + 意见），发给这次运行的 agent，它在同一个 worktree 里接着改。</div>
+  <div class="f"><label for="sx">补充说明（可不填）</label><textarea id="sx" placeholder="比如：改完跑一遍 tests/test_writes.py"></textarea></div>
+  <div class="btnrow" style="justify-content:flex-end"><button class="btn" data-close type="button">取消</button><button class="btn pri" data-close type="button">发给 agent</button></div>
+</div></div>
+
+<div class="ov" id="ov-copy"><div class="dlg" role="dialog" aria-label="复制评审意见">
+  <h2>复制给 Claude</h2>
+  <div class="hint" style="margin-bottom:12px">这是 Desktop 对话，看板不能替你发消息。复制下面的文字，粘贴到 Claude 里。</div>
+  <textarea class="copybox" readonly>代码评审意见（共 1 条）：
+
+1. web/js/views/panel.js:45
+   &gt; disabled: !run || run.state !== 'running',
+   意见：queued 的执行也要能停（取消排队），不要只看 running。</textarea>
+  <div class="btnrow" style="justify-content:flex-end"><button class="btn" data-close type="button">关闭</button><button class="btn pri" type="button">复制</button></div>
+</div></div>
+
+<div class="ov" id="ov-prof"><div class="dlg" role="dialog" aria-label="编辑档位">
+  <h2>编辑档位 · opus</h2>
+  <div class="two"><div class="f"><label for="pl">显示名</label><input id="pl" value="Claude Opus 5.5"></div><div class="f"><label for="pe">agent</label><select id="pe"><option>Claude Code</option><option>Codex</option></select></div></div>
+  <div class="two"><div class="f"><label for="pm">模型</label><input id="pm" value="claude-opus-5-5"></div><div class="f"><label for="pc">同时跑几个（1-8）</label><input id="pc" value="1" inputmode="numeric"></div></div>
+  <div class="f"><label for="pu">适合做什么</label><input id="pu" value="设计、跨仓库、难题"></div>
+  <div class="f"><label>额外参数（extra_args）</label><div class="lockv"><span>🔒</span><span class="mono">--add-dir ../shared</span><span class="grow"></span><span class="why">只能在 config.json 里改</span></div></div>
+  <div class="f"><label>MCP 配置（mcp_config）</label><div class="lockv"><span>🔒</span><span class="mono">（没设）</span><span class="grow"></span><span class="why">只能在 config.json 里改</span></div></div>
+  <div class="hint">带 🔒 的会让 Agent Hub 运行程序或复制文件，只能改 <span class="mono">~/.claude/live-hub/config.json</span>（防止 agent 通过接口改它们）。</div>
+  <div class="btnrow" style="justify-content:flex-end"><button class="btn" data-close type="button">取消</button><button class="btn pri" data-close type="button">保存</button></div>
+</div></div>
+
+<div class="ov" id="ov-repo"><div class="dlg" role="dialog" aria-label="仓库设置">
+  <h2>仓库设置 · acme-h5</h2>
+  <div class="f"><label for="re">dev 端口变量（dev_port_env）</label><input id="re" value="PORT" class="mono"></div>
+  <div class="f"><label>本地路径</label><div class="lockv"><span>🔒</span><span class="mono">/Users/me/code/acme-h5</span><span class="grow"></span><span class="why">只能在 config.json 里改</span></div></div>
+  <div class="f"><label>准备脚本（setup_script）</label><div class="lockv"><span>🔒</span><span class="mono">pnpm i --frozen-lockfile</span><span class="grow"></span><span class="why">只能在 config.json 里改</span></div></div>
+  <div class="f"><label>清理脚本（cleanup_script）</label><div class="lockv"><span>🔒</span><span class="mono">（没设）</span><span class="grow"></span><span class="why">只能在 config.json 里改</span></div></div>
+  <div class="f"><label>dev 脚本（dev_script）</label><div class="lockv"><span>🔒</span><span class="mono">pnpm dev</span><span class="grow"></span><span class="why">只能在 config.json 里改</span></div></div>
+  <div class="f"><label>复制进 worktree 的文件（copy_files）</label><div class="lockv"><span>🔒</span><span class="mono">.env.local</span><span class="grow"></span><span class="why">只能在 config.json 里改</span></div></div>
+  <div class="hint">带 🔒 的只能改 <span class="mono">~/.claude/live-hub/config.json</span>。</div>
+  <div class="btnrow" style="justify-content:flex-end"><button class="btn" data-close type="button">取消</button><button class="btn pri" data-close type="button">保存</button></div>
+</div></div>
+
+<div class="ov" id="ov-dry"><div class="dlg" role="dialog" aria-label="清理孤儿 worktree">
+  <h2>清理孤儿 worktree · 预演</h2>
+  <div class="hint" style="margin-bottom:12px">预演结果：下面 2 个会被删除（git worktree remove，不加 --force，有没提交改动的会保留）。分支都保留。</div>
+  <div class="dry"><div class="it"><span class="mono">agent-hub/.claude/worktrees/hub-design-copy</span><span>94 MB</span></div><div class="it"><span class="mono">acme-h5/.claude/worktrees/hub-old-landing</span><span>2.1 GB</span></div></div>
+  <div class="btnrow" style="justify-content:flex-end"><button class="btn" data-close type="button">取消</button><button class="btn danger" data-close type="button">确认删除 2 个</button></div>
+</div></div>
+
+<div class="ov" id="ov-del"><div class="dlg" role="dialog" aria-label="删除工作区">
+  <h2>删除这个工作区？</h2>
+  <div class="mono" style="font-size:12.5px;margin-bottom:10px">agent-hub/.claude/worktrees/hub-hub-12-actions</div>
+  <div class="hint" style="margin-bottom:12px">会先停掉 agent、等清理脚本跑完，再 git worktree remove。分支只在已合并时删除。删了就找不回来。</div>
+  <label class="chk" style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:6px"><button type="button" role="switch" aria-checked="false" aria-label="分支没合并也删（force）" class="sw"><i></i></button>分支没合并也删（force）</label>
+  <div class="btnrow" style="justify-content:flex-end"><button class="btn" data-close type="button">取消</button><button class="btn danger" data-close type="button">删除</button></div>
+</div></div>
+
+<script>
+{
+const FILES=[
+ {path:'agent_hub/server/writes.py',status:'M',adds:18,dels:4},
+ {path:'tests/test_writes.py',status:'A',adds:9,dels:0},
+ {path:'web/css/app.css',status:'M',adds:3,dels:1},
+ {path:'web/js/views/panel.js',status:'M',adds:6,dels:2},
+];
+const PANEL_HUNK={header:'@@ -40,9 +40,13 @@ export function panel(issue) {',rows:[
+ [' ',40,40,'  const ws = issue.workspaces;'],
+ [' ',41,41,"  const row = el('div', 'btnrow');"],
+ ['-',42,null,"  row.append(button('发消息给 agent', { disabled: true }));"],
+ ['-',43,null,"  row.append(button('停止', { disabled: true }));"],
+ ['+',null,42,"  const run = ws.find((w) => w.run)?.run;"],
+ ['+',null,43,"  row.append(button('发消息给 agent', { disabled: !run, onClick: () => openMessage(run) }));"],
+ ['+',null,44,"  row.append(button('停止', {"],
+ ['+',null,45,"    disabled: !run || run.state !== 'running',"],
+ ['+',null,46,"    onClick: () => post(`/api/v2/runs/${run.id}/stop`, {}),"],
+ ['+',null,47,'  }));'],
+ [' ',44,48,"  row.append(button('归档', { onClick: () => archive(issue) }));"],
+ [' ',45,49,'  return row;'],
+ [' ',46,50,'}'],
+]};
+const SEED_COMMENT={line:45,text:'queued 的执行也要能停（取消排队），不要只看 running。'};
+const PROCS=[
+ {kind:'setup',label:'准备脚本',state:'done',m:'退出 0 · 38 秒',log:['$ pnpm i','Lockfile is up to date, resolution step is skipped','Packages: +451','Done in 2.5s using pnpm v10.28.2']},
+ {kind:'agent',label:'agent',state:'running',m:'在跑 · 20 分钟',log:['先读任务说明和相关文件。','Read web/js/views/panel.js','Bash git status --short','Edit web/js/views/panel.js（+6 −2）','第 3 步：面板按钮接上写接口']},
+];
+const PR_COMMENTS=[
+ {author:'dev',where:'web/js/views/panel.js:44',body:'停止按钮在 queued 状态也应该能点（取消排队）。',when:'12-19 23:02'},
+ {author:'codex-review',where:'',body:'stop_run 返回前最好重读一次 run，避免并发时状态过期。',when:'12-19 23:20'},
+];
+const PROFILES=[
+ {n:'opus',L:'O',c:'#d97757',label:'Claude Opus 5.5',model:'claude-opus-5-5',cap:1,use:'设计、跨仓库、难题'},
+ {n:'sonnet',L:'S',c:'#b4a7f5',label:'Claude Sonnet 5.5',model:'claude-sonnet-5-5',cap:1,use:'默认档位'},
+ {n:'codex',L:'C',c:'#e2e2e2',label:'Codex gpt-6.3',model:'gpt-6.3-astra',cap:1,use:'并行切片、复核'},
+];
+const SWITCHES=[
+ ['浏览器通知','等你处理、CI 失败、突破时弹系统通知'],
+ ['提示音','和浏览器通知同时响'],
+ ['自动接新任务','新建的任务自动派给有空的档位'],
+ ['发布文档到 claude.ai','每篇仍要你点头'],
+];
+const REPOS=[
+ {name:'acme-h5',side:'前端',path:'/Users/me/code/acme-h5',dev:'pnpm dev',env:'PORT'},
+ {name:'acme-backend',side:'后端',path:'/Users/me/code/acme-backend',dev:'',env:'PORT'},
+ {name:'acme-data',side:'后端',path:'/Users/me/code/acme-data',dev:'',env:'PORT'},
+ {name:'PromptKit',side:'AI',path:null,dev:'',env:'PORT'},
+ {name:'acme-ai',side:'AI',path:null,dev:'',env:'PORT'},
+ {name:'agent-hub',side:'工具',path:'/Users/me/code/agent-hub',dev:'pnpm dev --mock',env:'FRONTEND_PORT'},
+];
+const TAGS=[['前端','#579dff',3],['安全','#f87168',1],['性能','#f5cd47',0]];
+const SLASH=[['/review','审查当前分支的改动','user'],['/ship','提交、推送并开 PR','user'],['/grill-with-docs','把需求问清楚并写进文档','skill']];
+const WTS=[
+ {path:'/Users/me/code/agent-hub/.claude/worktrees/hub-hub-12-actions',repo:'agent-hub',branch:'hub/hub-12-actions',size:'402 MB',run:'running',issue:'HUB-12'},
+ {path:'/Users/me/code/acme-backend/.claude/worktrees/hub-be3150',repo:'acme-backend',branch:'hub/be3150-ci',size:'1.7 GB',run:'done',issue:'ACME-1949'},
+ {path:'/Users/me/code/agent-hub/.claude/worktrees/hub-design-copy',repo:'agent-hub',branch:'hub/design-copy',size:'94 MB',orph:1},
+ {path:'/Users/me/code/acme-h5/.claude/worktrees/hub-old-landing',repo:'acme-h5',branch:'hub/old-landing',size:'2.1 GB',orph:1},
+];
+const CONFIG='~/.claude/live-hub/config.json';
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+const $=s=>document.querySelector(s);
+let view='changes',split=false,device='desk',chatState='live',slashEx='claude';
+const head=(tab)=>`<div class="head"><div class="crumb">Worktree / HUB-12 Agent Hub：P0 底座拆模块 + 安全底线</div>
+ <div class="title wsh"><h1>hub/hub-12-actions</h1><span class="tag">Opus 5.5 · Agent Hub 派发</span><span class="live"><i></i>在跑</span><span class="tag">已花 $0.84 / 上限 $3</span></div>
+ <div class="tabs" role="tablist" aria-label="工作区">${[['changes','改动 4'],['git','Git'],['procs','进程'],['preview','预览'],['chatTab','聊天']].map(([k,l])=>`<a class="tab${k===tab?' on':''}" href="#" role="tab" data-v="${k}">${l}</a>`).join('')}</div></div>`;
+const st=(s)=>({running:['var(--green)','在跑'],done:['var(--ter)','完成'],failed:['var(--red)','失败'],stopped:['var(--ter)','已停止'],starting:['var(--yellow)','启动中']}[s]);
+const stb=(s)=>{const [c,l]=st(s);return `<span class="st"><i style="background:${c}"></i>${l}</span>`};
+function tree(sel){const dirs={};FILES.forEach(f=>{const d=f.path.includes('/')?f.path.slice(0,f.path.lastIndexOf('/')):'';(dirs[d]=dirs[d]||[]).push(f)});
+ return `<nav class="ftree" aria-label="改动的文件">${Object.keys(dirs).sort().map(d=>`${d?`<div class="ft-dir">▾ ${d}</div>`:''}${dirs[d].map(f=>`<button class="ft-file${f.path===sel?' on':''}" type="button"><span class="ft-st ${f.status}">${f.status}</span><span class="nm">${f.path.split('/').pop()}</span>${f.path===sel?'<span class="ft-c" title="1 条评审意见">💬1</span>':''}<span class="ct"><span class="n-add">+${f.adds}</span> <span class="n-del">−${f.dels}</span></span></button>`).join('')}`).join('')}</nav>`}
+const cmt=`<div class="cmt"><div class="who">你 · 第 45 行 · 未发送<span class="grow"></span><button class="link linkbtn" type="button">删除</button></div><div>${SEED_COMMENT.text}</div></div>`;
+const cbox=`<div class="cbox"><textarea aria-label="评审意见" placeholder="对第 47 行的意见（发给 agent 时会带上这一行）"></textarea><div class="btnrow"><button class="btn" type="button">取消</button><button class="btn pri" type="button">保存评论</button></div></div>`;
+function unified(){const h=PANEL_HUNK;let rows=`<tr class="hunk"><td colspan="4">${esc(h.header)}</td></tr>`;
+ h.rows.forEach(([t,a,b,x])=>{const cls=t==='+'?'add':t==='-'?'del':'eq';const sel=b===47?' sel':'';
+  rows+=`<tr class="${cls}${sel}"><td class="ln">${a??''}</td><td class="ln">${b??''}</td><td class="mk">${t===' '?'':t}</td><td class="code">${esc(x)}</td></tr>`;
+  if(b===45)rows+=`<tr class="dcom"><td colspan="4">${cmt}</td></tr>`;
+  if(b===47)rows+=`<tr class="dcom"><td colspan="4">${cbox}</td></tr>`;});
+ return `<table class="dtab"><tbody>${rows}</tbody></table>`}
+function splitT(){const h=PANEL_HUNK;let rows=`<tr class="hunk"><td colspan="4">${esc(h.header)}</td></tr>`;const r=h.rows;
+ const out=[];let i=0;while(i<r.length){const x=r[i];if(x[0]===' '){out.push([x,x]);i++;continue}const d=[],a=[];while(i<r.length&&r[i][0]==='-'){d.push(r[i]);i++}while(i<r.length&&r[i][0]==='+'){a.push(r[i]);i++}for(let k=0;k<Math.max(d.length,a.length);k++)out.push([d[k]||null,a[k]||null])}
+ out.forEach(([L,R])=>{const lc=L?(L[0]==='-'?'del':''):'e',rc=R?(R[0]==='+'?'add':''):'e';const nb=R?R[2]:null;
+  rows+=`<tr class="${nb===47?'sel':''}"><td class="ln ${lc==='e'?'e':''}">${L?L[1]??'':''}</td><td class="code ${lc}">${L?esc(L[3]):''}</td><td class="ln ${rc==='e'?'e':''}">${R?R[2]??'':''}</td><td class="code ${rc}">${R?esc(R[3]):''}</td></tr>`;
+  if(nb===45)rows+=`<tr class="dcom"><td colspan="4">${cmt}</td></tr>`;});
+ return `<table class="dtab split"><tbody>${rows}</tbody></table>`}
+function changesView(){const sel='web/js/views/panel.js';return `${head('changes')}<div class="page"><div class="chg">
+ <div class="tbar"><span class="m">对比 <b class="mono">origin/main</b> · 4 个文件 <span class="n-add">+36</span> <span class="n-del">−7</span> · 点行号写评审意见</span><span class="grow"></span>
+  <div class="seg" role="group" aria-label="显示方式"><button type="button" class="${split?'':'on'}" data-split="0">统一</button><button type="button" class="${split?'on':''}" data-split="1">并排</button></div>
+  <button class="btn" type="button">刷新</button><button class="btn pri" type="button" data-o="send">发送评审（1 条）</button></div>
+ <div class="chg-main">${tree(sel)}<div><div class="dfile"><div class="dfile-h"><span class="ft-st M">M</span><span class="p">${sel}</span><span class="n-add">+6</span><span class="n-del">−2</span></div><div class="dscroll">${split?splitT():unified()}</div></div></div></div></div></div>`}
+function gitView(conflict,pr){return `${head('git')}<div class="page"><div class="gitc">
+ <div class="box"><h3>分支</h3>
+  <div class="brline"><span class="mono">hub/hub-12-actions</span>→<span class="mono">origin/main</span><button class="link linkbtn" type="button">改目标分支</button><span class="grow"></span><span class="ab">领先 <b>3</b></span><span class="ab">落后 <b>1</b></span><span class="ab">未提交 <b>2</b></span></div>
+  ${conflict?`<div class="conflict" style="margin-top:10px"><b>rebase 停在中间：2 个文件有冲突</b><ul><li>web/js/views/panel.js</li><li>agent_hub/server/writes.py</li></ul><div class="btnrow" style="margin:0"><button class="btn pri" type="button">让 agent 解决</button><button class="btn" type="button">放弃 rebase</button></div></div>`:''}
+  <div class="gstate">${pr?'<div class="step"><span class="dot" style="background:var(--green)"></span>已推到 origin/hub/hub-12-actions</div><div class="step"><span class="dot" style="background:var(--yellow)"></span><a class="plain" href="#" target="_blank">#41 Agent Hub：P0 底座拆模块 + 安全底线</a> · 草稿 · CI 3 项进行中</div>':'<div class="step"><span class="dot" style="background:var(--yellow)"></span>分支还没推到远端</div><div class="step"><span class="dot" style="background:var(--line2)"></span>还没有 PR</div>'}</div>
+  <div class="gact"><button class="btn" type="button">提交改动…</button><button class="btn" type="button" disabled title="有没提交的改动，先提交再 rebase">Rebase 到 main</button><button class="btn" type="button">推送</button>${pr?'<button class="btn pri" type="button">更新 PR</button>':'<button class="btn pri" type="button">建草稿 PR</button>'}<button class="btn" type="button" disabled title="按你的规矩不合并 PR">合并</button>
+   <span class="why">合并：按你的规矩不合并 PR。推送、建 PR、rebase 都只在你点按钮时做；PR 一律是草稿。</span></div></div>
+ <div class="box"><h3>未提交的改动</h3><div class="dirty"><b>M</b>web/css/app.css</div><div class="dirty"><b>??</b>tests/test_writes.py</div></div>
+ ${pr?`<div class="box"><h3>PR 评论<a class="link" href="#" target="_blank">在 GitHub 打开 #41</a></h3>${PR_COMMENTS.map(c=>`<div class="prc"><div class="m"><b>${c.author}</b>${c.where?`<span class="mono">${c.where}</span>`:''}<span>${c.when}</span></div><div>${c.body}</div></div>`).join('')}</div>`:'<div class="box"><h3>PR 评论</h3><div class="step" style="color:var(--ter)">还没有 PR。建草稿 PR 后这里显示 GitHub 上的评论。</div></div>'}
+</div></div>`}
+function procsView(){return `${head('procs')}<div class="page"><div class="procs"><div class="plist">${PROCS.map((p,i)=>`<button class="pitem${i===1?' on':''}" type="button"><span class="h"><b>${p.label}</b><span class="grow"></span>${stb(p.state)}</span><span class="m">${p.m}</span></button>`).join('')}</div>
+ <div class="plog"><div class="h"><b>agent</b>${stb('running')}<span class="grow"></span><span class="why">在跑时每 3 秒刷新 · 只显示摘要，不含工具原始输出</span></div><pre>${PROCS[1].log.map(esc).join('\n')}</pre></div></div></div>`}
+function previewView(on){const w={desk:'100%',tab:'768px',phone:'390px'}[device];return `${head('preview')}<div class="page"><div class="pv">
+ <div class="pvbar">${on?stb('running'):stb('stopped')}<span class="url">${on?'http://127.0.0.1:18930':'dev 脚本：pnpm dev --mock · 端口变量 FRONTEND_PORT'}</span>
+  <div class="seg" role="group" aria-label="预览宽度">${[['desk','桌面'],['tab','平板 768'],['phone','手机 390']].map(([k,l])=>`<button type="button" class="${device===k?'on':''}" data-dev="${k}"${on?'':' disabled'}>${l}</button>`).join('')}</div>
+  ${on?'<a class="btn" href="#">新窗口打开</a><button class="btn danger" type="button">停止</button>':'<button class="btn pri" type="button">启动 dev 服务器</button>'}</div>
+ <div class="pvframe">${on?`<iframe title="dev 预览" style="width:${w}" srcdoc="${esc(PREVIEW)}"></iframe>`:'<div class="pvempty"><h3>dev 服务器没在跑</h3><div>启动后在这里显示页面；端口只开在 127.0.0.1。</div><button class="btn pri" type="button">启动 dev 服务器</button></div>'}</div></div></div>`}
+const PREVIEW='<body style="margin:0;font:15px/1.6 system-ui;background:#fff;color:#172b4d"><header style="padding:14px 20px;border-bottom:1px solid #dcdfe4;font-weight:600">Agent Hub · dev 预览（模拟）</header><main style="padding:20px"><h1 style="margin:0 0 8px;font-size:22px">面板按钮已接上写接口</h1><p>这是 dev 服务器返回的页面（scripts/dev/mock_j2.py 模拟）。</p></main></body>';
+function chatPane(inline,state){const fresh=state==='new';return `<aside class="chat${inline?' inline':''}" aria-label="聊天栏">
+ <div class="ch"><span class="av" style="background:${fresh?'#b4a7f5':'#d97757'}">${fresh?'S':'O'}</span><div class="tt"><b>${fresh?'新对话 · hub/hub-12-actions':'Agent Hub：P0 底座拆模块'}</b><span>Claude Code · agent-hub/.claude/worktrees/hub-hub-12-actions</span></div><span class="grow"></span><button class="ibtn" type="button" title="关闭对话" aria-label="关闭对话">✕</button></div>
+ <div class="cfg"><div class="f"><label>模型</label><select${fresh?'':' disabled'}>${fresh?'<option>Sonnet 5.5</option><option>Opus 5.5</option>':'<option>Opus 5.5</option>'}</select></div><div class="f"><label>权限</label><select${fresh?'':' disabled'}>${fresh?'<option>acceptEdits</option><option>default</option><option>plan</option><option>approve（逐个批准）</option>':'<option>approve（逐个批准）</option>'}</select></div>${fresh?'<div class="f"><label>预算 $</label><input value="3" inputmode="decimal"></div>':''}<span class="cost">${fresh?'上限 $3':'已花 $0.42 / 上限 $3'}</span></div>
+ ${fresh?`<div class="msgs"><div class="chat-new"><div class="hint">接着这个Agent Hub 派发的对话聊会<b>复制一份</b>（--fork-session），原对话不会被写入；或者在这个目录新开一个对话。</div><div class="opts"><div class="opt on">接着「Agent Hub：P0 底座拆模块 + 安全底线」聊（复制一份）<small>Agent Hub 派发的对话 · Opus 5.5</small></div><div class="opt">在这个目录新开对话<small>agent-hub/.claude/worktrees/hub-hub-12-actions</small></div></div></div></div>`:`<div class="msgs">
+  <div class="msg u">把 store 拆成 store/board.py 和 store/runs.py，测试保持全过</div>
+  <div class="msg a">先看现在的 store.py 有哪些表和调用方。</div>
+  <details class="tool"><summary><b>Bash</b><span class="s">rg -n "from .store import" agent_hub</span><span class="chev">▾</span></summary><pre>agent_hub/board.py:12  from .store import Store
+agent_hub/server/app.py:9  from ..store import Store</pre></details>
+  <details class="tool"><summary><b>Edit</b><span class="s">agent_hub/store/board.py（+120 −0）</span><span class="chev">▾</span></summary><pre>新建文件，搬入 issues / projects / memberships 三张表的读写</pre></details>
+  <div class="approve"><b>等你批准：Bash</b><span class="mono">python3 -m unittest discover -s tests</span><div class="btnrow"><button class="btn pri" type="button">允许</button><button class="btn" type="button">拒绝</button><button class="btn" type="button">这次对话都允许</button></div></div>
+  <div class="msg a">两个文件拆好了，import 都改到新位置。批准后我跑一遍测试。</div>
+  <div class="typing"><i></i>正在写…</div></div>`}
+ <div class="composer"><textarea aria-label="消息" placeholder="${fresh?'第一句话…（⌘↵ 发送，可粘贴图片）':'接着说…（⌘↵ 发送，可粘贴图片）'}"></textarea>
+  <div class="act"><button class="ibtn" type="button" title="添加图片" aria-label="添加图片">🖼</button><span class="grow"></span>${fresh?'':'<button class="btn" type="button">停止</button>'}<button class="btn pri" type="button">${fresh?'开始对话':'发送'}</button></div></div></aside>`}
+function chatTabView(){return `${head('chatTab')}<div class="page">${chatPane(true,chatState)}</div>`}
+function chatBoardView(){return `<div class="head"><div class="crumb">需求 / 全部需求</div><div class="title"><h1>看板</h1></div>
+ <div class="tabs"><span class="tab on">看板</span><span class="tab">列表</span><span class="tab">PR 与 CI</span><span class="tab">时间线</span></div></div>
+ <div class="bar"><input class="bsearch" placeholder="筛选看板（/）"><button class="facet on">全部仓库</button><button class="facet">h5</button><button class="facet">backend</button><span class="grow"></span><button class="facet">只看等我的</button></div>
+ <div class="body"><div class="board">${['待办','等你处理','进行中','待 review','已完成'].map((l,i)=>`<section class="col"><div class="colh">${l} <b>${[2,2,2,3,2][i]}</b></div><div class="cards">${'<div class="skel"></div>'.repeat([2,2,2,3,2][i])}</div></section>`).join('')}</div>${chatPane(false,'live')}</div>`}
+function settingsView(){const lock=(v)=>`<div class="lockv"><span>🔒</span><span class="mono">${v}</span><span class="grow"></span><span class="why">只能在 config.json 里改</span></div>`;
+ return `<div class="head"><div class="crumb">设置</div><div class="title"><h1>设置</h1></div></div><div class="page"><div class="settings">
+ <section><h2>外观</h2><div class="skinpick"><div class="opt on">board-v2（默认）<small>你选定的 Jira 风格稿 design/board-v2.html</small></div><div class="opt">Material 3<small>Google Material Design 3，Material Web 2.5.0 组件</small></div></div>
+  <div class="srow"><div class="tx"><b>明暗</b><span>跟随系统时随 macOS 外观切换</span></div><div class="seg" role="group" aria-label="明暗"><button type="button">跟随系统</button><button type="button">浅色</button><button type="button" class="on">深色</button></div></div></section>
+ <section><h2>Agent 档位</h2>${PROFILES.map(p=>`<div class="srow"><span class="av" style="background:${p.c}">${p.L}</span><div class="tx"><b>${p.label}</b><span>${p.model} · 并发 ${p.cap} · ${p.use}</span></div><button class="btn" type="button" data-o="prof">编辑</button></div>`).join('')}
+  <div class="srow"><div class="tx"><b>默认档位</b><span>"派给有空的档位"和新对话先用它</span></div><select aria-label="默认档位"><option>Claude Sonnet 5.5</option></select></div></section>
+ <section><h2>仓库与脚本</h2>${REPOS.map(r=>`<div class="srow"><div class="tx"><b>${r.name} · ${r.side}</b><span class="mono">${r.path?r.path+(r.dev?' · dev 脚本 '+r.dev:'')+' · 端口变量 '+r.env:'没找到本地仓库，不能派发'}</span></div><button class="btn" type="button" data-o="repo">${r.path?'编辑':'设置路径'}</button></div>`).join('')}</section>
+ <section><h2>开关<span class="why">默认都关，要你点头才开；每次改都是你的点击</span></h2>${SWITCHES.map(([t,d])=>`<div class="srow"><div class="tx"><b>${t}</b><span>${d}</span></div><button type="button" role="switch" aria-checked="false" aria-label="${t}" class="sw"><i></i></button></div>`).join('')}</section>
+ <section><h2>编辑器与终端</h2><div class="srow"><div class="tx"><b>编辑器</b><span>“编辑器打开”用它；没设时用 JetBrains 的 idea 命令</span></div></div><div class="lockpad">${lock('/usr/local/bin/idea（自动找到）')}</div><div class="srow"><div class="tx"><b>终端</b><span>“终端打开”用的 App</span></div></div><div class="lockpad">${lock('Terminal')}</div></section>
+ <section><h2>标签</h2>${TAGS.map(([n,c,k])=>`<div class="srow"><input type="color" value="${c}" aria-label="颜色"><div class="tx"><b>${n}</b><span>${k} 个任务</span></div><button class="btn sm" type="button">改名</button><button class="btn sm danger" type="button">删除</button></div>`).join('')}
+  <div class="tagadd"><input type="color" value="#4bce97" aria-label="新标签颜色"><input type="text" placeholder="新标签名" aria-label="新标签名"><button class="btn" type="button">添加</button></div></section>
+ <section><h2>斜杠命令<span class="grow"></span><div class="seg" role="group" aria-label="agent"><button type="button" class="on">Claude Code</button><button type="button">Codex</button></div></h2><div class="slash">${SLASH.map(([n,d,s])=>`<div class="srow"><div class="tx"><b class="mono">${n}</b><span>${d}</span></div><span class="tag">${{user:'个人',project:'仓库',skill:'技能'}[s]}</span></div>`).join('')}</div></section>
+ </div></div>`}
+function worktreesView(){return `<div class="head"><div class="crumb">设置 / Worktree</div><div class="title"><h1>Worktree</h1><span class="tag">4 个 · 共 4.4 GB</span><span class="tag guess">2 个孤儿</span></div></div>
+ <div class="bar"><span class="why">Agent Hub 派发时建的 worktree。孤儿 = 没有执行在用（执行被删了或从没记上）。</span><span class="grow"></span><button class="btn" type="button">刷新</button><button class="btn pri" type="button" data-o="dry">清理孤儿…</button></div>
+ <div class="page"><div class="wtl"><div class="wtr hd"><span>路径</span><span>大小</span><span class="rs">执行</span><span></span></div>${WTS.map(w=>`<div class="wtr${w.orph?' orph':''}"><div class="p"><span class="mono" title="${w.path}">${w.path.replace('/Users/me/code/','')}</span><span>${w.repo} · ${w.branch}${w.orph?' · <b style="color:var(--yellow)">孤儿</b>':''}</span></div><span class="sz">${w.size}</span><span class="rs">${w.orph?'<span class="why">没有执行</span>':`${stb(w.run)} · ${w.issue}`}</span><div class="ops">${w.orph?'':'<a class="btn sm" href="#">打开</a>'}<button class="btn sm" type="button"${w.orph?' disabled title="没有对应的执行，不能从看板打开"':''}>编辑器</button><button class="btn sm" type="button"${w.orph?' disabled title="没有对应的执行，不能从看板打开"':''}>终端</button><button class="btn sm" type="button"${w.orph?' disabled title="没有对应的执行，不能从看板打开"':''}>Finder</button>${w.orph?'':'<button class="btn sm danger" type="button" data-o="del">删除</button>'}</div></div>`).join('')}</div></div>`}
+const V={changes:changesView,git:()=>gitView(false,false),pr:()=>gitView(false,true),conflict:()=>gitView(true,false),procs:procsView,preview:()=>previewView(true),previewOff:()=>previewView(false),chatTab:chatTabView,chatBoard:chatBoardView,settings:settingsView,worktrees:worktreesView};
+function render(){$('#main').innerHTML=V[view]();document.querySelectorAll('.ds [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===view))}
+document.addEventListener('click',e=>{
+ const sp=e.target.closest('[data-split]');if(sp){split=sp.dataset.split==='1';render();return}
+ const dv=e.target.closest('[data-dev]');if(dv){device=dv.dataset.dev;render();return}
+ const v=e.target.closest('[data-v]');if(v){e.preventDefault();view=v.dataset.v;if(v.dataset.chat)chatState=v.dataset.chat;render();return}
+ const o=e.target.closest('[data-o]');if(o){$('#ov-'+o.dataset.o).classList.add('on');return}
+ if(e.target.closest('[data-close]')||e.target.classList.contains('ov')){document.querySelectorAll('.ov.on').forEach(x=>x.classList.remove('on'))}
+ if(e.target.id==='themebtn'){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'dark':'light'}});
+const q=new URLSearchParams(location.search);
+if(q.get('theme'))document.documentElement.dataset.theme=q.get('theme');
+if(q.get('chat'))chatState=q.get('chat');
+if(q.get('split'))split=q.get('split')==='1';
+if(q.get('v')&&V[q.get('v')])view=q.get('v');
+render();
+if(q.get('o'))$('#ov-'+q.get('o')).classList.add('on');
+
+}
+</script>
+</body>
+</html>

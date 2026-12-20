@@ -1,0 +1,2 @@
+{"timestamp": "t", "type": "weird_new_header", "payload": {}}
+{"timestamp": "t", "type": "event_msg", "payload": {"type": "task_started"}}

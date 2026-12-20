@@ -1,0 +1,1438 @@
+{
+ "_note": "示例数据（web/fixtures），用于前端开发和设计对比；不是真实记录。",
+ "now": 1797607200.0,
+ "version": "0.2.0.dev0",
+ "health": [
+  {
+   "source": "desktop",
+   "ok": true,
+   "count": 37,
+   "note": "Desktop 37 个对话"
+  },
+  {
+   "source": "claude_cli",
+   "ok": true,
+   "count": 2,
+   "note": "CLI 2 个会话"
+  },
+  {
+   "source": "codex",
+   "ok": true,
+   "count": 4,
+   "note": "Codex 4 个会话"
+  },
+  {
+   "source": "github",
+   "ok": true,
+   "level": "warn",
+   "count": 6,
+   "note": "GitHub 限流，PR 状态 3 分钟前"
+  }
+ ],
+ "agents": [
+  {
+   "profile": "opus",
+   "label": "Opus 5.5",
+   "running": 1,
+   "cap": 1
+  },
+  {
+   "profile": "sonnet",
+   "label": "Sonnet 5.5",
+   "running": 0,
+   "cap": 1
+  },
+  {
+   "profile": "codex",
+   "label": "Codex gpt-6.3",
+   "running": 0,
+   "cap": 1
+  }
+ ],
+ "projects": [
+  {
+   "id": "p_ACME-1949",
+   "key": "ACME-1949",
+   "title": "V3 上线",
+   "color": "#9f8fef",
+   "source": "auto:ticket",
+   "evidence": "单号 ACME-1949",
+   "pinned": false,
+   "issue_count": 6,
+   "repos": [
+    "backend",
+    "h5",
+    "data"
+   ],
+   "last_at": 1797607080.0,
+   "archived": false,
+   "docs": []
+  },
+  {
+   "id": "p_ACME-1924",
+   "key": "ACME-1924",
+   "title": "Welcome 与悬停卡",
+   "color": "#4bce97",
+   "source": "auto:ticket",
+   "evidence": "单号 ACME-1924",
+   "pinned": false,
+   "issue_count": 2,
+   "repos": [
+    "h5"
+   ],
+   "last_at": 1797604800.0,
+   "archived": false,
+   "docs": []
+  },
+  {
+   "id": "p_SHOP-033",
+   "key": "SHOP-033",
+   "title": "EUR 价格变 USD",
+   "color": "#fea362",
+   "source": "auto:ticket",
+   "evidence": "单号 SHOP-033",
+   "pinned": false,
+   "issue_count": 1,
+   "repos": [
+    "h5"
+   ],
+   "last_at": 1797600000.0,
+   "archived": false,
+   "docs": []
+  },
+  {
+   "id": "p_agent-hub",
+   "key": null,
+   "title": "Agent Hub 本地工作台",
+   "color": "#6cc3e0",
+   "source": "manual",
+   "evidence": "hub.py register 登记",
+   "pinned": true,
+   "issue_count": 3,
+   "repos": [
+    "agent-hub"
+   ],
+   "last_at": 1797606960.0,
+   "archived": false,
+   "docs": [
+    {
+     "id": "d_10",
+     "title": "看板写操作说明",
+     "kind": "note",
+     "url": "http://127.0.0.1:18801/d/d_10/"
+    }
+   ]
+  },
+  {
+   "id": "p_orders",
+   "key": "DATA-688",
+   "title": "Orders 总数改读计数表",
+   "color": "#6cc3e0",
+   "source": "auto:spawn",
+   "evidence": "派生树有 2 个子会话",
+   "pinned": false,
+   "issue_count": 3,
+   "repos": [
+    "data"
+   ],
+   "last_at": 1795965600.0,
+   "archived": false,
+   "docs": []
+  },
+  {
+   "id": "p_ACME-1532",
+   "key": "ACME-1532",
+   "title": "报表页性能",
+   "color": "#f87168",
+   "source": "auto:ticket",
+   "evidence": "单号 ACME-1532",
+   "pinned": false,
+   "issue_count": 2,
+   "repos": [
+    "backend"
+   ],
+   "last_at": 1795360800.0,
+   "archived": false,
+   "docs": []
+  }
+ ],
+ "issues": [
+  {
+   "id": "i_hub14",
+   "key": "HUB-14",
+   "title": "Catalog 卡片在 390px 宽时标题只剩一行",
+   "type": "bug",
+   "project_id": "p_ACME-1924",
+   "repo": "h5",
+   "column": "todo",
+   "column_source": "derived",
+   "needs": null,
+   "ci_red": false,
+   "last_step": null,
+   "context": null,
+   "membership": {
+    "source": "manual",
+    "evidence": "新建时选的需求",
+    "locked": false
+   },
+   "state_guessed": false,
+   "workspaces": [],
+   "docs": [
+    {
+     "id": "d_3",
+     "title": "Catalog 卡片窄屏两行",
+     "kind": "design",
+     "url": "http://127.0.0.1:18801/d/d_3/"
+    }
+   ],
+   "archived": false,
+   "last_at": 1797604800.0,
+   "created_by": "user",
+   "body": "按设计稿应两行省略。修完在进度页放 390 / 1024 两个宽度的截图对比。",
+   "runs": []
+  },
+  {
+   "id": "i_acme1532",
+   "key": "ACME-1532",
+   "title": "报表页加载慢：DATA 目录接口加缓存，冷启动 9.8 秒降到 1 秒以内并补监控",
+   "type": "task",
+   "project_id": "p_ACME-1949",
+   "repo": "backend",
+   "column": "todo",
+   "column_source": "derived",
+   "needs": null,
+   "ci_red": false,
+   "last_step": null,
+   "context": null,
+   "membership": {
+    "source": "ticket",
+    "evidence": "单号 ACME-1532",
+    "locked": false
+   },
+   "state_guessed": false,
+   "workspaces": [],
+   "docs": [],
+   "archived": false,
+   "last_at": 1797589200.0,
+   "created_by": "auto",
+   "body": "",
+   "runs": []
+  },
+  {
+   "id": "i_local_0f0f0f0f",
+   "key": "ACME-1949",
+   "title": "Why h5 PR #3123 cannot merge",
+   "type": "task",
+   "project_id": "p_ACME-1949",
+   "repo": "h5",
+   "column": "attention",
+   "column_source": "derived",
+   "needs": "把 #3123 重新加进 merge queue",
+   "ci_red": false,
+   "last_step": "re-add #3123 to the merge queue",
+   "context": {
+    "used": 76000,
+    "window": 200000
+   },
+   "membership": {
+    "source": "ticket",
+    "evidence": "标题含 ACME-1949",
+    "locked": false
+   },
+   "state_guessed": false,
+   "workspaces": [
+    {
+     "id": "w_local_0f0f0f0f",
+     "source": "desktop",
+     "native_id": "local_0f0f0f0f-0000-4000-8000-000000000000",
+     "model": "Sonnet 5.5",
+     "state": "waiting",
+     "live": false,
+     "branch": "fix/3123-corepack",
+     "worktree": "",
+     "open_url": "claude://claude.ai/epitaxy/local_0f0f0f0f-0000-4000-8000-000000000000",
+     "progress": {
+      "id": "be-release",
+      "title": "后端 · 合并与上线",
+      "url": "http://127.0.0.1:18801/p/be-release/",
+      "counts": {
+       "PASS": 1,
+       "FAIL": 1,
+       "RUNNING": 0,
+       "DONE": 0,
+       "PENDING": 1
+      },
+      "total": 3,
+      "recent": [
+       {
+        "ts": "2026-12-18T01:20:00Z",
+        "step": "CI 修复 #3135",
+        "status": "PASS",
+        "text": "第三次入队通过，合并 ae1431bfb",
+        "major": false
+       },
+       {
+        "ts": "2026-12-18T01:50:00Z",
+        "step": "#3123 入队",
+        "status": "FAIL",
+        "text": "corepack 下载 pnpm 超时",
+        "major": false
+       },
+       {
+        "ts": "2026-12-18T02:20:00Z",
+        "step": "等你重新入队",
+        "status": "PENDING",
+        "text": "把 #3123 重新加进 merge queue",
+        "major": false
+       }
+      ],
+      "idle_h": 13.0,
+      "stale_prs": []
+     },
+     "prs": [
+      {
+       "url": "https://github.com/acme/acme-h5/pull/3123",
+       "repo": "acme/acme-h5",
+       "number": 3123,
+       "title": "fix(ci): pin corepack so the merge queue can install pnpm",
+       "state": "MERGED",
+       "draft": false,
+       "ci": {
+        "pass": 7
+       },
+       "review": "",
+       "merge_state": "",
+       "branch": "fix/3123-corepack",
+       "updated_at": "2026-12-18T02:20:00Z"
+      }
+     ],
+     "report": "fix 1db9f3b on #3123; re-queue to test past corepack",
+     "last_at": 1797560400.0
+    }
+   ],
+   "docs": [
+    {
+     "id": "d_5",
+     "title": "后端合并与上线报告",
+     "kind": "report",
+     "url": "http://127.0.0.1:18801/d/d_5/"
+    }
+   ],
+   "archived": false,
+   "last_at": 1797560400.0,
+   "created_by": "auto",
+   "body": "",
+   "runs": []
+  },
+  {
+   "id": "i_codex_ckb",
+   "key": null,
+   "title": "acme-data 索引提交",
+   "type": "task",
+   "project_id": null,
+   "repo": "data",
+   "column": "attention",
+   "column_source": "derived",
+   "needs": "给 datalake 开写权限，或换账号提交",
+   "ci_red": false,
+   "last_step": null,
+   "context": {
+    "used": 142000,
+    "window": 200000
+   },
+   "membership": {
+    "source": "inbox",
+    "evidence": "",
+    "locked": false
+   },
+   "state_guessed": true,
+   "workspaces": [
+    {
+     "id": "w_codex_ckb",
+     "source": "codex",
+     "native_id": "codex_ckb-0000-4000-8000-000000000000",
+     "model": "Codex gpt-6.3",
+     "state": "waiting",
+     "live": false,
+     "branch": "feat/orders-count",
+     "worktree": "acme-data",
+     "open_url": "",
+     "progress": null,
+     "prs": [],
+     "report": "push rejected: datalake has no write access",
+     "last_at": 1797600000.0
+    }
+   ],
+   "docs": [],
+   "archived": false,
+   "last_at": 1797600000.0,
+   "created_by": "auto",
+   "body": "",
+   "runs": []
+  },
+  {
+   "id": "i_hub12",
+   "key": "HUB-12",
+   "title": "Agent Hub：P0 底座拆模块 + 安全底线",
+   "type": "story",
+   "project_id": "p_agent-hub",
+   "repo": "agent-hub",
+   "column": "running",
+   "column_source": "derived",
+   "needs": null,
+   "ci_red": false,
+   "last_step": "第二轮交叉质询：Sonnet 已交，等 Haiku",
+   "context": {
+    "used": 110000,
+    "window": 200000
+   },
+   "membership": {
+    "source": "manual",
+    "evidence": "hub.py register 登记",
+    "locked": false
+   },
+   "state_guessed": false,
+   "workspaces": [
+    {
+     "id": "w_hub12",
+     "source": "desktop",
+     "native_id": "hub12-0000-4000-8000-000000000000",
+     "model": "Opus 5.5",
+     "state": "running",
+     "live": true,
+     "branch": "hub/p0-base",
+     "worktree": "agent-hub/.claude/worktrees/hub-12",
+     "open_url": "claude://claude.ai/epitaxy/hub12-0000-4000-8000-000000000000",
+     "progress": {
+      "id": "hub-kanban",
+      "title": "Agent Hub 第一期：三路并行",
+      "url": "http://127.0.0.1:18801/p/hub-kanban/",
+      "counts": {
+       "PASS": 2,
+       "FAIL": 0,
+       "RUNNING": 1,
+       "DONE": 0,
+       "PENDING": 0
+      },
+      "total": 3,
+      "recent": [
+       {
+        "ts": "2026-12-18T12:20:00Z",
+        "step": "独立仓库",
+        "status": "PASS",
+        "text": "独立仓库建好，首个提交 1c1aa56",
+        "major": false
+       },
+       {
+        "ts": "2026-12-18T14:08:00Z",
+        "step": "第一轮",
+        "status": "PASS",
+        "text": "三席第一轮交齐",
+        "major": false
+       },
+       {
+        "ts": "2026-12-18T15:16:00Z",
+        "step": "第二轮交叉质询",
+        "status": "RUNNING",
+        "text": "第二轮交叉质询 · 进行中",
+        "major": false
+       }
+      ],
+      "idle_h": 0.2,
+      "stale_prs": []
+     },
+     "prs": [],
+     "report": "",
+     "last_at": 1797606960.0
+    },
+    {
+     "id": "w_r_hub12a",
+     "source": "hub-run",
+     "native_id": "r_hub12a",
+     "model": "Opus 5.5",
+     "state": "running",
+     "live": true,
+     "branch": "hub/hub-12-actions",
+     "worktree": "agent-hub/.claude/worktrees/hub-hub-12-actions",
+     "open_url": "",
+     "progress": null,
+     "prs": [],
+     "report": "第 3 步：面板按钮接上写接口",
+     "last_at": 1797607140.0,
+     "run": {
+      "id": "r_hub12a",
+      "state": "running",
+      "profile": "opus",
+      "model": "claude-opus-5-5",
+      "cost_usd": 0.84,
+      "budget_usd": 3,
+      "permission_mode": "acceptEdits",
+      "worktree": "agent-hub/.claude/worktrees/hub-hub-12-actions",
+      "branch": "hub/hub-12-actions",
+      "started_at": 1797605940.0,
+      "ended_at": null,
+      "error": "",
+      "session_id": "hub12a-0000-4000-8000-000000000000"
+     }
+    },
+    {
+     "id": "w_r_hub12b",
+     "source": "hub-run",
+     "native_id": "r_hub12b",
+     "model": "Codex gpt-6.3",
+     "state": "queued",
+     "live": false,
+     "branch": "",
+     "worktree": "",
+     "open_url": "",
+     "progress": null,
+     "prs": [],
+     "report": "",
+     "last_at": 1797607140.0,
+     "run": {
+      "id": "r_hub12b",
+      "state": "queued",
+      "profile": "codex",
+      "model": "gpt-6.3-astra",
+      "cost_usd": 0,
+      "budget_usd": 3,
+      "permission_mode": "acceptEdits",
+      "worktree": "",
+      "branch": "",
+      "started_at": null,
+      "ended_at": null,
+      "error": "",
+      "session_id": "hub12b-0000-4000-8000-000000000000"
+     }
+    }
+   ],
+   "docs": [
+    {
+     "id": "d_7",
+     "title": "设计稿 v2 · 需求 = 项目",
+     "kind": "design",
+     "url": "http://127.0.0.1:18801/d/d_7/"
+    },
+    {
+     "id": "d_8",
+     "title": "会议纪要 2026-12-18",
+     "kind": "report",
+     "url": "http://127.0.0.1:18801/d/d_8/"
+    },
+    {
+     "id": "d_9",
+     "title": "Agent Hub 第二期契约",
+     "kind": "spec",
+     "url": "http://127.0.0.1:18801/d/d_9/"
+    }
+   ],
+   "archived": false,
+   "last_at": 1797606960.0,
+   "created_by": "auto",
+   "body": "",
+   "runs": [
+    {
+     "id": "r_hub12a",
+     "state": "running",
+     "profile": "opus",
+     "model": "claude-opus-5-5",
+     "cost_usd": 0.84,
+     "budget_usd": 3,
+     "permission_mode": "acceptEdits",
+     "worktree": "agent-hub/.claude/worktrees/hub-hub-12-actions",
+     "branch": "hub/hub-12-actions",
+     "started_at": 1797605940.0,
+     "ended_at": null,
+     "error": "",
+     "session_id": "hub12a-0000-4000-8000-000000000000"
+    },
+    {
+     "id": "r_hub12b",
+     "state": "queued",
+     "profile": "codex",
+     "model": "gpt-6.3-astra",
+     "cost_usd": 0,
+     "budget_usd": 3,
+     "permission_mode": "acceptEdits",
+     "worktree": "",
+     "branch": "",
+     "started_at": null,
+     "ended_at": null,
+     "error": "",
+     "session_id": "hub12b-0000-4000-8000-000000000000"
+    }
+   ]
+  },
+  {
+   "id": "i_assistant_fx",
+   "key": "ACME-1949",
+   "title": "Assistant 汇率缺失时回退备用汇率源",
+   "type": "story",
+   "project_id": "p_ACME-1949",
+   "repo": "backend",
+   "column": "running",
+   "column_source": "derived",
+   "needs": null,
+   "ci_red": false,
+   "last_step": "本地验证：收敛到 4 小时窗口",
+   "context": {
+    "used": 44000,
+    "window": 200000
+   },
+   "membership": {
+    "source": "ticket",
+    "evidence": "分支含 ACME-1949",
+    "locked": false
+   },
+   "state_guessed": true,
+   "workspaces": [
+    {
+     "id": "w_codex_bn",
+     "source": "codex",
+     "native_id": "codex_bn-0000-4000-8000-000000000000",
+     "model": "Codex gpt-6.3",
+     "state": "running",
+     "live": true,
+     "branch": "feat/ACME-1949-assistant-rates-fallback",
+     "worktree": "acme-backend",
+     "open_url": "",
+     "progress": null,
+     "prs": [],
+     "report": "",
+     "last_at": 1797607080.0
+    }
+   ],
+   "docs": [],
+   "archived": false,
+   "last_at": 1797607080.0,
+   "created_by": "auto",
+   "body": "",
+   "runs": []
+  },
+  {
+   "id": "i_shop033",
+   "key": "SHOP-033",
+   "title": "SHOP-033：EUR 订单进结算配置变成 USD",
+   "type": "bug",
+   "project_id": "p_SHOP-033",
+   "repo": "h5",
+   "column": "review",
+   "column_source": "derived",
+   "needs": null,
+   "ci_red": false,
+   "last_step": "PR 已开，等 review",
+   "context": {
+    "used": 98000,
+    "window": 200000
+   },
+   "membership": {
+    "source": "ticket",
+    "evidence": "单号 SHOP-033",
+    "locked": false
+   },
+   "state_guessed": false,
+   "workspaces": [
+    {
+     "id": "w_shop033",
+     "source": "desktop",
+     "native_id": "shop033-0000-4000-8000-000000000000",
+     "model": "Opus 5.5",
+     "state": "idle",
+     "live": false,
+     "branch": "fix/shop-033-eur-currency",
+     "worktree": "",
+     "open_url": "claude://claude.ai/epitaxy/shop033-0000-4000-8000-000000000000",
+     "progress": {
+      "id": "shop-033",
+      "title": "SHOP-033 EUR 价格变 USD",
+      "url": "http://127.0.0.1:18801/p/shop-033/",
+      "counts": {
+       "PASS": 2,
+       "FAIL": 0,
+       "RUNNING": 0,
+       "DONE": 1,
+       "PENDING": 0
+      },
+      "total": 3,
+      "recent": [
+       {
+        "ts": "2026-12-18T11:20:00Z",
+        "step": "根因",
+        "status": "PASS",
+        "text": "结算配置按下标取币种",
+        "major": false
+       },
+       {
+        "ts": "2026-12-18T13:08:00Z",
+        "step": "多币种测试",
+        "status": "PASS",
+        "text": "EUR / GBP / JPY 全过",
+        "major": true
+       },
+       {
+        "ts": "2026-12-18T13:20:00Z",
+        "step": "开 PR",
+        "status": "DONE",
+        "text": "h5#3145",
+        "major": false
+       }
+      ],
+      "idle_h": 0.2,
+      "stale_prs": []
+     },
+     "prs": [
+      {
+       "url": "https://github.com/acme/acme-h5/pull/3145",
+       "repo": "acme/acme-h5",
+       "number": 3145,
+       "title": "fix(checkout): keep the order's own currency in checkout config",
+       "state": "OPEN",
+       "draft": false,
+       "ci": {
+        "pass": 9
+       },
+       "review": "REVIEW_REQUIRED",
+       "merge_state": "CLEAN",
+       "branch": "fix/shop-033-eur-currency",
+       "updated_at": "2026-12-18T12:20:00Z"
+      }
+     ],
+     "report": "",
+     "last_at": 1797600000.0
+    }
+   ],
+   "docs": [],
+   "archived": false,
+   "last_at": 1797600000.0,
+   "created_by": "auto",
+   "body": "",
+   "runs": []
+  },
+  {
+   "id": "i_acme1924",
+   "key": "ACME-1924",
+   "title": "Welcome / 悬停卡：Catalog 写死数据、Analysis 方案 B、未登录进 Shop Analysis",
+   "type": "story",
+   "project_id": "p_ACME-1924",
+   "repo": "h5",
+   "column": "review",
+   "column_source": "derived",
+   "needs": null,
+   "ci_red": false,
+   "last_step": null,
+   "context": null,
+   "membership": {
+    "source": "manual",
+    "evidence": "你手动固定",
+    "locked": true
+   },
+   "state_guessed": false,
+   "workspaces": [
+    {
+     "id": "w_acme1924",
+     "source": "desktop",
+     "native_id": "acme1924-0000-4000-8000-000000000000",
+     "model": "Opus 5.5",
+     "state": "idle",
+     "live": false,
+     "branch": "feat/acme-1924-welcome",
+     "worktree": "",
+     "open_url": "claude://claude.ai/epitaxy/acme1924-0000-4000-8000-000000000000",
+     "progress": null,
+     "prs": [
+      {
+       "url": "https://github.com/acme/acme-h5/pull/3144",
+       "repo": "acme/acme-h5",
+       "number": 3144,
+       "title": "feat(welcome): hover cards, Catalog static data, Analysis plan B",
+       "state": "OPEN",
+       "draft": false,
+       "ci": {
+        "pass": 11
+       },
+       "review": "REVIEW_REQUIRED",
+       "merge_state": "CLEAN",
+       "branch": "feat/acme-1924-welcome",
+       "updated_at": "2026-12-18T12:20:00Z"
+      }
+     ],
+     "report": "",
+     "last_at": 1797596400.0
+    }
+   ],
+   "docs": [
+    {
+     "id": "d_3",
+     "title": "Catalog 卡片窄屏两行",
+     "kind": "design",
+     "url": "http://127.0.0.1:18801/d/d_3/"
+    }
+   ],
+   "archived": false,
+   "last_at": 1797596400.0,
+   "created_by": "auto",
+   "body": "",
+   "runs": []
+  },
+  {
+   "id": "i_be3150",
+   "key": "ACME-1949",
+   "title": "后端合并与上线：#3150 Catalog 迁移改号",
+   "type": "task",
+   "project_id": "p_ACME-1949",
+   "repo": "backend",
+   "column": "review",
+   "column_source": "derived",
+   "needs": null,
+   "ci_red": true,
+   "last_step": null,
+   "context": null,
+   "membership": {
+    "source": "ticket",
+    "evidence": "进度页 be-release 属于 ACME-1949",
+    "locked": false
+   },
+   "state_guessed": false,
+   "workspaces": [
+    {
+     "id": "w_be3150",
+     "source": "desktop",
+     "native_id": "be3150-0000-4000-8000-000000000000",
+     "model": "Sonnet 5.5",
+     "state": "idle",
+     "live": false,
+     "branch": "fix/catalog-migration-renumber",
+     "worktree": "",
+     "open_url": "claude://claude.ai/epitaxy/be3150-0000-4000-8000-000000000000",
+     "progress": null,
+     "prs": [
+      {
+       "url": "https://github.com/acme/acme-backend/pull/3150",
+       "repo": "acme/acme-backend",
+       "number": 3150,
+       "title": "fix(catalog): renumber Catalog migrations after main took V431",
+       "state": "OPEN",
+       "draft": false,
+       "ci": {
+        "pass": 12,
+        "fail": 2
+       },
+       "review": "",
+       "merge_state": "BLOCKED",
+       "branch": "fix/catalog-migration-renumber",
+       "updated_at": "2026-12-18T15:12:00Z"
+      }
+     ],
+     "report": "",
+     "last_at": 1797606720.0
+    },
+    {
+     "id": "w_r_be3150",
+     "source": "hub-run",
+     "native_id": "r_be3150",
+     "model": "Sonnet 5.5",
+     "state": "waiting",
+     "live": false,
+     "branch": "hub/be3150-ci",
+     "worktree": "acme-backend/.claude/worktrees/hub-be3150",
+     "open_url": "",
+     "progress": null,
+     "prs": [],
+     "report": "需要你：预算用完，要不要加到 $6 继续修 CI",
+     "last_at": 1797603300.0,
+     "run": {
+      "id": "r_be3150",
+      "state": "failed",
+      "profile": "sonnet",
+      "model": "claude-sonnet-5-5",
+      "cost_usd": 3.0,
+      "budget_usd": 3,
+      "permission_mode": "acceptEdits",
+      "worktree": "acme-backend/.claude/worktrees/hub-be3150",
+      "branch": "hub/be3150-ci",
+      "started_at": 1797601800.0,
+      "ended_at": 1797603300.0,
+      "error": "预算用完（$3.00），没跑完 CI 修复",
+      "session_id": "be3150-0000-4000-8000-000000000000"
+     }
+    }
+   ],
+   "docs": [
+    {
+     "id": "d_4",
+     "title": "V3 上线清单",
+     "kind": "spec",
+     "url": "http://127.0.0.1:18801/d/d_4/"
+    },
+    {
+     "id": "d_5",
+     "title": "后端合并与上线报告",
+     "kind": "report",
+     "url": "http://127.0.0.1:18801/d/d_5/"
+    }
+   ],
+   "archived": false,
+   "last_at": 1797606720.0,
+   "created_by": "auto",
+   "body": "",
+   "runs": [
+    {
+     "id": "r_be3150",
+     "state": "failed",
+     "profile": "sonnet",
+     "model": "claude-sonnet-5-5",
+     "cost_usd": 3.0,
+     "budget_usd": 3,
+     "permission_mode": "acceptEdits",
+     "worktree": "acme-backend/.claude/worktrees/hub-be3150",
+     "branch": "hub/be3150-ci",
+     "started_at": 1797601800.0,
+     "ended_at": 1797603300.0,
+     "error": "预算用完（$3.00），没跑完 CI 修复",
+     "session_id": "be3150-0000-4000-8000-000000000000"
+    }
+   ]
+  },
+  {
+   "id": "i_codex_cli",
+   "key": null,
+   "title": "帮我更新 Codex CLI 到 0.179",
+   "type": "task",
+   "project_id": null,
+   "repo": null,
+   "column": "done",
+   "column_source": "derived",
+   "needs": null,
+   "ci_red": false,
+   "last_step": null,
+   "context": null,
+   "membership": {
+    "source": "inbox",
+    "evidence": "",
+    "locked": false
+   },
+   "state_guessed": false,
+   "workspaces": [
+    {
+     "id": "w_codex_cli",
+     "source": "desktop",
+     "native_id": "codex_cli-0000-4000-8000-000000000000",
+     "model": "Sonnet 5.5",
+     "state": "done",
+     "live": false,
+     "branch": "",
+     "worktree": "",
+     "open_url": "claude://claude.ai/epitaxy/codex_cli-0000-4000-8000-000000000000",
+     "progress": null,
+     "prs": [],
+     "report": "",
+     "last_at": 1797535200.0
+    }
+   ],
+   "docs": [],
+   "archived": false,
+   "last_at": 1797535200.0,
+   "created_by": "auto",
+   "body": "",
+   "runs": []
+  },
+  {
+   "id": "i_be_release",
+   "key": "ACME-1949",
+   "title": "后端 · 合并与上线（#3046 / #3077 / DATA #686）",
+   "type": "task",
+   "project_id": "p_ACME-1949",
+   "repo": "backend",
+   "column": "done",
+   "column_source": "derived",
+   "needs": null,
+   "ci_red": false,
+   "last_step": null,
+   "context": null,
+   "membership": {
+    "source": "ticket",
+    "evidence": "标题含 ACME-1949",
+    "locked": false
+   },
+   "state_guessed": false,
+   "workspaces": [
+    {
+     "id": "w_be_release",
+     "source": "desktop",
+     "native_id": "be_release-0000-4000-8000-000000000000",
+     "model": "Opus 5.5",
+     "state": "done",
+     "live": false,
+     "branch": "",
+     "worktree": "",
+     "open_url": "claude://claude.ai/epitaxy/be_release-0000-4000-8000-000000000000",
+     "progress": null,
+     "prs": [],
+     "report": "",
+     "last_at": 1797553200.0
+    }
+   ],
+   "docs": [
+    {
+     "id": "d_5",
+     "title": "后端合并与上线报告",
+     "kind": "report",
+     "url": "http://127.0.0.1:18801/d/d_5/"
+    }
+   ],
+   "archived": false,
+   "last_at": 1797553200.0,
+   "created_by": "auto",
+   "body": "",
+   "runs": []
+  },
+  {
+   "id": "i_landing",
+   "key": "ACME-1949",
+   "title": "V3 Landing：没登录进 Landing，已登录跳过",
+   "type": "story",
+   "project_id": "p_ACME-1949",
+   "repo": "h5",
+   "column": "done",
+   "column_source": "derived",
+   "needs": null,
+   "ci_red": false,
+   "last_step": null,
+   "context": null,
+   "membership": {
+    "source": "ticket",
+    "evidence": "标题含 ACME-1949",
+    "locked": false
+   },
+   "state_guessed": false,
+   "workspaces": [
+    {
+     "id": "w_landing",
+     "source": "desktop",
+     "native_id": "landing-0000-4000-8000-000000000000",
+     "model": "Opus 5.5",
+     "state": "done",
+     "live": false,
+     "branch": "",
+     "worktree": "",
+     "open_url": "claude://claude.ai/epitaxy/landing-0000-4000-8000-000000000000",
+     "progress": null,
+     "prs": [],
+     "report": "",
+     "last_at": 1797348000.0
+    }
+   ],
+   "docs": [],
+   "archived": true,
+   "last_at": 1797348000.0,
+   "created_by": "auto",
+   "body": "",
+   "runs": []
+  },
+  {
+   "id": "i_hub_design",
+   "key": "HUB-9",
+   "title": "Agent Hub 设计稿 v2：需求 = 项目",
+   "type": "story",
+   "project_id": "p_agent-hub",
+   "repo": "agent-hub",
+   "column": "done",
+   "column_source": "derived",
+   "needs": null,
+   "ci_red": false,
+   "last_step": null,
+   "context": null,
+   "membership": {
+    "source": "manual",
+    "evidence": "hub.py register 登记",
+    "locked": false
+   },
+   "state_guessed": false,
+   "workspaces": [
+    {
+     "id": "w_hub_design",
+     "source": "desktop",
+     "native_id": "hub_design-0000-4000-8000-000000000000",
+     "model": "Opus 5.5",
+     "state": "done",
+     "live": false,
+     "branch": "",
+     "worktree": "",
+     "open_url": "claude://claude.ai/epitaxy/hub_design-0000-4000-8000-000000000000",
+     "progress": null,
+     "prs": [],
+     "report": "",
+     "last_at": 1797603600.0
+    },
+    {
+     "id": "w_r_hubdesign",
+     "source": "hub-run",
+     "native_id": "r_hubdesign",
+     "model": "Sonnet 5.5",
+     "state": "done",
+     "live": false,
+     "branch": "hub/design-copy",
+     "worktree": "agent-hub/.claude/worktrees/hub-design-copy",
+     "open_url": "",
+     "progress": null,
+     "prs": [],
+     "report": "文案按稿改完，截图已放进度页",
+     "last_at": 1797580200.0,
+     "run": {
+      "id": "r_hubdesign",
+      "state": "done",
+      "profile": "sonnet",
+      "model": "claude-sonnet-5-5",
+      "cost_usd": 1.12,
+      "budget_usd": 3,
+      "permission_mode": "acceptEdits",
+      "worktree": "agent-hub/.claude/worktrees/hub-design-copy",
+      "branch": "hub/design-copy",
+      "started_at": 1797577200.0,
+      "ended_at": 1797580200.0,
+      "error": "",
+      "session_id": "hubdesign-0000-4000-8000-000000000000"
+     }
+    },
+    {
+     "id": "w_r_hubdesign2",
+     "source": "hub-run",
+     "native_id": "r_hubdesign2",
+     "model": "Codex gpt-6.3",
+     "state": "stopped",
+     "live": false,
+     "branch": "hub/design-review",
+     "worktree": "agent-hub/.claude/worktrees/hub-design-review",
+     "open_url": "",
+     "progress": null,
+     "prs": [],
+     "report": "",
+     "last_at": 1797578400.0,
+     "run": {
+      "id": "r_hubdesign2",
+      "state": "stopped",
+      "profile": "codex",
+      "model": "gpt-6.3-astra",
+      "cost_usd": 0.31,
+      "budget_usd": 3,
+      "permission_mode": "acceptEdits",
+      "worktree": "agent-hub/.claude/worktrees/hub-design-review",
+      "branch": "hub/design-review",
+      "started_at": 1797578200.0,
+      "ended_at": 1797578400.0,
+      "error": "",
+      "session_id": "hubdesign2-0000-4000-8000-000000000000"
+     }
+    }
+   ],
+   "docs": [
+    {
+     "id": "d_7",
+     "title": "设计稿 v2 · 需求 = 项目",
+     "kind": "design",
+     "url": "http://127.0.0.1:18801/d/d_7/"
+    }
+   ],
+   "archived": true,
+   "last_at": 1797603600.0,
+   "created_by": "auto",
+   "body": "",
+   "runs": [
+    {
+     "id": "r_hubdesign",
+     "state": "done",
+     "profile": "sonnet",
+     "model": "claude-sonnet-5-5",
+     "cost_usd": 1.12,
+     "budget_usd": 3,
+     "permission_mode": "acceptEdits",
+     "worktree": "agent-hub/.claude/worktrees/hub-design-copy",
+     "branch": "hub/design-copy",
+     "started_at": 1797577200.0,
+     "ended_at": 1797580200.0,
+     "error": "",
+     "session_id": "hubdesign-0000-4000-8000-000000000000"
+    },
+    {
+     "id": "r_hubdesign2",
+     "state": "stopped",
+     "profile": "codex",
+     "model": "gpt-6.3-astra",
+     "cost_usd": 0.31,
+     "budget_usd": 3,
+     "permission_mode": "acceptEdits",
+     "worktree": "agent-hub/.claude/worktrees/hub-design-review",
+     "branch": "hub/design-review",
+     "started_at": 1797578200.0,
+     "ended_at": 1797578400.0,
+     "error": "",
+     "session_id": "hubdesign2-0000-4000-8000-000000000000"
+    }
+   ]
+  },
+  {
+   "id": "i_hub_disc",
+   "key": "HUB-7",
+   "title": "统筹页自动发现 Desktop 对话和进度目录",
+   "type": "task",
+   "project_id": "p_agent-hub",
+   "repo": "agent-hub",
+   "column": "done",
+   "column_source": "derived",
+   "needs": null,
+   "ci_red": false,
+   "last_step": null,
+   "context": null,
+   "membership": {
+    "source": "manual",
+    "evidence": "hub.py register 登记",
+    "locked": false
+   },
+   "state_guessed": false,
+   "workspaces": [
+    {
+     "id": "w_hub_disc",
+     "source": "desktop",
+     "native_id": "hub_disc-0000-4000-8000-000000000000",
+     "model": "Opus 5.5",
+     "state": "done",
+     "live": false,
+     "branch": "",
+     "worktree": "",
+     "open_url": "claude://claude.ai/epitaxy/hub_disc-0000-4000-8000-000000000000",
+     "progress": null,
+     "prs": [],
+     "report": "",
+     "last_at": 1797520800.0
+    }
+   ],
+   "docs": [],
+   "archived": true,
+   "last_at": 1797520800.0,
+   "created_by": "auto",
+   "body": "",
+   "runs": []
+  }
+ ],
+ "prs": [
+  {
+   "url": "https://github.com/acme/acme-h5/pull/3145",
+   "repo": "acme/acme-h5",
+   "number": 3145,
+   "title": "fix(checkout): keep the order's own currency in checkout config",
+   "state": "OPEN",
+   "draft": false,
+   "ci": {
+    "pass": 9
+   },
+   "review": "REVIEW_REQUIRED",
+   "merge_state": "CLEAN",
+   "branch": "fix/shop-033-eur-currency",
+   "updated_at": "2026-12-18T12:20:00Z",
+   "issue_id": "i_shop033",
+   "owner": {
+    "title": "SHOP-033：EUR 订单进结算配置变成 USD",
+    "model": "Opus 5.5",
+    "native_id": "shop033-0000-4000-8000-000000000000"
+   }
+  },
+  {
+   "url": "https://github.com/acme/acme-h5/pull/3144",
+   "repo": "acme/acme-h5",
+   "number": 3144,
+   "title": "feat(welcome): hover cards, Catalog static data, Analysis plan B",
+   "state": "OPEN",
+   "draft": false,
+   "ci": {
+    "pass": 11
+   },
+   "review": "REVIEW_REQUIRED",
+   "merge_state": "CLEAN",
+   "branch": "feat/acme-1924-welcome",
+   "updated_at": "2026-12-18T12:20:00Z",
+   "issue_id": "i_acme1924",
+   "owner": {
+    "title": "Welcome / 悬停卡：Catalog 写死数据、Analysis 方案 B、未登录进 Shop Analysis",
+    "model": "Opus 5.5",
+    "native_id": "acme1924-0000-4000-8000-000000000000"
+   }
+  },
+  {
+   "url": "https://github.com/acme/acme-backend/pull/3150",
+   "repo": "acme/acme-backend",
+   "number": 3150,
+   "title": "fix(catalog): renumber Catalog migrations after main took V431",
+   "state": "OPEN",
+   "draft": false,
+   "ci": {
+    "pass": 12,
+    "fail": 2
+   },
+   "review": "",
+   "merge_state": "BLOCKED",
+   "branch": "fix/catalog-migration-renumber",
+   "updated_at": "2026-12-18T15:12:00Z",
+   "issue_id": "i_be3150",
+   "owner": {
+    "title": "后端合并与上线：#3150 Catalog 迁移改号",
+    "model": "Sonnet 5.5",
+    "native_id": "be3150-0000-4000-8000-000000000000"
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": 1001,
+   "ts": 1797553200.0,
+   "kind": "merged",
+   "ref": "issue:i_be_release",
+   "text": "#3046 合并，dev 部署成功",
+   "major": false,
+   "seen": true
+  },
+  {
+   "id": 1002,
+   "ts": 1797559680.0,
+   "kind": "merged",
+   "ref": "issue:i_local_0f0f0f0f",
+   "text": "#3123 合并",
+   "major": false,
+   "seen": true
+  },
+  {
+   "id": 1003,
+   "ts": 1797560400.0,
+   "kind": "attention",
+   "ref": "issue:i_local_0f0f0f0f",
+   "text": "Why h5 PR #3123 cannot merge 等你处理",
+   "major": false,
+   "seen": false
+  },
+  {
+   "id": 1004,
+   "ts": 1797596400.0,
+   "kind": "review",
+   "ref": "issue:i_acme1924",
+   "text": "h5#3144 可以 review",
+   "major": false,
+   "seen": true
+  },
+  {
+   "id": 1005,
+   "ts": 1797606000.0,
+   "kind": "major",
+   "ref": "issue:i_shop033",
+   "text": "突破 · 多币种测试 EUR / GBP / JPY 全过",
+   "major": true,
+   "seen": false
+  },
+  {
+   "id": 1006,
+   "ts": 1797606720.0,
+   "kind": "ci_red",
+   "ref": "issue:i_be3150",
+   "text": "backend#3150 CI 失败 2 项",
+   "major": true,
+   "seen": false
+  },
+  {
+   "id": 1101,
+   "ts": 1797603300.0,
+   "kind": "fail",
+   "ref": "issue:i_be3150",
+   "text": "backend#3150 修复执行失败：预算用完",
+   "major": false,
+   "seen": false
+  }
+ ],
+ "inbox_suggestions": [
+  {
+   "issue_id": "i_codex_ckb",
+   "project_id": "p_orders",
+   "evidence": "同一分支 feat/orders-count"
+  }
+ ],
+ "capabilities": {
+  "write": true,
+  "dispatch": true,
+  "profiles": [
+   {
+    "name": "opus",
+    "label": "Claude Opus 5.5",
+    "model": "claude-opus-5-5",
+    "cap": 1,
+    "running": 1,
+    "queued": 0
+   },
+   {
+    "name": "sonnet",
+    "label": "Claude Sonnet 5.5",
+    "model": "claude-sonnet-5-5",
+    "cap": 1,
+    "running": 0,
+    "queued": 0
+   },
+   {
+    "name": "codex",
+    "label": "Codex gpt-6.3",
+    "model": "gpt-6.3-astra",
+    "cap": 1,
+    "running": 0,
+    "queued": 1
+   }
+  ],
+  "permission_modes": [
+   "default",
+   "acceptEdits",
+   "plan"
+  ],
+  "default_profile": "sonnet",
+  "default_budget_usd": 3,
+  "default_permission_mode": "acceptEdits",
+  "repos": [
+   {
+    "name": "acme-h5",
+    "short": "h5",
+    "side": "前端",
+    "path": "/Users/me/code/acme-h5"
+   },
+   {
+    "name": "acme-backend",
+    "short": "backend",
+    "side": "后端",
+    "path": "/Users/me/code/acme-backend"
+   },
+   {
+    "name": "acme-data",
+    "short": "data",
+    "side": "后端",
+    "path": "/Users/me/code/acme-data"
+   },
+   {
+    "name": "PromptKit",
+    "short": "promptkit",
+    "side": "AI",
+    "path": null
+   },
+   {
+    "name": "acme-ai",
+    "short": "acme-ai",
+    "side": "AI",
+    "path": null
+   },
+   {
+    "name": "agent-hub",
+    "short": "agent-hub",
+    "side": "工具",
+    "path": "/Users/me/code/agent-hub"
+   }
+  ],
+  "switches": {
+   "browser_notifications": false,
+   "sound": false,
+   "auto_dispatch_new_issues": false,
+   "publish_docs_to_claude_ai": false
+  },
+  "content_port": 18801
+ }
+}

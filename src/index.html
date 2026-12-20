@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实时进度 · 统筹</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2322c98c'/%3E%3Crect x='7' y='8' width='4.5' height='16' rx='1.5' fill='%23fff'/%3E%3Crect x='13.75' y='8' width='4.5' height='11' rx='1.5' fill='%23fff' opacity='.8'/%3E%3Crect x='20.5' y='8' width='4.5' height='7' rx='1.5' fill='%23fff' opacity='.6'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--bg:#0c0c0d;--panel:#141416;--panel2:#1b1b1e;--row:#121214;--rowh:#19191c;--line:#26262a;--line2:#34343a;--ink:#f1f1f2;--sec:#a1a1aa;--ter:#6b6b73;--ok:#22c98c;--bad:#ef5b5b;--run:#d9a441;--acc:#7c9cff;--fe:#7cc7ff;--be:#c99bff;--ai:#ffb86b;--shadow:0 1px 0 rgba(0,0,0,.25)}
+:root[data-theme=light]{color-scheme:light;--bg:#f6f6f7;--panel:#ffffff;--panel2:#f0f0f2;--row:#ffffff;--rowh:#f4f4f6;--line:#e3e3e6;--line2:#cfcfd4;--ink:#18181b;--sec:#52525b;--ter:#8a8a93;--ok:#0f9f6e;--bad:#d64545;--run:#b7791f;--acc:#3b5bdb;--fe:#1c6fb8;--be:#7a3fc4;--ai:#b35c00;--shadow:0 1px 2px rgba(16,24,40,.06)}
+@media(prefers-color-scheme:light){:root:not([data-theme]){color-scheme:light;--bg:#f6f6f7;--panel:#ffffff;--panel2:#f0f0f2;--row:#ffffff;--rowh:#f4f4f6;--line:#e3e3e6;--line2:#cfcfd4;--ink:#18181b;--sec:#52525b;--ter:#8a8a93;--ok:#0f9f6e;--bad:#d64545;--run:#b7791f;--acc:#3b5bdb;--fe:#1c6fb8;--be:#7a3fc4;--ai:#b35c00;--shadow:0 1px 2px rgba(16,24,40,.06)}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",system-ui,sans-serif;display:flex;overflow:hidden}
+a{color:inherit}
+button{font:inherit;color:inherit}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+/* left rail */
+.rail{width:52px;flex:none;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0}
+.logo{width:32px;height:32px;margin-bottom:8px;display:block}
+.rbtn{width:36px;height:36px;border-radius:8px;border:0;background:none;display:grid;place-items:center;color:var(--ter);cursor:pointer;position:relative}
+.rbtn:hover{background:var(--panel2);color:var(--ink)}
+.rbtn[aria-current=true]{background:var(--panel2);color:var(--ink)}
+.rbtn svg{width:18px;height:18px}
+.rbtn .n{position:absolute;top:2px;right:2px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--run);color:#111;font-size:10px;line-height:15px;font-weight:700}
+.rail .sp{flex:1}
+/* main column */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:12px 18px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
+.top h1{margin:0;font-size:16px;font-weight:650;letter-spacing:.2px;white-space:nowrap}
+.top .crumb{color:var(--ter);font-size:12px;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:none;padding:3px 10px;cursor:pointer;color:var(--sec)}
+.seg button[aria-pressed=true]{background:var(--panel2);color:var(--ink);font-weight:600}
+.search{flex:0 1 260px;min-width:120px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);padding:5px 9px;font:inherit}
+.search:focus{outline:2px solid var(--acc);outline-offset:-1px}
+.top .grow{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:4px 10px;cursor:pointer;color:var(--sec);white-space:nowrap;text-decoration:none;font-size:12.5px}
+.btn:hover{border-color:var(--line2);color:var(--ink)}
+.stat{color:var(--ter);font-size:12px;white-space:nowrap}
+.stat b{color:var(--ink);font-weight:600}
+/* danmaku band */
+.dm{position:relative;height:36px;border-bottom:1px solid var(--line);background:var(--bg);overflow:hidden;flex:none}
+.dm[hidden]{display:none}
+.dm .hint{position:absolute;inset:0;display:flex;align-items:center;padding-left:18px;color:var(--ter);font-size:12px;pointer-events:none}
+.cap{display:inline-flex;align-items:center;gap:7px;height:24px;margin-top:6px;padding:0 10px 0 8px;border-radius:12px;border:1px solid var(--line);background:var(--panel);box-shadow:var(--shadow);font-size:12px;white-space:nowrap;color:var(--ink)}
+.cap .d{width:7px;height:7px;border-radius:50%}
+.cap .t{font-weight:600}
+.cap .x{color:var(--sec)}
+/* board */
+.body{flex:1;min-height:0;display:flex}
+.board{flex:1;min-width:0;display:flex;gap:12px;padding:14px 18px;overflow-x:auto}
+.col{flex:1 0 250px;max-width:380px;display:flex;flex-direction:column;min-height:0}
+.colh{display:flex;align-items:center;gap:7px;padding:2px 4px 9px;font-weight:600;color:var(--sec)}
+.colh .d{width:8px;height:8px;border-radius:50%}
+.colh .c{color:var(--ter);font-weight:500}
+.cards{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px 2px 20px}
+.empty{color:var(--ter);font-size:12px;padding:14px 6px;border:1px dashed var(--line);border-radius:8px;text-align:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 11px;cursor:pointer;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px;text-align:left;width:100%}
+.card:hover{border-color:var(--line2)}
+.card:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.card.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.card .tk{font-size:11px;color:var(--ter);display:flex;gap:6px;align-items:center}
+.card .tk .r{margin-left:auto}
+.card .ti{font-weight:600;font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .ln{color:var(--sec);font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .ln.need{color:var(--run)}
+.card .ft{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:4px;height:19px;padding:0 6px;border-radius:5px;background:var(--panel2);color:var(--sec);font-size:11px;white-space:nowrap}
+.chip.fe{color:var(--fe)}.chip.be{color:var(--be)}.chip.ai{color:var(--ai)}
+.chip.model{border:1px solid var(--line);background:none}
+.chip.pr{border:1px solid var(--line);background:none;text-decoration:none;color:var(--ink)}
+.chip.warn{color:var(--run);background:none;border:1px solid var(--line)}
+.chip.keep{color:var(--acc)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ter);flex:none}
+.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.run{background:var(--run)}.dot.acc{background:var(--acc)}
+.dot.pulse{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.prog{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--sec);border-top:1px solid var(--line);padding-top:6px}
+.prog .bar{flex:1;height:4px;border-radius:2px;background:var(--panel2);overflow:hidden;display:flex}
+.prog .bar i{display:block;height:100%}
+.more{border:0;background:none;color:var(--ter);cursor:pointer;padding:6px;font-size:12px}
+.more:hover{color:var(--ink)}
+/* PR view */
+.prview{flex:1;overflow:auto;padding:16px 18px}
+.prview[hidden]{display:none}
+table.prt{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.prt th{text-align:left;font-weight:500;color:var(--ter);font-size:12px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.prt td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.prt tr:last-child td{border-bottom:0}
+.prt tr:hover td{background:var(--rowh)}
+.ci{display:inline-flex;gap:6px;font-size:12px}
+.ci .ok{color:var(--ok)}.ci .bad{color:var(--bad)}.ci .run{color:var(--run)}.ci .sk{color:var(--ter)}
+/* right panel */
+.panel{width:min(620px,48vw);flex:none;border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.panel[hidden]{display:none}
+.panel.full{position:fixed;inset:0;width:auto;z-index:20;border-left:0}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ph .tk{color:var(--ter);font-size:12px}
+.ph .ti{font-weight:650;font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--ter);cursor:pointer;display:grid;place-items:center}
+.ib:hover{background:var(--panel2);color:var(--ink)}
+.ib svg{width:15px;height:15px}
+.tabs{display:flex;gap:2px;padding:6px 10px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tab{border:0;background:none;padding:6px 10px 8px;cursor:pointer;color:var(--sec);border-bottom:2px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:6px;max-width:240px}
+.tab span.l{overflow:hidden;text-overflow:ellipsis}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc);font-weight:600}
+.pbody{flex:1;min-height:0;overflow:auto}
+.pbody.frame{display:flex;flex-direction:column;overflow:hidden}
+.pbody iframe{flex:1;width:100%;border:0;background:var(--bg)}
+.sec{padding:14px 16px;border-bottom:1px solid var(--line)}
+.sec h3{margin:0 0 8px;font-size:12px;font-weight:500;color:var(--ter)}
+.kv{display:flex;flex-wrap:wrap;gap:5px}
+.needrow{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:7px;border:1px solid var(--line);border-left:3px solid var(--run);margin-bottom:6px;text-decoration:none}
+.needrow:hover{background:var(--rowh)}
+.needrow .go{margin-left:auto;color:var(--run);font-size:12px;white-space:nowrap}
+.prr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:8px 0;border-top:1px solid var(--line);text-decoration:none}
+.prr:first-of-type{border-top:0}
+.prr .m{color:var(--ter);font-size:12px}
+.ss{padding:10px 0;border-top:1px solid var(--line);display:grid;gap:4px}
+.ss:first-of-type{border-top:0;padding-top:0}
+.ss .h{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ss .n{font-weight:600}
+.ss .rp{color:var(--sec);white-space:pre-wrap}
+.ss .mt{color:var(--ter);font-size:12px;display:flex;flex-wrap:wrap;gap:10px}
+.pgrow{display:flex;gap:8px;align-items:center;padding:7px 8px;border-radius:7px;cursor:pointer;border:1px solid transparent}
+.pgrow:hover{background:var(--rowh);border-color:var(--line)}
+.pgrow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pgrow .m{color:var(--ter);font-size:12px;white-space:nowrap}
+.stale{margin:10px 12px 0;padding:8px 10px;border:1px solid var(--line);border-left:3px solid var(--run);border-radius:7px;color:var(--sec);font-size:12.5px;flex:none}
+.stale b{color:var(--run)}
+.stale a{color:var(--acc)}
+.note{color:var(--ter);font-size:12px}
+@media(max-width:900px){.panel{position:fixed;inset:0;width:auto;z-index:20;border-left:0}.top .crumb,.stat{display:none}}
+@media(prefers-reduced-motion:reduce){.dot.pulse{animation:none}}
+</style>
+</head>
+<body>
+<nav class="rail" aria-label="导航">
+  <svg class="logo" viewBox="0 0 32 32" aria-label="实时进度 · 统筹" role="img">
+    <rect width="32" height="32" rx="8" fill="var(--ok)"/>
+    <rect x="7" y="8" width="4.5" height="16" rx="1.5" fill="#fff"/>
+    <rect x="13.75" y="8" width="4.5" height="11" rx="1.5" fill="#fff" opacity=".8"/>
+    <rect x="20.5" y="8" width="4.5" height="7" rx="1.5" fill="#fff" opacity=".6"/>
+    <circle cx="22.75" cy="21.5" r="2.6" fill="#fff"/>
+  </svg>
+  <button class="rbtn" id="v-board" title="看板" aria-current="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="3" width="4" height="14" rx="1"/><rect x="8" y="3" width="4" height="9" rx="1"/><rect x="13.5" y="3" width="4" height="6" rx="1"/></svg><span class="n" id="nneed" hidden></span></button>
+  <button class="rbtn" id="v-prs" title="开着的 PR"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5" cy="4.5" r="2"/><circle cx="5" cy="15.5" r="2"/><circle cx="15" cy="15.5" r="2"/><path d="M5 6.5v7M15 13.5V8a3 3 0 0 0-3-3H9"/><path d="M10.5 3.2 9 5l1.5 1.8"/></svg></button>
+  <div class="sp"></div>
+  <button class="rbtn" id="dmtoggle" title="弹幕：开"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="4" width="15" height="10" rx="2"/><path d="M6 8h5M6 11h8"/></svg></button>
+  <button class="rbtn" id="theme" title="明暗：跟随系统"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/></svg></button>
+</nav>
+<div class="main">
+  <div class="top">
+    <h1>实时进度 · 统筹</h1>
+    <span class="crumb" id="crumb">看板</span>
+    <div class="seg" role="group" aria-label="范围"><button id="f-active" aria-pressed="true">活跃</button><button id="f-all" aria-pressed="false">全部</button></div>
+    <input class="search" id="q" type="search" placeholder="搜索需求、单号、对话、分支  ( / )" aria-label="搜索">
+    <span class="grow"></span>
+    <span class="stat" id="stat"></span>
+  </div>
+  <div class="dm" id="dm" aria-label="重大更新"><span class="hint" id="dmhint">进度页有突破、PR 合并、CI 失败、需要你处理时，会从这里飘过</span></div>
+  <div class="body">
+    <div class="board" id="board"></div>
+    <div class="prview" id="prview" hidden></div>
+    <aside class="panel" id="panel" hidden aria-label="需求详情">
+      <div class="ph"><span class="tk mono" id="ptk"></span><span class="ti" id="pti"></span>
+        <button class="ib" id="pfull" title="全屏"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
+        <button class="ib" id="pclose" title="关闭（Esc）"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
+      </div>
+      <div class="tabs" id="ptabs" role="tablist"></div>
+      <div class="pbody" id="pbody"></div>
+    </aside>
+  </div>
+</div>
+<script src="/vendor/danmaku.dom.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ago(t){if(!t)return '—';const s=Math.max(0,Date.now()/1000-t);if(s<60)return '刚刚';if(s<3600)return Math.round(s/60)+' 分钟前';if(s<86400)return Math.round(s/3600)+' 小时前';return Math.round(s/86400)+' 天前'}
+const ST={waiting:['run','等你处理'],blocked:['run','等你处理'],failed:['bad','失败'],running:['ok','运行中'],page:['acc','有进度页'],review_ready:['acc','可以 review'],completed:['','已完成'],idle:['','空闲'],archived:['','已归档']};
+const st=k=>ST[k]||['',k||'—'];
+const sideCls=s=>s==='前端'?'fe':s==='后端'?'be':s==='AI'?'ai':'';
+const open_=id=>'claude://claude.ai/epitaxy/'+encodeURIComponent(id);
+const repoShort=p=>(p.repo||'').split('/').pop().replace('acme-backend','backend').replace('acme-h5','h5');
+function ci(p){const c=p.ci;if(!c)return p.state==='LOADING'?'<span class="ci"><span class="sk">读取中…</span></span>':'';const a=[];
+  if(c.fail)a.push(`<span class="bad">✗${c.fail}</span>`);if(c.pending)a.push(`<span class="run">●${c.pending}</span>`);if(c.pass)a.push(`<span class="ok">✓${c.pass}</span>`);
+  if(!a.length)a.push(`<span class="sk">${c.skipped?'CI 跳过 '+c.skipped:'无检查'}</span>`);return `<span class="ci">${a.join(' ')}</span>`}
+const ciDot=p=>{const c=p.ci||{};return c.fail?'bad':c.pending?'run':c.pass?'ok':''};
+function review(p){const m={APPROVED:'已批准',CHANGES_REQUESTED:'要求修改',REVIEW_REQUIRED:'待 review'};const ms={CLEAN:'可合并',BLOCKED:'被拦',DIRTY:'有冲突',BEHIND:'落后 main',UNSTABLE:'CI 不稳',DRAFT:'草稿'};
+  return [p.isDraft?'草稿':'',m[p.reviewDecision]||'',ms[p.mergeStateStatus]||''].filter(Boolean).join(' · ')||'—'}
+
+let S={requirements:[],prs:[]},view='board',scope='active',query='',cur=null,curTab=null;
+const openPRs=r=>r.prs.filter(p=>p.state==='OPEN');
+// Column of a requirement: the first matching rule wins.
+function column(r){
+  if(r.needs.length||['waiting','blocked','failed'].includes(r.state))return 'need';
+  if(r.kept||r.state==='running'||r.sessions.some(x=>x.state==='running'))return 'run';
+  if(openPRs(r).length||r.state==='review_ready')return 'review';
+  if(r.live)return 'run';
+  return 'done';
+}
+const COLS=[['need','等你处理','var(--run)'],['run','进行中','var(--ok)'],['review','待 review','var(--acc)'],['done','已完成','var(--ter)']];
+function latestPage(r){return r.pages.filter(p=>!p.archived).sort((a,b)=>(b.mtime||0)-(a.mtime||0))[0]||r.pages[0]}
+function lineOf(r){const s=r.sessions[0]||{};
+  if(r.needs.length)return {t:r.needs[0].needs||r.needs[0].title,need:true};
+  const p=latestPage(r);if(p&&p.last&&p.last.text&&(p.mtime||0)>=(s.last||0))return {t:`${p.last.step||''}：${p.last.text}`};
+  return {t:s.report||s.title||''}}
+function matches(r){if(!query)return true;const q=query.toLowerCase();
+  return [r.title,...r.tickets,...r.sessions.map(x=>x.title+' '+(x.branch||'')),...r.pages.map(p=>p.title),...r.prs.map(p=>'#'+p.number+' '+(p.title||''))].join(' ').toLowerCase().includes(q)}
+function progressBar(p){const c=p.counts||{},tot=p.total||0;if(!tot)return '';
+  const seg=(n,col)=>n?`<i style="width:${100*n/tot}%;background:${col}"></i>`:'';
+  return `<span class="bar">${seg((c.PASS||0)+(c.DONE||0),'var(--ok)')}${seg(c.FAIL||0,'var(--bad)')}${seg((c.RUNNING||0)+(c.PENDING||0),'var(--run)')}</span>`}
+function cardHtml(r){const [k]=st(r.state),l=lineOf(r),p=latestPage(r),running=r.sessions.some(x=>x.state==='running');
+  const tk=r.tickets.length?r.tickets.join(' · '):(r.sessions[0]?.branch||'').split('/').pop()||'';
+  const stale=r.pages.reduce((a,x)=>a+(x.stale_prs||0),0);
+  return `<button class="card${cur===r.key?' sel':''}" data-req="${esc(r.key)}">
+    <div class="tk mono"><span class="dot ${running?'ok pulse':k}"></span>${esc(tk||'—')}<span class="r">${ago(r.last)}</span></div>
+    <div class="ti">${esc(r.title)}</div>
+    ${l.t?`<div class="ln${l.need?' need':''}">${esc(l.t)}</div>`:''}
+    <div class="ft">${r.sides.map(s=>`<span class="chip ${sideCls(s)}">${esc(s)}</span>`).join('')}${r.models.slice(0,2).map(m=>`<span class="chip model">${esc(m)}</span>`).join('')}
+      ${openPRs(r).slice(0,3).map(pr=>`<a class="chip pr" href="${esc(pr.url)}" target="_blank" rel="noopener" title="${esc(pr.title||'')}"><span class="dot ${ciDot(pr)}"></span>${esc(repoShort(pr))}#${pr.number}</a>`).join('')}
+      ${r.kept?'<span class="chip keep">手动保留</span>':''}${r.manual?'<span class="chip">手动登记</span>':''}
+      ${r.sessions.length>1?`<span class="chip">${r.sessions.length} 个对话</span>`:''}</div>
+    ${p?`<div class="prog"><span>进度页${r.pages.length>1?' '+r.pages.length:''}</span>${progressBar(p)}<span>${esc((p.last||{}).status||'')}</span>${stale?`<span class="chip warn" title="进度页里写着未合并的 PR 实际已合并或关闭">过时 ${stale}</span>`:''}</div>`:''}
+  </button>`}
+let showAllDone=false;
+function renderBoard(){const reqs=S.requirements.filter(matches);const by={need:[],run:[],review:[],done:[]};
+  const now=Date.now()/1000;
+  reqs.forEach(r=>{const c=column(r);if(c==='done'&&scope==='active'&&now-r.last>86400)return;by[c].push(r)});
+  $('#board').innerHTML=COLS.map(([id,lab,col])=>{let list=by[id];const n=list.length;
+    if(id==='done'&&!showAllDone&&list.length>12)list=list.slice(0,12);
+    return `<section class="col"><div class="colh"><span class="d" style="background:${col}"></span>${lab}<span class="c">${n}</span></div>
+      <div class="cards">${list.map(cardHtml).join('')||'<div class="empty">没有</div>'}${id==='done'&&n>list.length?`<button class="more" id="moredone">还有 ${n-list.length} 个 →</button>`:''}</div></section>`}).join('');
+  const nneed=by.need.length;$('#nneed').hidden=!nneed;$('#nneed').textContent=nneed;
+  $('#stat').innerHTML=`<b>${by.need.length}</b> 等你 · <b>${by.run.length}</b> 进行中 · <b>${S.prs.filter(p=>p.state==='OPEN').length}</b> 个 PR`}
+function renderPRs(){const prs=S.prs.filter(p=>p.state==='OPEN'&&(!query||(p.title+' '+p.number+' '+(p.owner||{}).title).toLowerCase().includes(query.toLowerCase())));
+  $('#prview').innerHTML=prs.length?`<table class="prt"><thead><tr><th>PR</th><th>对话 / 模型</th><th>CI</th><th>状态</th><th>更新</th></tr></thead><tbody>${prs.map(p=>`<tr>
+    <td><a href="${esc(p.url)}" target="_blank" rel="noopener"><b class="mono">${esc(repoShort(p))}#${p.number}</b></a> ${esc(p.title||'')}<div class="note mono">${esc(p.headRefName||'')}</div></td>
+    <td>${p.owner?`<a href="${open_(p.owner.id)}">${esc(p.owner.title)}</a> <span class="chip model">${esc(p.owner.model||'?')}</span>`:'—'}</td>
+    <td>${ci(p)}</td><td>${esc(review(p))}</td><td class="note">${esc((p.updatedAt||'').slice(0,16).replace('T',' '))}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">没有开着的 PR</div>'}
+
+// Right panel: overview + one tab per progress page. A progress page iframe is created fresh and removed on
+// close or tab switch: changing an iframe's src adds history entries, which made Back leave a blank view.
+const findReq=k=>S.requirements.find(r=>r.key===k);
+const reqOfPage=id=>S.requirements.find(r=>r.pages.some(p=>p.id===id));
+function overview(r){const [k,lab]=st(r.state);
+  return `<div class="sec"><div class="kv"><span class="chip"><span class="dot ${k}"></span>${lab}</span>${r.tickets.map(t=>`<span class="chip mono">${esc(t)}</span>`).join('')}${r.sides.map(s=>`<span class="chip ${sideCls(s)}">${esc(s)}</span>`).join('')}${r.models.map(m=>`<span class="chip model">${esc(m)}</span>`).join('')}<span class="chip">更新 ${ago(r.last)}</span></div></div>
+  ${r.needs.length?`<div class="sec"><h3>需要你处理</h3>${r.needs.map(n=>`<a class="needrow" href="${open_(n.id)}"><span><b>${esc(n.title)}</b>${n.needs?`<div class="note">${esc(n.needs)}</div>`:''}</span><span class="go">打开对话 →</span></a>`).join('')}</div>`:''}
+  ${r.prs.length?`<div class="sec"><h3>PR（${r.prs.length}）</h3>${r.prs.map(p=>`<a class="prr" href="${esc(p.url)}" target="_blank" rel="noopener"><span><b class="mono">${esc(repoShort(p))}#${p.number}</b> ${esc(p.title||'')}</span><span>${p.state==='OPEN'?ci(p):`<span class="note">${({MERGED:'已合并',CLOSED:'已关闭'})[p.state]||esc(p.state||'')}</span>`}</span><span class="m">${esc(p.headRefName||'')}</span><span class="m">${p.state==='OPEN'?esc(review(p)):''}</span></a>`).join('')}</div>`:''}
+  ${r.pages.length?`<div class="sec"><h3>进度页（${r.pages.length}）</h3>${r.pages.map(p=>{const l=p.last||{};const kk=l.status==='FAIL'?'bad':l.status==='DONE'||l.status==='PASS'?'ok':'run';
+    return `<div class="pgrow" data-page="${esc(p.id)}"><span class="dot ${p.archived?'':kk}"></span><span class="chip ${sideCls(p.side)}">${esc(p.side||'—')}</span><span class="n">${esc(p.title)}</span>${p.stale_prs?`<span class="chip warn">过时</span>`:''}<span class="m">${esc(l.step||'')} · ${ago(p.mtime)}</span></div>`}).join('')}</div>`:''}
+  <div class="sec"><h3>对话（${r.sessions.length}）</h3>${r.sessions.map(x=>{const [sk,sl]=st(x.state);
+    return `<div class="ss"><div class="h"><span class="dot ${x.state==='running'?'ok pulse':sk}"></span><span class="chip ${sideCls(x.side)}">${esc(x.side||'—')}</span><span class="n">${esc(x.title)}</span><span class="chip model">${esc(x.model||'?')}</span><span class="note">${sl}</span><a class="btn" href="${open_(x.id)}" style="margin-left:auto">在 Claude 里打开</a></div>
+      ${x.needs?`<div class="rp" style="color:var(--run)">${esc(x.needs)}</div>`:''}${x.report?`<div class="rp">${esc(x.report)}</div>`:''}
+      <div class="mt">${x.branch?`<span class="mono">${esc(x.branch)}</span>`:''}${x.prs.length?`<span>PR ${x.prs.map(p=>`<a href="${esc(p.url)}" target="_blank" rel="noopener">#${p.number}${p.state&&p.state!=='OPEN'?' '+(({MERGED:'已合并',CLOSED:'已关闭'})[p.state]||''):''}</a>`).join(' ')}</span>`:''}<span>更新 ${ago(x.last)}</span></div></div>`}).join('')||'<div class="note">没有对话</div>'}</div>`}
+function staleNote(p){const old=(p.prrefs||[]).filter(x=>x.stale),idle=p.idle_h||0;
+  if(!old.length&&idle<6)return '';
+  return `<div class="stale">${idle>=6?`<b>这个进度页 ${idle>=24?Math.round(idle/24)+' 天':Math.round(idle)+' 小时'}没更新了。</b>`:''}${old.length?` 里面写着未合并的 ${old.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join('、')} 实际已${old.some(x=>x.state==='CLOSED')?'合并或关闭':'合并'}。`:''}</div>`}
+function renderPanel(){const r=findReq(cur);if(!r){closePanel(false);return}
+  $('#panel').hidden=false;$('#ptk').textContent=r.tickets.join(' · ');$('#pti').textContent=r.title;
+  $('#ptabs').innerHTML=`<button class="tab" role="tab" data-tab="" aria-selected="${!curTab}"><span class="l">概览</span></button>`+r.pages.map(p=>{const l=p.last||{};const kk=l.status==='FAIL'?'bad':l.status==='DONE'||l.status==='PASS'?'ok':'run';
+    return `<button class="tab" role="tab" data-tab="${esc(p.id)}" aria-selected="${p.id===curTab}" title="${esc(p.title)}"><span class="dot ${p.archived?'':kk}"></span><span class="l">${esc(p.title)}</span></button>`}).join('');
+  const b=$('#pbody');
+  if(curTab){const p=r.pages.find(x=>x.id===curTab);if(!p){curTab=null;return renderPanel()}
+    if(b.dataset.shown!==curTab){b.className='pbody frame';b.dataset.shown=curTab;b.innerHTML=staleNote(p)+`<iframe title="${esc(p.title)}" src="/p/${encodeURIComponent(curTab)}/"></iframe>`}
+    else{const n=b.querySelector('.stale'),h=staleNote(p);if(n&&!h)n.remove();else if(n)n.outerHTML=h;else if(h)b.insertAdjacentHTML('afterbegin',h)}}
+  else{const top=b.dataset.shown===''?b.scrollTop:0;b.className='pbody';b.dataset.shown='';b.innerHTML=overview(r);b.scrollTop=top}}
+function closePanel(push=true){cur=curTab=null;$('#panel').hidden=true;$('#panel').classList.remove('full');$('#pbody').innerHTML='';delete $('#pbody').dataset.shown;if(push&&location.hash)history.pushState(null,'',location.pathname);renderBoard()}
+const hashOf=(k,t)=>'#/r/'+encodeURIComponent(k)+(t?'/'+encodeURIComponent(t):'');
+function go(k,t,replace){cur=k;curTab=t||null;const h=hashOf(k,t);if(location.hash!==h)history[replace?'replaceState':'pushState'](null,'',h);setView('board');renderPanel();renderBoard()}
+function route(){let m=location.hash.match(/^#\/r\/([^/]+)(?:\/(.+))?$/);
+  if(m){cur=decodeURIComponent(m[1]);curTab=m[2]?decodeURIComponent(m[2]):null;if(findReq(cur)){renderPanel();renderBoard()}return}
+  m=location.hash.match(/^#\/(.+)$/);if(m){const id=decodeURIComponent(m[1]),r=reqOfPage(id);if(r){go(r.key,id,true);return}}
+  if(cur)closePanel(false)}
+function setView(v){view=v;$('#v-board').setAttribute('aria-current',v==='board');$('#v-prs').setAttribute('aria-current',v==='prs');
+  $('#board').hidden=v!=='board';$('#prview').hidden=v!=='prs';$('#crumb').textContent=v==='board'?'看板':'开着的 PR';if(v==='prs')renderPRs()}
+
+document.addEventListener('click',e=>{
+  const tab=e.target.closest('[data-tab]');if(tab){go(cur,tab.dataset.shown||null,true);return}
+  if(e.target.closest('a'))return;
+  if(e.target.id==='moredone'){showAllDone=true;renderBoard();return}
+  const pg=e.target.closest('[data-page]');if(pg){go(cur,pg.dataset.page,true);return}
+  const c=e.target.closest('[data-req]');if(c){c.dataset.req===cur&&!curTab?closePanel():go(c.dataset.req,null)}});
+$('#pclose').onclick=()=>closePanel();
+$('#pfull').onclick=()=>$('#panel').classList.toggle('full');
+$('#v-board').onclick=()=>setView('board');$('#v-prs').onclick=()=>setView('prs');
+$('#f-active').onclick=()=>{scope='active';$('#f-active').setAttribute('aria-pressed',true);$('#f-all').setAttribute('aria-pressed',false);renderBoard()};
+$('#f-all').onclick=()=>{scope='all';$('#f-all').setAttribute('aria-pressed',true);$('#f-active').setAttribute('aria-pressed',false);renderBoard()};
+$('#q').oninput=e=>{query=e.target.value.trim();view==='board'?renderBoard():renderPRs()};
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if($('#panel').classList.contains('full'))$('#panel').classList.remove('full');else if(cur)closePanel();else if(document.activeElement===$('#q')){$('#q').value='';query='';renderBoard()}}
+  else if((e.key==='/'||(e.key==='k'&&(e.metaKey||e.ctrlKey)))&&document.activeElement!==$('#q')){e.preventDefault();$('#q').focus()}});
+addEventListener('popstate',route);addEventListener('hashchange',route);
+
+// Theme: follows the system until chosen; kept in this browser.
+const THEMES=['auto','light','dark'],TL={auto:'跟随系统',light:'浅色',dark:'深色'};
+let theme='auto';try{theme=localStorage.getItem('hub-theme')||'auto'}catch(e){}
+function applyTheme(){if(theme==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=theme;$('#theme').title='明暗：'+TL[theme]}
+$('#theme').onclick=()=>{theme=THEMES[(THEMES.indexOf(theme)+1)%3];try{localStorage.setItem('hub-theme',theme)}catch(e){}applyTheme()};applyTheme();
+
+// Danmaku: only major updates, one requirement per capsule. Major = a progress page reaches a new
+// PASS / DONE / FAIL step, a PR is merged or its CI fails, a new PR opens, something needs you,
+// a requirement finishes. Nothing is replayed; on first load only the last 30 minutes count.
+let dm=null,dmOn=true,queue=[],prev=null;try{dmOn=localStorage.getItem('hub-dm')!=='0'}catch(e){}
+function dmApply(){$('#dm').hidden=!dmOn;$('#dmtoggle').title='弹幕：'+(dmOn?'开':'关');$('#dmtoggle').style.opacity=dmOn?1:.45;
+  if(dmOn&&!dm&&window.Danmaku)dm=window.__hubDm=new Danmaku({container:$('#dm'),engine:'dom',speed:60});if(dm){dmOn?dm.show():dm.hide();dm.resize()}}
+$('#dmtoggle').onclick=()=>{dmOn=!dmOn;try{localStorage.setItem('hub-dm',dmOn?'1':'0')}catch(e){}dmApply()};
+addEventListener('resize',()=>dm&&dm.resize());
+const KC={ok:'var(--ok)',bad:'var(--bad)',run:'var(--run)',acc:'var(--acc)'};
+const cut=(t,n)=>{t=String(t||'');return t.length>n?t.slice(0,n)+'…':t};
+function say(req,text,kind){queue.push({req,text,kind});if(queue.length>20)queue.shift()}
+function capsule(it){const el=document.createElement('div');el.className='cap';
+  el.innerHTML=`<span class="d" style="background:${KC[it.kind]||'var(--ter)'}"></span><span class="t">${esc(cut(it.req,22))}</span><span class="x">${esc(cut(it.text,46))}</span>`;return el}
+// Text + style, not a custom render: the DOM engine places rendered nodes from the left edge.
+setInterval(()=>{if(!dm||!dmOn||document.hidden||!queue.length)return;const it=queue.shift();$('#dmhint').style.display='none';
+  dm.emit({text:`${cut(it.req,22)}  ·  ${cut(it.text,46)}`,style:{font:'12px/22px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif',color:'var(--ink)',
+    background:'var(--panel)',border:'1px solid var(--line)',borderLeft:'3px solid '+(KC[it.kind]||'var(--ter)'),borderRadius:'11px',padding:'0 11px',marginTop:'6px',boxShadow:'var(--shadow)',whiteSpace:'nowrap'}})},2600);
+function snap(){const m={p:{},pr:{},s:{},r:{}};
+  S.requirements.forEach(r=>{m.r[r.key]={col:column(r),title:r.title};
+    r.pages.forEach(p=>m.p[p.id]={req:r.title,step:(p.last||{}).step,status:(p.last||{}).status,text:(p.last||{}).text,mtime:p.mtime});
+    r.sessions.forEach(x=>m.s[x.id]={req:r.title,state:x.state,needs:x.needs});
+    r.prs.forEach(p=>m.pr[p.url]={req:r.title,state:p.state,fail:(p.ci||{}).fail||0,n:repoShort(p)+'#'+p.number})});return m}
+const BIG=['PASS','DONE','FAIL'];
+function diff(){const c=snap(),now=Date.now()/1000;
+  if(!prev){Object.values(c.p).filter(p=>BIG.includes(p.status)&&now-(p.mtime||0)<1800).forEach(p=>say(p.req,`${p.step}：${p.text}`,p.status==='FAIL'?'bad':'ok'))}
+  else{for(const [id,p] of Object.entries(c.p)){const o=prev.p[id];if(o&&BIG.includes(p.status)&&(o.step!==p.step||o.status!==p.status))say(p.req,`${p.status==='FAIL'?'失败':'突破'} · ${p.step}：${p.text||''}`,p.status==='FAIL'?'bad':'ok')}
+    for(const [u,p] of Object.entries(c.pr)){const o=prev.pr[u];
+      if(!o){if(p.state==='OPEN')say(p.req,`开了 PR ${p.n}`,'acc')}
+      else if(o.state!=='MERGED'&&p.state==='MERGED')say(p.req,`${p.n} 已合并`,'ok');
+      else if(p.fail>o.fail)say(p.req,`${p.n} CI 失败 ${p.fail} 项`,'bad')}
+    for(const [id,x] of Object.entries(c.s)){const o=prev.s[id];if(o&&o.state!==x.state&&['waiting','failed'].includes(x.state))say(x.req,x.state==='failed'?'对话失败':`等你处理${x.needs?'：'+x.needs:''}`,x.state==='failed'?'bad':'run')}
+    for(const [k,r] of Object.entries(c.r)){const o=prev.r[k];if(o&&o.col!=='done'&&r.col==='done')say(r.title,'完成','ok')}}
+  prev=c}
+
+async function tick(){try{S=await (await fetch('/api/state',{cache:'no-store'})).json();
+  view==='board'?renderBoard():renderPRs();if(cur){if(findReq(cur))renderPanel();}else if(location.hash)route();if(!S.prs_loading||prev)diff()}catch(e){}}
+dmApply();setView('board');tick();setInterval(tick,5000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+import json
+import os
+import sys
+import tempfile
+import unittest
+from dataclasses import asdict
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures'))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import datafix as X  # noqa: E402
+from agent_hub.discover import codex  # noqa: E402
+
+
+class CodexTest(unittest.TestCase):
+    def setUp(self):
+        os.environ.pop('AGENT_HUB_DATA', None)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.cfg, self.root = X.make_env(self.tmp.name)
+        self.recs, self.health = codex.discover(self.cfg)
+        self.by = {r.native_id: r for r in self.recs}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_threads_and_folding(self):
+        self.assertEqual(set(self.by), {X.CODEX_PARENT, X.CODEX_EXEC})
+        p = self.by[X.CODEX_PARENT]
+        self.assertEqual(p.extra['subthreads'], 1)
+        self.assertEqual(p.extra['guardian_reviews'], 1)
+        self.assertIn('折叠 2 个子线程', self.health.note)
+        self.assertIn('1 个找不到父线程', self.health.note)
+
+    def test_format_drift_is_visible(self):
+        self.assertFalse(self.health.ok)
+        self.assertIn('Codex 会话格式变了，已跳过 1 个文件', self.health.note)
+
+    def test_state_and_usage(self):
+        p = self.by[X.CODEX_PARENT]
+        self.assertEqual(p.state, 'running')            # task_started after the last task_complete
+        self.assertTrue(p.state_guessed)
+        self.assertEqual(p.model, 'gpt-6.3-astra')
+        self.assertEqual(p.branch, 'feat/shared')
+        self.assertEqual((p.context_used, p.context_window), (61000, 258400))
+        self.assertEqual(self.by[X.CODEX_EXEC].state, 'done')
+        self.assertEqual(self.by[X.CODEX_EXEC].title, 'Codex · review')
+
+    def test_running_expires(self):
+        self.cfg['_now'] = X.NOW + 46 * 60
+        recs, _ = codex.discover(self.cfg)
+        self.assertEqual({r.native_id: r for r in recs}[X.CODEX_PARENT].state, 'idle')
+
+    def test_never_reads_private_fields(self):
+        blob = json.dumps([asdict(r) for r in self.recs], ensure_ascii=False)
+        for secret in ('SECRET-INSTRUCTIONS', 'user-secret-id', 'acct-secret-id', 'secret-org', 'PRIVATE-MESSAGE-TEXT',
+                       'base_instructions', 'repository_url'):
+            self.assertNotIn(secret, blob)
+        for cached in codex._cache.values():
+            self.assertNotIn('SECRET', json.dumps(cached, ensure_ascii=False, default=str))
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,0 +1,28 @@
+{
+ "summary": "x",
+ "sections": [
+  {
+   "title": "PR",
+   "rows": [
+    {
+     "name": "h5 #3123",
+     "status": "PENDING",
+     "value": "未合并",
+     "note": ""
+    },
+    {
+     "name": "后端 #3081",
+     "status": "PASS",
+     "value": "已合并",
+     "note": ""
+    },
+    {
+     "name": "检查",
+     "status": "FAIL",
+     "value": "1 个失败",
+     "note": "DATA #709 open"
+    }
+   ]
+  }
+ ]
+}

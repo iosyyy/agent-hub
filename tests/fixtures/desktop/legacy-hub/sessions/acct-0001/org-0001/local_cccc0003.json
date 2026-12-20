@@ -1,0 +1,18 @@
+{
+ "recordKind": "ccd",
+ "sessionId": "local_cccc0003",
+ "title": "SHOP-7 转账工具",
+ "model": "claude-opus-5-5",
+ "cwd": "__ROOT__/repos/PromptKit",
+ "createdAt": -90000000,
+ "lastActivityAt": -86400000,
+ "spawnedFrom": {
+  "sessionId": "local_aaaa0001"
+ },
+ "postTurnSummary": {
+  "status_category": "completed",
+  "status_detail": "done"
+ },
+ "isArchived": false,
+ "prs": []
+}

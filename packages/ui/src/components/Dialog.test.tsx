@@ -1,0 +1,65 @@
+import { fireEvent, render } from '@testing-library/react';
+
+import { SkinProvider } from '../lib/skin';
+import { Dialog } from './Dialog';
+
+vi.mock('../lib/material', () => ({ useMaterial: (on: boolean) => on }));
+
+function App({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <SkinProvider serverSkin="board-v2">
+      <header id="top">
+        <button id="opener">新建任务</button>
+      </header>
+      <main id="main">
+        <a href="#x">看板</a>
+      </main>
+      <Dialog open={open} onClose={onClose} title="新建任务" actions={<button id="last">创建</button>}>
+        <label htmlFor="t">标题</label>
+        <input id="t" />
+        <textarea id="b" />
+      </Dialog>
+      <div className="toasts" role="status" />
+    </SkinProvider>
+  );
+}
+
+describe('Dialog (board-v2)', () => {
+  it('focuses the first field, traps Tab, makes the rest of the page inert, restores focus on close', () => {
+    const onClose = vi.fn();
+    const r = render(<App open={false} onClose={onClose} />, { container: document.body.appendChild(document.createElement('div')) });
+    const opener = document.getElementById('opener')!;
+    opener.focus();
+    r.rerender(<App open onClose={onClose} />);
+    const dlg = document.querySelector('[role="dialog"]')!;
+    expect(dlg).toHaveAttribute('aria-modal', 'true');
+    expect(document.activeElement).toBe(document.getElementById('t'));
+    // Tab on the last focusable goes back to the first; Shift+Tab on the first goes to the last
+    document.getElementById('last')!.focus();
+    fireEvent.keyDown(document.getElementById('last')!, { key: 'Tab' });
+    expect(document.activeElement).toBe(document.getElementById('t'));
+    fireEvent.keyDown(document.getElementById('t')!, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(document.getElementById('last'));
+    // everything outside the dialog is inert (the toast live region stays readable)
+    expect(document.getElementById('top')!.closest('[inert]')).not.toBeNull();
+    expect(document.getElementById('main')!.closest('[inert]')).not.toBeNull();
+    expect(dlg.closest('[inert]')).toBeNull();
+    expect(document.querySelector('.toasts')!.closest('[inert]')).toBeNull();
+    r.rerender(<App open={false} onClose={onClose} />);
+    expect(document.querySelector('[inert]')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    r.unmount();
+  });
+
+  it('Esc closes the dialog and does not reach window listeners (the shell would close the issue panel too)', () => {
+    const onClose = vi.fn();
+    const outside = vi.fn();
+    window.addEventListener('keydown', outside);
+    const r = render(<App open onClose={onClose} />, { container: document.body.appendChild(document.createElement('div')) });
+    fireEvent.keyDown(document.getElementById('t')!, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(outside).not.toHaveBeenCalled();
+    window.removeEventListener('keydown', outside);
+    r.unmount();
+  });
+});

@@ -1,0 +1,143 @@
+/* Design H1 (docs/design-h1.md, artboard design/hierarchy-h1.dc.html): task categories, the requirement page, theme
+   labels, WIP limits. Both skins carry the board-v2 tokens (--bg, --col, --card, --line, --ink, --head, --sec, --ter,
+   --blue, --blueb, --bluet, --green), so one sheet serves both. Sizes and dark colours are the artboard's inline styles;
+   light colours are Jira's light pair of the same hue (light-dark() follows each skin's color-scheme). */
+
+/* ---- categories: --cf icon square, --cb chip background, --ct chip text ---- */
+[data-cat='pm'] { --cf: light-dark(#1f845a, #7ee2b8); --cb: light-dark(#dcfff1, #1c3329); --ct: light-dark(#216e4e, #7ee2b8); }
+[data-cat='design'] { --cf: light-dark(#ae4787, #f797d2); --cb: light-dark(#ffecf8, #3d1f33); --ct: light-dark(#943d73, #f797d2); }
+[data-cat='data'] { --cf: light-dark(#6e5dc6, #b8acf6); --cb: light-dark(#f3f0ff, #2b273f); --ct: light-dark(#5e4db2, #b8acf6); }
+[data-cat='backend'] { --cf: light-dark(#1f845a, #4bce97); --cb: light-dark(#dcfff1, #1c3329); --ct: light-dark(#216e4e, #4bce97); }
+[data-cat='frontend'] { --cf: light-dark(#0c66e4, #579dff); --cb: light-dark(#e9f2ff, #1c2b41); --ct: light-dark(#0055cc, #85b8ff); }
+[data-cat='qa'] { --cf: light-dark(#b38600, #f5cd47); --cb: light-dark(#fff7d6, #3a2f12); --ct: light-dark(#7f5f01, #f5cd47); }
+[data-cat='ops'] { --cf: light-dark(#c25100, #fea362); --cb: light-dark(#fff3eb, #3a2a1a); --ct: light-dark(#a54800, #fea362); }
+[data-cat='docs'] { --cf: light-dark(#227d9b, #9dd9ee); --cb: light-dark(#e7f9ff, #1e3238); --ct: light-dark(#206a83, #9dd9ee); }
+[data-cat='research'] { --cf: light-dark(#5b7f24, #b3df72); --cb: light-dark(#efffd6, #28311b); --ct: light-dark(#4c6b1f, #b3df72); }
+[data-cat='bug'] { --cf: light-dark(#c9372c, #f87168); --cb: light-dark(#ffeceb, #42221f); --ct: light-dark(#ae2e24, #fd9891); }
+[data-cat='refactor'] { --cf: light-dark(#943dbd, #c97cf4); --cb: light-dark(#f8ecff, #33233d); --ct: light-dark(#803ca8, #d9a6f7); }
+[data-cat='security'] { --cf: light-dark(#4a5bd4, #94a3ff); --cb: light-dark(#eef0ff, #22263f); --ct: light-dark(#3a48b0, #aab6ff); }
+[data-cat='misc'] { --cf: light-dark(#626f86, #8c8f97); --cb: light-dark(#f1f2f4, #2c2d31); --ct: light-dark(#44546f, #a9abaf); }
+svg.catic { display: block; flex: none; width: 16px; height: 16px; }
+svg.catic .catbg { fill: var(--cf); }
+:root .catchip.catchip { display: inline-block; min-width: 34px; padding: 1px 6px; border: 0; border-radius: 4px; background: var(--cb); color: var(--ct); font-family: inherit; font-weight: 700; font-size: 11px; line-height: 16px; text-align: center; white-space: nowrap; box-sizing: border-box; }
+button.catchip, button.stchip { cursor: pointer; }
+button.catchip:hover, button.stchip:hover { filter: brightness(1.15); }
+
+/* ---- status chips (artboard: 完成 / 进行中 / 待办) ---- */
+:root .stchip.stchip { display: inline-block; padding: 2px 8px; border: 0; border-radius: 4px; font-family: inherit; font-weight: 600; font-size: 11.5px; line-height: 16px; white-space: nowrap; }
+.stchip[data-col='done'] { background: light-dark(#dcfff1, #1c3329); color: light-dark(#216e4e, #7ee2b8); }
+.stchip[data-col='running'] { background: light-dark(#e9f2ff, #1c2b41); color: light-dark(#0055cc, #85b8ff); }
+.stchip[data-col='todo'] { background: light-dark(#f1f2f4, #2c2d31); color: light-dark(#44546f, #a9abaf); }
+.stchip[data-col='attention'] { background: light-dark(#fff7d6, #3a2f12); color: light-dark(#7f5f01, #f5cd47); }
+.stchip[data-col='review'] { background: light-dark(#f3f0ff, #2b273f); color: light-dark(#5e4db2, #b8acf6); }
+
+/* ---- theme label (sidebar requirement cards, board lanes) ---- */
+.themelbl { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 0 5px; height: 16px; border-radius: 3px; background: var(--line); color: var(--sec); font-size: 11px; font-weight: 600; line-height: 16px; white-space: nowrap; margin-right: 6px; vertical-align: 1px; }
+.themelbl i { width: 7px; height: 7px; border-radius: 2px; flex: none; }
+
+/* ---- the requirement page (artboard 1440 × 820: padding 28 / 32, columns 260 · 1fr · 280, gap 24) ---- */
+.reqpage { flex: 1; min-height: 0; overflow: auto; box-sizing: border-box; padding: 28px 32px; background: var(--bg); color: var(--ink); font-size: 13.5px; }
+.reqpage .rq3 { display: flex; gap: 24px; min-height: 100%; align-items: flex-start; }
+.reqpage { container-type: inline-size; }
+/* narrower than the artboard (a task panel open, a small window): drop the tree first, then stack the details */
+@container (max-width: 1000px) { .reqpage .rtree { display: none; } }
+@container (max-width: 700px) { .reqpage .rq3 { flex-direction: column; } .reqpage .rside { width: auto; align-self: stretch; } }
+.reqpage a { text-decoration: none; }
+.rtree { width: 260px; flex: none; display: flex; flex-direction: column; gap: 2px; padding-top: 6px; }
+.rtree .h1cap { font-size: 11px; letter-spacing: 0.06em; color: var(--ter); padding: 0 8px 6px; text-transform: uppercase; }
+.rtree .h1th { width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 6px 8px; color: var(--head); font-weight: 600; background: none; border: 0; font: inherit; font-weight: 600; text-align: left; cursor: pointer; border-radius: 6px; }
+.rtree .h1th .h1car { color: var(--ter); width: 10px; display: inline-block; }
+.rtree .h1th .h1sq { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.rtree .h1th .h1k { margin-left: auto; color: var(--ter); font-weight: 400; font-size: 12px; }
+.rtree .h1rq { display: block; padding: 5px 8px 5px 34px; border-radius: 6px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rtree .h1rq:hover { background: var(--line); }
+.rtree .h1rq.h1on { background: var(--blueb); color: var(--bluet); }
+.rmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.rmain .rcrumb { font-size: 13px; color: var(--sec); }
+.rmain .rcrumb a { color: var(--sec); }
+.rmain .rcrumb a.h1me { color: var(--head); font-weight: 600; }
+.rmain .rtitle { display: flex; align-items: center; gap: 12px; }
+.rmain .rtitle .h1ep { width: 28px; height: 28px; border-radius: 6px; background: #b8acf6; display: grid; place-items: center; color: #1f1f21; font-weight: 800; flex: none; }
+.rmain .rtitle h1 { margin: 0; font-size: 24px; color: var(--head); cursor: text; }
+.rmain .rtitle input { flex: 1; font-size: 22px; font-weight: 700; background: var(--card); color: var(--head); border: 1px solid var(--blue); border-radius: 6px; padding: 2px 8px; }
+.rmain .rdesc { margin: 0; color: var(--ink); line-height: 21px; white-space: pre-wrap; }
+.rmain .rdesc.h1empty { color: var(--ter); }
+.rmain textarea.rdesc-edit { width: 100%; box-sizing: border-box; min-height: 84px; background: var(--card); color: var(--ink); border: 1px solid var(--blue); border-radius: 6px; padding: 8px; font: inherit; line-height: 21px; }
+.rsec { display: flex; flex-direction: column; gap: 8px; }
+.rsec > .h1hd { display: flex; justify-content: space-between; align-items: baseline; color: var(--head); font-weight: 600; }
+.rsec > .h1hd .h1r { color: var(--sec); font-weight: 400; font-size: 12.5px; }
+.rsec > .h1hd .h1r button { background: none; border: 0; padding: 0; color: var(--sec); font: inherit; cursor: pointer; }
+.rsec > .h1hd .h1r button:hover { color: var(--bluet); text-decoration: underline; }
+.rbar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; gap: 2px; }
+.rbar .h1d { background: var(--green); }
+.rbar .h1p { background: var(--blue); }
+.rbar .h1t { background: var(--line2); }
+.reqpage table.rtab { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--card); border-radius: 10px; overflow: hidden; }
+.reqpage table.rtab thead tr { color: var(--ter); font-size: 12px; text-align: left; }
+.reqpage table.rtab th { white-space: nowrap; }
+.reqpage table.rtab th { padding: 8px 6px; font-weight: 500; }
+.reqpage table.rtab th:first-child, .reqpage table.rtab td:first-child { padding-left: 10px; padding-right: 10px; }
+.reqpage table.rtab th:last-child, .reqpage table.rtab td:last-child { padding-left: 10px; padding-right: 10px; text-align: right; }
+.reqpage table.rtab tbody tr { border-top: 1px solid var(--line); }
+.reqpage table.rtab td { padding: 9px 6px; color: var(--ink); }
+.reqpage table.rtab td.h1ct { word-break: break-word; }
+.reqpage table.rtab a.h1k { color: var(--bluet); text-decoration: underline; font-weight: 600; white-space: nowrap; }
+.reqpage table.rtab .h1est { margin-left: 6px; padding: 0 5px; border-radius: 8px; background: var(--line); color: var(--sec); font-size: 11px; }
+.reqpage table.rtab .av { width: 22px; height: 22px; font-size: 9px; display: inline-grid; vertical-align: middle; }
+.reqpage table.rtab .h1noag { width: 22px; height: 22px; border-radius: 50%; border: 1px dashed var(--line2); display: inline-block; vertical-align: middle; box-sizing: border-box; }
+.reqpage table.rtab .h1empty td { color: var(--ter); text-align: left; }
+.rlist { display: flex; flex-direction: column; background: var(--card); border-radius: 10px; overflow: hidden; font-size: 13px; }
+.rlist .h1it { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-top: 1px solid var(--line); color: var(--ink); }
+.rlist .h1it:first-child { border-top: 0; }
+.rlist .h1it .h1w { flex: none; min-width: 64px; color: var(--ter); font-size: 12px; white-space: nowrap; }
+.rlist .h1it .h1rel { flex: none; color: var(--sec); font-size: 12px; white-space: nowrap; }
+.rlist .h1it a { color: var(--bluet); }
+.rlist .h1none { padding: 8px 10px; color: var(--ter); }
+.rtabs { display: flex; gap: 4px; }
+.rtabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 2px 6px 4px; color: var(--sec); font: inherit; font-size: 12.5px; cursor: pointer; }
+.rtabs button[aria-selected='true'] { color: var(--bluet); border-bottom-color: var(--blue); }
+.rside { width: 280px; flex: none; align-self: stretch; display: flex; flex-direction: column; gap: 16px; background: var(--col); border-radius: 12px; padding: 16px; box-sizing: border-box; }
+.rside .h1st { align-self: flex-start; padding: 5px 12px; border: 0; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; }
+.rside .h1st[data-st='running'] { background: var(--blueb); color: var(--bluet); }
+.rside .h1st[data-st='done'] { background: light-dark(#dcfff1, #1c3329); color: light-dark(#216e4e, #7ee2b8); }
+.rside .h1st[data-st='todo'] { background: light-dark(#f1f2f4, #2c2d31); color: var(--sec); }
+.rside .h1fld { display: flex; flex-direction: column; gap: 6px; }
+.rside .h1fld > span:first-child { font-size: 12px; color: var(--ter); }
+.rside .h1fld > .h1v { color: var(--head); }
+.rside .h1fld .h1v a { color: var(--head); }
+.rside .h1fld .h1v a:hover { color: var(--bluet); text-decoration: underline; }
+.rside .h1thchip { padding: 2px 8px; border-radius: 4px; background: var(--blueb); color: var(--bluet); border: 0; font: inherit; cursor: pointer; }
+.rside .h1thchip.h1none { background: none; border: 1px dashed var(--line2); color: var(--ter); }
+.rside .h1vbtn { background: none; border: 0; padding: 0; color: var(--head); font: inherit; cursor: pointer; text-align: left; }
+.rside .h1vbtn:hover { color: var(--bluet); }
+.rside .h1eta { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.rside .h1eta input[type='date'] { background: none; border: 1px solid var(--line); border-radius: 4px; color: var(--head); font: inherit; font-size: 12px; padding: 1px 4px; color-scheme: inherit; }
+.rside .h1eta.h1over input[type='date'] { color: var(--red); border-color: var(--red); }
+.rside .h1eta .h1ov { color: var(--red); font-size: 11.5px; }
+.rside .h1more { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.rside .h1more button { background: none; border: 0; padding: 0; color: var(--sec); font: inherit; cursor: pointer; }
+.rside .h1more button:hover { color: var(--bluet); text-decoration: underline; }
+.reqpage + .panel, .reqwrap > .panel { flex: none; }
+.reqwrap { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+
+/* ---- 由 agent 选 (panel rows) ---- */
+.bytag { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: light-dark(#f3f0ff, #2b273f); color: light-dark(#5e4db2, #b8acf6); font-size: 11px; font-weight: 600; line-height: 16px; vertical-align: 1px; }
+
+/* ---- WIP limit: the column header turns red when over (Jira column constraints) ---- */
+.wipn { margin-left: 4px; font-size: 11px; color: var(--ter); font-weight: 400; }
+.wipover, .wipover .wipn { color: var(--red) !important; }
+.colwip-over { box-shadow: inset 0 2px 0 var(--red); }
+
+/* ---- 估算 in the panel ---- */
+.est-in { width: 72px; background: var(--card); color: var(--head); border: 1px solid var(--blue); border-radius: 4px; padding: 1px 6px; font: inherit; }
+.hint-inline { color: var(--ter); font-size: 12px; }
+.est-btn { background: none; border: 0; padding: 0; color: var(--bluet); font: inherit; cursor: pointer; }
+.rlist.plainlist { background: none; border-radius: 0; }
+.rlist.plainlist .h1it { padding: 6px 0; }
+.rlist.plainlist .h1none { padding: 6px 0; }
+
+/* ---- 设置 › 列上限 ---- */
+.wipgrid { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 0 8px; }
+.wipcell { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--sec); }
+.wipcell input { width: 88px; background: var(--card); color: var(--head); border: 1px solid var(--line2); border-radius: 6px; padding: 4px 8px; font: inherit; }
+.reqpage .h1hint { margin-left: 8px; font-size: 12px; color: var(--ter); }

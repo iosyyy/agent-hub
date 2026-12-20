@@ -1,0 +1,463 @@
+"""Spaces (Jira-style projects) and per-space task numbers.
+
+  space of a task   the space of the git repos its sessions EDIT (Write / Edit / MultiEdit / apply_patch paths, read
+                    from the transcripts by agent_hub.doc_scan into edit_file / session_edit; a linked worktree, a
+                    removed one included, counts as its main checkout), counted per space; else the space of its
+                    sessions' cwd / worktree repo; else (hand-made tasks) the repo named on the task, then the space
+                    most tasks of its requirement have; else MISC「其他」.
+  space of a repo   config `spaces`: [{key, name, color, repos: [globs on the main checkout path]}], first match wins;
+                    any other repo becomes its own space (key from its name, unique, remembered in config_kv
+                    'spaces.auto' so it never changes).
+  numbers           issue_seq (store v5): (issue, space) -> seq, seq = max + 1 in that space the first time the issue
+                    is seen there (existing issues backfilled in created_at order). Never renumbered. A task that
+                    moves keeps its old number as an alias and gets a new one in the new space (moving back reuses
+                    the old one). The ID shown is "<space>-<seq>" of the current space.
+"""
+from __future__ import annotations
+
+import fnmatch
+import os
+import re
+import time
+
+from .discover import _util as U
+
+MISC = {'key': 'MISC', 'name': '其他', 'color': '#8c8f94'}
+# No spaces are configured out of the box: every repo becomes its own space (key from its name). Add
+# [{key, name, color, repos: [globs]}] under config `spaces` (or on the settings page) to group several repos.
+DEFAULT_SPACES = []
+KEY_RX = re.compile(r'^[A-Z][A-Z0-9]{1,9}$')
+COLOR_RX = re.compile(r'^#[0-9a-fA-F]{6}$')
+MAX_SPACES = 50
+
+
+def copy_dirs():                      # dirs holding agents' own checkouts of the user's repos
+    return [os.path.realpath(os.path.expanduser('~/.codex/worktrees'))]
+
+
+def under(p, root):
+    return p == root or p.startswith(root.rstrip('/') + '/')
+MAX_GLOBS = 40
+
+
+# ---------------------------------------------------------------- config
+
+def configured(cfg):
+    """The configured spaces (user config `spaces`, else the defaults), cleaned."""
+    raw = (cfg or {}).get('spaces')
+    if not isinstance(raw, list):
+        raw = DEFAULT_SPACES
+    out, seen = [], set()
+    for s in raw:
+        if not isinstance(s, dict):
+            continue
+        key = str(s.get('key') or '').strip().upper()
+        if not KEY_RX.match(key) or key in seen or key == MISC['key']:
+            continue
+        seen.add(key)
+        repos = [r for r in (s.get('repos') or []) if isinstance(r, str) and r.strip()]
+        color = s.get('color') if isinstance(s.get('color'), str) and COLOR_RX.match(s.get('color')) else _color(key)
+        out.append({'key': key, 'name': str(s.get('name') or key).strip() or key, 'color': color, 'repos': repos})
+    return out
+
+
+def _color(key):
+    from .grouping import color_for
+    return color_for(key)
+
+
+def validate(spaces):
+    """PUT /api/v2/settings/spaces body -> the list to store. Raises ValueError (Chinese)."""
+    if not isinstance(spaces, list):
+        raise ValueError('spaces 必须是列表')
+    if len(spaces) > MAX_SPACES:
+        raise ValueError(f'最多 {MAX_SPACES} 个项目')
+    out, seen = [], set()
+    for n, s in enumerate(spaces, 1):
+        if not isinstance(s, dict):
+            raise ValueError(f'第 {n} 项必须是对象')
+        key = s.get('key')
+        if not isinstance(key, str) or not KEY_RX.match(key.strip().upper()):
+            raise ValueError(f'第 {n} 项：key 要 2–10 个大写字母或数字，字母开头')
+        key = key.strip().upper()
+        if key == MISC['key']:
+            raise ValueError('MISC 留给没有仓库的任务，不能用')
+        if key in seen:
+            raise ValueError(f'key {key} 重复了')
+        seen.add(key)
+        name = s.get('name')
+        if not isinstance(name, str) or not name.strip() or len(name) > 60:
+            raise ValueError(f'{key}：name 不能为空，最长 60 字')
+        color = s.get('color')
+        if color is not None and not (isinstance(color, str) and COLOR_RX.match(color)):
+            raise ValueError(f'{key}：color 要写成 #rrggbb')
+        repos = s.get('repos')
+        if not isinstance(repos, list) or len(repos) > MAX_GLOBS:
+            raise ValueError(f'{key}：repos 必须是路径列表（最多 {MAX_GLOBS} 个）')
+        clean = []
+        for r in repos:
+            if not isinstance(r, str) or not r.strip():
+                raise ValueError(f'{key}：repos 里有空项')
+            r = r.strip()
+            if not (r.startswith('/') or r.startswith('~/')):
+                raise ValueError(f'{key}：{r} 要写绝对路径（可以用 ~/ 和 *）')
+            clean.append(r)
+        item = {'key': key, 'name': name.strip(), 'repos': clean}
+        if color:
+            item['color'] = color
+        out.append(item)
+    return out
+
+
+def _expand(g):
+    return os.path.normpath(os.path.expanduser(g))
+
+
+# ---------------------------------------------------------------- repo -> space
+
+def auto_key(name, taken):
+    """Key for a repo no configured space claims: the first word's first 3–6 letters (gardenplan-replica -> GARDEN),
+    or the words' initials when the first word is shorter; made unique with a number."""
+    words = [w for w in re.split(r'[^A-Za-z0-9]+', name or '') if w]
+    first = re.sub(r'[^A-Za-z]', '', words[0]) if words else ''
+    if len(first) >= 3:
+        base = first[:6].upper()
+    else:
+        ini = ''.join(w[0] for w in words if w[0].isalpha()).upper()
+        base = (ini if len(ini) >= 2 else (first + ''.join(words[1:])).upper()[:6]) or 'REPO'
+        base = re.sub(r'[^A-Z0-9]', '', base) or 'REPO'
+        if not base[0].isalpha():
+            base = 'R' + base
+        if len(base) < 2:
+            base = (base + 'X')[:2]
+    key, n = base[:10], 2
+    while key in taken or key == MISC['key']:
+        key = f'{base[:8]}{n}'
+        n += 1
+    return key
+
+
+class Mapper:
+    """repo (main checkout path or a bare repo name) -> space key. Auto spaces are remembered in the store."""
+
+    def __init__(self, cfg, store=None):
+        self.spaces = configured(cfg)
+        self.store = store
+        self.globs = [(s['key'], [_expand(g) for g in s['repos']]) for s in self.spaces]
+        self.auto = {}
+        if store is not None:
+            try:
+                self.auto = dict(store.kv_get('spaces.auto', {}) or {})
+            except Exception:
+                self.auto = {}
+        self.dirty = False
+        self.cache = {}
+
+    def taken(self):
+        return {s['key'] for s in self.spaces} | {v['key'] for v in self.auto.values()}
+
+    def configured_key(self, repo):
+        real = os.path.realpath(repo) if repo.startswith('/') else repo
+        # a Codex workspace copy (~/.codex/worktrees/<id>/<repo>) is its own checkout: match it by the repo's name
+        by_name = not repo.startswith('/') or any(under(real, c) for c in copy_dirs())
+        name = os.path.basename(repo.rstrip('/'))
+        for key, globs in self.globs:
+            for g in globs:
+                if repo.startswith('/') and (fnmatch.fnmatchcase(repo, g) or fnmatch.fnmatchcase(real, g)):
+                    return key
+                if by_name and fnmatch.fnmatchcase(name, os.path.basename(g)):
+                    return key
+        return None
+
+    def key(self, repo):
+        """Space key of a repo, or None for no repo."""
+        if not repo:
+            return None
+        if repo in self.cache:
+            return self.cache[repo]
+        k = self.configured_key(repo)
+        if not k and repo.startswith('/'):
+            hit = self.auto.get(repo)
+            if hit:
+                k = hit['key']
+            else:
+                name = os.path.basename(repo.rstrip('/'))
+                k = auto_key(name, self.taken())
+                self.auto[repo] = {'key': k, 'name': name}
+                self.dirty = True
+        elif not k:                    # a bare name: an auto space of a repo with that name
+            k = next((v['key'] for p, v in self.auto.items() if os.path.basename(p) == repo), None)
+        self.cache[repo] = k
+        return k
+
+    def save(self):
+        if self.dirty and self.store is not None:
+            self.store.kv_set('spaces.auto', self.auto)
+            self.dirty = False
+
+    def info(self):
+        """{key: {key, name, color, repos, auto}} for every space known, MISC included."""
+        out = {s['key']: {**s, 'auto': False} for s in self.spaces}
+        for repo, v in sorted(self.auto.items()):
+            if v['key'] not in out:
+                out[v['key']] = {'key': v['key'], 'name': v.get('name') or v['key'], 'color': _color(v['key']),
+                                 'repos': [repo], 'auto': True}
+        out[MISC['key']] = {**MISC, 'repos': [], 'auto': False}
+        return out
+
+
+def repo_of_file(path, cache, known=None):
+    """Main checkout of the git repo holding path. A path in a removed worktree (no .git any more) is matched by name:
+    an ancestor dir named like a known repo, or <repo>-<something> (agent-hub-wt/spaces -> agent-hub)."""
+    from .doc_scan import git_repo
+    d = os.path.dirname(path)
+    if d in cache:
+        return cache[d]
+    r = git_repo(d)                  # also folds .claude/worktrees/<name>/, removed or not
+    if r is not None and not os.path.isdir(r):
+        r = None
+    if r is None and not os.path.isdir(d):
+        r = _by_name(d, known or {})
+    cache[d] = r
+    return r
+
+
+def _by_name(d, known):
+    """known: {basename: main checkout path}."""
+    home = os.path.realpath(U.HOME)
+    p = d
+    while p and p != os.path.dirname(p) and p != home:
+        b = os.path.basename(p)
+        if b in known:
+            return known[b]
+        for name, repo in known.items():
+            if len(name) >= 3 and b.startswith(name + '-'):
+                return repo
+        p = os.path.dirname(p)
+    return None
+
+
+# ---------------------------------------------------------------- tasks -> spaces
+
+def session_edits(store):
+    """{board session key: {repo: edit count}} from the last docs scan."""
+    out = {}
+    try:
+        for r in store.db.execute('SELECT key, repo, n FROM session_edit'):
+            out.setdefault(r['key'], {})[r['repo']] = (out.get(r['key'], {}).get(r['repo'], 0)) + int(r['n'] or 0)
+    except Exception:
+        pass
+    return out
+
+
+def _pick(counter, order):
+    """Key with the highest count; ties go to the earliest in `order`."""
+    if not counter:
+        return None
+    rank = {k: n for n, k in enumerate(order)}
+    return min(counter, key=lambda k: (-counter[k], rank.get(k, 1e9), k))
+
+
+def issue_space(issue, edits, mapper, order):
+    """(space key or None, evidence)."""
+    by_space = {}
+    for w in issue.get('workspaces') or []:
+        for repo, n in (edits.get(f"{w.get('source')}:{w.get('native_id')}") or {}).items():
+            k = mapper.key(repo)
+            if k:
+                by_space[k] = by_space.get(k, 0) + n
+    k = _pick(by_space, order)
+    if k:
+        return k, f'改动的文件（{by_space[k]} 次在这个项目的仓库里）'
+    from .doc_scan import git_repo
+    by_cwd = {}
+    for w in issue.get('workspaces') or []:
+        d = w.get('worktree') or w.get('cwd')
+        repo = git_repo(d) if d else None
+        k = mapper.key(repo) if repo else None
+        if k:
+            by_cwd[k] = by_cwd.get(k, 0) + 1
+    k = _pick(by_cwd, order)
+    if k:
+        return k, '对话的工作目录在这个项目的仓库里'
+    if issue.get('repo'):
+        k = mapper.key(issue['repo'])
+        if k:
+            return k, f"任务指定的仓库 {issue['repo']}"
+    return None, ''
+
+
+def assign(issues, projects, store, cfg, now=None):
+    """Set space / seq / space_aliases on every issue and space on every project (in place). Returns the board's
+    `spaces` list."""
+    mapper = Mapper(cfg, store)
+    order = [s['key'] for s in mapper.spaces]
+    edits = session_edits(store)
+    by_id = {}
+    for i in issues:
+        k, ev = issue_space(i, edits, mapper, order)
+        by_id[i['id']] = k
+        i['space_evidence'] = ev
+    proj_space = {}
+    for p in projects:
+        cnt = {}
+        for i in issues:
+            if i.get('project_id') == p['id'] and by_id.get(i['id']):
+                cnt[by_id[i['id']]] = cnt.get(by_id[i['id']], 0) + 1
+        proj_space[p['id']] = _pick(cnt, order)
+    for i in issues:
+        if not by_id[i['id']]:
+            k = proj_space.get(i.get('project_id'))
+            by_id[i['id']] = k or MISC['key']
+            i['space_evidence'] = '跟随所属需求' if k else '没有仓库'
+        i['space'] = by_id[i['id']]
+    for p in projects:
+        p['space'] = proj_space.get(p['id']) or MISC['key']
+    mapper.save()
+    number(store, issues, now)
+    return spaces_json(mapper, issues)
+
+
+# A space's own logo (trial): the first icon file found in its
+# repos, svg first. Cached per process; only image files, at most 256 KB.
+LOGO_NAMES = ('favicon.svg', 'icon.svg', 'logo.svg', 'favicon.png', 'icon.png', 'apple-touch-icon.png', 'logo.png')
+LOGO_SKIP = {'node_modules', '.git', '.next', '.worktrees', 'dist', 'build', 'out', '.claude', 'vendor', 'test',
+             'tests', '__tests__', 'fixtures'}
+_logos: dict = {}
+
+
+def find_logo(repo_globs, depth=5):
+    import glob as _g
+    key = tuple(repo_globs)
+    if key in _logos:
+        return _logos[key]
+    best = None
+    for g in repo_globs:
+        for root in sorted(_g.glob(_expand(g)))[:6]:
+            if '/.worktrees/' in root or '/.claude/worktrees/' in root or not os.path.isdir(root):
+                continue
+            base = root.rstrip('/').count('/')
+            for dp, dns, fns in os.walk(root):
+                if dp.count('/') - base >= depth:
+                    dns[:] = []
+                dns[:] = sorted(d for d in dns if d not in LOGO_SKIP and not d.startswith('.'))
+                for fn in fns:
+                    low = fn.lower()
+                    if low in LOGO_NAMES and 'placeholder' not in dp.lower():
+                        f = os.path.join(dp, fn)
+                        try:
+                            if os.path.getsize(f) > 256 * 1024:
+                                continue
+                        except OSError:
+                            continue
+                        rank = (LOGO_NAMES.index(low), dp.count('/'))
+                        if best is None or rank < best[0]:
+                            best = (rank, f)
+    _logos[key] = best[1] if best else None
+    return _logos[key]
+
+
+def logo_for(mapper, key):
+    """The repo's own icon, else the one Codex drew for this space (agent_hub.logo_gen), else None."""
+    from . import logo_gen
+    for s in mapper.spaces:
+        if s['key'] == key:
+            return find_logo(s.get('repos') or []) or logo_gen.existing(key)
+    i = (mapper.info() or {}).get(key) or {}
+    return (find_logo(i.get('repos') or []) if i.get('repos') else None) or logo_gen.existing(key)
+
+
+def _logo_flag(key, name, repos):
+    """True when the space has a logo to show; with none, ask Codex for one in the background (not for 其他)."""
+    from . import logo_gen
+    if (repos and find_logo(repos)) or logo_gen.existing(key):
+        return True
+    if key != MISC['key']:
+        try:
+            logo_gen.ensure_async(key, name, repos=repos)
+        except Exception:
+            pass
+    return False
+
+
+def spaces_json(mapper, issues):
+    info = mapper.info()
+    counts = {}
+    for i in issues:
+        c = counts.setdefault(i['space'], {'issue_count': 0, 'waiting': 0, 'running': 0})
+        c['issue_count'] += 1
+        c['waiting'] += i.get('column') == 'attention'
+        c['running'] += i.get('column') == 'running'
+    out = []
+    for s in mapper.spaces:
+        out.append({'key': s['key'], 'name': s['name'], 'color': s['color'], 'logo': _logo_flag(s['key'], s['name'], s.get('repos') or []),
+                    **counts.get(s['key'], {'issue_count': 0, 'waiting': 0, 'running': 0})})
+    auto = sorted((k for k in counts if k not in {s['key'] for s in mapper.spaces} and k != MISC['key']),
+                  key=lambda k: (-counts[k]['issue_count'], k))
+    for k in auto:
+        s = info.get(k) or {'name': k, 'color': _color(k)}
+        out.append({'key': k, 'name': s['name'], 'color': s['color'],
+                    'logo': _logo_flag(k, s['name'], s.get('repos') or []), **counts[k]})
+    if MISC['key'] in counts:
+        out.append({'key': MISC['key'], 'name': MISC['name'], 'color': MISC['color'], **counts[MISC['key']]})
+    return out
+
+
+# ---------------------------------------------------------------- numbers
+
+def number(store, issues, now=None):
+    """issue['seq'] and issue['space_aliases'] from issue_seq; new (issue, space) pairs get max + 1, oldest first."""
+    now = now or time.time()
+    rows = store.db.execute('SELECT issue_id, space, seq FROM issue_seq').fetchall()
+    have = {}
+    for r in rows:
+        have.setdefault(r['issue_id'], {})[r['space']] = r['seq']
+    need = [i for i in issues if i['space'] not in have.get(i['id'], {})]
+    if need:
+        created = {r['id']: r['created_at'] or 0 for r in store.db.execute('SELECT id, created_at FROM issue')}
+        need.sort(key=lambda i: (created.get(i['id']) or i.get('last_at') or now, i['id']))
+        with store.tx() as db:
+            for i in need:
+                hit = db.execute('SELECT seq FROM issue_seq WHERE issue_id=? AND space=?', (i['id'], i['space'])).fetchone()
+                if hit:                      # another process numbered it meanwhile
+                    have.setdefault(i['id'], {})[i['space']] = hit['seq']
+                    continue
+                seq = (db.execute('SELECT MAX(seq) FROM issue_seq WHERE space=?', (i['space'],)).fetchone()[0] or 0) + 1
+                db.execute('INSERT INTO issue_seq(issue_id, space, seq, created_at) VALUES (?,?,?,?)',
+                           (i['id'], i['space'], seq, now))
+                have.setdefault(i['id'], {})[i['space']] = seq
+    cur = {r['issue_id']: r['space'] for r in store.db.execute('SELECT issue_id, space FROM issue_space')}
+    moved = [i for i in issues if cur.get(i['id']) != i['space']]
+    if moved:
+        with store.tx() as db:
+            for i in moved:
+                db.execute('INSERT INTO issue_space(issue_id, space, since) VALUES (?,?,?) ON CONFLICT(issue_id) DO '
+                           'UPDATE SET space=excluded.space, since=excluded.since', (i['id'], i['space'], now))
+    for i in issues:
+        mine = have.get(i['id'], {})
+        i['seq'] = mine[i['space']]
+        i['space_aliases'] = [f'{s}-{n}' for s, n in sorted(mine.items(), key=lambda kv: kv[1]) if s != i['space']]
+
+
+def display_id(issue):
+    return f"{issue.get('space')}-{issue.get('seq')}" if issue.get('space') and issue.get('seq') else ''
+
+
+# ---------------------------------------------------------------- settings
+
+def settings_json(cfg, store):
+    mapper = Mapper(cfg, store)
+    user = (cfg or {}).get('spaces')
+    auto = [{'key': v['key'], 'name': v.get('name') or v['key'], 'repo': repo, 'color': _color(v['key'])}
+            for repo, v in sorted(mapper.auto.items(), key=lambda kv: kv[1]['key'])]
+    return {'spaces': mapper.spaces, 'auto': auto, 'misc': {**MISC, 'repos': []}, 'defaults': DEFAULT_SPACES,
+            'is_default': not isinstance(user, list)}
+
+
+def write_settings(cfg, spaces):
+    from . import settings as ST
+    clean = validate(spaces)
+    raw = ST.read_user(cfg)
+    raw['spaces'] = clean
+    ST.write_user(raw, cfg)
+    return clean

@@ -1,0 +1,14 @@
+{
+ "sessionId": "local_eeeeeeee-0000-4000-8000-000000000005",
+ "recordKind": "ccd",
+ "model": "claude-opus-5-5",
+ "effort": "high",
+ "createdAt": 1797582000000,
+ "lastActivityAt": 1796736000000,
+ "isArchived": false,
+ "interruptedAwaitingPerson": null,
+ "permissionMode": "acceptEdits",
+ "titleSource": "tool",
+ "title": "ten days old",
+ "cwd": "{ROOT}/x"
+}

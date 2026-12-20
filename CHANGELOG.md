@@ -1,0 +1,130 @@
+# Changelog
+
+All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Requirement hierarchy, design H1 (store v7, docs/design-h1.md): 主题 → 需求 (ID `<SPACE>-R<n>`, never renumbered) →
+  tasks by category. The requirement page is replaced by the picked artboard (theme tree, crumb, child table by
+  category with a segmented 完成 / 进行中 / 待办 bar, details panel), with Jira's extras: ＋ 新建子任务 with a
+  category, inline status, 计划完成 per category, 活动, 关联任务, 估算 summed per requirement, column WIP limits in 设置.
+  Thirteen task categories with inline SVG icons (the card's left icon in both skins); the agent picks category,
+  priority and tags itself (MCP `set_meta`, `hub meta`, `POST /api/v2/claims/meta`), the user's own choice always
+  wins; the hook note asks for what is missing and the Claude Stop nudge asks once for everything still missing.
+- Agents report and declare their own work (store v6, docs/api-v3.md § M): `hub hook <claude|codex> <event>` records
+  a heartbeat per session from Claude Code and Codex hooks (2 s budget, always exit 0, spool when no hub runs); a fresh
+  beat decides the session's state over inference (`state_source: hook`). `hub claim / status / release` and the MCP
+  tools `claim_task`, `link_requirement` (with an optional `theme`, 大主题), `set_status`, `release_task` let a session
+  name its task and requirement itself (beats inference, never the user's own moves; two live sessions cannot hold one
+  task without `force`). On SessionStart / the first prompt the hook hands the agent a short note (additionalContext)
+  when its task has no requirement yet. Read tools `board_overview`, `list_tasks`, `get_task`, `whoami`,
+  `list_unclaimed`. `hub agents install|uninstall [--claude] [--codex] [--dry-run]` merges the hooks and the MCP server
+  into Claude Code / Codex config (backups first), `hub agents check` says whether hooks fired. The task panel shows
+  `hook 上报` / `agent 自报` and a 由 agent 自己声明 line.
+
+- Spaces and task IDs like Jira (store v5): every task belongs to a space (the configured `spaces`, any other repo
+  its own auto space, MISC for none), found from the repos its sessions edit (worktrees folded, removed ones too), else
+  their working dir; tasks are numbered per space (`SHOP-12`), never renumbered, a moved task keeps its old ID as an
+  alias. Board `spaces`, `issue.space` / `seq` / `space_aliases`, `project.space`, docs grouped by space, search by ID,
+  `GET/PUT /api/v2/settings/spaces`.
+- Sub-tasks from the spawn tree: a task whose session was spawned from another task's session gets it as parent
+  (`parent_id` / `children`); a parent set or cleared by hand wins and sticks.
+
+- Docs space back end (design D1): docs found in place under `docs.roots` (default `~/.claude/reports`,
+  `@progress`, `@repos`), typed by path, deduped by real path and content hash, authors from
+  Claude Write / Edit and Codex apply_patch tool calls (incremental by transcript offset, background pass every 60 s),
+  requirement by manual link > ticket > author's task > session cwd; `GET /api/v2/docs`, `GET /api/v2/docs/<id>`
+  (rendered Markdown, TOC, linked tasks, siblings, git history), `GET /api/v2/blog`, `/api/v2/settings/docs-roots`,
+  discovered docs served in place on the content port, in search (`doc_fts`), `docs_count` on the board.
+- 时间线 tab on the board (`/timeline`, `G T`): events of the filtered tasks, newest first, one block per day.
+- 让 AI 分类 on 未归类: one `claude -p` pass (sonnet tier, no tools, no MCP, no saved session, $0.60 cap) suggests a
+  requirement, a new requirement or archive per task from the fields the board shows; each suggestion waits for a
+  confirm, or 确认全部 AI 建议; tasks the AI puts under one new name are filed together.
+- `hub doctor` reports the running vs installed build, the executors, blocked tiers and every PermissionRequest hook
+  in `~/.claude/settings*.json` (read only).
+- The 设置 page marks a blocked tier like the sidebar and the run picker do.
+- A run card with no worktree or branch shows its folder and age.
+
+### Changed
+
+- Documents are stored once (store v8). `add_doc` / `hub doc add` / `POST /api/v2/docs` link the original file
+  instead of copying it: a hard link for spec / design / anything titled or named PRD (survives the original being
+  moved or deleted), a symbolic link otherwise, and a symbolic link with a `note` when a hard link is impossible
+  (another file system). The content port follows only the links recorded in `doc.links`. Found documents keep no
+  text: `doc_fts` is a contentless FTS5 index (`contentless_delete=1`, SQLite >= 3.43; older SQLite keeps one copy
+  in the index), `doc_found.text` is NULL, search reads the file for its snippet. About 22 MB less on a busy machine
+  once the database is vacuumed.
+
+- Sidebar redesigned (S3, 2026-12-20) with a project switcher (P2): pick a space and the board, list, PR, timeline,
+  inbox and docs follow `?space=`; requirement cards with progress and agents; a 24-hour activity chart. Board payload
+  gains `activity_24h` (events per local hour over the last 24 h) and `events_24h`.
+
+- Material 3 is the default skin (2026-12-20), in the board-v2 colours (M3 roles generated from the board-v2 palette),
+  with design B's board: the same card content and order, logo tier pills, filter-chip pickers, the 数据源 footer.
+  board-v2 stays selectable. The page no longer opens unstyled: Material Web is bundled to `/m3/material.js`, loaded
+  from `<head>`, and every md-* element has a first-paint style with its final box (e2e `fouc.spec.ts`).
+
+- Bell and timeline fold back-to-back turn events (等你处理 / 跑完了) and identical repeats of one task; the badge
+  counts rows.
+- Switching views (tabs and `G` chords) keeps the filters, the chat pane and a `?skin` preview.
+- ⌘K shows a result's whole sub line when the match is in it.
+
+### Fixed
+
+- Material 3: the view tabs (and other parts bound after hydration) did not react to clicks.
+- A dashboard chat turn in flight no longer lets the idle exit stop the hub.
+- Request threads close every module's database connection, not only the write store's.
+
+### Performance
+
+- Desktop session records are cached as the 25 fields the board reads (hub RSS 270 → 156 MB a minute after start).
+- Content-hashed `/_next/static/` files are cached by the browser; HTML and the API stay `no-store`.
+- The board's ETag leaves out `now`, so an unchanged board polls as a 304.
+
+## [0.3.0] — 2026-12-20
+
+### Added
+
+- Next.js front end (`packages/web`, official create-next-app template) built as a static export and served by the
+  Python server at `/`; the phase-1 page moves to `/classic/`.
+- Two UI skins with the same pages and behaviour: `board-v2` (the approved draft, default) and `material3` (Material
+  Web 2.5.0, M3 tokens generated from #2DA44E). `?skin=` previews; `capabilities.ui.skin` picks the deployed one.
+- `packages/ui`: skin-aware components (Button, IconButton, Chip, TextField, TextArea, Select, Dialog, Menu, Tabs,
+  Switch, LinearProgress, Fab, NavRail, Card, Toast, Tooltip), skin and theme providers.
+- `design/board-m3.html`: the Material 3 draft (board, issue panel, chat pane, new-task dialog, settings).
+- `shared/types.ts` generated from the Python side; `pnpm generate-types[:check]`.
+- Repo norms: pnpm workspace scripts, AGENTS.md, CONTRIBUTING / SECURITY / RELEASING, CI workflow, Vitest and
+  Playwright suites, ruff config, `pnpm dev` with a fixture server.
+- Board actions (docs/api-v2.md phase 2): hand-made issues and requirements, move / archive / manual column,
+  priority, tags, sub-issues, relations, inbox accept, docs as pages on the content port (`hub doc add`),
+  full-text search, list view, ⌘K with actions, keyboard chords, drag between columns, bell, danmaku.
+- Dispatch: `claude -p` / `codex exec` runs in their own git worktree with a progress page, budget caps, queue and
+  per-repo writer limit, stop, follow-up messages, new sessions, setup / cleanup / dev scripts (config file only),
+  dev-server preview through the live proxy, multi-repo runs, sub-issue branch inheritance, run log.
+- Code review and git per workspace: diff with inline comments sent to the agent, commit, push, rebase (with
+  conflict help), target branch, draft PR create / update, PR comments; merging stays off (`never_merge`).
+- MCP server (`bin/hub mcp`): agents read and create issues, report progress, attach docs and request runs; tool
+  approvals through `--permission-prompt-tool` with allow / deny / always-allow on the board.
+- Chat with local Claude Code / Codex from the board (right-hand pane and workspace tab), streamed over SSE,
+  continuing Desktop / CLI conversations as forks; sessions stay in the CLIs' own local stores.
+- Settings page (profiles, switches, skin, tags, repos), worktrees page with orphan clean-up, executors for more
+  agent CLIs (detected; only installed ones run).
+
+### Changed
+
+- Dispatch and chat default to Claude Code's `auto` permission mode: under `acceptEdits` with no prompts every
+  Bash call was denied, so agents could not commit or test.
+- `<data>/config.json` holds overrides only; an unedited full copy of shipped defaults is migrated (backup kept).
+- `hub install` builds the web app and takes `--skin`.
+
+## [0.2.0] — 2026-12-18
+
+### Added
+
+- Phase 1: the read-only base. Separate repository with `bin/hub` CLI and forwarders from the old live hub; Desktop,
+  CLI, Codex, manual and progress-dir discovery with source health; requirement (project) model and automatic
+  grouping (manual lock > ticket > spawn tree > PR / branch > inbox); SQLite store; `GET /api/v2/board`; app port
+  18800 and read-only content port 18801 with Host checks; the vanilla board UI built to `design/board-v2.html`.

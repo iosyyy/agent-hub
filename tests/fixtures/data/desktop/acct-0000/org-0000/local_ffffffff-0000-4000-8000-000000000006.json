@@ -1,0 +1,20 @@
+{
+ "sessionId": "local_ffffffff-0000-4000-8000-000000000006",
+ "recordKind": "ccd",
+ "model": "claude-opus-5-5",
+ "effort": "high",
+ "createdAt": 1797582000000,
+ "lastActivityAt": 1797599880000,
+ "isArchived": true,
+ "interruptedAwaitingPerson": null,
+ "permissionMode": "acceptEdits",
+ "titleSource": "tool",
+ "title": "/clear archived lone session",
+ "cwd": "{ROOT}/scratch/arch",
+ "postTurnSummary": {
+  "status_category": "completed",
+  "status_detail": "",
+  "needs_action": "stale ask",
+  "summarizes_uuid": "u-f"
+ }
+}

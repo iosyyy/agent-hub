@@ -1,0 +1,176 @@
+// Design H1 (docs/design-h1.md): 主题 → 需求 → 子任务 by category. Pure helpers for the requirement page, the card
+// category icon and the panel; the server decides categories (agent_hub/categories.py), the web only falls back
+// for boards without them (the bundled fixture, an older hub).
+import type { Board, Category, CategorySource, Issue, Project } from '@shared/types';
+
+import { issueById, projectName, repoSide, taskId } from './board';
+
+/** Category id, chip label, long label (picker), in the picker's order. */
+export const CATEGORIES: ReadonlyArray<readonly [Category, string, string]> = [
+  ['pm', 'PM', '产品 PM'],
+  ['design', '设计', '设计'],
+  ['data', '数据', '数据 / ML'],
+  ['backend', '后端', '后端'],
+  ['frontend', '前端', '前端'],
+  ['qa', '测试', '测试 / QA'],
+  ['ops', '运维', '运维 / 部署'],
+  ['docs', '文档', '文档'],
+  ['research', '调研', '调研'],
+  ['bug', '修 bug', '修 bug'],
+  ['refactor', '重构', '重构'],
+  ['security', '安全', '安全'],
+  ['misc', '杂项', '杂项'],
+];
+export const catLabel = (c: string | null | undefined) => CATEGORIES.find((x) => x[0] === c)?.[1] ?? '杂项';
+export const catLong = (c: string | null | undefined) => CATEGORIES.find((x) => x[0] === c)?.[2] ?? '杂项';
+
+export const CAT_SOURCE_LABEL: Record<CategorySource, string> = {
+  user: '你选的',
+  agent: '由 agent 选',
+  ai: 'AI 建议',
+  title: '按标题前缀',
+  repo: '按仓库',
+  default: '默认',
+};
+
+const PREFIX: Record<string, Category> = {
+  pm: 'pm', prd: 'pm', 产品: 'pm', 需求: 'pm', design: 'design', ui: 'design', ux: 'design', 设计: 'design',
+  ml: 'data', data: 'data', ai: 'data', 数据: 'data', be: 'backend', backend: 'backend', 后端: 'backend',
+  fe: 'frontend', frontend: 'frontend', web: 'frontend', h5: 'frontend', 前端: 'frontend', qa: 'qa', test: 'qa',
+  e2e: 'qa', 测试: 'qa', ops: 'ops', deploy: 'ops', 运维: 'ops', 部署: 'ops', doc: 'docs', docs: 'docs', 文档: 'docs',
+  research: 'research', spike: 'research', 调研: 'research', bug: 'bug', fix: 'bug', 修复: 'bug', refactor: 'refactor',
+  重构: 'refactor', sec: 'security', security: 'security', 安全: 'security', misc: 'misc', chore: 'misc', 杂项: 'misc',
+};
+
+/** The task's category and where it came from: the server's when the board has one, else the same fallback order
+ *  (title prefix, repo side, 杂项). */
+export function categoryOf(i: Pick<Issue, 'title' | 'repo' | 'category' | 'category_source'>): { cat: Category; src: CategorySource } {
+  if (i.category) return { cat: i.category, src: i.category_source ?? 'default' };
+  const m = /^\s*[[【]\s*([^\]】]{1,20}?)\s*[\]】]/.exec(i.title || '');
+  const t = m ? PREFIX[m[1]!.toLowerCase().replace(/\s+/g, ' ')] : undefined;
+  if (t) return { cat: t, src: 'title' };
+  const side = repoSide(i.repo);
+  if (side?.kind === 'front') return { cat: 'frontend', src: 'repo' };
+  if (side?.kind === 'back') return { cat: 'backend', src: 'repo' };
+  return { cat: 'misc', src: 'default' };
+}
+
+/** The requirement's ID: HUB-R3, else its ticket key, else ''. */
+export const reqId = (p: Pick<Project, 'rid' | 'key'> | undefined) => (p ? p.rid || p.key || '' : '');
+
+const THEME_COLORS = ['#85b8ff', '#b8acf6', '#4bce97', '#f797d2', '#fea362', '#9dd9ee', '#f5cd47', '#b3df72'];
+// the artboard's three, then the obvious ones; other names get a stable pick from the palette
+const KNOWN_THEME: Record<string, string> = { 前端: '#85b8ff', 协作: '#b8acf6', 数据: '#4bce97', 后端: '#7ee2b8', 设计: '#f797d2', 测试: '#f5cd47', 运维: '#fea362', 文档: '#9dd9ee' };
+/** A theme's colour square: the artboard's colour for its themes, else a stable pick from the board-v2 palette. */
+export function themeColor(name: string): string {
+  if (KNOWN_THEME[name]) return KNOWN_THEME[name];
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
+  return THEME_COLORS[h % THEME_COLORS.length]!;
+}
+
+export type ThemeGroup = { theme: string; color: string; items: Project[] };
+/** Requirements of one space grouped by theme, themes in the board's requirement order (pinned, then most recent),
+ *  未分主题 last; archived ones left out. */
+export function themeTree(b: Board | undefined, space: string | undefined): ThemeGroup[] {
+  const ps = (b?.projects ?? []).filter((p) => !p.archived && (!space || (p.space ?? '') === space));
+  const by = new Map<string, Project[]>();
+  for (const p of ps) {
+    const t = (p.theme ?? '').trim();
+    by.set(t, [...(by.get(t) ?? []), p]);
+  }
+  const themes = [...by.keys()].filter(Boolean);
+  const out = themes.map((t) => ({ theme: t, color: themeColor(t), items: by.get(t)! }));
+  if (by.has('')) out.push({ theme: '', color: '#8c8f97', items: by.get('')! });
+  return out;
+}
+
+/** 完成 / 进行中 / 待办 counts of a requirement's live tasks (attention and review count as 进行中). */
+export function progressOf(list: Issue[]): { done: number; doing: number; todo: number; pct: number } {
+  const live = list.filter((i) => !i.archived);
+  const done = live.filter((i) => i.column === 'done').length;
+  const todo = live.filter((i) => i.column === 'todo').length;
+  const doing = live.length - done - todo;
+  return { done, doing, todo, pct: live.length ? Math.round((done * 100) / live.length) : 0 };
+}
+
+/** The sum of 估算 over the tasks that have one; null when none has. */
+export function estimateSum(list: Issue[]): number | null {
+  const xs = list.map((i) => i.estimate).filter((x): x is number => typeof x === 'number');
+  return xs.length ? xs.reduce((a, x) => a + x, 0) : null;
+}
+
+export const fmtNum = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+/** The description shown under the title: the requirement's own, else the first agent's claim text on its oldest
+ *  task, else its oldest task's body. */
+export function reqDescription(p: Project, list: Issue[]): string {
+  if (p.body) return p.body;
+  const old = [...list].sort((a, z) => (a.num ?? 0) - (z.num ?? 0));
+  for (const i of old) {
+    const t = (i.claims ?? []).map((c) => c.text).find(Boolean);
+    if (t) return t;
+  }
+  return old.map((i) => i.body).find((x) => !!x) ?? '';
+}
+
+export type Activity = { ts: number; kind: 'state' | 'pr' | 'claim' | 'doc' | 'event' | 'created'; text: string; issueId: string; count?: number };
+
+/** Jira's Activity → History from what the board already has, newest first: board events (等你处理 / 跑完 / CI /
+ *  可合并 / 突破), PRs opened or updated, agent claims and their status lines, each task's latest activity. */
+export function activityOf(b: Board | undefined, list: Issue[], limit = 30): Activity[] {
+  const ids = new Set(list.map((i) => i.id));
+  const out: Activity[] = [];
+  for (const e of b?.events ?? []) {
+    const iid = (e.ref || '').startsWith('issue:') ? e.ref.slice(6) : '';
+    if (iid && ids.has(iid)) out.push({ ts: e.ts, kind: 'event', text: e.text, issueId: iid });
+  }
+  for (const i of list) {
+    const id = taskId(i);
+    for (const c of i.claims ?? []) {
+      if (c.claimed_at) out.push({ ts: c.claimed_at, kind: 'claim', text: `${c.agent || 'agent'} 认领了 ${id}${c.requirement ? `，归到「${c.requirement}」` : ''}`, issueId: i.id });
+      if (c.text && c.updated_at && c.updated_at !== c.claimed_at) out.push({ ts: c.updated_at, kind: 'claim', text: `${id}：${c.text}`, issueId: i.id });
+    }
+    const seen = new Set<string>();
+    for (const w of i.workspaces) {
+      for (const p of w.prs ?? []) {
+        if (seen.has(p.url)) continue;
+        seen.add(p.url);
+        const ts = p.updated_at ? Date.parse(p.updated_at) / 1000 : 0;
+        if (ts) out.push({ ts, kind: 'pr', text: `${id} 的 PR #${p.number} ${p.state === 'MERGED' ? '已合并' : p.state === 'CLOSED' ? '已关闭' : '更新'}`, issueId: i.id });
+      }
+    }
+    if (i.last_at) out.push({ ts: i.last_at, kind: 'state', text: `${id} 现在是「${COL_ZH[i.column] ?? i.column}」· ${i.title}`, issueId: i.id });
+  }
+  // Back-to-back repeats of the same line (an agent's turns: 跑完了 × 12) fold into one row with a count, like
+  // the timeline does.
+  const folded: Activity[] = [];
+  for (const a of out.sort((x, z) => z.ts - x.ts)) {
+    const last = folded[folded.length - 1];
+    if (last && last.kind === a.kind && last.text === a.text && last.issueId === a.issueId) last.count = (last.count ?? 1) + 1;
+    else folded.push({ ...a });
+  }
+  return folded.slice(0, limit);
+}
+const COL_ZH: Record<string, string> = { todo: '待办', attention: '等你处理', running: '进行中', review: '待 review', done: '已完成' };
+
+/** Tasks linked to a requirement's tasks from outside it (Jira's "Linked work items"). */
+export function linkedOutside(b: Board | undefined, list: Issue[]): Array<{ from: Issue; type: string; to: Issue }> {
+  const ids = new Set(list.map((i) => i.id));
+  const out: Array<{ from: Issue; type: string; to: Issue }> = [];
+  for (const i of list)
+    for (const r of i.relations ?? []) {
+      const to = issueById(b, r.issue_id);
+      if (to) out.push({ from: i, type: r.type, to });
+    }
+  return out.filter((x, n, arr) => arr.findIndex((y) => y.from.id === x.from.id && y.to.id === x.to.id && y.type === x.type) === n && (ids.has(x.from.id) || ids.has(x.to.id)));
+}
+
+/** Date helpers for the ETA rows: today's YYYY-MM-DD (local time) and whether a date is past. */
+export function today(now = Date.now()): string {
+  const d = new Date(now);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+export const isOverdue = (date: string, now = Date.now()) => !!date && date < today(now);
+
+export const reqTitle = (p: Project | undefined) => (p ? projectName(p) : '');

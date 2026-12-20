@@ -1,0 +1,324 @@
+'use client';
+
+import { Card, useSkin } from '@agent-hub/ui';
+import type { Board, Issue } from '@shared/types';
+import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
+
+import { CardApprovals } from '@/features/approvals/Approvals';
+import { CategoryIcon } from '@/features/hierarchy/bits';
+import { useIssuePickers } from '@/features/issues/pickers';
+import { agentProgress, ciOf, handlingWorkspace, isLive, issueById, issuePrs, issueTags, prLabel, projectById, projectName, subtaskCount, taskId } from '@/lib/board';
+import { CAT_SOURCE_LABEL, categoryOf, catLong } from '@/lib/hierarchy';
+
+import { AgentAvatar, CtxRing, NeedIcon, PrioIcon, ReqChip, Sym, TagChip, useToneColor } from './bits';
+
+/** The card's left icon: the task's category (design H1), titled with where the category came from. */
+function CardCategory({ issue }: { issue: Issue }) {
+  const { cat, src } = categoryOf(issue);
+  return <CategoryIcon cat={cat} title={`类型：${catLong(cat)}（${CAT_SOURCE_LABEL[src]}）`} />;
+}
+
+export type CardDrag = { dragging: boolean; onPointerDown: (e: PointerEvent<HTMLDivElement>) => void };
+type CardProps = { board: Board | undefined; issue: Issue; selected: boolean; onOpen: (id: string) => void; drag?: CardDrag; grouped?: boolean };
+
+/** One board card: board design B's content (docs/design-b.md § Card) with the Jira-like meta row (2026-12-20) in
+ *  either skin — `grouped` (lanes on) drops the context ring. material3 draws it with Material parts (IssueCardM3).
+ *  `drag` makes it draggable between columns (pointer drag, useBoardDnd). */
+export function IssueCard(props: CardProps) {
+  const m3 = useSkin() === 'material3';
+  return m3 ? <IssueCardM3 {...props} /> : <IssueCardB {...props} />;
+}
+
+/** Design B with Jira's card (2026-12-20): title · needs / approvals / CI 失败 lines · [child: ↳ parent line] ·
+ *  requirement chip (Jira-epic style, a picker button, every card with a requirement) · user tags (kept) · meta row:
+ *  category icon (design H1: 产品 / 设计 / 前端 / 后端 … where Jira puts the type), task ID, [parent: ☰ done/total], open #PR with its
+ *  CI dot, spacer, [ungrouped: context ring], priority (always; unset = muted ＝), the handling agent's logo + live dot.
+ *  自动归入 / 已手动固定 / 状态为推断 and the last step are in the panel only. */
+function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }: CardProps) {
+  const tone = useToneColor();
+  const pk = useIssuePickers(board);
+  const p = projectById(board, i.project_id);
+  const ws = handlingWorkspace(i);
+  const prs = issuePrs(i).filter((x) => x.state === 'OPEN');
+  const pr = prs[0];
+  const fail = prs.reduce((n, x) => n + (ciOf(x).fail || 0), 0);
+  const showCtx = !grouped && (i.column === 'attention' || i.column === 'running');
+  const tags = issueTags(board, i);
+  const id = taskId(i);
+  const parent = i.parent_id ? issueById(board, i.parent_id) : undefined;
+  const sub = subtaskCount(board, i);
+  const prog = agentProgress(i);
+  return (
+    <Card
+      label={i.title}
+      selected={selected}
+      archived={i.archived}
+      dataIssue={i.id}
+      onClick={() => onOpen(i.id)}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpen(i.id);
+        }
+      }}
+      grab={!!drag}
+      dragging={drag?.dragging}
+      onPointerDown={drag?.onPointerDown}
+    >
+      <div className="t">{i.title}</div>
+      {i.needs ? (
+        <div className="need">
+          <NeedIcon />
+          <span>{i.needs}</span>
+        </div>
+      ) : null}
+      <CardApprovals board={board} issue={i} />
+      {i.ci_red ? (
+        <div className="need ci-red">
+          <NeedIcon />
+          <span>CI 失败{fail ? ` ${fail} 项` : ''}</span>
+        </div>
+      ) : null}
+      {parent ? (
+        <button
+          type="button"
+          className="par"
+          title={`父任务：${taskId(parent)} ${parent.title}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpen(parent.id);
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <span aria-hidden="true">↳</span>
+          <span className="pk">{taskId(parent)}</span>
+          <span className="pt">{parent.title}</span>
+        </button>
+      ) : null}
+      {p ? <ReqChip name={projectName(p)} color={p.color || '#738496'} onPick={(a) => pk.project(a, i)} /> : null}
+      {tags.length ? (
+        <div className="tags">
+          {tags.map((t) => (
+            <TagChip key={t.id} name={t.name} color={t.color} />
+          ))}
+        </div>
+      ) : null}
+      {prog ? (
+        <div className="cprog" role="progressbar" aria-label={prog.title} aria-valuenow={prog.pct} aria-valuemin={0} aria-valuemax={100}>
+          <i style={{ width: `${prog.pct}%` }} />
+        </div>
+      ) : null}
+      <div className="meta">
+        <CardCategory issue={i} />
+        {id ? (
+          <a
+            className="k"
+            href={`/?issue=${encodeURIComponent(i.id)}`}
+            title={`打开 ${id}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab / window: let the browser have it
+              e.preventDefault();
+              onOpen(i.id);
+            }}
+          >
+            {id}
+          </a>
+        ) : null}
+        {sub.total ? (
+          <span className="subs" title={`子任务：${sub.done} 个完成，共 ${sub.total} 个`} aria-label={`子任务：${sub.done} 个完成，共 ${sub.total} 个`}>
+            ☰ {sub.done}/{sub.total}
+          </span>
+        ) : null}
+        {prog ? (
+          <span className="prog" title={prog.title}>
+            {prog.label}
+          </span>
+        ) : null}
+        {pr ? (
+          <span className="mt" title={`${prLabel(pr)} · ${ciOf(pr).text}`}>
+            #{pr.number}
+            <span className="dot" style={{ background: tone(ciOf(pr).tone) }} title={ciOf(pr).text} />
+          </span>
+        ) : null}
+        <span className="sp" />
+        {showCtx ? <CtxRing c={i.context} /> : null}
+        <PrioIcon p={i.priority} always />
+        <AgentAvatar ws={ws} live={isLive(i)} />
+        {/* touch screens cannot drag: the same column picker as the panel's 状态 control (CSS shows it on coarse pointers) */}
+        <button
+          type="button"
+          className="cmove"
+          aria-haspopup="dialog"
+          title="移到另一列"
+          onClick={(e) => {
+            e.stopPropagation();
+            pk.column(e.currentTarget, i);
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          移到…
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+/** material3 (the default skin since 2026-12-20): IssueCardB's content in the same order, drawn with Material 3 parts
+ *  and the board-v2 colours (docs/design-b.md § Material 3) — a filled card surface with a ripple, Material Symbols for
+ *  the needs / CI / parent / sub-task marks, an md-assist-chip for the requirement (▾ opens the picker), and the same
+ *  meta row: category icon, task ID, sub-tasks, open #PR + CI dot, [ungrouped: context ring], priority, agent logo. */
+function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false }: CardProps) {
+  const tone = useToneColor();
+  const pk = useIssuePickers(board);
+  const p = projectById(board, i.project_id);
+  const ws = handlingWorkspace(i);
+  const prs = issuePrs(i).filter((x) => x.state === 'OPEN');
+  const pr = prs[0];
+  const fail = prs.reduce((n, x) => n + (ciOf(x).fail || 0), 0);
+  const showCtx = !grouped && (i.column === 'attention' || i.column === 'running');
+  const tags = issueTags(board, i);
+  const id = taskId(i);
+  const parent = i.parent_id ? issueById(board, i.parent_id) : undefined;
+  const sub = subtaskCount(board, i);
+  const prog = agentProgress(i);
+  const reqName = p ? projectName(p) : '';
+  return (
+    <Card
+      label={i.title}
+      selected={selected}
+      archived={i.archived}
+      dataIssue={i.id}
+      onClick={() => onOpen(i.id)}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpen(i.id);
+        }
+      }}
+      grab={!!drag}
+      dragging={drag?.dragging}
+      onPointerDown={drag?.onPointerDown}
+    >
+      <div className="t">{i.title}</div>
+      {i.needs ? (
+        <div className="need">
+          <Sym name="back_hand" />
+          <span>{i.needs}</span>
+        </div>
+      ) : null}
+      <CardApprovals board={board} issue={i} />
+      {i.ci_red ? (
+        <div className="need ci-red">
+          <Sym name="error" />
+          <span>CI 失败{fail ? ` ${fail} 项` : ''}</span>
+        </div>
+      ) : null}
+      {parent ? (
+        <button
+          type="button"
+          className="par"
+          title={`父任务：${taskId(parent)} ${parent.title}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpen(parent.id);
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <Sym name="subdirectory_arrow_right" />
+          <span className="pk">{taskId(parent)}</span>
+          <span className="pt">{parent.title}</span>
+        </button>
+      ) : null}
+      {p ? (
+        <md-assist-chip
+          class="reqchip"
+          has-icon
+          title={`需求：${reqName}（点一下修改）`}
+          aria-label={`需求：${reqName}（点一下修改）`}
+          aria-haspopup="dialog"
+          onClick={(e: MouseEvent<HTMLElement>) => {
+            e.stopPropagation();
+            pk.project(e.currentTarget, i);
+          }}
+          onKeyDown={(e: KeyboardEvent<HTMLElement>) => e.stopPropagation()}
+        >
+          <i slot="icon" className="rsq" style={{ background: p.color || '#738496' }} />
+          <span className="rq">
+            <span className="rn">{reqName}</span>
+            <span className="sym car" aria-hidden="true">
+              arrow_drop_down
+            </span>
+          </span>
+        </md-assist-chip>
+      ) : null}
+      {tags.length ? (
+        <div className="tags">
+          {tags.map((t) => (
+            <TagChip key={t.id} name={t.name} color={t.color} />
+          ))}
+        </div>
+      ) : null}
+      {prog ? (
+        <div className="cprog" role="progressbar" aria-label={prog.title} aria-valuenow={prog.pct} aria-valuemin={0} aria-valuemax={100}>
+          <i style={{ width: `${prog.pct}%` }} />
+        </div>
+      ) : null}
+      <div className="meta">
+        <CardCategory issue={i} />
+        {id ? (
+          <a
+            className="k"
+            href={`/?issue=${encodeURIComponent(i.id)}`}
+            title={`打开 ${id}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab / window: let the browser have it
+              e.preventDefault();
+              onOpen(i.id);
+            }}
+          >
+            {id}
+          </a>
+        ) : null}
+        {sub.total ? (
+          <span className="subs" title={`子任务：${sub.done} 个完成，共 ${sub.total} 个`} aria-label={`子任务：${sub.done} 个完成，共 ${sub.total} 个`}>
+            <Sym name="checklist" />
+            {sub.done}/{sub.total}
+          </span>
+        ) : null}
+        {prog ? (
+          <span className="prog" title={prog.title}>
+            {prog.label}
+          </span>
+        ) : null}
+        {pr ? (
+          <span className="mt" title={`${prLabel(pr)} · ${ciOf(pr).text}`}>
+            #{pr.number}
+            <span className="dot" style={{ background: tone(ciOf(pr).tone) }} title={ciOf(pr).text} />
+          </span>
+        ) : null}
+        <span className="sp" />
+        {showCtx ? <CtxRing c={i.context} /> : null}
+        <PrioIcon p={i.priority} always />
+        <AgentAvatar ws={ws} live={isLive(i)} />
+        {/* touch screens cannot drag: the same column picker as the panel's 状态 control (CSS shows it on coarse pointers) */}
+        <button
+          type="button"
+          className="cmove"
+          aria-haspopup="dialog"
+          title="移到另一列"
+          onClick={(e) => {
+            e.stopPropagation();
+            pk.column(e.currentTarget, i);
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          移到…
+        </button>
+      </div>
+    </Card>
+  );
+}

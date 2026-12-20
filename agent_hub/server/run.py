@@ -1,0 +1,65 @@
+"""One process, two listeners: app (board + API) and content (progress pages + docs), plus the idle watch."""
+from __future__ import annotations
+
+import threading
+from http.server import ThreadingHTTPServer
+
+from .. import config, events
+from . import app, content
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+    request_queue_size = 128          # browsers fetch many Next.js chunks at once; the default 5 resets connections
+
+
+def make_servers(cfg=None):
+    cfg = cfg or config.get()
+    a = Server(('127.0.0.1', cfg.app_port), app.handler(cfg.app_port))
+    c = Server(('127.0.0.1', cfg.content_port), content.handler(cfg.content_port))
+    return a, c
+
+
+def serve(idle_watch=True):
+    a, c = make_servers()
+    if idle_watch:
+        events.start_idle_watch()
+    try:
+        from .. import dispatch
+        dispatch.ensure_scheduler()       # reaps finished runs, starts queued ones, recovers after a restart
+    except ImportError:
+        pass
+    threading.Thread(target=c.serve_forever, daemon=True, name='content').start()
+    threading.Thread(target=_warm_board, daemon=True, name='warm-board').start()
+    threading.Thread(target=_docs_loop, daemon=True, name='docs-loop').start()
+    a.serve_forever()
+
+
+def _docs_loop():
+    """The docs space (agent_hub.doc_scan): a full pass at start (cold: every transcript once, ~20 s on a busy
+    machine), then an incremental pass every REFRESH_S seconds (only grown transcripts and changed files)."""
+    import time
+
+    from .. import doc_scan
+    while True:
+        try:
+            from . import writes as W
+            c = W.cfg()
+            doc_scan.maybe_refresh(c, W.get_store(c))
+        except Exception:
+            pass
+        time.sleep(doc_scan.REFRESH_S)
+
+
+def _warm_board():
+    """Build the board once in the background, so the first page after a start does not wait for the cold scan
+    (reading every session file takes ~1 s the first time)."""
+    try:
+        from . import writes as W
+        W.get_board()
+    except Exception:
+        pass
+    finally:
+        from ..store import close_thread
+        close_thread()

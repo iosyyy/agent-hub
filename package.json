@@ -1,0 +1,29 @@
+{
+  "name": "agent-hub",
+  "version": "0.3.0",
+  "private": true,
+  "description": "A local workspace for the coding agents running on this machine",
+  "license": "MIT",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "pnpm --filter @agent-hub/ui run tokens && pnpm --filter @agent-hub/web run build",
+    "check": "pnpm --filter @agent-hub/ui run tokens:check && pnpm -r run check && python3 -m compileall -q agent_hub bin scripts tests",
+    "lint": "pnpm -r run lint && node scripts/ruff.mjs check",
+    "format": "prettier --write . && node scripts/ruff.mjs format scripts",
+    "format:check": "prettier --check .",
+    "test": "python3 -m unittest discover -s tests -t . && pnpm -r run test",
+    "test:web": "pnpm -r run test",
+    "e2e": "pnpm --filter @agent-hub/web run e2e",
+    "generate-types": "python3 scripts/generate_types.py",
+    "generate-types:check": "python3 scripts/generate_types.py --check",
+    "tokens": "pnpm --filter @agent-hub/ui run tokens"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  },
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=10"
+  },
+  "packageManager": "pnpm@10.28.2"
+}

@@ -1,0 +1,1102 @@
+"""Hand-maintained schema of the HTTP API payloads (docs/api-v2.md and docs/api-v3.md), as TypedDicts.
+
+scripts/generate_types.py turns this module plus the dataclasses in agent_hub/model.py into shared/types.ts, which the
+web front end imports. Change a payload here (and in the docs) first, then run `pnpm generate-types`.
+Standard library only. Names listed in EXPORTS are emitted, in that order.
+"""
+
+import os
+import sys
+from typing import Literal, NotRequired, TypedDict
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from agent_hub import model  # noqa: E402
+from agent_hub.categories import CATEGORIES  # noqa: E402
+
+# ---- enums -----------------------------------------------------------------------------------------
+Column = Literal[model.COLUMNS]
+"""Board column. Derived by the server unless the user moved the card (column_source = manual)."""
+Source = Literal[model.SOURCES]
+SessionState = Literal[model.SESSION_STATES]
+IssueType = Literal["story", "task", "bug"]
+ColumnSource = Literal["derived", "manual"]
+PrState = Literal["OPEN", "MERGED", "CLOSED", ""]
+Priority = Literal["urgent", "high", "medium", "low"]
+RelationType = Literal["blocks", "blocked_by", "related", "duplicate"]
+RunState = Literal["queued", "running", "done", "failed", "stopped", "awaiting_approval"]
+DocKind = Literal["design", "spec", "report", "note"]
+StepStatus = Literal["RUNNING", "PASS", "FAIL", "DONE", "WARN", "PENDING", "INFO", "SKIP"]
+SkinName = Literal["board-v2", "material3"]
+ChatExecutor = Literal["claude", "codex"]
+ApprovalState = Literal["pending", "allowed", "denied", "expired"]
+Category = Literal[CATEGORIES]
+"""What kind of work a task is (design H1): the card's left icon and the 类型 chip (agent_hub/categories.py)."""
+CategorySource = Literal["user", "agent", "ai", "title", "repo", "default"]
+"""Where the category came from: picked by hand, by the task's agent (set_meta), by the inbox AI pass, a title prefix
+([FE] / [前端] …), the repo side, else 杂项."""
+MetaBy = Literal["user", "agent"]
+"""Who set a priority / the tags: the user's own choice is never overwritten by an agent."""
+ReqStatus = Literal["todo", "running", "done"]
+StateSource = Literal["hook", "agent", "record", "inferred"]
+"""Where a session's state came from: a fresh hook beat, the agent's own set_status, the app's own record (Claude
+Desktop), or inference from transcript files."""
+
+
+# ---- GET /api/v2/board ------------------------------------------------------------------------------
+class Health(TypedDict):
+    """One discovery source's health line in the sidebar."""
+
+    source: str
+    ok: bool
+    count: int
+    note: str
+    level: NotRequired[Literal["ok", "warn", "error"]]
+
+
+class AgentSlot(TypedDict):
+    profile: str
+    label: str
+    running: int
+    cap: int
+
+
+class DocRef(TypedDict):
+    id: str
+    title: str
+    kind: str
+    url: str
+
+
+class Project(TypedDict):
+    """A requirement (= project)."""
+
+    id: str
+    key: str
+    title: str
+    color: str
+    source: str
+    evidence: str
+    pinned: bool
+    issue_count: int
+    repos: list[str]
+    last_at: float
+    archived: bool
+    docs: NotRequired[list[DocRef]]
+    space: NotRequired[str]
+    """Space (Jira-style project) key most of its tasks have; MISC when none has one."""
+    theme: NotRequired[str | None]
+    """Big theme (大主题, = Jira Initiative) an agent filed the requirement under with link_requirement, e.g. 前端."""
+    theme_manual: NotRequired[bool]
+    """The theme was set by hand: agents no longer change it."""
+    rid: NotRequired[str]
+    """Requirement ID "<space>-R<n>" (HUB-R3): given the first time it is seen in its space, never renumbered."""
+    seq: NotRequired[int]
+    rid_aliases: NotRequired[list[str]]
+    """Older IDs from spaces the requirement was in before."""
+    body: NotRequired[str]
+    """Description (描述) set on the requirement page; empty when none."""
+    status: NotRequired[ReqStatus]
+    """status_manual when set, else derived from its tasks (all done -> done, any started -> running, else todo)."""
+    status_manual: NotRequired[ReqStatus | None]
+    priority: NotRequired[Priority | None]
+    eta: NotRequired[dict[str, str]]
+    """计划完成日期 per category ({"pm": "2026-12-24"}), like Jira's Set PRD / Design / Dev ETA."""
+
+
+class ContextUse(TypedDict):
+    used: int
+    window: int
+
+
+class Membership(TypedDict):
+    source: str
+    evidence: str
+    locked: bool
+
+
+class ProgressStep(TypedDict):
+    ts: str
+    step: str
+    status: str
+    text: str
+    major: bool
+
+
+class StalePr(TypedDict):
+    label: str
+    url: str
+    state: str
+
+
+class Progress(TypedDict):
+    id: str
+    title: str
+    url: str
+    counts: dict[str, int]
+    total: int
+    recent: list[ProgressStep]
+    idle_h: float | None
+    stale_prs: list[StalePr]
+
+
+class CiCounts(TypedDict, total=False):
+    pass_: int  # emitted as "pass"
+    fail: int
+    pending: int
+    skipped: int
+
+
+class Pr(TypedDict):
+    url: str
+    repo: str
+    number: int
+    title: str
+    state: PrState
+    draft: bool
+    ci: CiCounts
+    review: str
+    merge_state: str
+    branch: str
+    updated_at: str
+
+
+class RunSession(TypedDict):
+    session_id: str
+    started_at: float
+    turns: int
+
+
+class Run(TypedDict):
+    """A run Agent Hub started itself (dispatch)."""
+
+    id: str
+    state: RunState
+    profile: str
+    model: str
+    cost_usd: float | None
+    budget_usd: float | None
+    permission_mode: str
+    worktree: str
+    branch: str
+    started_at: float | None
+    ended_at: float | None
+    error: str | None
+    session_id: str | None
+    sessions: NotRequired[list[RunSession]]
+
+
+class DevServer(TypedDict):
+    state: str
+    port: int | None
+    url: str | None
+    preview_url: str | None
+
+
+class Workspace(TypedDict):
+    """One agent conversation working on an issue (Desktop, CLI, Codex, hub run, chat)."""
+
+    id: str
+    source: str
+    native_id: str
+    model: str
+    state: str
+    live: bool
+    branch: str
+    worktree: str
+    open_url: str
+    progress: Progress | None
+    prs: list[Pr]
+    report: str
+    last_at: float
+    title: NotRequired[str]
+    cwd: NotRequired[str]
+    run: NotRequired[Run | None]
+    dev: NotRequired[DevServer | None]
+    state_source: NotRequired[StateSource]
+
+
+class Claim(TypedDict):
+    """What an agent session declared itself (docs/api-v3.md § M): the task it holds, the requirement it filed its
+    task under, its own one-line status."""
+
+    session: str
+    agent: str
+    issue_id: str | None
+    issue_key: str
+    requirement_id: str | None
+    requirement: str
+    theme: str | None
+    text: str
+    state: Literal["running", "waiting", "done"] | None
+    claimed_at: float | None
+    updated_at: float | None
+    forced: bool
+    progress: NotRequired[str | None]
+    title: NotRequired[str]
+    live: NotRequired[bool]
+    stale: NotRequired[bool]
+
+
+class Relation(TypedDict):
+    id: str
+    type: RelationType
+    issue_id: str
+
+
+class Collapsed(TypedDict):
+    count: int
+
+
+class Issue(TypedDict):
+    id: str
+    key: str
+    num: NotRequired[int]
+    space: NotRequired[str]
+    seq: NotRequired[int]
+    title: str
+    type: IssueType
+    project_id: str | None
+    repo: str
+    column: Column
+    column_source: ColumnSource
+    needs: str | None
+    ci_red: bool
+    last_step: str | None
+    context: ContextUse | None
+    membership: Membership
+    state_guessed: bool
+    workspaces: list[Workspace]
+    docs: list[DocRef]
+    archived: bool
+    last_at: float
+    created_by: NotRequired[Literal["user", "auto"]]
+    body: NotRequired[str | None]
+    runs: NotRequired[list[Run]]
+    priority: NotRequired[Priority | None]
+    tags: NotRequired[list[str]]
+    parent_id: NotRequired[str | None]
+    children: NotRequired[list[str]]
+    relations: NotRequired[list[Relation]]
+    derived_from: NotRequired[str | None]
+    collapsed: NotRequired[Collapsed | None]
+    space: NotRequired[str]
+    """Space key (SHOP, LAB, HUB, an auto key, MISC). The task's ID is f"{space}-{seq}"."""
+    seq: NotRequired[int]
+    """Number of the task in its space: given the first time it is seen there, never renumbered."""
+    space_aliases: NotRequired[list[str]]
+    """Older IDs from spaces the task was in before (search finds them too)."""
+    space_evidence: NotRequired[str]
+    """Why this space (Chinese): edited files, the session's working dir, the task's repo, its requirement."""
+    claims: NotRequired[list[Claim]]
+    """Claims of its sessions (and claims naming it), newest first."""
+    state_source: NotRequired[StateSource | None]
+    """Best source among its live sessions (else among all): hook > agent > record > inferred."""
+    category: NotRequired[Category]
+    category_source: NotRequired[CategorySource]
+    priority_source: NotRequired[MetaBy | None]
+    """Who set the priority (null when none is set)."""
+    tags_source: NotRequired[MetaBy | None]
+    estimate: NotRequired[float | None]
+    """估算 (Jira story points), summed per requirement."""
+
+
+class PrOwner(TypedDict):
+    title: str
+    model: str
+    native_id: str
+
+
+class BoardPr(Pr):
+    """Every OPEN PR of any workspace."""
+
+    issue_id: str
+    owner: PrOwner
+
+
+class BoardEvent(TypedDict):
+    id: int
+    ts: float
+    kind: str
+    ref: str
+    text: str
+    major: bool
+    seen: bool
+
+
+class InboxSuggestion(TypedDict):
+    issue_id: str
+    project_id: str
+    evidence: str
+    source: NotRequired[Literal['ai']]
+    action: NotRequired[Literal['project', 'new', 'archive']]
+    new_title: NotRequired[str]
+
+
+class InboxAi(TypedDict):
+    """The last AI pass over 未归类 (POST /api/v2/inbox/classify)."""
+
+    state: Literal['running', 'done', 'failed']
+    at: float
+    finished_at: NotRequired[float]
+    cost: NotRequired[float]
+    error: NotRequired[str]
+    count: NotRequired[int]
+    suggested: NotRequired[int]
+
+
+class ProfileBlocked(TypedDict):
+    reason: str
+    at: float
+
+
+class Profile(TypedDict):
+    name: str
+    label: str
+    model: str
+    cap: int
+    running: int
+    queued: int
+    # the CLI behind this tier last failed for an account reason (spend cap, quota) — agent_hub/health.py
+    blocked: NotRequired[ProfileBlocked | None]
+
+
+class RepoCap(TypedDict):
+    name: str
+    short: str
+    side: str
+    path: str | None
+
+
+class UiCap(TypedDict):
+    """docs/api-v3.md § L: the deployed skin and the ones available."""
+
+    skin: SkinName
+    skins: list[SkinName]
+    wip: NotRequired[dict[str, int]]
+
+
+class Capabilities(TypedDict):
+    write: bool
+    dispatch: bool
+    profiles: list[Profile]
+    permission_modes: list[str]
+    default_profile: str
+    default_budget_usd: float | None
+    default_permission_mode: str
+    repos: list[RepoCap]
+    switches: dict[str, bool]
+    content_port: NotRequired[int]
+    ui: NotRequired[UiCap]
+
+
+class Tag(TypedDict):
+    id: str
+    name: str
+    color: str
+    count: int
+
+
+class Approval(TypedDict):
+    id: str
+    run_id: str
+    tool: str
+    input_summary: str
+    state: ApprovalState
+
+
+class Space(TypedDict):
+    """A Jira-style project: tasks are numbered per space (SHOP-12, LAB-3, HUB-8)."""
+
+    key: str
+    name: str
+    color: str
+    logo: NotRequired[bool]
+    issue_count: int
+    waiting: int
+    running: int
+
+
+class Board(TypedDict):
+    """GET /api/v2/board (ETag; 304 when unchanged)."""
+
+    now: float
+    version: str
+    health: list[Health]
+    agents: list[AgentSlot]
+    projects: list[Project]
+    issues: list[Issue]
+    prs: list[BoardPr]
+    events: list[BoardEvent]
+    inbox_suggestions: list[InboxSuggestion]
+    inbox_ai: NotRequired[InboxAi]
+    capabilities: NotRequired[Capabilities]
+    tags: NotRequired[list[Tag]]
+    approvals: NotRequired[list[Approval]]
+    docs_count: NotRequired[int]
+    """Sidebar 文档 count: docs found in place (copies folded) plus copied docs."""
+    activity_24h: NotRequired[list[int]]
+    """Sidebar 近 24 小时 (design S3): board events per local hour of day (0..23) over the last 24 hours."""
+    events_24h: NotRequired[int]
+    """Their total."""
+    spaces: NotRequired[list[Space]]
+    """Configured spaces (even empty) in config order, then auto spaces by task count, then MISC when used."""
+    wip: NotRequired[dict[str, int]]
+    """Column WIP limits from settings ({column: max cards}); a column over its limit shows its header in red."""
+    _note: NotRequired[str]
+
+
+# ---- search -----------------------------------------------------------------------------------------
+class SearchResult(TypedDict):
+    kind: Literal["issue", "project", "pr", "doc", "action"]
+    id: str
+    title: str
+    sub: str
+    hit: str
+    href: NotRequired[str]
+
+
+class SearchResponse(TypedDict):
+    results: list[SearchResult]
+
+
+# ---- writes (POST / PATCH, header X-Agent-Hub: 1) ---------------------------------------------------
+class WriteError(TypedDict):
+    """Every failed write: a Chinese sentence for people, with 400 / 403 / 404 / 409 / 501."""
+
+    ok: Literal[False]
+    error: str
+
+
+class CreateIssueBody(TypedDict):
+    title: str
+    body: NotRequired[str]
+    project_id: NotRequired[str | None]
+    repo: NotRequired[str]
+    then: Literal["todo", "dispatch"]
+    profile: NotRequired[str]
+    budget_usd: NotRequired[float]
+    permission_mode: NotRequired[str]
+    priority: NotRequired[Priority | None]
+    tags: NotRequired[list[str]]
+    parent_id: NotRequired[str | None]
+    category: NotRequired[Category]
+
+
+class CreateIssueReply(TypedDict):
+    ok: Literal[True]
+    issue_id: str
+    run: NotRequired[Run]
+
+
+class PatchIssueBody(TypedDict, total=False):
+    title: str
+    body: str
+    column: Column | None
+    archived: bool | None
+    project_id: str | None
+    priority: Priority | None
+    tags: list[str]
+    parent_id: str | None
+
+
+class MoveSessionBody(TypedDict):
+    session: str
+    target: str | None
+
+
+class CreateProjectBody(TypedDict):
+    title: str
+    key: NotRequired[str]
+
+
+class CreateProjectReply(TypedDict):
+    ok: Literal[True]
+    project_id: str
+
+
+class PatchProjectBody(TypedDict, total=False):
+    title: str
+    pinned: bool
+    archived: bool
+    theme: str | None
+    body: str | None
+    status: ReqStatus | None
+    priority: Priority | None
+    eta: dict[str, str | None]
+
+
+class IssueMetaBody(TypedDict, total=False):
+    """PATCH /api/v2/issues/<id>/meta. From an agent (X-Agent-Hub-Caller) the user's own choices are kept."""
+
+    priority: Priority | None
+    tags: list[str]
+    parent_id: str | None
+    category: Category | None
+    estimate: float | None
+
+
+class AgentMetaBody(TypedDict):
+    """POST /api/v2/claims/meta (MCP set_meta, `hub meta`): the agent picks its task's category / priority / tags."""
+
+    session: str
+    task: NotRequired[str]
+    category: NotRequired[Category]
+    priority: NotRequired[Priority]
+    tags: NotRequired[list[str]]
+
+
+class InboxAcceptBody(TypedDict):
+    issue_id: str
+    project_id: str
+
+
+class DispatchBody(TypedDict):
+    profile: str
+    budget_usd: NotRequired[float]
+    permission_mode: NotRequired[str]
+    repo: NotRequired[str]
+    note: NotRequired[str]
+    images: NotRequired[list[str]]
+
+
+class DispatchReply(TypedDict):
+    ok: Literal[True]
+    run: Run
+
+
+class RunMessageBody(TypedDict):
+    text: str
+    images: NotRequired[list[str]]
+
+
+class RunLogEntry(TypedDict):
+    ts: float
+    kind: Literal["text", "tool", "result", "error", "system"]
+    text: str
+
+
+class RunLogResponse(TypedDict):
+    run: Run
+    log: list[RunLogEntry]
+
+
+class CreateDocBody(TypedDict):
+    title: str
+    kind: DocKind
+    issue_id: NotRequired[str]
+    project_id: NotRequired[str]
+    path: NotRequired[str]
+    content: NotRequired[str]
+    format: NotRequired[Literal["html", "md"]]
+
+
+class CreateDocReply(TypedDict):
+    ok: Literal[True]
+    doc_id: str
+    url: str
+    linked: NotRequired[str | None]
+    storage: NotRequired[Literal["hardlink", "symlink", "mixed", "generated"]]
+    """A file is linked, not copied: hard link for spec / design / PRD, else symbolic (only when a path was given)."""
+    note: NotRequired[str]
+    """Set when a hard link was impossible (another file system) and a symbolic link was stored instead."""
+
+
+class DocLinkBody(TypedDict, total=False):
+    """A found doc (f_…) has one place: a new link replaces the old; project_id "inbox" pins it to 未归类;
+    unlink without a target drops every manual link."""
+
+    issue_id: str
+    project_id: str
+    unlink: bool
+
+
+# ---- docs space (design D1, docs/api-v2.md "Docs space") ------------------------------------------------
+DocType = Literal["prd", "meeting", "codex_review", "report", "design", "spec", "progress"]
+"""PRD · 会议纪要 · Codex 评审 · 报告 · 设计稿 · 规格 · 进度页 (by path, docs/design-d1.md)."""
+
+
+class DocAuthor(TypedDict):
+    """The session that first wrote the file; name '你' and empty ids when no agent wrote it."""
+
+    name: str
+    model: str
+    session_title: str
+    session_id: str
+    source: str
+    at: float | None
+
+
+class DocRequirement(TypedDict):
+    how: Literal["manual", "ticket", "author", "cwd"] | None
+    evidence: str
+
+
+class DocItem(TypedDict):
+    id: str
+    title: str
+    type: DocType
+    type_label: str
+    source: Literal["found", "copied"]
+    path: str
+    rel: str
+    root: str
+    format: str
+    date: float
+    url: str
+    author: DocAuthor
+    project_id: str | None
+    requirement: DocRequirement
+    ref_count: int
+    space: NotRequired[str]
+    """Its requirement's space, else the space of the repo it lives in, else MISC."""
+
+
+class DocTypeInfo(TypedDict):
+    id: DocType
+    label: str
+    bg: str
+    fg: str
+
+
+class DocScanState(TypedDict):
+    at: float | None
+    took_s: float | None
+    docs: int | None
+    error: str
+    scanning: bool
+
+
+class DocGroup(TypedDict):
+    """One requirement in the tree; project_id null = 未归类 (one group per space, after the requirements)."""
+
+    project_id: str | None
+    key: str
+    title: str
+    color: str
+    count: int
+    docs: list[DocItem]
+    space: NotRequired[str]
+
+
+class DocSpace(TypedDict):
+    key: str
+    name: str
+    color: str
+    count: int
+
+
+class DocsTree(TypedDict):
+    """GET /api/v2/docs"""
+
+    scan: DocScanState
+    types: list[DocTypeInfo]
+    total: int
+    groups: list[DocGroup]
+    spaces: NotRequired[list[DocSpace]]
+    """Spaces the groups use, in the board's order (tree: space -> requirement -> docs)."""
+
+
+class DocTocEntry(TypedDict):
+    level: int
+    text: str
+    anchor: str | None
+
+
+class DocLinkedIssue(TypedDict):
+    id: str
+    title: str
+    column: str
+    project_id: str | None
+    how: Literal["linked", "read", "wrote"]
+
+
+class DocHistoryEntry(TypedDict):
+    kind: Literal["git", "mtime"]
+    at: float
+    sha: str
+    who: str
+    text: str
+
+
+class DocLinkRow(TypedDict):
+    doc_id: str
+    target: str
+    created_at: float | None
+
+
+class DocDetail(TypedDict):
+    """GET /api/v2/docs/<id>. body_html: Markdown / text rendered and escaped (null for HTML: show frame_url)."""
+
+    doc: DocItem
+    body_html: str | None
+    frame_url: str
+    toc: list[DocTocEntry]
+    linked_issues: list[DocLinkedIssue]
+    siblings: list[DocItem]
+    history: list[DocHistoryEntry]
+    copies: list[str]
+    links: list[DocLinkRow]
+    types: list[DocTypeInfo]
+
+
+class BlogDoc(TypedDict):
+    id: str
+    title: str
+    type: DocType
+    type_label: str
+    author: str
+    session_title: str
+    ts: float
+    url: str
+    project_id: str | None
+
+
+class BlogPr(TypedDict):
+    url: str
+    label: str
+    title: str
+    ts: float
+
+
+class BlogAttention(TypedDict):
+    id: int
+    text: str
+    ref: str
+    ts: float
+
+
+class BlogCounts(TypedDict):
+    docs: int
+    prs_opened: int
+    prs_merged: int
+    attention: int
+
+
+class BlogDaily(TypedDict):
+    """「今天 agent 做了什么」: one per local day with activity."""
+
+    kind: Literal["daily"]
+    id: str
+    date: str
+    ts: float
+    title: str
+    summary: str
+    counts: BlogCounts
+    docs: list[BlogDoc]
+    prs_opened: list[BlogPr]
+    prs_merged: list[BlogPr]
+    attention: list[BlogAttention]
+
+
+class BlogMeeting(TypedDict):
+    """One post per meeting minute, with its first conclusion paragraph."""
+
+    kind: Literal["meeting"]
+    id: str
+    date: str
+    ts: float
+    title: str
+    doc_id: str
+    url: str
+    author: DocAuthor
+    project_id: str | None
+    excerpt: str
+
+
+BlogPost = BlogDaily | BlogMeeting
+
+
+class BlogReply(TypedDict):
+    """GET /api/v2/blog?before=YYYY-MM-DD&days=7 — newest first; next_before pages back."""
+
+    posts: list[BlogPost]
+    next_before: str | None
+
+
+class DocsRoot(TypedDict):
+    value: str
+    kind: Literal["path", "progress", "repos"]
+    label: str
+    exists: bool
+    default: bool
+    dirs: list[str]
+    docs: int
+
+
+class DocsRootsReply(TypedDict):
+    """GET /api/v2/settings/docs-roots"""
+
+    roots: list[DocsRoot]
+    defaults: list[str]
+    scan: DocScanState
+
+
+class DocsRootBody(TypedDict):
+    """POST (add) / DELETE (remove) /api/v2/settings/docs-roots: an absolute dir, or @progress / @repos."""
+
+    path: str
+
+
+class DocsRootsWriteReply(TypedDict):
+    ok: Literal[True]
+    roots: list[str]
+
+
+class SpaceConfig(TypedDict):
+    key: str
+    name: str
+    color: NotRequired[str]
+    repos: list[str]
+    """Globs on the main checkout path (~/ allowed)."""
+
+
+class AutoSpace(TypedDict):
+    key: str
+    name: str
+    repo: str
+    color: str
+
+
+class SpacesSettings(TypedDict):
+    """GET /api/v2/settings/spaces"""
+
+    spaces: list[SpaceConfig]
+    auto: list[AutoSpace]
+    misc: SpaceConfig
+    defaults: list[SpaceConfig]
+    is_default: bool
+
+
+class SpacesPutBody(TypedDict):
+    """PUT /api/v2/settings/spaces"""
+
+    spaces: list[SpaceConfig]
+
+
+class SpacesPutReply(TypedDict):
+    ok: Literal[True]
+    spaces: list[SpaceConfig]
+
+
+class EventsSeenBody(TypedDict):
+    ids: list[int]
+
+
+class OkReply(TypedDict):
+    ok: Literal[True]
+
+
+# ---- chat (docs/api-v3.md § K) ----------------------------------------------------------------------
+class CreateChatBody(TypedDict):
+    executor: ChatExecutor
+    profile: NotRequired[str]
+    dir: NotRequired[str]
+    wid: NotRequired[str]
+    repo: NotRequired[str]
+    resume_session: NotRequired[str]
+    fork: NotRequired[bool]
+    permission_mode: NotRequired[str]
+    issue_id: NotRequired[str]
+
+
+class Chat(TypedDict):
+    id: str
+    executor: ChatExecutor
+    profile: str
+    model: str
+    dir: str
+    issue_id: str | None
+    session_id: str | None
+    state: Literal["idle", "running", "closed", "error"]
+    permission_mode: str
+    cost_usd: float
+    budget_usd: float | None
+    created_at: float
+    last_at: float
+
+
+class ChatMessage(TypedDict):
+    role: Literal["user", "assistant", "tool", "tool_result", "system"]
+    text: str
+    ts: NotRequired[float]
+    name: NotRequired[str]
+    input_summary: NotRequired[str]
+    summary: NotRequired[str]
+
+
+class ChatReply(TypedDict):
+    ok: Literal[True]
+    chat: Chat
+
+
+class ChatDetail(TypedDict):
+    chat: Chat
+    messages: list[ChatMessage]
+
+
+class ChatPostBody(TypedDict):
+    text: str
+    images: NotRequired[list[str]]
+
+
+class ChatDeltaEvent(TypedDict):
+    event: Literal["delta"]
+    text: str
+
+
+class ChatToolEvent(TypedDict):
+    event: Literal["tool"]
+    name: str
+    input_summary: str
+
+
+class ChatToolResultEvent(TypedDict):
+    event: Literal["tool_result"]
+    summary: str
+
+
+class ChatResultEvent(TypedDict):
+    event: Literal["result"]
+    cost_usd: float
+    duration: float
+
+
+class ChatStateEvent(TypedDict):
+    event: Literal["state"]
+    state: str
+
+
+class ChatErrorEvent(TypedDict):
+    event: Literal["error"]
+    error: str
+
+
+ChatStreamEvent = (
+    ChatDeltaEvent | ChatToolEvent | ChatToolResultEvent | ChatResultEvent | ChatStateEvent | ChatErrorEvent
+)
+"""One SSE message from GET /api/v2/chats/<id>/stream (the SSE event name is `event`)."""
+
+EXPORTS = [
+    "Column",
+    "Source",
+    "SessionState",
+    "IssueType",
+    "ColumnSource",
+    "PrState",
+    "Priority",
+    "RelationType",
+    "RunState",
+    "DocKind",
+    "StepStatus",
+    "SkinName",
+    "ChatExecutor",
+    "ApprovalState",
+    "StateSource",
+    "Category",
+    "CategorySource",
+    "MetaBy",
+    "ReqStatus",
+    "Health",
+    "AgentSlot",
+    "DocRef",
+    "Project",
+    "ContextUse",
+    "Membership",
+    "ProgressStep",
+    "StalePr",
+    "Progress",
+    "CiCounts",
+    "Pr",
+    "RunSession",
+    "Run",
+    "DevServer",
+    "Workspace",
+    "Claim",
+    "Relation",
+    "Collapsed",
+    "Issue",
+    "PrOwner",
+    "BoardPr",
+    "BoardEvent",
+    "InboxSuggestion",
+    "InboxAi",
+    "ProfileBlocked",
+    "Profile",
+    "RepoCap",
+    "UiCap",
+    "Capabilities",
+    "Tag",
+    "Approval",
+    "Space",
+    "Board",
+    "SearchResult",
+    "SearchResponse",
+    "WriteError",
+    "OkReply",
+    "CreateIssueBody",
+    "CreateIssueReply",
+    "PatchIssueBody",
+    "MoveSessionBody",
+    "CreateProjectBody",
+    "CreateProjectReply",
+    "PatchProjectBody",
+    "IssueMetaBody",
+    "AgentMetaBody",
+    "InboxAcceptBody",
+    "DispatchBody",
+    "DispatchReply",
+    "RunMessageBody",
+    "RunLogEntry",
+    "RunLogResponse",
+    "CreateDocBody",
+    "CreateDocReply",
+    "DocLinkBody",
+    "DocType",
+    "DocAuthor",
+    "DocRequirement",
+    "DocItem",
+    "DocTypeInfo",
+    "DocScanState",
+    "DocGroup",
+    "DocsTree",
+    "DocTocEntry",
+    "DocLinkedIssue",
+    "DocHistoryEntry",
+    "DocLinkRow",
+    "DocDetail",
+    "BlogDoc",
+    "BlogPr",
+    "BlogAttention",
+    "BlogCounts",
+    "BlogDaily",
+    "BlogMeeting",
+    "BlogPost",
+    "BlogReply",
+    "DocsRoot",
+    "DocsRootsReply",
+    "DocsRootBody",
+    "DocsRootsWriteReply",
+    "DocSpace",
+    "SpaceConfig",
+    "AutoSpace",
+    "SpacesSettings",
+    "SpacesPutBody",
+    "SpacesPutReply",
+    "EventsSeenBody",
+    "CreateChatBody",
+    "Chat",
+    "ChatMessage",
+    "ChatReply",
+    "ChatDetail",
+    "ChatPostBody",
+    "ChatDeltaEvent",
+    "ChatToolEvent",
+    "ChatToolResultEvent",
+    "ChatResultEvent",
+    "ChatStateEvent",
+    "ChatErrorEvent",
+    "ChatStreamEvent",
+]
+
+# Python names that are not valid or not wanted as JSON keys.
+RENAME = {"pass_": "pass"}

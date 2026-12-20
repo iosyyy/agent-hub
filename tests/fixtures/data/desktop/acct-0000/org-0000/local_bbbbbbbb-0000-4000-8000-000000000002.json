@@ -1,0 +1,62 @@
+{
+ "sessionId": "local_bbbbbbbb-0000-4000-8000-000000000002",
+ "recordKind": "ccd",
+ "model": "claude-sonnet-5-5",
+ "effort": "high",
+ "createdAt": 1797582000000,
+ "lastActivityAt": 1797599880000,
+ "isArchived": false,
+ "interruptedAwaitingPerson": null,
+ "permissionMode": "acceptEdits",
+ "titleSource": "tool",
+ "title": "ACME-1949 welcome page",
+ "cwd": "{ROOT}/repos/acme-h5/.claude/worktrees/welcome",
+ "branch": "fix/welcome-1949",
+ "worktreePath": "{ROOT}/repos/acme-h5/.claude/worktrees/welcome",
+ "worktreeName": "welcome",
+ "cliSessionId": "22222222-2222-4222-8222-222222222222",
+ "lastAssistantCliSessionId": "22222222-2222-4222-8222-222222222222",
+ "lastAssistantUuid": "u-b",
+ "spawnedFrom": {
+  "sessionId": "local_aaaaaaaa-0000-4000-8000-000000000001",
+  "taskId": "t1",
+  "title": "x",
+  "name": "x",
+  "sideSession": false
+ },
+ "startChain": {
+  "firstSessionId": "local_aaaaaaaa-0000-4000-8000-000000000001",
+  "depth": 1
+ },
+ "postTurnSummary": {
+  "status_category": "blocked",
+  "status_detail": "needs a pick",
+  "needs_action": "请选设计稿 A 还是 B",
+  "summarizes_uuid": "u-b"
+ },
+ "postTurnSummaryFor": "u-b",
+ "prs": [
+  {
+   "prNumber": 3123,
+   "repo": "ExampleOrg/acme-h5",
+   "host": "github.com",
+   "provider": "github",
+   "url": "https://github.com/ExampleOrg/acme-h5/pull/3123",
+   "branch": "fix/welcome-1949",
+   "baseRef": "main",
+   "state": "OPEN",
+   "own": true
+  },
+  {
+   "prNumber": 3000,
+   "repo": "ExampleOrg/acme-h5",
+   "host": "github.com",
+   "provider": "github",
+   "url": "https://github.com/ExampleOrg/acme-h5/pull/3000",
+   "branch": "other",
+   "baseRef": "main",
+   "state": "MERGED",
+   "onlySeen": true
+  }
+ ]
+}
