@@ -191,7 +191,7 @@ TOOLS = [
      'inputSchema': _obj({'issue_id': S, 'profile': S, 'budget_usd': {'type': 'number', 'exclusiveMinimum': 0},
                           'note': S}, ['profile'])},
     {'name': 'message_run', 'title': '给运行发消息',
-     'description': '给一个已停下的 hub 运行发一条消息，让它在同一个 worktree 里接着做（预算内）。',
+     'description': '给一个 hub 运行发一条消息，让它在同一个 worktree、同一个会话里接着做；它还在跑时消息会排队，这一轮结束后发出。',
      'inputSchema': _obj({'run_id': S, 'text': S}, ['run_id', 'text'])},
     {'name': 'get_run', 'title': '查看运行',
      'description': '一个 hub 运行的状态、花费和最近的日志摘要。',

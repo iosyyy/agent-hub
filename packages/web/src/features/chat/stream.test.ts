@@ -323,3 +323,22 @@ describe('ChatStream', () => {
     expect(got).toHaveLength(0);
   });
 });
+
+describe('live conversation events', () => {
+  it('user and note events add their own items and end the streaming text', () => {
+    let v = initialView([], 'running', null);
+    v = reduceAll(v, [
+      { event: 'note', data: { text: '派发 · Opus' } },
+      { event: 'delta', data: { text: '先看看', new: true } },
+      { event: 'user', data: { text: '再改一下' } },
+      { event: 'delta', data: { text: '好', new: true } },
+      { event: 'note', data: { text: '' } },
+    ]);
+    expect(v.items).toEqual([
+      { kind: 'note', text: '派发 · Opus' },
+      { kind: 'assistant', text: '先看看', streaming: false },
+      { kind: 'user', text: '再改一下' },
+      { kind: 'assistant', text: '好', streaming: false },
+    ]);
+  });
+});

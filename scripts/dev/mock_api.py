@@ -37,6 +37,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import mock_docs  # docs space (design D1)
 import mock_j2  # J2: workspace UI routes (git / review / chats / settings / worktrees), kept in their own module
+import mock_live  # live conversations of dispatched runs and sessions started elsewhere
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
@@ -473,12 +474,18 @@ class Mock:
         self.tick()
         b = self.b
         seg = [urllib.parse.unquote(s) for s in path.split('/') if s][2:]  # after api/v2
+        if method == 'GET' and len(seg) == 3 and seg[0] == 'workspaces' and seg[2] == 'conversation':
+            conv = mock_live.conversation(b, seg[1])
+            if not conv:
+                raise ApiErr(404, '这个工作区没有可以跟着看的对话')
+            return {'conversation': conv}
         if method == 'GET' and seg == ['board']:
             out = copy.deepcopy(b)
             for i in out['issues']:
                 for w in i['workspaces']:
                     if w.get('run'):
                         w['run'].pop('_until', None)
+                        w['run'].pop('_pending', None)
                 for r in i.get('runs', []):
                     r.pop('_until', None)
             self.j2.decorate_board(out)  # J2
@@ -745,7 +752,9 @@ class Mock:
             if not text:
                 raise ApiErr(400, '消息不能为空')
             if r['state'] in ('running', 'queued'):
-                raise ApiErr(409, '它还在跑，等它停下再发')
+                # like the real hub: into the same run, sent as its next turn once this one ends
+                r.setdefault('_pending', []).append(text)
+                return {'ok': True, 'run': {'state': r['state'], 'turn': r.get('turn') or 1}}
             r['state'] = 'running'
             r['ended_at'] = None
             r['error'] = ''
@@ -1159,6 +1168,8 @@ def make_app(mock, port, static_dir=None, extra_origins=()):
             u = urllib.parse.urlsplit(self.path)
             # J2: SSE chat stream and uploaded images (outside the lock: the stream stays open)
             if mock_j2.serve_stream(self, mock.j2, u.path, u.query) or mock_j2.serve_upload(self, mock.j2, u.path):
+                return
+            if mock_live.serve(self, mock, u.path, u.query):
                 return
             if u.path.startswith('/api/v2/'):
                 return self.api('GET')

@@ -14,7 +14,9 @@ export type ChatItem =
       interrupted: boolean;
       isError: boolean;
     }
-  | { kind: 'error'; text: string };
+  | { kind: 'error'; text: string }
+  /** A hub line in a run's stream (dispatched, setup, a queued message): a muted line. */
+  | { kind: 'note'; text: string };
 
 export type ChatView = {
   items: ChatItem[];
@@ -142,6 +144,19 @@ function apply(v: ChatView, ev: StreamEvent): ChatView {
     });
     return { ...v, cost: total ?? v.cost };
   }
+  if (ev.event === 'user') {
+    // a message the user sent (a run's later turn, a transcript's user line)
+    endStreaming(items);
+    const text = s(d.text);
+    if (text) items.push({ kind: 'user', text });
+    return v;
+  }
+  if (ev.event === 'note') {
+    endStreaming(items);
+    const text = s(d.text);
+    if (text) items.push({ kind: 'note', text });
+    return v;
+  }
   if (ev.event === 'error') {
     endStreaming(items);
     items.push({ kind: 'error', text: s(d.message ?? d.error) || '出错了' });
@@ -174,7 +189,16 @@ export type SourceLike = {
   onopen: ((e: Event) => void) | null;
 };
 
-export const EVENT_NAMES = ['state', 'delta', 'tool', 'tool_result', 'result', 'error'] as const;
+export const EVENT_NAMES = [
+  'state',
+  'delta',
+  'tool',
+  'tool_result',
+  'result',
+  'error',
+  'user',
+  'note',
+] as const;
 const CLOSED = 2;
 
 export type StreamOptions = {

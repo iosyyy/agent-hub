@@ -209,7 +209,35 @@ storage, or whether the dashboard can chat directly. Decision: drive the officia
   page, then built exactly to it.
 - Web (J): a right-hand chat pane in the place of vibe-kanban's conversation panel — opens from the panel ("在看板里聊" on any
   workspace, "新对话" on an issue) or from ⌘K; streaming text, collapsible tool calls, approvals inline, image paste,
-  stop button, model / mode picker, cost.
+  stop button, cost. The model / permission / budget choices show only for a new conversation.
+- Hub chats stream as the CLI writes: Claude chats run with `--include-partial-messages`, so `delta` events arrive
+  while the answer is being written (not only at the end of the turn); Codex reports whole items.
+
+### Live conversations (agent_hub/conversation.py, server/routes_conversation.py)
+
+The 聊天 tab of a workspace that is not a hub chat follows that workspace's own conversation live, read and written as
+one conversation:
+
+- `GET /api/v2/workspaces/<wid>/conversation` → `{conversation: {wid, source, kind: run|claude|codex, available,
+  send: run|resume|fork, live, state: running|idle, title, issue_id, session_id, executor, model, run?}}`; `run` =
+  `{id, state, started_at, cost_usd, budget_usd, needs, turn, pending, permission_mode, error}` for a dispatched run.
+- `GET /api/v2/workspaces/<wid>/conversation/stream` (SSE) tails the file that holds the conversation: a run's
+  `<data>/runs/<id>/stream.jsonl`, a Claude Code transcript (`~/.claude/projects/…/<session>.jsonl`; Desktop: the
+  CLI session behind it) or a Codex rollout. Events: the chat events (`delta` {text, new: true} per assistant
+  message, `tool`, `tool_result`, `result`, `error`) plus `user` {text} and `note` {text} (hub lines: dispatched,
+  setup, a queued message). `state` (no id) whenever the run's state, cost, needs or queue changes (a session's state
+  follows the board, every 5 s), with `turn_at` = when the run's current turn started. Event ids are file positions
+  (line end offset × 100 + index), so Last-Event-ID / `?last_id=` resumes; a file over 8 MB replays its last 8 MB.
+- Sending (`send`):
+  - `run` (a dispatched run): `POST /api/v2/runs/<id>/message`. While the run works the message is queued on the run
+    (`run.pending`, a `note` line in its stream) and sent as its next turn when this one ends (`--resume` of the same
+    session, `codex exec resume`); a finished run continues the same session at once; stopping a run drops its queue.
+    新开会话 = `POST /api/v2/runs/<id>/new-session` (a fresh session in the same worktree, same run).
+  - `resume` (a Claude Code CLI or Codex session that is not running): `POST /api/v2/chats {resume_session, fork:
+    false}` makes a hub chat that writes that very session (`--resume <id>` without `--fork-session`; `codex exec
+    resume <id>`); the cost of the first turn is unknown (the CLI's total includes what the session spent before).
+    Asking again returns the same hub chat. Refused (409) for a dispatched run's session or a session still running.
+  - `fork` (Claude Desktop, or a session still running elsewhere): a copy, as before (`fork: true`).
 
 ## L · Choosable UI
 Two front-end looks, same pages, same data, same behaviour; the user picks which one is deployed.

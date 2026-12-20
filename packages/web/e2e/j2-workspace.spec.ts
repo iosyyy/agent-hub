@@ -135,9 +135,38 @@ for (const skin of SKINS) {
     expect(errors).toEqual([]);
   });
 
-  test(`chat: a turn with streamed text and a tool call · ${skin}`, async ({ page }) => {
+  test(`chat: a dispatched run's own conversation, live, and a message queued into it · ${skin}`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const errors = await open(page, skin, `/worktrees/view?wid=${WID}&tab=chat`);
+    const pane = page.locator('aside.chat.live');
+    await expect(pane).toBeVisible();
+    await expect(pane.locator('.msg.sys').first()).toContainText('派发 · Claude Opus 5.5');
+    await expect(pane.locator('details.tool summary', { hasText: 'IssueCard' }).first()).toBeVisible();
+    await expect(pane.locator('.msg.u')).toContainText('顺便把列表页也一起改了');
+    // events keep arriving while the run works (no reload)
+    await expect(pane.locator('.msg.a', { hasText: '测试通过了' }).first()).toBeVisible({ timeout: 15000 });
+    await expect(pane.locator('.livestat .doing')).toHaveText(/正在运行 \S+|正在思考/);
+    await expect(pane.locator('.livestat')).toContainText(/\d+ 分 \d+ 秒/);
+    // an existing conversation has no model / permission / budget choice
+    await expect(pane.locator('.cfg select, .cfg md-outlined-select, .cfg input')).toHaveCount(0);
+    await fill(page, skin, 'aside.chat.live .composer', '顺便补一下测试');
+    await (skin === 'material3'
+      ? pane.locator('.composer md-filled-icon-button')
+      : pane.getByRole('button', { name: '排队发送' })
+    ).click();
+    await expect(page.locator('.toast').last()).toContainText('已排队');
+    expect(errors).toEqual([]);
+  });
+
+  test(`chat: 新开会话 from a Desktop session, a copy with streamed text and a tool call · ${skin}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const errors = await open(page, skin, `/worktrees/view?wid=w_hub12&tab=chat`);
+    await expect(page.locator('aside.chat.live')).toBeVisible();
+    await btn(page, skin, '新开会话').first().click();
     await expect(page.locator('.chat-new')).toBeVisible();
     await fill(page, skin, '.composer', '把 store 拆成 store/board.py 和 store/runs.py');
     if (skin === 'material3') await page.locator('.composer md-filled-icon-button').click();

@@ -180,8 +180,10 @@ describe('ChatPane', () => {
     expect(tool.querySelector('pre')).toHaveTextContent('agent_hub/board.py:12');
     expect(container.querySelector('.cost')).toHaveTextContent('已花 $0.01 / 上限 $3');
     expect(screen.queryByRole('button', { name: '停止' })).toBeNull();
-    // the open chat's model and mode are fixed
-    expect(screen.getByLabelText('模型')).toBeDisabled();
+    // the open chat hides the new-chat choices
+    expect(screen.queryByLabelText('模型')).toBeNull();
+    expect(screen.queryByLabelText('权限')).toBeNull();
+    expect(screen.queryByLabelText('预算（美元）')).toBeNull();
   });
 
   it('shows the chat’s pending approval inline and decides it with the page token', async () => {
@@ -308,7 +310,9 @@ describe('ChatPane', () => {
     });
     const { container } = renderUi(<ChatPane chatId="c_1" />, 'material3');
     await screen.findByText('hi');
-    expect(container.querySelector('md-outlined-select[label="模型"]')).toHaveAttribute('disabled');
+    // an existing conversation hides the new-chat choices (model / permission / budget)
+    expect(container.querySelector('md-outlined-select[label="模型"]')).toBeNull();
+    expect(container.querySelector('md-outlined-select[label="权限"]')).toBeNull();
     expect(container.querySelector('md-filled-icon-button[aria-label="发送"]')).not.toBeNull();
     expect(container.querySelector('.typing md-circular-progress')).not.toBeNull();
     fireEvent.click(container.querySelector('md-outlined-button')!);

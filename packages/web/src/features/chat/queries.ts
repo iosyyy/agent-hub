@@ -1,6 +1,6 @@
 'use client';
 
-import type { ChatMessage, CreateChatBody } from '@shared/types';
+import type { ChatMessage, ConversationReply, CreateChatBody } from '@shared/types';
 import { useQuery } from '@tanstack/react-query';
 
 import { enc, getJson, post } from '../workspace-tabs/http';
@@ -51,7 +51,7 @@ export function useSettings() {
   });
 }
 
-export type NewChat = CreateChatBody & { budget_usd?: number; model?: string };
+export type NewChat = CreateChatBody;
 
 export const createChat = (body: NewChat) =>
   post<{ ok: true; chat: ChatRow }>('/api/v2/chats', body);
@@ -84,3 +84,31 @@ export async function uploadImage(file: File): Promise<UploadReply> {
     data_base64: data,
   });
 }
+
+// ---- live conversations of dispatched runs and sessions started elsewhere (docs/api-v3.md § K)
+
+export const conversationKey = (wid: string) => ['conversation', wid] as const;
+
+export function useConversation(wid: string) {
+  return useQuery({
+    queryKey: conversationKey(wid),
+    queryFn: async () =>
+      (await getJson<ConversationReply>(`/api/v2/workspaces/${enc(wid)}/conversation`)).conversation,
+    enabled: !!wid,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Into the same run: queued while it works, else its next turn (--resume of the same session). */
+export const sendToRun = (rid: string, text: string, images: string[]) =>
+  post<{ ok: true; run: { state: string; turn: number } }>(
+    `/api/v2/runs/${enc(rid)}/message`,
+    images.length ? { text, images } : { text },
+  );
+/** A fresh agent session in the run's worktree (same run, next turn). */
+export const newRunSession = (rid: string, text: string, images: string[]) =>
+  post<{ ok: true; run: { state: string; turn: number } }>(
+    `/api/v2/runs/${enc(rid)}/new-session`,
+    images.length ? { text, images } : { text },
+  );

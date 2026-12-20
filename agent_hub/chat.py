@@ -23,7 +23,9 @@ resumed or forked session already spent; our own resumed session starts from the
 session we did not start treats its first result as a baseline (that turn's cost is reported as unknown). Whether
 --max-budget-usd also counts the restored total is not documented.
 
-Continuing a Desktop / CLI conversation always forks (`--resume <id> --fork-session`): the original is never written.
+Continuing a Desktop conversation (or any session still running elsewhere) forks (`--resume <id> --fork-session`):
+the original is never written. A Claude Code CLI or Codex session that is not running may be continued in place
+(resume_session + fork: false; `--resume <id>` / `codex exec resume <id>`), so the same conversation goes on.
 The hub stores only an index row per chat (table `chat` in hub.db); messages are read back from the CLIs' own session
 files (~/.claude/projects/<encoded cwd>/<session>.jsonl, ~/.codex/sessions/…/rollout-…-<id>.jsonl).
 
@@ -79,6 +81,8 @@ COLUMNS = [
     ('state', 'TEXT NOT NULL'), ('title', 'TEXT'), ('error', 'TEXT'), ('turns', 'INTEGER NOT NULL DEFAULT 0'),
     ('cli_total', 'REAL'),
     ('created_at', 'REAL'), ('last_at', 'REAL'),
+    # 1: a CLI / Codex session started elsewhere, continued in place (resume_session + fork false), not a copy
+    ('adopted', 'INTEGER NOT NULL DEFAULT 0'),
 ]
 _NAMES = [c for c, _ in COLUMNS]
 
@@ -621,11 +625,12 @@ class ChatManager:
         elif wid:
             cwd = self._wid_dir(cfg, _str(wid, 'wid', 100))
         forked_from = None
+        adopted = None
         resume_session = _str(resume_session, 'resume_session', 100)
         if resume_session:
-            if fork is False:
-                raise ChatError(400, '不能直接接着写原来的对话，只能复制一份接着聊（fork）')
             sid = resume_session
+            if fork is False and sid.startswith('local_'):
+                raise ChatError(400, 'Desktop 的对话只能复制一份接着聊（fork）')
             if not SID_RX.match(sid):
                 raise ChatError(400, f'对话 id 不对：{resume_session}')
             if executor == 'claude':
@@ -641,7 +646,12 @@ class ChatManager:
             if not cwd:
                 c = _first_cwd(f)
                 cwd = os.path.realpath(c) if c and os.path.isdir(c) else None
-            forked_from = sid
+            if fork is False:
+                adopted = self._in_place(cfg, st, executor, resume_session, sid)
+                if adopted is not None and not isinstance(adopted, str):
+                    return self._json(adopted)            # this session is already continued by a hub chat
+            else:
+                forked_from = sid
         if not cwd:
             raise ChatError(400, '请选目录、工作区或仓库')
         if _refused_dir(cwd):
@@ -649,7 +659,8 @@ class ChatManager:
         cid = 'c_' + uuid.uuid4().hex[:10]
         now = time.time()
         row = {'id': cid, 'executor': executor, 'profile': profile, 'model': model, 'dir': cwd,
-               'session_id': str(uuid.uuid4()) if executor == 'claude' and not forked_from else None,
+               'session_id': adopted or (str(uuid.uuid4()) if executor == 'claude' and not forked_from else None),
+               'adopted': 1 if adopted else 0,
                'forked_from': forked_from, 'issue_id': issue_id, 'permission_mode': mode, 'budget_usd': budget,
                'cost_usd': 0.0, 'state': 'idle', 'turns': 0, 'created_at': now, 'last_at': now}
         keys = list(row)
@@ -658,6 +669,32 @@ class ChatManager:
         if issue_id:
             st.lock_membership(f'hub-chat:{cid}', f'issue:{issue_id}', '在看板里聊')
         return self._json(_row(st, cid))
+
+    def _in_place(self, cfg, st, executor, given, sid):
+        """May this session be continued in place (written to, not copied)? Only a Claude Code CLI or Codex session
+        that is not running anywhere: never a Desktop conversation (it stays a copy), a dispatched run's session (it
+        continues in its run) or a session a process is working in. Returns the session id, or the hub chat row
+        that already continues it."""
+        if given.startswith('local_'):
+            raise ChatError(400, 'Desktop 的对话只能复制一份接着聊（fork）')
+        from . import runs as R
+        if sid in R.session_ids(D._store(cfg)):
+            raise ChatError(409, '这是 Agent Hub 派发的对话，请在它的工作区里接着聊')
+        r = st.db.execute('SELECT * FROM chat WHERE session_id=? AND executor=? ORDER BY last_at DESC',
+                          (sid, executor)).fetchone()
+        if r:
+            return {k: r[k] for k in r.keys()}
+        from .discover import discover_all
+        records, _ = discover_all(cfg)
+        for rec in records:
+            ids = {rec.native_id, *[x for x in rec.extra.get('cli_ids') or [] if isinstance(x, str)]}
+            if sid not in ids:
+                continue
+            if rec.source == 'desktop':
+                raise ChatError(400, 'Desktop 的对话只能复制一份接着聊（fork）')
+            if rec.state in ('running', 'waiting'):
+                raise ChatError(409, '这个对话还在别处运行，不能直接接着写；可以复制一份接着聊')
+        return sid
 
     def _check_dir(self, cfg, d):
         """A dir given by hand must be a configured repo (or inside one: its worktrees), a hub workspace, or the cwd
@@ -932,6 +969,8 @@ class ChatManager:
             live.baseline = r is None
         elif '--resume' in argv:
             live.proc_total = float(row.get('cli_total') or 0)
+            # a session started elsewhere and continued in place: its first total includes what it spent before
+            live.baseline = bool(row.get('adopted')) and row.get('cli_total') is None
         else:
             live.proc_total = 0.0
         threading.Thread(target=self._read, args=(live, p, self._on_claude, cfg, st), daemon=True,

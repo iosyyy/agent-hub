@@ -31,8 +31,10 @@ COLUMNS = [
     ('mcp_config', 'TEXT'), ('profile_mcp_config', 'TEXT'), ('fresh', 'INTEGER NOT NULL DEFAULT 0'), ('name', 'TEXT'),
     ('pinned', 'INTEGER NOT NULL DEFAULT 0'), ('archived', 'INTEGER NOT NULL DEFAULT 0'), ('deleted_at', 'REAL'),
     ('duplicate_of', 'TEXT'), ('images', 'TEXT'),
+    # messages sent while the run was working: [{text, images?}], sent as the next turn once this one ends
+    ('pending', 'TEXT'),
 ]
-JSON_COLUMNS = ('tokens', 'repos', 'sessions', 'extra_args', 'images')
+JSON_COLUMNS = ('tokens', 'repos', 'sessions', 'extra_args', 'images', 'pending')
 PROCESS_COLUMNS = [
     ('id', 'TEXT PRIMARY KEY'), ('run_id', 'TEXT'), ('wid', 'TEXT'), ('kind', 'TEXT NOT NULL'), ('state', 'TEXT NOT NULL'),
     ('pid', 'INTEGER'), ('pgid', 'INTEGER'), ('cmd', 'TEXT'), ('cwd', 'TEXT'), ('log', 'TEXT'), ('port', 'INTEGER'),

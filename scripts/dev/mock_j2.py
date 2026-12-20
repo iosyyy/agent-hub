@@ -959,8 +959,9 @@ class WorkspaceMock:
         where = [k for k in ('dir', 'wid', 'repo') if body.get(k)]
         if len(where) > 1:
             raise Err(400, 'dir / wid / repo 只能给一个')
-        if body.get('resume_session') and body.get('fork') is False:
-            raise Err(400, '不能直接接着写原来的对话，只能复制一份接着聊（fork）')
+        in_place = bool(body.get('resume_session')) and body.get('fork') is False
+        if in_place and str(body['resume_session']).startswith('local_'):
+            raise Err(400, 'Desktop 的对话只能复制一份接着聊（fork）')
         if not where and not body.get('resume_session'):
             raise Err(400, '请选目录、工作区或仓库')
         budget = body.get('budget_usd')
@@ -980,8 +981,8 @@ class WorkspaceMock:
             'profile': prof.get('name') or ex,
             'model': body.get('model') or prof.get('model', ''),
             'dir': d,
-            'session_id': SID_PREFIX + cid,
-            'forked_from': body.get('resume_session'),
+            'session_id': body['resume_session'] if in_place else SID_PREFIX + cid,
+            'forked_from': None if in_place else body.get('resume_session'),
             'issue_id': body.get('issue_id'),
             'permission_mode': mode,
             'budget_usd': budget if budget is not None else self.mock.b['capabilities'].get('default_budget_usd'),

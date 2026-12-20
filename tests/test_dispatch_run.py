@@ -264,13 +264,42 @@ class MessageTest(RunBase):
         log = D.get(run['id'])['log']
         self.assertTrue(any('第 2 轮' in e['text'] for e in log))
 
-    def test_message_refused_while_running_and_when_empty(self):
+    def test_message_while_running_is_queued_then_sent_as_the_next_turn(self):
         self.env.set_ctl(wait_file=self.env.wait_path('go'))
         run = D.start('i_hand_1', 'opus')
-        with self.assertRaises(D.DispatchError) as cm:
-            D.message(run['id'], '加急')
+        X.wait_for(lambda: self.state(run['id'])['state'] == 'running' or None, 10)
+        r = D.message(run['id'], '加急')                 # into the same run, not refused
+        self.assertEqual(r['turn'], 1)
+        D.message(run['id'], '还有这个')
+        row = R.get(self.env.store, run['id'])
+        self.assertEqual([x['text'] for x in D.pending_of(row)], ['加急', '还有这个'])
+        with self.assertRaises(D.DispatchError) as cm:     # a fresh session still waits for the end
+            D.new_session(run['id'], '新开')
         self.assertEqual(cm.exception.status, 409)
         self.env.release('go')
+        X.wait_for(lambda: self.state(run['id'])['turn'] == 2 and self.state(run['id'])['state'] == 'done' or None, 20)
+        calls = self.env.calls()
+        self.assertEqual(len(calls), 2)
+        a = calls[-1]['argv']
+        self.assertEqual(a[a.index('--resume') + 1], self.state(run['id'])['session_id'])   # the same session
+        self.assertEqual(calls[-1]['stdin'], '加急\n\n还有这个')
+        self.assertEqual(D.pending_of(R.get(self.env.store, run['id'])), [])
+        stream = X.read(os.path.join(self.env.data, 'runs', run['id'], 'stream.jsonl'))
+        self.assertIn('排队 · 这一轮结束后接着发：加急', stream)
+        self.assertIn('"message": "加急\\n\\n还有这个"', stream)
+
+    def test_stop_drops_queued_messages(self):
+        self.env.set_ctl(wait_file=self.env.wait_path('go'))
+        run = D.start('i_hand_1', 'opus')
+        X.wait_for(lambda: self.state(run['id'])['state'] == 'running' or None, 10)
+        D.message(run['id'], '排队的')
+        D.stop(run['id'])
+        self.env.release('go')
+        self.assertEqual(D.pending_of(R.get(self.env.store, run['id'])), [])
+        self.assertEqual(self.state(run['id'])['state'], 'stopped')
+
+    def test_message_refused_when_empty_or_unknown(self):
+        run = D.start('i_hand_1', 'opus')
         self.wait_state(run['id'], 'done')
         with self.assertRaises(D.DispatchError):
             D.message(run['id'], '   ')

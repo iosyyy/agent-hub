@@ -1047,6 +1047,7 @@ def _start_agent(store, cfg, run):
         stream = os.path.join(rd, 'stream.jsonl')
         offset = os.path.getsize(stream) if os.path.exists(stream) else 0
         marker = {'type': 'hub', 'subtype': 'turn', 'turn': turn, 'ts': time.time(),
+                  **({'message': prompt, 'fresh': bool(fresh)} if turn > 1 else {}),
                   'text': ((f"新会话 · 第 {turn} 轮 · 你说：{prompt}" if fresh else f"第 {turn} 轮 · 你说：{prompt}") if turn > 1
                            else f"派发 · {run.get('label') or run['profile']}"
                            f" · 预算 {budget_text(run.get('budget_usd'))} · 权限 {run['permission_mode']}"
@@ -1245,6 +1246,9 @@ def tick(cfg=None):
                 _live_update(store, run)
             else:
                 _finish(store, cfg, run, None)
+        for run in R.all_runs(store, states=('done', 'failed')):
+            if pending_of(run):
+                _send_pending(store, cfg, run)
         for rid, p in list(_procs.items()):
             if p.poll() is not None:
                 r = R.get(store, rid)
@@ -1479,7 +1483,8 @@ def stop(run_id, cfg=None):
         raise DispatchError('找不到这个运行', 404)
     if run['state'] in R.ACTIVE:
         was = run['state']
-        if R.update(store, run_id, only_state=R.ACTIVE, state='stopped', error='手动停止', ended_at=time.time()):
+        if R.update(store, run_id, only_state=R.ACTIVE, state='stopped', error='手动停止', ended_at=time.time(),
+                    pending=None):
             for p in R.processes(store, run_id=run_id, kind='setup', states=('running',)):
                 W.stop_process(store, p)
             if was == 'running':
@@ -1494,6 +1499,36 @@ def stop(run_id, cfg=None):
                     R.update(store, run_id, cost_usd=float(run.get('cost_usd') or 0) + float(sc.result['total_cost_usd']))
                 _after_agent(store, cfg, run)
     return R.to_json(R.get(store, run_id), store)
+
+
+def pending_of(run):
+    """Messages queued while the run was working (sent as its next turn when this one ends)."""
+    p = (run or {}).get('pending')
+    return [x for x in p if isinstance(x, dict) and x.get('text')] if isinstance(p, list) else []
+
+
+def _queue_message(store, run, text, imgs):
+    """A message sent while the run works joins its queue; tick() sends the queue as the next turn (--resume of the
+    same session) once this turn has ended. A run stopped by hand drops its queue."""
+    q = pending_of(run) + [{'text': text, **({'images': imgs} if imgs else {})}]
+    if not R.update(store, run['id'], only_state=R.ACTIVE, pending=q):
+        return False
+    if run.get('run_dir') and os.path.isdir(run['run_dir']):
+        _hub_line(run['run_dir'], '排队 · 这一轮结束后接着发：' + _short(text, 200))
+    return True
+
+
+def _send_pending(store, cfg, run):
+    """A finished turn with queued messages: start the next turn with them (one message, in the order sent)."""
+    q = pending_of(run)
+    R.update(store, run['id'], pending=None)
+    text = '\n\n'.join(x['text'] for x in q)
+    imgs = [p for x in q for p in (x.get('images') or [])]
+    try:
+        _next_turn(run['id'], text, cfg, fresh=False, images=imgs or None, kick=False)
+    except DispatchError as e:
+        if run.get('run_dir') and os.path.isdir(run['run_dir']):
+            _hub_line(run['run_dir'], f'排队的消息没发出去：{e.message}')
 
 
 def _continue_checks(cfg, run, fresh):
@@ -1530,7 +1565,7 @@ def new_session(run_id, text, cfg=None, images=None):
     return _next_turn(run_id, text, cfg, fresh=True, images=images)
 
 
-def _next_turn(run_id, text, cfg, fresh, images=None):
+def _next_turn(run_id, text, cfg, fresh, images=None, kick=True):
     given = cfg
     cfg = cfg or _load_cfg()
     store = _store(cfg)
@@ -1541,6 +1576,10 @@ def _next_turn(run_id, text, cfg, fresh, images=None):
     if not text:
         raise DispatchError('消息不能为空')
     imgs = check_images(cfg, images)
+    if not fresh and run['state'] in R.ACTIVE and not run.get('deleted_at'):
+        if _queue_message(store, run, text, imgs):        # it is working: the message waits for this turn's end
+            return R.to_json(R.get(store, run_id), store)
+        run = R.get(store, run_id)                         # it ended meanwhile: send it now
     if imgs:
         text += '\n\n' + image_lines(imgs)
     _continue_checks(cfg, run, fresh)
@@ -1552,8 +1591,9 @@ def _next_turn(run_id, text, cfg, fresh, images=None):
                   ended_at=None, pid=None, pgid=None, phase='agent', **extra)
     if not ok:
         raise DispatchError('它还在跑，等它停下再发消息', 409)
-    ensure_scheduler(given)
-    tick(cfg)
+    if kick:
+        ensure_scheduler(given)
+        tick(cfg)
     return R.to_json(R.get(store, run_id), store)
 
 

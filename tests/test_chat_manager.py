@@ -411,10 +411,12 @@ class Fork(Base):
         self.assertEqual(texts[:2], ['原来的问题', '原来的回答'])
         self.assertIn('接着聊', texts)
 
-    def test_fork_false_is_refused(self):
+    def test_fork_false_continues_a_cli_session_in_place_but_never_a_desktop_one(self):
         sid, _ = self.make_session()
+        chat = self.m.create(executor='claude', resume_session=sid, fork=False)
+        self.assertEqual((chat['session_id'], chat['forked_from']), (sid, None))
         with self.assertRaises(C.ChatError) as e:
-            self.m.create(executor='claude', resume_session=sid, fork=False)
+            self.m.create(executor='claude', resume_session='local_0f0f', fork=False)
         self.assertEqual(e.exception.status, 400)
 
     def test_unknown_session_is_404(self):

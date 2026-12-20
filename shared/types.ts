@@ -585,10 +585,14 @@ export type IssueMetaBody = {
   estimate?: number | null;
 };
 
-/** POST /api/v2/claims/meta (MCP set_meta, `hub meta`): the agent picks its task's category / priority / tags. */
+/**
+ * POST /api/v2/claims/meta (MCP set_meta, `hub meta`): the agent picks its task's title / category / priority /
+ * tags (a title the user typed is never replaced).
+ */
 export type AgentMetaBody = {
   session: string;
   task?: string;
+  title?: string;
   category?: Category;
   priority?: Priority;
   tags?: string[];
@@ -923,6 +927,8 @@ export type CreateChatBody = {
   fork?: boolean;
   permission_mode?: string;
   issue_id?: string;
+  budget_usd?: number;
+  model?: string;
 };
 
 export type Chat = {
@@ -958,6 +964,44 @@ export type ChatReply = {
 export type ChatDetail = {
   chat: Chat;
   messages: ChatMessage[];
+};
+
+/** The run fields the live chat's status line reads. */
+export type ConversationRun = {
+  id: string;
+  state: string;
+  started_at: number | null;
+  cost_usd: number;
+  budget_usd: number | null;
+  needs: string;
+  turn: number;
+  pending: number;
+  permission_mode: string | null;
+  error: string;
+};
+
+/**
+ * GET /api/v2/workspaces/<wid>/conversation: a dispatched run or a session started elsewhere, followed live
+ * (…/conversation/stream, SSE with the chat events plus `user` and `note`).
+ */
+export type Conversation = {
+  wid: string;
+  source: string;
+  kind: "run" | "claude" | "codex";
+  available: boolean;
+  send: "run" | "resume" | "fork";
+  live: boolean;
+  state: "running" | "idle";
+  title: string;
+  issue_id: string;
+  session_id: string;
+  executor: ChatExecutor;
+  model: string;
+  run: ConversationRun | null;
+};
+
+export type ConversationReply = {
+  conversation: Conversation;
 };
 
 export type ChatPostBody = {

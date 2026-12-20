@@ -536,10 +536,12 @@ class IssueMetaBody(TypedDict, total=False):
 
 
 class AgentMetaBody(TypedDict):
-    """POST /api/v2/claims/meta (MCP set_meta, `hub meta`): the agent picks its task's category / priority / tags."""
+    """POST /api/v2/claims/meta (MCP set_meta, `hub meta`): the agent picks its task's title / category / priority /
+    tags (a title the user typed is never replaced)."""
 
     session: str
     task: NotRequired[str]
+    title: NotRequired[str]
     category: NotRequired[Category]
     priority: NotRequired[Priority]
     tags: NotRequired[list[str]]
@@ -895,8 +897,12 @@ class CreateChatBody(TypedDict):
     repo: NotRequired[str]
     resume_session: NotRequired[str]
     fork: NotRequired[bool]
+    """false: continue a Claude Code CLI / Codex session that is not running in place (not a copy)."""
     permission_mode: NotRequired[str]
     issue_id: NotRequired[str]
+    budget_usd: NotRequired[float]
+    """No budget = no cap (or dispatch.budget_usd when configured)."""
+    model: NotRequired[str]
 
 
 class Chat(TypedDict):
@@ -932,6 +938,45 @@ class ChatReply(TypedDict):
 class ChatDetail(TypedDict):
     chat: Chat
     messages: list[ChatMessage]
+
+
+class ConversationRun(TypedDict):
+    """The run fields the live chat's status line reads."""
+
+    id: str
+    state: str
+    started_at: float | None
+    cost_usd: float
+    budget_usd: float | None
+    needs: str
+    turn: int
+    pending: int
+    """Messages sent while the run worked, sent as its next turn when this one ends."""
+    permission_mode: str | None
+    error: str
+
+
+class Conversation(TypedDict):
+    """GET /api/v2/workspaces/<wid>/conversation: a dispatched run or a session started elsewhere, followed live
+    (…/conversation/stream, SSE with the chat events plus `user` and `note`)."""
+
+    wid: str
+    source: str
+    kind: Literal["run", "claude", "codex"]
+    available: bool
+    send: Literal["run", "resume", "fork"]
+    live: bool
+    state: Literal["running", "idle"]
+    title: str
+    issue_id: str
+    session_id: str
+    executor: ChatExecutor
+    model: str
+    run: ConversationRun | None
+
+
+class ConversationReply(TypedDict):
+    conversation: Conversation
 
 
 class ChatPostBody(TypedDict):
@@ -1088,6 +1133,9 @@ EXPORTS = [
     "ChatMessage",
     "ChatReply",
     "ChatDetail",
+    "ConversationRun",
+    "Conversation",
+    "ConversationReply",
     "ChatPostBody",
     "ChatDeltaEvent",
     "ChatToolEvent",

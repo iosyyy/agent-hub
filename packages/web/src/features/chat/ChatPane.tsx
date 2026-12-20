@@ -6,7 +6,6 @@ import {
   Icon,
   IconButton,
   Select,
-  TextArea,
   TextField,
   useSkin,
   useToast,
@@ -14,8 +13,6 @@ import {
 import type { Workspace } from '@shared/types';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  type ClipboardEvent,
-  type KeyboardEvent,
   useEffect,
   useMemo,
   useRef,
@@ -30,13 +27,13 @@ import { useBoard } from '@/lib/queries';
 import { decideApproval, errMsg } from '../workspace-tabs/http';
 import type { ApprovalRow, ChatRow } from '../workspace-tabs/types';
 import { costLine, findWorkspace, money, wsName } from '../workspace-tabs/workspace';
+import { Composer, useComposer } from './Composer';
 import {
   chatKey,
   closeChat,
   createChat,
   interruptChat,
   sendMessage,
-  uploadImage,
   useChatDetail,
   useIssueChats,
   usePendingApprovals,
@@ -51,7 +48,7 @@ import {
   reduceAll,
 } from './stream';
 
-const EXECUTOR_LABEL: Record<string, string> = { claude: 'Claude Code', codex: 'Codex' };
+export const EXECUTOR_LABEL: Record<string, string> = { claude: 'Claude Code', codex: 'Codex' };
 const TOOL_ICON: Record<string, string> = {
   Bash: 'terminal',
   Edit: 'edit_document',
@@ -65,11 +62,10 @@ const TOOL_ICON: Record<string, string> = {
 };
 export const MODE_LABEL: Record<string, string> = { approve: 'approve（逐个批准）' };
 
-type Attachment = { path: string; url: string; name: string };
 type Source = 'fork' | 'new';
 
 /** The path's last two segments ("agent-hub/.claude/worktrees/hub-12" -> "worktrees/hub-12" is too short; keep 4). */
-const shortDir = (d: string) =>
+export const shortDir = (d: string) =>
   d.replace(/^\/Users\/[^/]+\/code\//, '').replace(/^\/Users\/[^/]+\//, '~/');
 
 /** Can this workspace's conversation be continued as a copy (--resume <id> --fork-session)? */
@@ -94,7 +90,7 @@ export function resumable(
   return null;
 }
 
-function ToolCall({ it }: { it: Extract<ChatItem, { kind: 'tool' }> }) {
+export function ToolCall({ it }: { it: Extract<ChatItem, { kind: 'tool' }> }) {
   const m3 = useSkin() === 'material3';
   return (
     <details className={cx('tool', it.isError && 'bad')}>
@@ -109,7 +105,7 @@ function ToolCall({ it }: { it: Extract<ChatItem, { kind: 'tool' }> }) {
   );
 }
 
-function ApprovalBlock({ a, onDone }: { a: ApprovalRow; onDone: () => void }) {
+export function ApprovalBlock({ a, onDone }: { a: ApprovalRow; onDone: () => void }) {
   const m3 = useSkin() === 'material3';
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -151,7 +147,7 @@ function ApprovalBlock({ a, onDone }: { a: ApprovalRow; onDone: () => void }) {
   );
 }
 
-function Items({ items }: { items: ChatItem[] }) {
+export function Items({ items }: { items: ChatItem[] }) {
   return (
     <>
       {items.map((it, n) => {
@@ -174,6 +170,13 @@ function Items({ items }: { items: ChatItem[] }) {
           );
         }
         if (it.kind === 'tool') return <ToolCall key={n} it={it} />;
+        if (it.kind === 'note') {
+          return (
+            <div className="msg sys" key={n}>
+              {it.text}
+            </div>
+          );
+        }
         if (it.kind === 'error') {
           return (
             <div className="msg err" key={n} role="alert">
@@ -335,10 +338,9 @@ export function ChatPane({
     '';
 
   // ---- composer
-  const [text, setText] = useState('');
-  const [atts, setAtts] = useState<Attachment[]>([]);
+  const comp = useComposer();
+  const { text, atts } = comp;
   const [sending, setSending] = useState(false);
-  const file = useRef<HTMLInputElement>(null);
   const msgs = useRef<HTMLDivElement>(null);
   const approvals = usePendingApprovals(!!chatId && running && chat?.permission_mode === 'approve');
   const mine = (approvals.data ?? board?.approvals ?? []).filter(
@@ -353,23 +355,6 @@ export function ChatPane({
     if (!el) return;
     if (el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight;
   }, [itemCount, lastLen, mine.length]);
-
-  const addFiles = async (files: File[]) => {
-    for (const f of files) {
-      try {
-        const r = await uploadImage(f);
-        setAtts((xs) => [...xs, { path: r.path, url: r.url, name: f.name }]);
-      } catch (e) {
-        toast.show(errMsg(e), 'error');
-      }
-    }
-  };
-  const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {
-    const imgs = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith('image/'));
-    if (!imgs.length) return;
-    e.preventDefault();
-    void addFiles(imgs);
-  };
 
   /** The user's message for a chat created in this send; added once that chat's view is seeded. */
   const pendingUser = useRef<{ id: string; item: ChatItem } | null>(null);
@@ -407,8 +392,7 @@ export function ChatPane({
         setView((v) => (v ? { ...v, items: [...v.items, userItem] } : v));
       }
       await sendMessage(id, body, images);
-      setText('');
-      setAtts([]);
+      comp.clear();
     } catch (e) {
       if (pendingUser.current?.item === userItem) pendingUser.current = null;
       setView((v) => (v ? { ...v, items: v.items.filter((x) => x !== userItem) } : v));
@@ -432,12 +416,6 @@ export function ChatPane({
     }
   }, [chatId, view, setView]);
 
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault();
-      void send();
-    }
-  };
   const stop = async () => {
     try {
       await interruptChat(chatId);
@@ -513,20 +491,13 @@ export function ChatPane({
         ) : null}
       </div>
       <div className="cfg">
-        <Select
-          label="模型"
-          value={chat ? chat.profile : profile}
-          onChange={setProfile}
-          options={profileOptions}
-          disabled={!fresh}
-        />
-        <Select
-          label="权限"
-          value={chat ? chat.permission_mode : mode}
-          onChange={setMode}
-          options={modeOptions}
-          disabled={!fresh}
-        />
+        {/* model / permission / budget are choices for a new conversation only */}
+        {fresh ? (
+          <>
+            <Select label="模型" value={profile} onChange={setProfile} options={profileOptions} />
+            <Select label="权限" value={mode} onChange={setMode} options={modeOptions} />
+          </>
+        ) : null}
         {fresh ? (
           <TextField
             value={budget}
@@ -645,87 +616,20 @@ export function ChatPane({
           </>
         )}
       </div>
-      <div className="composer" onPaste={onPaste} onKeyDown={onKey}>
-        {atts.length ? (
-          <div className="atts">
-            {atts.map((a) => (
-              <span className="att" key={a.path}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- local upload, served by the hub */}
-                <img src={a.url} alt={a.name} />
-                <button
-                  type="button"
-                  aria-label="去掉这张图"
-                  onClick={() => setAtts((xs) => xs.filter((x) => x !== a))}
-                >
-                  ✕
-                </button>
-              </span>
-            ))}
-          </div>
-        ) : null}
-        {m3 ? (
-          <TextArea
-            value={text}
-            onChange={setText}
-            rows={2}
-            placeholder={
-              fresh ? '第一句话…（⌘↵ 发送，可粘贴图片）' : '接着说…（⌘↵ 发送，可粘贴图片）'
-            }
-            ariaLabel="消息"
-          />
-        ) : (
-          <TextArea
-            value={text}
-            onChange={setText}
-            placeholder={
-              fresh ? '第一句话…（⌘↵ 发送，可粘贴图片）' : '接着说…（⌘↵ 发送，可粘贴图片）'
-            }
-            ariaLabel="消息"
-          />
-        )}
-        <div className="act">
-          <IconButton
-            icon="image"
-            glyph="🖼"
-            label="添加图片"
-            onClick={() => file.current?.click()}
-          />
-          <input
-            ref={file}
-            type="file"
-            accept="image/png,image/jpeg,image/gif,image/webp"
-            multiple
-            hidden
-            onChange={(e) => {
-              void addFiles([...(e.target.files ?? [])]);
-              e.target.value = '';
-            }}
-          />
-          <span className="grow" />
-          {running ? (
+      <Composer
+        c={comp}
+        onSend={() => void send()}
+        canSend={!sending && !running && !!text.trim() && !(needRepo && !repo)}
+        sendLabel={fresh ? '开始对话' : '发送'}
+        placeholder={fresh ? '第一句话…（⌘↵ 发送，可粘贴图片）' : '接着说…（⌘↵ 发送，可粘贴图片）'}
+        extra={
+          running ? (
             <Button icon="stop" onClick={stop}>
               停止
             </Button>
-          ) : null}
-          {m3 ? (
-            <IconButton
-              icon="send"
-              label={fresh ? '开始对话' : '发送'}
-              filled
-              onClick={() => void send()}
-              disabled={sending || running || !text.trim() || (needRepo && !repo)}
-            />
-          ) : (
-            <Button
-              variant="primary"
-              onClick={() => void send()}
-              disabled={sending || running || !text.trim() || (needRepo && !repo)}
-            >
-              {fresh ? '开始对话' : '发送'}
-            </Button>
-          )}
-        </div>
-      </div>
+          ) : null
+        }
+      />
     </aside>
   );
 }
