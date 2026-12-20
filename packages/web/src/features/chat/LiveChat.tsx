@@ -211,7 +211,7 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
         ? '发出后会复制一份接着聊（--fork-session），Desktop 的原对话不会被写入'
         : '它还在别处运行：发出后会复制一份接着聊，原对话不会被写入';
   return (
-    <aside className={cx('chat', 'inline', 'live')} aria-label="聊天栏">
+    <aside className={cx('chat', 'inline', 'livechat')} aria-label="聊天栏">
       <div className="ch">
         <AgentBadge name={`${conv.model} ${conv.executor}`} letter={letter} color={AV[letter] ?? '#9fadbc'} />
         <div className="tt">

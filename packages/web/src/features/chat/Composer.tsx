@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, IconButton, TextArea, useSkin, useToast } from '@agent-hub/ui';
+import { IconButton, TextArea, useSkin, useToast } from '@agent-hub/ui';
 import { type ClipboardEvent, type KeyboardEvent, type ReactNode, useRef, useState } from 'react';
 
 import { errMsg } from '../workspace-tabs/http';
@@ -33,8 +33,9 @@ export function useComposer() {
 export type ComposerState = ReturnType<typeof useComposer>;
 
 /**
- * The message box at the bottom of a chat: attached images, the text, then the image and send buttons (⌘↵ sends,
- * pasted images attach). `extra` (a stop button) sits before them.
+ * The message box at the bottom of a chat: attached images, then the text with the image and send buttons side by
+ * side at its bottom right (same size, vertically centred; ⌘↵ sends, pasted images attach). `extra` (a stop button)
+ * sits before them.
  */
 export function Composer({
   c,
@@ -87,13 +88,26 @@ export function Composer({
           ))}
         </div>
       ) : null}
-      {m3 ? (
-        <TextArea value={c.text} onChange={c.setText} rows={2} placeholder={placeholder} ariaLabel="消息" />
-      ) : (
-        <TextArea value={c.text} onChange={c.setText} placeholder={placeholder} ariaLabel="消息" />
-      )}
-      <div className="act">
-        <IconButton icon="image" glyph="🖼" label="添加图片" onClick={() => file.current?.click()} />
+      {/* the text with its buttons: image and send side by side at the bottom right, same size, centred */}
+      <div className="inrow">
+        {m3 ? (
+          <TextArea value={c.text} onChange={c.setText} rows={2} placeholder={placeholder} ariaLabel="消息" />
+        ) : (
+          <TextArea value={c.text} onChange={c.setText} placeholder={placeholder} ariaLabel="消息" />
+        )}
+        <div className="sendrow">
+          {extra}
+          <IconButton icon="image" glyph="🖼" label="添加图片" onClick={() => file.current?.click()} />
+          <IconButton
+            icon="send"
+            glyph="➤"
+            label={sendLabel}
+            filled
+            className="send"
+            onClick={onSend}
+            disabled={!canSend}
+          />
+        </div>
         <input
           ref={file}
           type="file"
@@ -105,15 +119,6 @@ export function Composer({
             e.target.value = '';
           }}
         />
-        <span className="grow" />
-        {extra}
-        {m3 ? (
-          <IconButton icon="send" label={sendLabel} filled onClick={onSend} disabled={!canSend} />
-        ) : (
-          <Button variant="primary" onClick={onSend} disabled={!canSend}>
-            {sendLabel}
-          </Button>
-        )}
       </div>
     </div>
   );

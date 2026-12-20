@@ -140,7 +140,7 @@ for (const skin of SKINS) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const errors = await open(page, skin, `/worktrees/view?wid=${WID}&tab=chat`);
-    const pane = page.locator('aside.chat.live');
+    const pane = page.locator('aside.chat.livechat');
     await expect(pane).toBeVisible();
     await expect(pane.locator('.msg.sys').first()).toContainText('派发 · Claude Opus 5.5');
     await expect(pane.locator('details.tool summary', { hasText: 'IssueCard' }).first()).toBeVisible();
@@ -151,7 +151,7 @@ for (const skin of SKINS) {
     await expect(pane.locator('.livestat')).toContainText(/\d+ 分 \d+ 秒/);
     // an existing conversation has no model / permission / budget choice
     await expect(pane.locator('.cfg select, .cfg md-outlined-select, .cfg input')).toHaveCount(0);
-    await fill(page, skin, 'aside.chat.live .composer', '顺便补一下测试');
+    await fill(page, skin, 'aside.chat.livechat .composer', '顺便补一下测试');
     await (skin === 'material3'
       ? pane.locator('.composer md-filled-icon-button')
       : pane.getByRole('button', { name: '排队发送' })
@@ -165,7 +165,7 @@ for (const skin of SKINS) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const errors = await open(page, skin, `/worktrees/view?wid=w_hub12&tab=chat`);
-    await expect(page.locator('aside.chat.live')).toBeVisible();
+    await expect(page.locator('aside.chat.livechat')).toBeVisible();
     await btn(page, skin, '新开会话').first().click();
     await expect(page.locator('.chat-new')).toBeVisible();
     await fill(page, skin, '.composer', '把 store 拆成 store/board.py 和 store/runs.py');

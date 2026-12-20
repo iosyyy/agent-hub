@@ -330,16 +330,24 @@ a.btn{color:inherit;text-decoration:none;display:inline-flex;align-items:center}
 .composer textarea{width:100%;border:1px solid var(--line2);border-radius:8px;background:none;padding:8px 10px;min-height:60px;max-height:200px;resize:vertical;font:inherit}
 .composer .act{display:flex;align-items:center;gap:6px}
 .composer .act .grow{flex:1}
+/* composer: the image and send buttons side by side at the bottom right of the input, same size, centred */
+.composer .inrow{display:flex;align-items:flex-end;gap:8px}
+.composer .inrow textarea{flex:1;min-width:0;width:auto}
+.composer .sendrow{display:flex;align-items:center;gap:6px;flex:none;padding-bottom:1px}
+.composer .sendrow .ibtn{width:34px;height:34px;border:1px solid var(--line2);font-size:15px;line-height:1}
+.composer .sendrow .ibtn.send{background:var(--blue);border-color:var(--blue);color:#fff}
+.composer .sendrow .ibtn:disabled{opacity:.45;cursor:default}
+.composer .sendrow .btn{height:34px}
 .atts{display:flex;gap:6px;flex-wrap:wrap}
 .att{position:relative;width:52px;height:52px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--col)}
 .att img{width:100%;height:100%;object-fit:cover;display:block}
 .att button{position:absolute;top:1px;right:1px;width:18px;height:18px;border:0;border-radius:9px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;line-height:18px;padding:0;cursor:pointer}
 .chat-new{padding:16px;display:grid;gap:10px;font-size:13px}
 .chat-new .opts{grid-template-columns:1fr}
-.chat.live .livestat{align-items:center;gap:8px;font-size:12.5px;color:var(--sec);flex-wrap:nowrap;min-width:0}
-.chat.live .livestat .doing{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.chat.live .livestat .sep{color:var(--ter);white-space:nowrap}
-.chat.live .livestat .pulse{width:8px;height:8px;flex:none;border-radius:50%;background:var(--green);animation:bv2-p 1.2s infinite}
+.chat.livechat .livestat{align-items:center;gap:8px;font-size:12.5px;color:var(--sec);flex-wrap:nowrap;min-width:0}
+.chat.livechat .livestat .doing{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.chat.livechat .livestat .sep{color:var(--ter);white-space:nowrap}
+.chat.livechat .livestat .pulse{width:8px;height:8px;flex:none;border-radius:50%;background:var(--green);animation:bv2-p 1.2s infinite}
 .composer .to{font-size:12px;color:var(--ter)}
 /* settings */
 .settings{max-width:880px;display:grid;gap:16px;padding-top:12px}
