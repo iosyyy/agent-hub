@@ -11,7 +11,7 @@ import { colLabel, prLabel, projectById, projectName } from '@/lib/board';
 import { useSearch } from '@/lib/queries';
 import { useUrlState } from '@/lib/url-state';
 import { navTarget } from '@/lib/urls';
-import { Sym, TypeIcon } from '@/views/bits';
+import { IssueTitle, Sym, TypeIcon } from '@/views/bits';
 
 /** Wraps the matches of `q` in <mark> (case-insensitive, plain text only). */
 /** The line that explains a match the title does not show: the whole sub line when the match is in it (an FTS
@@ -158,7 +158,7 @@ export function CommandPalette({ open, onClose, board }: { open: boolean; onClos
                 item(`recent:${i.id}`, () => go(`/?issue=${encodeURIComponent(i.id)}`), (
                   <>
                     <TypeIcon type={i.type} />
-                    <span className="itt">{i.title}</span>
+                    <span className="itt"><IssueTitle title={i.title} /></span>
                     <span className="s">{[i.key, colLabel(i.column)].filter(Boolean).join(' · ')}</span>
                   </>
                 )),

@@ -344,8 +344,10 @@ def group(records, prefixes, manual=None, pr_titles=None, default_branches=DEFAU
             issues[iid]['project_id'] = seed.get('project_id')
             ev = '手动新建' if seed.get('user') else '手动归入需求' if seed.get('project_id') else '手动放回未归类'
             issues[iid]['membership'] = {'source': 'manual', 'locked': True, 'evidence': ev}
-        if seed.get('title'):
-            issues[iid]['title'] = seed['title']
+        if seed.get('title') or seed.get('user'):
+            # a hand-made task created without a title stays untitled (未命名) until it is named, even when a run
+            # or session has joined it
+            issues[iid]['title'] = seed.get('title') or ''
 
     return {'issues': issues, 'projects': projects, 'placement': place,
             'suggestions': suggestions(issues, by_key, default_branches)}

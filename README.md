@@ -79,7 +79,8 @@ bin/hub agents uninstall           # removes only the entries Agent Hub added
   in `config.toml`. Tools include `board_overview`, `list_tasks`, `get_task`, `whoami`, `claim_task`, `release_task`,
   `set_status`, `link_requirement`, `set_meta` and `list_unclaimed`.
 - **Without MCP**: `hub claim --requirement "<title>"`, `hub claim --issue HUB-1`, `hub status --text "<one line>"`,
-  `hub release --session <id>`, `hub meta --session <id> --category frontend --priority high`.
+  `hub release --session <id>`, `hub meta --session <id> --category frontend --priority high`
+  (`--title "<标题>"` names a task created without a title; a title you typed is never replaced).
 
 Choices you make by hand on the board always win over what an agent reports.
 

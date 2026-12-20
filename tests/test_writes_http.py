@@ -178,8 +178,13 @@ class HttpWrites(unittest.TestCase):
         i = self.issue(self.get('/api/v2/board')[1], iid)
         self.assertEqual((i['column'], i['created_by'], i['body'], i['repo'], i['workspaces']),
                          ('todo', 'user', '要做的事', 'h5', []))
-        for bad in ({}, {'title': ''}, {'title': 5}, {'title': 'x', 'then': 'later'}, {'title': 'x', 'repo': 'nope'}):
+        for bad in ({'title': 5}, {'title': 'x', 'then': 'later'}, {'title': 'x', 'repo': 'nope'}):
             self.assertEqual(self.post('/api/v2/issues', bad)[0], 400, bad)
+        # no title: allowed, shown untitled (未命名) until the agent that takes it names it
+        for empty in ({}, {'title': ''}, {'title': '   '}):
+            st, j = self.post('/api/v2/issues', empty)
+            self.assertEqual(st, 200, empty)
+            self.assertEqual(self.issue(self.get('/api/v2/board')[1], j['issue_id'])['title'], '')
         st, j = self.post('/api/v2/issues', {'title': 'x', 'project_id': 'p_nope'})
         self.assertEqual(st, 404)
         self.assertIn('需求', j['error'])

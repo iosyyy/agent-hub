@@ -10,7 +10,7 @@ import { useIssuePickers } from '@/features/issues/pickers';
 import { agentProgress, ciOf, handlingWorkspace, isLive, issueById, issuePrs, issueTags, prLabel, projectById, projectName, subtaskCount, taskId } from '@/lib/board';
 import { CAT_SOURCE_LABEL, categoryOf, catLong } from '@/lib/hierarchy';
 
-import { AgentAvatar, CtxRing, NeedIcon, PrioIcon, ReqChip, Sym, TagChip, useToneColor } from './bits';
+import { AgentAvatar, CtxRing, IssueTitle, NeedIcon, PrioIcon, ReqChip, Sym, TagChip, titleText, useToneColor } from './bits';
 
 /** The card's left icon: the task's category (design H1), titled with where the category came from. */
 function CardCategory({ issue }: { issue: Issue }) {
@@ -50,7 +50,7 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
   const prog = agentProgress(i);
   return (
     <Card
-      label={i.title}
+      label={titleText(i.title)}
       selected={selected}
       archived={i.archived}
       dataIssue={i.id}
@@ -66,7 +66,7 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
       dragging={drag?.dragging}
       onPointerDown={drag?.onPointerDown}
     >
-      <div className="t">{i.title}</div>
+      <div className="t"><IssueTitle title={i.title} /></div>
       {i.needs ? (
         <div className="need">
           <NeedIcon />
@@ -84,7 +84,7 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
         <button
           type="button"
           className="par"
-          title={`父任务：${taskId(parent)} ${parent.title}`}
+          title={`父任务：${taskId(parent)} ${titleText(parent.title)}`}
           onClick={(e) => {
             e.stopPropagation();
             onOpen(parent.id);
@@ -93,7 +93,7 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
         >
           <span aria-hidden="true">↳</span>
           <span className="pk">{taskId(parent)}</span>
-          <span className="pt">{parent.title}</span>
+          <span className="pt"><IssueTitle title={parent.title} /></span>
         </button>
       ) : null}
       {p ? <ReqChip name={projectName(p)} color={p.color || '#738496'} onPick={(a) => pk.project(a, i)} /> : null}
@@ -186,7 +186,7 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
   const reqName = p ? projectName(p) : '';
   return (
     <Card
-      label={i.title}
+      label={titleText(i.title)}
       selected={selected}
       archived={i.archived}
       dataIssue={i.id}
@@ -202,7 +202,7 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
       dragging={drag?.dragging}
       onPointerDown={drag?.onPointerDown}
     >
-      <div className="t">{i.title}</div>
+      <div className="t"><IssueTitle title={i.title} /></div>
       {i.needs ? (
         <div className="need">
           <Sym name="back_hand" />
@@ -220,7 +220,7 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
         <button
           type="button"
           className="par"
-          title={`父任务：${taskId(parent)} ${parent.title}`}
+          title={`父任务：${taskId(parent)} ${titleText(parent.title)}`}
           onClick={(e) => {
             e.stopPropagation();
             onOpen(parent.id);
@@ -229,7 +229,7 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
         >
           <Sym name="subdirectory_arrow_right" />
           <span className="pk">{taskId(parent)}</span>
-          <span className="pt">{parent.title}</span>
+          <span className="pt"><IssueTitle title={parent.title} /></span>
         </button>
       ) : null}
       {p ? (

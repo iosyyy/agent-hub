@@ -5,9 +5,9 @@ running hub sees the change at its next board request.
   hub claim [--session ID] (--issue HUB-1 | --requirement "<标题或键>" | --new-requirement "<标题>")
             [--theme "<大主题>"] [--force]
   hub status [--session ID] --text "<中文一句>" [--state running|waiting|done]
-  hub meta [--session ID | --task HUB-1] [--category C] [--priority P] [--tags "标签1,标签2"]
-                                           the agent picks its task's category / priority / tags (the user's own
-                                           choices are kept)
+  hub meta [--session ID | --task HUB-1] [--title T] [--category C] [--priority P] [--tags "标签1,标签2"]
+                                           the agent picks its task's title / category / priority / tags (the
+                                           user's own choices, a typed title included, are kept)
   hub release --session ID                 (also `hub unclaim`) drop this session's claim
   hub claims                               list every claim
   hub agents install [--claude] [--codex] [--dry-run] | uninstall [--claude] [--codex] [--dry-run] | check
@@ -92,12 +92,14 @@ def cmd_meta(argv):
     ap.add_argument('--category', help=K.menu())
     ap.add_argument('--priority', choices=('urgent', 'high', 'medium', 'low'))
     ap.add_argument('--tags', help='标签名，逗号分隔')
+    ap.add_argument('--title', help='任务还没有标题时起的简短中文标题')
     a = ap.parse_args(argv)
     sid = CL.norm_session(a.session or CL.env_session())
     if not sid and not a.task:
         _die('不知道是哪个对话：请给 --session 或 --task')
     try:
-        _show(CL.set_meta(_store(), sid, task=a.task, category=a.category, priority=a.priority, tags=a.tags))
+        _show(CL.set_meta(_store(), sid, task=a.task, category=a.category, priority=a.priority, tags=a.tags,
+                          title=a.title))
     except (Missing, ValueError) as e:
         _die(str(e))
     return 0

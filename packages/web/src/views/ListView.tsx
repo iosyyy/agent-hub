@@ -8,7 +8,7 @@ import { ago, filterIssues, groupIssues, issueById, issueTags, projectById, proj
 import { useBoard } from '@/lib/queries';
 import { selectFilters, type SortKey, useUrlState } from '@/lib/url-state';
 
-import { Avatar, FixtureTag, PrioChip, Sym, TagChip, TypeIcon } from './bits';
+import { Avatar, FixtureTag, IssueTitle, PrioChip, Sym, TagChip, TypeIcon } from './bits';
 import { BoardTabs, FilterBar } from './BoardParts';
 import { IssuePanel } from './IssuePanel';
 
@@ -63,7 +63,7 @@ export function ListView() {
           {i.key || '—'}
         </td>
         <td className="c-title">
-          <span className="tt">{i.title}</span>
+          <span className="tt"><IssueTitle title={i.title} /></span>
           {i.needs ? (
             <span className="nd">
               {m3 ? null : '✋ '}

@@ -75,8 +75,7 @@ class StoreV2(Base):
         self.assertGreater(self.store.write_gen(), gen)
         row = self.store.issue_row(iid)
         self.assertEqual((row['created_by'], row['title'], row['body'], row['repo']), ('user', '写 README', '细节', 'h5'))
-        with self.assertRaises(ValueError):
-            self.store.create_issue('  ')
+        self.assertEqual(self.store.issue_row(self.store.create_issue('  '))['title'], '')   # untitled: the agent names it
         with self.assertRaises(Missing):
             self.store.create_issue('x', project_id='p_nope')
         with self.assertRaises(ValueError):

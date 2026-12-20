@@ -334,7 +334,20 @@ def claim(st, session, issue=None, requirement=None, new_requirement=None, theme
                        (now, iid, sid))
         row = _upsert(st, sid, agent, now, **fields)
     st._bump()
-    return claim_json(st, row)
+    out = claim_json(st, row)
+    if iid and untitled(st, iid):
+        out['note'] = TITLE_ASK.format(task=out['issue_key'] or iid)
+    return out
+
+
+TITLE_ASK = ('这个任务还没有标题：读完说明后先用 set_meta 给它起一个简短中文标题（task={task}，title=<不超过 20 字>；'
+             '或 hub meta --task {task} --title "<标题>"），再开始干活。')
+
+
+def untitled(st, iid):
+    """A task created without a title that nobody (user or agent) has named yet."""
+    r = st.db.execute('SELECT title, title_manual FROM issue WHERE id=?', (iid,)).fetchone()
+    return r is not None and not (r['title_manual'] or r['title'] or '').strip()
 
 
 PROGRESS_RX = re.compile(r'^\s*(?:(\d{1,3})\s*%?|(\d{1,3})\s*/\s*(\d{1,3}))\s*$')
@@ -395,14 +408,14 @@ def my_issue(st, session, task=None):
     return iid
 
 
-def set_meta(st, session, task=None, category=None, priority=None, tags=None):
-    """The agent picks its task's category / priority / tags (agent_hub.hierarchy.agent_meta: the user's own choices
-    are kept). Returns that reply plus issue_key."""
+def set_meta(st, session, task=None, category=None, priority=None, tags=None, title=None):
+    """The agent picks its task's title / category / priority / tags (agent_hub.hierarchy.agent_meta: the user's own
+    choices are kept). Returns that reply plus issue_key."""
     from . import hierarchy as H
     if not norm_session(session) and not task:
         raise ValueError('不知道是哪个对话：请给 --session（或 task）')
     iid = my_issue(st, session, task)
-    out = H.agent_meta(st, iid, category=category, priority=priority, tags=tags)
+    out = H.agent_meta(st, iid, category=category, priority=priority, tags=tags, title=title)
     out['issue_key'] = issue_label(st, iid)
     return out
 

@@ -295,10 +295,13 @@ and placement through hooks, and agents can see every board and claim work.
   `config.toml` (`notify` untouched). Other entries are kept as they are; files are backed up to
   `<file>.agent-hub-backup-<time>`; install twice changes nothing; uninstall removes only our entries. `hub agents
   check` lists configured hooks / MCP per agent and when each agent's hooks last reached the hub.
-- Category, priority and tags by the agent (design H1): MCP `set_meta {category?, priority?, tags?, task?, session?}`, CLI `hub meta [--session ID | --task
-  HUB-1] [--category C] [--priority P] [--tags "a,b"]`, HTTP `POST /api/v2/claims/meta {session, task?, category?,
-  priority?, tags?}` (caller-gated like the claim routes) -> `{meta: {issue_id, issue_key, set, kept, category,
-  priority, tags, note?}}`. The task is `task` when given, else the session's claimed task, else the task it sat in
+- Title, category, priority and tags by the agent (design H1): MCP `set_meta {title?, category?, priority?, tags?, task?,
+  session?}`, CLI `hub meta [--session ID | --task HUB-1] [--title T] [--category C] [--priority P] [--tags "a,b"]`,
+  HTTP `POST /api/v2/claims/meta {session, task?, title?, category?, priority?, tags?}` (caller-gated like the claim routes) -> `{meta: {issue_id, issue_key, set, kept, title,
+  category, priority, tags, note?}}`. Untitled tasks: `POST /api/v2/issues` accepts an empty title; the task shows
+  未命名 until the agent that takes it (claim, `list_unclaimed` pick, or a dispatched run) names it — the claim reply's
+  `note`, the runner prompt and the hook note ask for `set_meta title` first. The agent may rename a title it set; a
+  title the user typed (`issue.title_by = 'user'`, or any older manual title) is never replaced. The task is `task` when given, else the session's claimed task, else the task it sat in
   at the last build. Categories: pm / design / data / backend / frontend / qa / ops / docs / research / bug /
   refactor / security / misc (labels PM 设计 数据 后端 前端 测试 运维 文档 调研 修 bug 重构 安全 杂项; agent_hub/categories.py).
   Tags are names: an existing tag is reused (case-insensitive), a new one is created; at most 6. A field the user set

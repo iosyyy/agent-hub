@@ -255,7 +255,7 @@ class Http(Env, unittest.TestCase):
                                                           'note': 'n', 'requested_by': 'mcp'})
         self.assertEqual(st, 200, j)
         rq = j['run_request']['id']
-        self.assertEqual(self.issue(iid)['needs'], '等你批准派发：opus · $2')
+        self.assertEqual(self.issue(iid)['needs'], '等你批准派发：opus · 上限 $2')
         self.assertIn(rq, [r['id'] for r in self.req('GET', '/api/v2/run-requests')[1]['run_requests']])
         self.stub.calls.clear()
         st, j = self.req('POST', f'/api/v2/run-requests/{rq}/approve', {}, headers=token())

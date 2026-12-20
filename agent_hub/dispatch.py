@@ -509,9 +509,10 @@ def title_rule(run):
     """The prompt line asking the agent to name a task created without a title (empty when it has one)."""
     if (run.get('title') or '').strip():
         return ''
-    ref = run.get('issue_id') or ''
-    return ('这个任务还没有标题。读完说明后先给它起一个简短的中文标题（不超过 20 字），用 MCP 工具 set_meta 的 title 参数写回'
-            f'（或运行 `hub meta --issue {ref} --title "<标题>"`），然后再开始干活。')
+    ref = run.get('issue_key') or run.get('issue_id') or ''
+    hub = os.path.join(REPO_DIR, 'bin', 'hub')
+    return ('\n这个任务还没有标题。读完说明后先给它起一个简短的中文标题（不超过 20 字），用 MCP 工具 set_meta 写回'
+            f'（task={ref}，title=<标题>；没有 MCP 时运行 {hub} meta --task {ref} --title "<标题>"），然后再开始干活。')
 
 
 def build_prompt(cfg, run, issue_body):

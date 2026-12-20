@@ -68,18 +68,22 @@ describe('budget field', () => {
   });
 
   it('dispatches without budget_usd when the field is empty', () => {
-    let got: unknown = null;
     function Probe() {
       const run = useRunFields({ ...board.capabilities!, default_budget_usd: null }, { todo: false });
-      got = run.value();
-      return <RunFields run={run} board={board} />;
+      return (
+        <>
+          <RunFields run={run} board={board} />
+          <output data-testid="body">{JSON.stringify(run.value())}</output>
+        </>
+      );
     }
     render(
       <Wrap>
         <Probe />
       </Wrap>,
     );
-    expect(got).toEqual({ body: expect.not.objectContaining({ budget_usd: expect.anything() }) });
+    const got = JSON.parse(screen.getByTestId('body').textContent ?? '{}') as { body: object };
+    expect(got.body).not.toHaveProperty('budget_usd');
     expect(screen.getAllByText('预算上限（美元，留空 = 不限）').length).toBeGreaterThan(0);
   });
 });

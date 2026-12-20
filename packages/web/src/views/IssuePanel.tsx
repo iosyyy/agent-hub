@@ -15,7 +15,7 @@ import { ago, ciOf, issueById, issuePrs, prLabel, projectById, projectName, prSt
 import { useAction } from '@/lib/mutations';
 import { safeUrl } from '@/lib/urls';
 
-import { Avatar, CtxBar, ctxSuffix, TypeIcon, useToneColor } from './bits';
+import { Avatar, CtxBar, ctxSuffix, IssueTitle, titleText, TypeIcon, useToneColor } from './bits';
 
 export { safeUrl } from '@/lib/urls';
 
@@ -116,7 +116,7 @@ export function IssuePanel({ board, issue: i, onClose }: { board: Board | undefi
         <span className="grow" />
         <IconButton icon="close" glyph="✕" label="关闭 Esc" onClick={onClose} />
       </div>
-      <h2>{i.title}</h2>
+      <h2><IssueTitle title={i.title} /></h2>
       <ApprovalBox board={board} issue={i} />
       <RunRequestBox board={board} issue={i} />
       <PanelRows board={board} issue={i} />
@@ -233,7 +233,7 @@ function PanelCrumb({ board, issue: i }: { board: Board | undefined; issue: Issu
   if (space) parts.push({ href: `/?space=${encodeURIComponent(space.key)}`, text: space.name, title: `项目 ${space.name}` });
   if (p) parts.push({ href: `/project?id=${encodeURIComponent(p.id)}`, text: projectName(p), title: '需求' });
   else parts.push({ href: '/inbox', text: '未归类', title: '还没挂到需求' });
-  if (parent) parts.push({ href: `/?issue=${encodeURIComponent(parent.id)}`, text: taskId(parent) || parent.title, title: `父任务：${parent.title}` });
+  if (parent) parts.push({ href: `/?issue=${encodeURIComponent(parent.id)}`, text: taskId(parent) || titleText(parent.title), title: `父任务：${titleText(parent.title)}` });
   if (id) parts.push({ href: `/?issue=${encodeURIComponent(i.id)}`, text: id, title: `${id}（可复制链接）` });
   return (
     <nav className="pcrumb" aria-label="位置">

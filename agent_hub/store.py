@@ -100,6 +100,9 @@ SCHEMA = [
     lambda db: _migrate_v8(db),
     # v9: an agent's own progress on its task ("60" percent or "3/5" steps), shown on the card
     lambda db: _add_col(db, 'agent_claim', 'progress', 'TEXT'),
+    # v10: who named a task ('user' typed it, 'agent' named a task created without a title); the agent never
+    # overwrites a title the user typed
+    lambda db: _add_col(db, 'issue', 'title_by', 'TEXT'),
 ]
 
 
@@ -551,18 +554,18 @@ class Store:
 
     # -------------------------------------------------------------- hand-made issues and projects (phase 2)
     def create_issue(self, title, body=None, project_id=None, repo=None, now=None):
-        """A hand-made issue: created_by 'user', no sessions yet (column todo until one joins). Returns its id."""
+        """A hand-made issue: created_by 'user', no sessions yet (column todo until one joins). Returns its id. An
+        empty title is allowed: the task shows as 未命名 until its agent names it (agent_hub.hierarchy.agent_meta)."""
         title = (title or '').strip()
-        if not title:
-            raise ValueError('任务标题不能为空')
         if project_id and not self.has_project(project_id):
             raise Missing(f'没有这个需求：{project_id}')
         now = now or time.time()
         iid = new_id('i_u')
-        self.db.execute('INSERT INTO issue(id, key, title, title_manual, body, repo, project_id, project_manual, type, '
-                        "column_derived, created_by, created_at, last_at, last_seen_at) VALUES (?,?,?,?,?,?,?,?,?,?,'user',?,?,?)",
-                        (iid, '', title, title, body or '', repo or '', project_id or None, project_id or '', 'task',
-                         'todo', now, now, now))
+        self.db.execute('INSERT INTO issue(id, key, title, title_manual, title_by, body, repo, project_id, project_manual, '
+                        "type, column_derived, created_by, created_at, last_at, last_seen_at) "
+                        "VALUES (?,?,?,?,?,?,?,?,?,?,?,'user',?,?,?)",
+                        (iid, '', title, title or None, 'user' if title else None, body or '', repo or '',
+                         project_id or None, project_id or '', 'task', 'todo', now, now, now))
         self._bump()
         return iid
 
@@ -578,7 +581,8 @@ class Store:
                 t = (fields['title'] or '').strip() or None
                 if t is None and user:
                     raise ValueError('任务标题不能为空')
-                db.execute('UPDATE issue SET title_manual=? WHERE id=?', (t, issue_id))
+                db.execute('UPDATE issue SET title_manual=?, title_by=? WHERE id=?',
+                           (t, 'user' if t else None, issue_id))
                 if user:
                     db.execute('UPDATE issue SET title=? WHERE id=?', (t, issue_id))
             if 'body' in fields:

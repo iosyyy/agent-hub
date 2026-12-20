@@ -17,7 +17,7 @@ import { useBoard } from '@/lib/queries';
 import { selectFilters, useUrlState } from '@/lib/url-state';
 import { docFrameUrl, safeUrl } from '@/lib/urls';
 
-import { FixtureTag, useToneColor } from './bits';
+import { FixtureTag, IssueTitle, titleText, useToneColor } from './bits';
 import { BoardTabs, FilterBar } from './BoardParts';
 import { IssuePanel } from './IssuePanel';
 
@@ -86,7 +86,7 @@ export function InboxView() {
                 <div className="sug" key={i.id}>
                   <div>
                     <Link className="plain" href={`/inbox?issue=${encodeURIComponent(i.id)}`}>
-                      <b>{i.title}</b>
+                      <b><IssueTitle title={i.title} /></b>
                     </Link>
                     <div className="why">
                       {sg && p ? (
@@ -192,7 +192,7 @@ export function PrsView() {
                   </div>
                   {i ? (
                     <Link className="link" href={issueHref(i.id)} style={{ maxWidth: '40%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {i.title}
+                      <IssueTitle title={i.title} />
                     </Link>
                   ) : null}
                 </div>
@@ -254,7 +254,7 @@ export function DocView() {
       title: '关联到',
       placeholder: '搜任务或需求',
       groups: [
-        { label: '任务', items: (board?.issues ?? []).filter((i) => !i.archived && !linkedIssues.includes(i)).map((i) => ({ value: `issue:${i.id}`, label: i.title, sub: i.key })) },
+        { label: '任务', items: (board?.issues ?? []).filter((i) => !i.archived && !linkedIssues.includes(i)).map((i) => ({ value: `issue:${i.id}`, label: titleText(i.title), sub: i.key })) },
         { label: '需求', items: (board?.projects ?? []).filter((p) => !p.archived && !linkedProjects.includes(p)).map((p) => ({ value: `project:${p.id}`, label: projectName(p) })) },
       ],
       onPick: (v) => {

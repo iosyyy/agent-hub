@@ -9,7 +9,7 @@ import { addIssueTag, createRelation, moveSession, patchIssue, patchIssueMeta } 
 import { colLabel, COLS, descendants, PRIORITIES, projectName, RELATION_LABEL, RELATION_TYPES, withColumn, withIssue } from '@/lib/board';
 import { CATEGORIES, categoryOf } from '@/lib/hierarchy';
 import { useAction } from '@/lib/mutations';
-import { PrioChip } from '@/views/bits';
+import { PrioChip, titleText } from '@/views/bits';
 
 import { CategoryIcon } from '../hierarchy/bits';
 
@@ -149,7 +149,7 @@ export function useIssuePickers(board: Board | undefined) {
       const below = descendants(board, i.id);
       const items = (board?.issues ?? [])
         .filter((x) => x.id !== i.id && !below.has(x.id) && !x.archived)
-        .map((x) => ({ value: x.id, label: x.title, sub: x.id === i.parent_id ? '当前' : x.key || colLabel(x.column), keywords: x.key }));
+        .map((x) => ({ value: x.id, label: titleText(x.title), sub: x.id === i.parent_id ? '当前' : x.key || colLabel(x.column), keywords: x.key }));
       pick({
         anchor,
         title: '父任务',
@@ -170,7 +170,7 @@ export function useIssuePickers(board: Board | undefined) {
         const linked = new Set((i.relations ?? []).map((r) => `${r.type}:${r.issue_id}`));
         const items = (board?.issues ?? [])
           .filter((x) => x.id !== i.id && !x.archived && !linked.has(`${type}:${x.id}`))
-          .map((x) => ({ value: x.id, label: x.title, sub: x.key || colLabel(x.column), keywords: x.key }));
+          .map((x) => ({ value: x.id, label: titleText(x.title), sub: x.key || colLabel(x.column), keywords: x.key }));
         pick({
           anchor,
           title: `添加关联：${RELATION_LABEL[type]}`,
@@ -196,7 +196,7 @@ export function useIssuePickers(board: Board | undefined) {
   const move = useCallback(
     (anchor: HTMLElement, i: Issue, w: Workspace) => {
       const ps = (board?.projects ?? []).filter((p) => !p.archived).map((p) => ({ value: `project:${p.id}`, label: projectName(p), icon: swatch(p.color || '#738496'), keywords: p.key }));
-      const iss = (board?.issues ?? []).filter((x) => !x.archived && x.id !== i.id).map((x) => ({ value: `issue:${x.id}`, label: x.title, sub: x.key || colLabel(x.column), keywords: x.key }));
+      const iss = (board?.issues ?? []).filter((x) => !x.archived && x.id !== i.id).map((x) => ({ value: `issue:${x.id}`, label: titleText(x.title), sub: x.key || colLabel(x.column), keywords: x.key }));
       pick({
         anchor,
         title: '把这个对话移到',

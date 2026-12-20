@@ -163,7 +163,7 @@ def _wrap_store(fn, *a, **kw):
 def create_issue(body):
     c = cfg()
     st = get_store(c)
-    title = _s(body, 'title', required=True, label='标题')
+    title = _s(body, 'title', label='标题') or ''          # empty: the agent that takes the task names it
     text = _s(body, 'body', max_len=MAX_BODY, label='描述') or ''
     pid = body.get('project_id')
     if pid is not None:

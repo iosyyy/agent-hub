@@ -544,7 +544,7 @@ def handmade_issues(issue_manual, grouped):
         if m.get('created_by') != 'user' or iid in grouped:
             continue
         col, src = G.derive_column([], manual=m.get('column'))
-        title = m.get('title') or m.get('auto_title') or iid
+        title = m.get('title') or m.get('auto_title') or ''        # '' = created without a title (未命名)
         out.append({
             'id': iid, 'key': '', 'title': title, 'type': 'bug' if BUG_RX.search(title) else 'task',
             'project_id': m.get('project') or None, 'repo': m.get('repo') or '', 'created_by': 'user',

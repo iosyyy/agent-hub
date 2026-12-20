@@ -13,7 +13,7 @@ import { claimText, colLabel, hhmm, isAutoMember, issueById, issueTags, projectB
 import { CAT_SOURCE_LABEL, categoryOf } from '@/lib/hierarchy';
 import { useAction } from '@/lib/mutations';
 import { useRunLog } from '@/lib/queries';
-import { PrioChip, TagChip, useToneColor } from '@/views/bits';
+import { IssueTitle, PrioChip, TagChip, useToneColor } from '@/views/bits';
 
 import { CategoryChip } from '../hierarchy/bits';
 import { EstimateEdit } from '../hierarchy/EstimateEdit';
@@ -165,7 +165,7 @@ export function PanelRows({ board, issue: i }: { board: Board | undefined; issue
           {parent ? (
             <Link className="plain" href={issueHref(parent.id)}>
               {parent.key ? `${parent.key} ` : ''}
-              {parent.title}
+              <IssueTitle title={parent.title} />
             </Link>
           ) : (
             '无'
@@ -234,7 +234,7 @@ export function TreeAndRelations({ board, issue: i }: { board: Board | undefined
           rels.map(({ r, x }) => (
             <div className="rel" key={r.id}>
               <span className="rt">{RELATION_LABEL[r.type] ?? r.type}</span>
-              {x ? <Link href={issueHref(x.id)}>{x.title}</Link> : <span style={{ flex: 1 }}>{r.issue_id}</span>}
+              {x ? <Link href={issueHref(x.id)}><IssueTitle title={x.title} /></Link> : <span style={{ flex: 1 }}>{r.issue_id}</span>}
               {x ? <span className="tag">{colLabel(x.column)}</span> : null}
               {m3 ? (
                 <IconButton icon="close" label="去掉这条关联" className="x" onClick={() => act(() => deleteRelation(r.id), { ok: '已去掉关联' })} />

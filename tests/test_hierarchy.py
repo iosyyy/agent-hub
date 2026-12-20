@@ -232,6 +232,63 @@ class AgentAsks(unittest.TestCase):
         self.assertEqual(RC.stop_nudge(self.st, self.beat('Stop')), '')
 
 
+class UntitledTasks(unittest.TestCase):
+    """A task created without a title shows 未命名 until the agent that takes it names it; a typed title wins."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.st = Store(os.path.join(self.tmp.name, 'hub.db'))
+
+    def tearDown(self):
+        self.st.close()
+        self.tmp.cleanup()
+
+    def title(self, iid):
+        r = self.st.db.execute('SELECT title, title_manual, title_by FROM issue WHERE id=?', (iid,)).fetchone()
+        return dict(r)
+
+    def test_empty_title_is_allowed_and_missing_asks_for_it_first(self):
+        iid = self.st.create_issue('')
+        self.assertEqual(self.title(iid), {'title': '', 'title_manual': None, 'title_by': None})
+        self.assertEqual(H.missing(self.st, iid, None)[:2], ['title', 'requirement'])
+        self.assertIn('标题', RC.meta_ask(self.st, 's1', ['title'], 'hub'))
+        self.assertIn('--title', RC.meta_ask(self.st, 's1', ['title'], 'hub'))
+
+    def test_agent_names_an_untitled_task_and_may_rename_its_own(self):
+        iid = self.st.create_issue('')
+        out = H.agent_meta(self.st, iid, title='  看板  卡片修复 ')
+        self.assertEqual((out['set'], out['title']), (['title'], '看板 卡片修复'))
+        self.assertEqual(self.title(iid), {'title': '看板 卡片修复', 'title_manual': '看板 卡片修复', 'title_by': 'agent'})
+        self.assertNotIn('title', H.missing(self.st, iid, None))
+        self.assertEqual(H.agent_meta(self.st, iid, title='改个名')['set'], ['title'])
+        self.assertEqual(self.st.issue_seeds()[iid]['title'], '改个名')
+
+    def test_a_typed_title_is_never_replaced(self):
+        iid = self.st.create_issue('用户写的标题')
+        out = H.agent_meta(self.st, iid, title='agent 的标题')
+        self.assertEqual((out['set'], out['kept'], out['title']), ([], ['title'], '用户写的标题'))
+        iid2 = self.st.create_issue('')
+        H.agent_meta(self.st, iid2, title='agent 起的')
+        self.st.update_issue(iid2, title='用户改的')                 # the user edits it: now theirs
+        self.assertEqual(H.agent_meta(self.st, iid2, title='再改')['kept'], ['title'])
+        self.assertEqual(self.title(iid2)['title_by'], 'user')
+
+    def test_bad_titles_are_refused(self):
+        iid = self.st.create_issue('')
+        for bad in ('   ', 'x' * 81, 5):
+            with self.assertRaises(ValueError):
+                H.agent_meta(self.st, iid, title=bad)
+
+    def test_claiming_an_untitled_task_says_to_name_it(self):
+        iid = self.st.create_issue('')
+        c = CL.claim(self.st, 'sess-untitled-1', issue=iid)
+        self.assertIn('还没有标题', c['note'])
+        self.assertIn('set_meta', c['note'])
+        CL.set_meta(self.st, 'sess-untitled-1', title='认领后起的名')
+        self.assertEqual(self.title(iid)['title'], '认领后起的名')
+        self.assertNotIn('note', CL.claim(self.st, 'sess-untitled-1', issue=iid))
+
+
 class InboxAiCategories(unittest.TestCase):
     def test_categorize_only_items_keep_their_category_and_no_action(self):
         b = {'now': 1, 'projects': [{'id': 'p_1', 'title': 'x'}],

@@ -233,3 +233,15 @@ export function ReqChip({ name, color, onPick }: { name: string; color: string; 
     </button>
   );
 }
+
+/** A task created without a title shows 未命名 (muted) until the agent that takes it names it. */
+export const UNTITLED = '未命名';
+
+/** The title as plain text (labels, tooltips, pickers): 未命名 when it is empty. */
+export const titleText = (t: string | null | undefined) => (t ?? '').trim() || UNTITLED;
+
+/** The title as an element: the muted 未命名 placeholder when it is empty. */
+export function IssueTitle({ title }: { title: string | null | undefined }) {
+  const t = (title ?? '').trim();
+  return t ? <>{t}</> : <span className="untitled">{UNTITLED}</span>;
+}

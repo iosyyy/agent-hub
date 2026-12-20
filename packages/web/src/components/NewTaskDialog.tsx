@@ -13,6 +13,7 @@ import { CATEGORIES } from '@/lib/hierarchy';
 import { errorMessage, FIXTURE_REFUSED } from '@/lib/mutations';
 import { forgetBoardEtag } from '@/lib/queries';
 import { useUrlState } from '@/lib/url-state';
+import { titleText } from '@/views/bits';
 
 import type { NewPrefill } from './shell-context';
 
@@ -60,7 +61,6 @@ export function NewTaskDialog({ open, onClose, board, fixture, prefill }: { open
 
   const submit = async (then: 'todo' | 'dispatch') => {
     if (fixture) return toast.show(FIXTURE_REFUSED, 'error');
-    if (!title.trim()) return toast.show('标题不能为空', 'error');
     if (images.uploading) return toast.show('图片还在上传，等一下再提交', 'error');
     if (project === NEW_PROJECT && !newProject.trim()) return toast.show('新需求要有名称', 'error');
     const req: CreateIssueBody = { title: title.trim(), body, then, repo: repo || guessRepo || firstLocal || undefined, ...(cat ? { category: cat as Category } : {}) };
@@ -117,7 +117,7 @@ export function NewTaskDialog({ open, onClose, board, fixture, prefill }: { open
       }
     >
       <div onPaste={images.onPaste} style={{ display: 'contents' }}>
-        <TextField label="标题" value={title} onChange={setTitle} placeholder="一句话说清要做什么" />
+        <TextField label="标题" value={title} onChange={setTitle} placeholder="一句话说清要做什么；不填就由接手的 agent 起名" />
         {m3 ? (
           <>
             <TextArea label="任务说明（原样交给 agent）" value={body} onChange={setBody} rows={3} placeholder="背景、验收标准、要附的截图或报告" />
@@ -152,7 +152,7 @@ export function NewTaskDialog({ open, onClose, board, fixture, prefill }: { open
           <Select label="类型" value={cat} onChange={setCat} options={[{ value: '', label: '让 agent 选' }, ...CATEGORIES.map(([id, , long]) => ({ value: id, label: long }))]} />
           <Select label="优先级" value={prio} onChange={setPrio} options={[{ value: '', label: '未定' }, ...PRIORITIES.map(([id, l, g]) => ({ value: id, label: m3 ? l : `${g} ${l}` }))]} />
         </div>
-        <Select label="父任务" value={parent} onChange={setParent} options={[{ value: '', label: '无' }, ...parents.map((i) => ({ value: i.id, label: `${i.key ? i.key + ' ' : ''}${i.title}` }))]} />
+        <Select label="父任务" value={parent} onChange={setParent} options={[{ value: '', label: '无' }, ...parents.map((i) => ({ value: i.id, label: `${i.key ? i.key + ' ' : ''}${titleText(i.title)}` }))]} />
         {board?.tags?.length ? (
           <div className={m3 ? undefined : 'f'}>
             {m3 ? <div className="flabel">标签</div> : <label>标签</label>}

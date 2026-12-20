@@ -39,7 +39,10 @@ def task_row(board, i):
             'agents': _agents(i)[:4], 'requirement': r['title'] if r else None,
             'requirement_id': r['id'] if r else None, 'needs': i.get('needs') or '',
             'claimed_by': [c['session'] for c in i.get('claims') or [] if c.get('live')],
-            'updated': i.get('last_at') or 0}
+            'updated': i.get('last_at') or 0,
+            # a task created without a title: whoever takes it names it first (set_meta title)
+            **({'untitled': True, 'note': '还没有标题：接手后先用 set_meta 起一个简短中文标题'}
+               if not (i.get('title') or '').strip() else {})}
 
 
 def find(board, ref):

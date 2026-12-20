@@ -183,7 +183,7 @@ class McpStdio(Env, unittest.TestCase):
         self.assertEqual(sr['state'], 'awaiting_approval')
         rq = sr['run_request']['id']
         self.assertEqual(sr['run_request']['requested_by'], 'cwd:' + os.path.realpath(self.work))
-        self.assertEqual(self.issue(cid)['needs'], '等你批准派发：opus · $2')
+        self.assertEqual(self.issue(cid)['needs'], '等你批准派发：opus · 上限 $2')
         self.stub.calls.clear()
         st, j = self.req('POST', f'/api/v2/run-requests/{rq}/approve', {}, headers=token())
         self.assertEqual((st, j['run']['id']), (200, 'r_stub'))

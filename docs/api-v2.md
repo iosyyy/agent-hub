@@ -99,7 +99,7 @@ find it, attach a design or report page to it. Decided in the 2026-12-18 meeting
 ## Endpoints (track D wires all routes; dispatch routes call track E's `agent_hub.dispatch`)
 | Method + path | Body | Effect |
 |---|---|---|
-| `POST /api/v2/issues` | `{title, body?, project_id?, repo?, then: "todo"|"dispatch", profile?, budget_usd?, permission_mode?}` | Creates a hand-made issue (`created_by: "user"`, column `todo`). `then: "dispatch"` also starts a run. Reply `{ok, issue_id, run?}` |
+| `POST /api/v2/issues` | `{title, body?, project_id?, repo?, then: "todo"|"dispatch", profile?, budget_usd?, permission_mode?}` | Creates a hand-made issue (`created_by: "user"`, column `todo`). `title` may be empty: the task shows 未命名 until its agent names it (api-v3 § M `set_meta title`). `then: "dispatch"` also starts a run. Reply `{ok, issue_id, run?}` |
 | `PATCH /api/v2/issues/<id>` | any of `{title, body, column: <col>|null, archived: bool|null, project_id: <id>|null|"inbox"}` | Manual column / archive / title; `project_id` locks every member session of the issue to that project (`"inbox"` = back to 未归类, `null` = release the locks) |
 | `POST /api/v2/sessions/move` | `{session: "<source>:<native_id>", target: "issue:<id>"|"project:<id>"|"inbox"|null}` | Moves one conversation (store.lock_membership / release_membership) |
 | `POST /api/v2/projects` | `{title, key?}` | Creates a hand-made requirement (pinned by default). Reply `{ok, project_id}` |

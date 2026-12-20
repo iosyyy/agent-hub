@@ -38,7 +38,8 @@ META_VERSION = 'io.modelcontextprotocol/protocolVersion'
 SERVER_INFO = {'name': 'agent-hub', 'title': 'Agent Hub', 'version': __version__}
 INSTRUCTIONS = ('Agent Hub 是这台机器上的 agent 看板。先用 whoami（或 get_context）看你属于哪个任务；还没归到需求就用 '
                 'link_requirement 自己归类（选本空间已有的需求，都不合适就 new_requirement 起一个简短中文标题）；用 set_meta 给任务定'
-                '类别（category）、优先级（priority）和标签（tags，优先用已有标签）；每轮结束前用 '
+                '类别（category）、优先级（priority）和标签（tags，优先用已有标签）；你接手（认领或被派发）的任务还没有标题时，'
+                '先用 set_meta 的 title 给它起一个简短中文标题（用户写的标题不会被改）；每轮结束前用 '
                 'set_status 写一句中文进度；report_progress 写进度页（每个真实步骤一行）；add_doc 把设计稿或报告挂到任务上；'
                 'board_overview / list_tasks / get_task 看各个面板；空下来可以用 list_unclaimed 找没人认领的待办，用 claim_task '
                 '认领（只是建议，不会自动派发）；start_run 只会提交派发申请，用户在看板上点批准后才开始，不会自动花钱。')
@@ -226,11 +227,13 @@ TOOLS = [
      'description': '把这个对话的任务归到需求：requirement = 已有需求的标题 / 键 / id；或 new_requirement = 新需求的简短中文'
                     '标题（同空间同名的直接复用）。theme = 大主题（如“前端”），存在需求上。',
      'inputSchema': _obj({'requirement': S, 'new_requirement': S, 'theme': S, 'session': S})},
-    {'name': 'set_meta', 'title': '定类别、优先级、标签',
-     'description': '给这个对话的任务（或 task=HUB-1）定类别 category、优先级 priority、标签 tags（标签名：已有的直接复用，'
-                    '都不合适就起 1–3 个简短中文标签）。用户手动设过的字段保留不改（回复里的 kept）。类别：'
+    {'name': 'set_meta', 'title': '定标题、类别、优先级、标签',
+     'description': '给这个对话的任务（或 task=HUB-1）定标题 title（任务还没有标题时起一个简短中文标题）、类别 category、'
+                    '优先级 priority、标签 tags（标签名：已有的直接复用，'
+                    '都不合适就起 1–3 个简短中文标签）。用户手动设过的字段（包括用户写的标题）保留不改（回复里的 kept）。类别：'
                     + K.menu() + '。',
-     'inputSchema': _obj({'category': {'type': 'string', 'enum': list(K.CATEGORIES)},
+     'inputSchema': _obj({'title': {**S, 'description': '简短中文标题（不超过 20 字）；只在任务还没有标题、或标题是 agent 起的时生效'},
+                          'category': {'type': 'string', 'enum': list(K.CATEGORIES)},
                           'priority': PRIO, 'tags': {'type': 'array', 'items': S, 'maxItems': 6},
                           'task': {**S, 'description': '任务 ID（如 HUB-1）；不给 = 这个对话的任务'}, 'session': S})},
     {'name': 'list_unclaimed', 'title': '没人认领的待办',
@@ -441,7 +444,8 @@ class Tools:
                 return CL.release(st, body['session'])
             if path.endswith('/meta'):
                 return {'meta': CL.set_meta(st, body.get('session'), task=body.get('task'), category=body.get('category'),
-                                            priority=body.get('priority'), tags=body.get('tags'))}
+                                            priority=body.get('priority'), tags=body.get('tags'),
+                                            title=body.get('title'))}
             return {'claim': CL.claim(st, body['session'], issue=body.get('issue'), requirement=body.get('requirement'),
                                       new_requirement=body.get('new_requirement'), theme=body.get('theme'),
                                       agent=body.get('agent') or '', force=bool(body.get('force')))}
@@ -506,10 +510,10 @@ class Tools:
                                                    'theme': a.get('theme'), 'agent': self.agent()})
 
     def set_meta(self, a):
-        if not any(a.get(k) not in (None, '', []) for k in ('category', 'priority', 'tags')):
-            raise ToolError('要给 category、priority、tags 里至少一个')
+        if not any(a.get(k) not in (None, '', []) for k in ('title', 'category', 'priority', 'tags')):
+            raise ToolError('要给 title、category、priority、tags 里至少一个')
         body = {'session': self.session(a) if not a.get('task') else (a.get('session') or ''),
-                **{k: a[k] for k in ('task', 'category', 'priority', 'tags') if a.get(k) not in (None, '', [])}}
+                **{k: a[k] for k in ('task', 'title', 'category', 'priority', 'tags') if a.get(k) not in (None, '', [])}}
         return self.write_claim('/api/v2/claims/meta', body)
 
     def list_unclaimed(self, a):

@@ -15,7 +15,7 @@ import { useAction } from '@/lib/mutations';
 import { useBoard } from '@/lib/queries';
 import { useUrlState } from '@/lib/url-state';
 
-import { AgentAvatar, FixtureTag, PrioChip } from './bits';
+import { AgentAvatar, FixtureTag, IssueTitle, PrioChip } from './bits';
 import { IssuePanel } from './IssuePanel';
 
 const CAT_ORDER = new Map(CATEGORIES.map(([c], n) => [c, n]));
@@ -243,7 +243,7 @@ function ReqMain({ board, p, fixture }: { board: Board; p: Project; fixture: boo
                       </a>
                     </td>
                     <td className="h1ct">
-                      {i.title}
+                      <IssueTitle title={i.title} />
                       {typeof i.estimate === 'number' ? <span className="h1est" title="估算">{fmtNum(i.estimate)}</span> : null}
                     </td>
                     <td>

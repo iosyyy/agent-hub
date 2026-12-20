@@ -6,8 +6,9 @@
   POST /api/v2/claims/status    {session, text?, state?: running|waiting|done, progress?: "60"|"3/5", agent?}
                                 -> {ok, claim}
   POST /api/v2/claims/release   {session} -> {ok, released}
-  POST /api/v2/claims/meta      {session, task?, category?, priority?, tags?} -> {ok, meta}   the agent picks its
-                                task's category / priority / tags (design H1); the user's own choices are kept
+  POST /api/v2/claims/meta      {session, task?, title?, category?, priority?, tags?} -> {ok, meta}   the agent
+                                picks its task's title / category / priority / tags (design H1); the user's own
+                                choices are kept (a title the user typed is never replaced)
 
 Claim writes need X-Agent-Hub-Caller (mcp / cli / hook): a marker against a browser tab or a stray curl, not a
 security boundary. A conflict (another live session holds the task) answers 409 naming the holder.
@@ -96,13 +97,15 @@ def _board_with(st, sid):
 
 
 def meta_ask(st, sid, missing, hub_bin):
-    """One or two lines asking for the missing category / priority / tags ('' when none is missing)."""
+    """One or two lines asking for the missing title / category / priority / tags ('' when none is missing)."""
     from .. import categories as K
     from .. import hierarchy as H
-    want = [k for k in missing if k in ('category', 'priority', 'tags')]
+    want = [k for k in missing if k in ('title', 'category', 'priority', 'tags')]
     if not want:
         return ''
     parts = []
+    if 'title' in want:
+        parts.append('title=<这个任务还没有标题：读完说明后先起一个简短中文标题，不超过 20 字>')
     if 'category' in want:
         parts.append(f'category=<类别：{K.menu()}>')
     if 'priority' in want:
@@ -130,7 +133,7 @@ def context_text(board, entry, st, hub_bin, sid=''):
     if i is None:
         return '', ''
     from ..collab_views import label
-    lab, space, title = label(i), i.get('space') or '', (i.get('title') or '')[:40]
+    lab, space, title = label(i), i.get('space') or '', (i.get('title') or '')[:40] or '未命名'
     pid = i.get('project_id')
     miss = [k for k in H.missing(st, iid, pid) if k != 'requirement']
     mkey = ('|m:' + ','.join(miss)) if miss else ''
@@ -285,7 +288,8 @@ def meta_post(m, body):
     if not sid and not body.get('task'):
         raise W.WriteError(400, '缺少 session（哪个对话）或 task')
     return {'meta': _wrap(lambda: CL.set_meta(st, sid, task=body.get('task'), category=body.get('category'),
-                                              priority=body.get('priority'), tags=body.get('tags')))}
+                                              priority=body.get('priority'), tags=body.get('tags'),
+                                              title=body.get('title')))}
 
 
 def release_post(m, body):

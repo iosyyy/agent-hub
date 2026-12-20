@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import re
+import sqlite3
 import time
 
 from . import categories as K
@@ -27,7 +28,7 @@ DATE_RX = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 MAX_THEME = 40
 MAX_BODY = 4000
 MAX_TAGS = 6
-MISSING_LABEL = {'requirement': '需求', 'category': '类别', 'priority': '优先级', 'tags': '标签'}
+MISSING_LABEL = {'title': '标题', 'requirement': '需求', 'category': '类别', 'priority': '优先级', 'tags': '标签'}
 RID_RX = re.compile(r'^([A-Za-z][A-Za-z0-9]{0,9})-[Rr](\d+)$')
 
 
@@ -143,12 +144,23 @@ def derived_status(issues):
 
 # ---------------------------------------------------------------- agent meta
 
-def agent_meta(st, iid, category=None, priority=None, tags=None):
-    """An agent sets its task's category / priority / tags (any of them). A field the user set by hand is kept.
-    Returns {issue_id, set: [field], kept: [field], category, priority, tags: [name]}. Raises Missing / ValueError."""
+MAX_TITLE = 80
+
+
+def agent_meta(st, iid, category=None, priority=None, tags=None, title=None):
+    """An agent sets its task's title / category / priority / tags (any of them). A field the user set by hand is
+    kept: a title the user typed (title_by 'user', or a manual title from before title_by existed) is never replaced.
+    Returns {issue_id, set: [field], kept: [field], title, category, priority, tags: [name]}. Raises Missing /
+    ValueError."""
     M._need_issue(st, iid)
-    if category is None and priority is None and tags is None:
-        raise ValueError('要给 category、priority、tags 里至少一个')
+    if category is None and priority is None and tags is None and title is None:
+        raise ValueError('要给 title、category、priority、tags 里至少一个')
+    if title is not None:
+        if not isinstance(title, str) or not ' '.join(title.split()):
+            raise ValueError('title 不能为空')
+        title = ' '.join(title.split())
+        if len(title) > MAX_TITLE:
+            raise ValueError(f'title 太长（上限 {MAX_TITLE} 字）')
     cat = K.parse(category) if category is not None else None
     if priority is not None and priority not in PRIORITIES:
         raise ValueError('priority 只能是 ' + ' / '.join(PRIORITIES))
@@ -161,6 +173,20 @@ def agent_meta(st, iid, category=None, priority=None, tags=None):
         names = list(dict.fromkeys(' '.join(t.split()) for t in tags if t and t.strip()))[:MAX_TAGS]
     own = M.owner(st, iid)
     done, kept = [], []
+    if title is not None:
+        t = st.db.execute('SELECT title_manual, title_by, created_by FROM issue WHERE id=?', (iid,)).fetchone()
+        if t['title_by'] == 'user' or (t['title_manual'] and t['title_by'] != 'agent'):
+            kept.append('title')
+        else:
+            st.db.execute('UPDATE issue SET title_manual=?, title_by=? WHERE id=?', (title, 'agent', iid))
+            if t['created_by'] == 'user':
+                st.db.execute('UPDATE issue SET title=? WHERE id=?', (title, iid))
+            try:                    # the task's runs show the new name too (the run table may not exist yet)
+                st.db.execute("UPDATE run SET title=? WHERE issue_id=? AND COALESCE(title, '')=''", (title, iid))
+            except sqlite3.OperationalError:
+                pass
+            st._bump()
+            done.append('title')
     if cat is not None:
         if own.get('category') == 'user':
             kept.append('category')
@@ -188,18 +214,23 @@ def agent_meta(st, iid, category=None, priority=None, tags=None):
                 ids.append(t['id'])
             M.set_issue_tags(st, iid, ids, by='agent')
             done.append('tags')
-    r = st.db.execute('SELECT category, priority FROM issue WHERE id=?', (iid,)).fetchone()
+    r = st.db.execute('SELECT category, priority, COALESCE(title_manual, title) AS title FROM issue WHERE id=?',
+                      (iid,)).fetchone()
     tag_names = [x['name'] for x in st.db.execute('SELECT t.name FROM issue_tag it JOIN tag t ON t.id=it.tag_id '
                                                   'WHERE it.issue_id=? ORDER BY it.created_at, t.name', (iid,))]
-    return {'issue_id': iid, 'set': done, 'kept': kept, 'category': r['category'], 'priority': r['priority'],
+    return {'issue_id': iid, 'set': done, 'kept': kept, 'title': r['title'] or '', 'category': r['category'],
+            'priority': r['priority'],
             'tags': tag_names,
             **({'note': '用户手动设过的保留不改：' + '、'.join(MISSING_LABEL[k] for k in kept)} if kept else {})}
 
 
 def missing(st, iid, project_id=None):
-    """Fields the task still lacks, in asking order: requirement (no requirement), category (none chosen by an agent
-    or the user — a derived one does not count), priority, tags."""
+    """Fields the task still lacks, in asking order: title (a task created without one), requirement (no
+    requirement), category (none chosen by an agent or the user — a derived one does not count), priority, tags."""
     out = []
+    t = st.db.execute('SELECT title, title_manual FROM issue WHERE id=?', (iid,)).fetchone()
+    if t is not None and not (t['title_manual'] or t['title'] or '').strip():
+        out.append('title')
     if not project_id:
         out.append('requirement')
     r = st.db.execute('SELECT category, category_by, priority FROM issue WHERE id=?', (iid,)).fetchone()

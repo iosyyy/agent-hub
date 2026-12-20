@@ -6,6 +6,8 @@ import { Tabs } from '@agent-hub/ui';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+import { titleText } from '@/views/bits';
+
 import { costLine, useWorkspace, wsKind, wsName } from '../workspace-tabs/workspace';
 import { useWorkspaceTabs, WorkspaceTabBody } from '../workspace-tabs/WorkspaceTabsHost';
 
@@ -60,7 +62,7 @@ export function WorkspacePage() {
           </Link>
           {' / '}
           {issue
-            ? `${issue.key && issue.key !== '—' ? `${issue.key} ` : ''}${issue.title}`
+            ? `${issue.key && issue.key !== '—' ? `${issue.key} ` : ''}${titleText(issue.title)}`
             : '工作区'}
         </div>
         <div className="title wsh">

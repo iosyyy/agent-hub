@@ -194,6 +194,15 @@ class PromptTest(unittest.TestCase):
         self.assertEqual(names - set(D.PLACEHOLDERS), set())
         self.assertEqual(set(D.PLACEHOLDERS) - names, set())
 
+    def test_untitled_task_asks_the_agent_to_name_it(self):
+        run = {'issue_id': 'i_u_1', 'issue_key': 'HUB-3', 'title': '', 'budget_usd': None}
+        p = D.build_prompt({}, run, '修一下')
+        self.assertIn('这个任务还没有标题', p)
+        self.assertIn('task=HUB-3', p)
+        self.assertIn('meta --task HUB-3 --title', p)
+        self.assertIn('预算：不限。', p)
+        self.assertNotIn('还没有标题', D.build_prompt({}, dict(run, title='有标题'), '修一下'))
+
     def test_fill_leaves_other_braces(self):
         out = D.fill_prompt('{title} {"ts":"x"} {unknown}', {'title': 'T'})
         self.assertEqual(out, 'T {"ts":"x"} {unknown}')

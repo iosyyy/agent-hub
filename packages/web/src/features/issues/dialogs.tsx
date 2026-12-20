@@ -8,6 +8,7 @@ import type { DocTarget } from '@/components/shell-context';
 import { createDoc, createProject, dispatchIssue } from '@/lib/api';
 import { DOC_KIND, issueById, projectById, projectName } from '@/lib/board';
 import { useAction } from '@/lib/mutations';
+import { titleText } from '@/views/bits';
 
 import { ImageStrip, useImages } from './images';
 import { RunFields, useRunFields } from './run-fields';
@@ -89,7 +90,7 @@ export function DispatchDialog({ open, onClose, board, issueId, fixture }: { ope
       actions={<Actions onClose={onClose} label="派发" onOk={ok} busy={busy} disabled={!caps?.dispatch} title={caps?.dispatch ? undefined : '本机找不到仓库或运行程序，暂时不能派发'} />}
     >
       <div className="hint" style={{ marginBottom: m3 ? 0 : 12 }}>
-        {i ? i.title : '这个任务'}
+        {i ? titleText(i.title) : '这个任务'}
         {i?.repo ? ` · ${i.repo}` : ''}
       </div>
       <div onPaste={images.onPaste} style={{ display: 'contents' }}>
