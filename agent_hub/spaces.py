@@ -408,13 +408,16 @@ def spaces_json(mapper, issues):
 def number(store, issues, now=None):
     """issue['seq'] and issue['space_aliases'] from issue_seq; new (issue, space) pairs get max + 1, oldest first."""
     now = now or time.time()
-    rows = store.db.execute('SELECT issue_id, space, seq FROM issue_seq').fetchall()
+    rows = store.db.execute('SELECT issue_id, space, seq, created_at FROM issue_seq').fetchall()
     have = {}
+    seen = {}                                # first time the board saw the issue (its first number)
     for r in rows:
         have.setdefault(r['issue_id'], {})[r['space']] = r['seq']
+        if r['created_at'] and (r['issue_id'] not in seen or r['created_at'] < seen[r['issue_id']]):
+            seen[r['issue_id']] = r['created_at']
+    created = {r['id']: r['created_at'] or 0 for r in store.db.execute('SELECT id, created_at FROM issue')}
     need = [i for i in issues if i['space'] not in have.get(i['id'], {})]
     if need:
-        created = {r['id']: r['created_at'] or 0 for r in store.db.execute('SELECT id, created_at FROM issue')}
         need.sort(key=lambda i: (created.get(i['id']) or i.get('last_at') or now, i['id']))
         with store.tx() as db:
             for i in need:
@@ -426,6 +429,7 @@ def number(store, issues, now=None):
                 db.execute('INSERT INTO issue_seq(issue_id, space, seq, created_at) VALUES (?,?,?,?)',
                            (i['id'], i['space'], seq, now))
                 have.setdefault(i['id'], {})[i['space']] = seq
+                seen.setdefault(i['id'], now)
     cur = {r['issue_id']: r['space'] for r in store.db.execute('SELECT issue_id, space FROM issue_space')}
     moved = [i for i in issues if cur.get(i['id']) != i['space']]
     if moved:
@@ -437,6 +441,8 @@ def number(store, issues, now=None):
         mine = have.get(i['id'], {})
         i['seq'] = mine[i['space']]
         i['space_aliases'] = [f'{s}-{n}' for s, n in sorted(mine.items(), key=lambda kv: kv[1]) if s != i['space']]
+        # 创建于 on the task page: the stored row's time (hand-made, or first edited), else when it was first numbered
+        i['created_at'] = created.get(i['id']) or seen.get(i['id']) or None
 
 
 def display_id(issue):

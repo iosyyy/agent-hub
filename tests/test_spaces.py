@@ -204,6 +204,15 @@ class Numbers(unittest.TestCase):
         b = m.build(recs + [rec('s3', '丁', cwd=m.shop, last=T0)])
         ids = {i['title']: SP.display_id(i) for i in b['issues']}
         self.assertEqual(ids, {'甲': 'SHOP-2', '乙': 'SHOP-1', '丙': 'HUB-1', '丁': 'SHOP-3'})
+        # 创建于 (the task page): when the board first numbered the task, kept on later builds; a stored row's own
+        # created_at wins
+        ding = next(i for i in b['issues'] if i['title'] == '丁')
+        self.assertIsInstance(ding['created_at'], float)
+        m.store.db.execute('INSERT OR IGNORE INTO issue(id) VALUES (?)', (ding['id'],))
+        m.store.db.execute('UPDATE issue SET created_at=? WHERE id=?', (T0 - 99, ding['id']))
+        again = {i['title']: i for i in m.build(recs + [rec('s3', '丁', cwd=m.shop, last=T0)])['issues']}
+        self.assertEqual(again['丁']['created_at'], T0 - 99)
+        self.assertEqual(again['丙']['created_at'], next(i for i in b['issues'] if i['title'] == '丙')['created_at'])
         # 乙 moves to HUB (its session now runs in hubtool): new number there, the old one stays an alias
         recs[1] = rec('s2', '乙', cwd=m.hub, last=T0 - 2)
         b = m.build(recs + [rec('s3', '丁', cwd=m.shop, last=T0)])

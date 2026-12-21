@@ -27,7 +27,8 @@ actions work for every agent, not only hub runs.
 ## H · Issue model, MCP server, approvals (store v3, board, agent_hub/mcp_server.py, agent_hub/approvals.py)
 
 Design H1 (store v7) adds to the issue: `category` + `category_source` (user > agent > ai > title > repo > default),
-`priority_source` / `tags_source` (user | agent), `estimate` (估算); `PATCH /api/v2/issues/<id>/meta` takes `category`
+`priority_source` / `tags_source` (user | agent), `estimate` (估算), `created_at` (the stored row's time, else when the
+board first numbered the task; the task page's 创建于); `PATCH /api/v2/issues/<id>/meta` takes `category`
 (a name or a label, null = back to derived) and `estimate` (0..1000 or null). From the page a value becomes the
 user's; from an agent (`X-Agent-Hub-Caller` mcp / cli / hook) the user's own values are kept and listed in `kept`.
 Requirements gain `rid` (`<SPACE>-R<n>`, project_seq, never renumbered; `rid_aliases` after a move), `body`,

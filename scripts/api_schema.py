@@ -298,6 +298,8 @@ class Issue(TypedDict):
     tags_source: NotRequired[MetaBy | None]
     estimate: NotRequired[float | None]
     """估算 (Jira story points), summed per requirement."""
+    created_at: NotRequired[float | None]
+    """When the task was created (hand-made or first edited), else when the board first numbered it (epoch seconds)."""
 
 
 class PrOwner(TypedDict):

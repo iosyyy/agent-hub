@@ -170,6 +170,7 @@ def mock_h1(b):
     agent_set = {'i_hub12': ('backend', 'high'), 'i_acme1924': ('frontend', None)}
     for i in b['issues']:
         i.setdefault('estimate', None)
+        i.setdefault('created_at', (i.get('last_at') or now) - 3 * 86400)  # 创建于 on the task page
         if i['id'] in agent_set:
             i['category'], i['category_source'] = agent_set[i['id']][0], 'agent'
             if agent_set[i['id']][1]:

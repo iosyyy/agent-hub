@@ -359,6 +359,7 @@ export type Issue = {
   priority_source?: MetaBy | null;
   tags_source?: MetaBy | null;
   estimate?: number | null;
+  created_at?: number | null;
 };
 
 export type PrOwner = {
