@@ -19,6 +19,8 @@ import threading
 import time
 import urllib.parse
 
+import fixture_en
+
 UNHANDLED = object()
 TOKEN = None  # set by mock_api.py to its own TOKEN so both mocks accept the one token stamped into pages
 NEVER_MERGE = '按你的规矩不合并 PR'
@@ -823,6 +825,11 @@ class WorkspaceMock:
             self.mock.b['capabilities']['switches'] = dict(s['switches'])
         if 'ui' in body:
             ui = body['ui'] or {}
+            if 'lang' in ui:
+                if ui['lang'] not in ('en', 'zh'):
+                    raise Err(400, 'lang can only be en or zh')
+                self.mock.b['capabilities']['ui']['lang'] = ui['lang']
+                self.mock.b['lang'] = ui['lang']
             if 'skin' in ui:
                 if ui['skin'] not in ('board-v2', 'material3'):
                     raise Err(400, '界面只能是 board-v2 或 material3')
@@ -1147,7 +1154,7 @@ def serve_stream(handler, wmock, path, query):
     handler.close_connection = True
 
     def frame(ev):
-        data = json.dumps(ev['data'], ensure_ascii=False)
+        data = json.dumps(fixture_en.out(ev['data']), ensure_ascii=False)
         head = f"id: {ev['id']}\n" if ev.get('id') is not None else ''
         return f"{head}event: {ev['event']}\ndata: {data}\n\n".encode()
 

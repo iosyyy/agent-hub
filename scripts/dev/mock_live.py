@@ -11,6 +11,8 @@ import json
 import time
 import urllib.parse
 
+import fixture_en
+
 STEP_S = 1.2
 LIVE_SOURCES = ('hub-run', 'desktop', 'claude-cli', 'codex')
 
@@ -104,7 +106,7 @@ def serve(handler, mock, path, query):
 
     def frame(name, d, eid=None):
         head = f'id: {eid}\n' if eid is not None else ''
-        return f'{head}event: {name}\ndata: {json.dumps(d, ensure_ascii=False)}\n\n'.encode()
+        return f'{head}event: {name}\ndata: {json.dumps(fixture_en.out(d), ensure_ascii=False)}\n\n'.encode()
 
     try:
         handler.wfile.write(b'retry: 1000\n\n')

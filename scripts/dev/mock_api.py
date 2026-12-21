@@ -35,6 +35,7 @@ import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import fixture_en  # --lang en: English fictional data
 import mock_docs  # docs space (design D1)
 import mock_j2  # J2: workspace UI routes (git / review / chats / settings / worktrees), kept in their own module
 import mock_live  # live conversations of dispatched runs and sessions started elsewhere
@@ -266,12 +267,14 @@ def project_rids(out):
 
 
 class Mock:
-    def __init__(self, content_port, skin=None):
+    def __init__(self, content_port, skin=None, lang='en'):
         with open(FIXTURE, encoding='utf-8') as fh:
             b = json.load(fh)
         b['_note'] = '模拟接口（scripts/dev/mock_api.py），不是真实数据'
         b['capabilities']['content_port'] = content_port
-        b['capabilities']['ui'] = {'skin': skin or 'material3', 'skins': ['board-v2', 'material3']}
+        b['capabilities']['ui'] = {'skin': skin or 'material3', 'skins': ['board-v2', 'material3'], 'lang': lang,
+                                   'langs': ['en', 'zh']}
+        b['lang'] = lang
         for i in b['issues']:
             for d in i['docs']:
                 d['url'] = f'http://127.0.0.1:{content_port}/d/{d["id"]}/'
@@ -1164,7 +1167,7 @@ def make_app(mock, port, static_dir=None, extra_origins=()):
         head_only = False
 
         def send(self, code, data, ctype='application/json; charset=utf-8'):
-            raw = data if isinstance(data, bytes) else json.dumps(data, ensure_ascii=False).encode('utf-8')
+            raw = data if isinstance(data, bytes) else json.dumps(fixture_en.out(data), ensure_ascii=False).encode('utf-8')
             self.send_response(code)
             self.send_header('Content-Type', ctype)
             self.send_header('Content-Length', str(len(raw)))
@@ -1201,6 +1204,7 @@ def make_app(mock, port, static_dir=None, extra_origins=()):
                     out = mock.handle(method, u.path, urllib.parse.parse_qs(u.query), body)
             except ApiErr as e:
                 return self.send(e.code, {'ok': False, 'error': e.msg})
+            out = fixture_en.out(out)
             if method == 'GET' and u.path == '/api/v2/board':
                 raw = json.dumps(out, ensure_ascii=False, sort_keys=True).encode('utf-8')
                 # the clock alone does not make a new board
@@ -1253,6 +1257,9 @@ def make_app(mock, port, static_dir=None, extra_origins=()):
                     raw,
                     count=1,
                 )
+            if f.endswith('.html'):  # like the real server: the configured language on <html data-lang>
+                lang = mock.b.get('lang', 'en').encode()
+                raw = raw.replace(b'<html', b'<html data-lang="' + lang + b'"', 1)
             self.send(200, raw, TYPES.get(os.path.splitext(f)[1], 'application/octet-stream'))
 
         def do_DELETE(self):
@@ -1286,7 +1293,7 @@ def make_content(mock):
         def do_GET(self):
             parts = [p for p in self.path.split('/') if p]
             if parts[:1] == ['preview']:  # J2: what a workspace's dev server "serves" in the preview tab
-                raw = mock_j2.PREVIEW_PAGE.encode('utf-8')
+                raw = fixture_en.out(mock_j2.PREVIEW_PAGE).encode('utf-8')
                 self.send_response(200)
                 self.send_header('Content-Type', 'text/html; charset=utf-8')
                 self.send_header('Content-Length', str(len(raw)))
@@ -1306,7 +1313,7 @@ def make_content(mock):
                     + d['html']
                 )
             )
-            raw = page.encode('utf-8')
+            raw = fixture_en.out(page).encode('utf-8')
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.send_header('Content-Length', str(len(raw)))
@@ -1329,8 +1336,11 @@ def main():
     ap.add_argument('--static', help='serve this built export (e.g. packages/web/out) at /')
     ap.add_argument('--allow-origin', action='append', default=[], help='extra Origin allowed for writes (next dev)')
     ap.add_argument('--skin', choices=('board-v2', 'material3'), help='capabilities.ui.skin to report')
+    ap.add_argument('--lang', choices=('en', 'zh'), default='en',
+                    help='ui.lang to report; en also turns the fictional data into English (fixture_en.py)')
     a = ap.parse_args()
-    mock = Mock(a.content_port, a.skin)
+    fixture_en.ENABLED = a.lang == 'en'
+    mock = Mock(a.content_port, a.skin, a.lang)
     content = Server(('127.0.0.1', a.content_port), make_content(mock))
     threading.Thread(target=content.serve_forever, daemon=True).start()
     app = Server(('127.0.0.1', a.port), make_app(mock, a.port, a.static, a.allow_origin))
