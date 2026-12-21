@@ -4,7 +4,7 @@
 
 // ---- agent_hub/model.py ----
 
-export const SOURCES = ["desktop", "claude-cli", "codex", "manual", "hub-run", "hub-chat"] as const;
+export const SOURCES = ["desktop", "claude-cli", "codex", "antigravity", "manual", "hub-run", "hub-chat"] as const;
 
 export const SESSION_STATES = ["running", "waiting", "idle", "done", "failed", "archived"] as const;
 
@@ -33,7 +33,7 @@ export type PrRef = {
 export type SessionRecord = {
   /** one of SOURCES */
   source: string;
-  /** local_… / cli session uuid / codex thread id / manual card id */
+  /** local_… / cli session uuid / codex thread id / antigravity conversation id / manual card id */
   native_id: string;
   title: string;
   /** display name, e.g. "Opus 5.5", "gpt-6.3-astra" */
@@ -79,7 +79,7 @@ export type SourceHealth = {
 /** Board column. Derived by the server unless the user moved the card (column_source = manual). */
 export type Column = "todo" | "attention" | "running" | "review" | "done";
 
-export type Source = "desktop" | "claude-cli" | "codex" | "manual" | "hub-run" | "hub-chat";
+export type Source = "desktop" | "claude-cli" | "codex" | "antigravity" | "manual" | "hub-run" | "hub-chat";
 
 export type SessionState = "running" | "waiting" | "idle" | "done" | "failed" | "archived";
 
@@ -995,15 +995,15 @@ export type ConversationRun = {
 export type Conversation = {
   wid: string;
   source: string;
-  kind: "run" | "claude" | "codex";
+  kind: "run" | "claude" | "codex" | "antigravity";
   available: boolean;
-  send: "run" | "resume" | "fork";
+  send: "run" | "resume" | "fork" | "none";
   live: boolean;
   state: "running" | "idle";
   title: string;
   issue_id: string;
   session_id: string;
-  executor: ChatExecutor;
+  executor: ChatExecutor | "antigravity";
   model: string;
   run: ConversationRun | null;
 };

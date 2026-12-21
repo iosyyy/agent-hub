@@ -6,9 +6,11 @@ progress dirs.
 """
 from __future__ import annotations
 
+import os
+
 from ..i18n import tr
 from ..model import SourceHealth
-from . import chats, claude_cli, codex, desktop, manual, progress
+from . import antigravity, chats, claude_cli, codex, desktop, manual, progress
 from . import runs as hub_runs
 
 
@@ -41,6 +43,11 @@ def discover_all(cfg):
         x, h = _safe('codex', codex.discover, cfg)
         records += [r for r in x if r.native_id not in run_ids]
         health.append(h)
+    if on('antigravity'):
+        x, h = _safe('antigravity', antigravity.discover, cfg)
+        records += x
+        if x or not h.ok or os.path.isdir(antigravity.root(cfg)):   # no row on a Mac without Antigravity
+            health.append(h)
     if on('hub_runs'):
         x, h = _safe('hub-run', hub_runs.discover, cfg)
         records += x

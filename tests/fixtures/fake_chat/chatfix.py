@@ -45,7 +45,8 @@ class Env:
         ch.update(chat or {})
         self.config = {'repos': {'agent-hub': {'short': 'agent-hub', 'path': self.work}}, 'dispatch': disp, 'chat': ch,
                        'paths': {'desktop_sessions': os.path.join(tmp, 'none'), 'claude_projects': self.projects,
-                                 'codex_sessions': self.codex_sessions},
+                                 'codex_sessions': self.codex_sessions,
+                                 'antigravity': os.path.join(tmp, 'no-antigravity')},
                        'discovery': {'sources': {'desktop': False, 'claude_cli': False, 'codex': False,
                                                  'manual': False, 'progress_dirs': False}},
                        '_claude_agents': []}

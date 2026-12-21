@@ -68,7 +68,8 @@ class Machine:
         self.projects = os.path.join(t, 'projects')
         self.cfg = {'data_dir': self.data, 'ticket_prefixes': ['SHOP'], 'ports': {'content': 18801},
                     'paths': {'desktop_sessions': os.path.join(t, 'none'), 'claude_projects': self.projects,
-                              'codex_sessions': os.path.join(t, 'none')},
+                              'codex_sessions': os.path.join(t, 'none'),
+                              'antigravity': os.path.join(t, 'none')},
                     'docs': {'roots': []},
                     'spaces': [{'key': 'SHOP', 'name': 'Shop', 'repos': [os.path.join(self.code, 'shop-*')]},
                                {'key': 'HUB', 'name': 'Agent Hub', 'color': '#6cc3e0',

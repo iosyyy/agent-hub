@@ -24,7 +24,8 @@ from .i18n import N_, tr
 from .store import Missing
 
 LIVE_S = 600                       # a beat or a self-reported state counts for 10 minutes
-AGENTS = ('claude', 'codex')
+AGENTS = ('claude', 'codex', 'antigravity', 'gemini')
+STOP_AGENTS = ('claude', 'codex', 'antigravity', 'gemini')   # agents whose end-of-turn hook can take one more step
 STATES = ('running', 'waiting', 'idle', 'done')
 MAX_TEXT = 300
 MAX_TITLE = 120
@@ -116,7 +117,7 @@ def set_told(st, session, told):
 def recent_beats(st, now=None, window_s=86400):
     """Per agent: {agent: {'count': n sessions with a beat in the window, 'last': ts, 'events': {event: n}}}."""
     now = now or time.time()
-    out = {a: {'count': 0, 'last': None, 'events': {}} for a in AGENTS}
+    out = {a: {'count': 0, 'last': None, 'events': {}} for a in AGENTS[:2]}   # the others once they report
     for r in st.db.execute('SELECT agent, event, ts FROM hook_beat WHERE ts>=?', (now - window_s,)):
         a = out.setdefault(r['agent'], {'count': 0, 'last': None, 'events': {}})
         a['count'] += 1

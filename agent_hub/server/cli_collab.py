@@ -1,7 +1,7 @@
 """Agent collaboration verbs (docs/api-v3.md § M). They write to the store directly (no running hub needed); a
 running hub sees the change at its next board request.
 
-  hub hook <claude|codex> <event>          hook entry point: reads the hook JSON on stdin (agent_hub.hooks)
+  hub hook <claude|codex|antigravity|gemini> <event>          hook entry point: reads the hook JSON on stdin (agent_hub.hooks)
   hub claim [--session ID] (--issue HUB-1 | --requirement "<title or key>" | --new-requirement "<title>")
             [--theme "<broad theme>"] [--force]
   hub status [--session ID] --text "<one sentence>" [--state running|waiting|done]

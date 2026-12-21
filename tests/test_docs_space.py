@@ -115,7 +115,7 @@ class World:
             'prs': [{'url': 'https://github.com/o/app/pull/12', 'state': 'MERGED', 'mergedSeenAt': (T0 - 600) * 1000}]}))
         self.cfg = {'data_dir': self.data, 'ticket_prefixes': ['ACME'], 'ports': {'content': 18801},
                     'paths': {'desktop_sessions': self.desktop, 'claude_projects': self.projects,
-                              'codex_sessions': self.codex},
+                              'codex_sessions': self.codex, 'antigravity': self.codex + '-ag'},
                     'docs': {'roots': [self.reports, '@progress', '@repos']}}
         self.store = Store(os.path.join(self.data, 'hub.db'))
 

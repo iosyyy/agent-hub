@@ -19,7 +19,7 @@ from .i18n import tr
 DEFAULT_BRANCHES = frozenset({'', 'main', 'master', 'dev', 'develop', 'HEAD', 'trunk', 'staging', 'release'})
 PALETTE = ('#9f8fef', '#5fb3f9', '#4fc08d', '#f0a35e', '#ef7d8f', '#4cc9c0', '#c78bf2', '#d8b44a', '#7aa2f7', '#e07b53')
 RANK = {'manual': 0, 'ticket': 1, 'spawn': 2, 'pr': 3, 'branch': 3, 'inbox': 4}
-SOURCE_PREF = {'desktop': 0, 'claude-cli': 1, 'hub-run': 1, 'hub-chat': 1, 'manual': 2, 'codex': 3}
+SOURCE_PREF = {'desktop': 0, 'claude-cli': 1, 'hub-run': 1, 'hub-chat': 1, 'manual': 2, 'antigravity': 3, 'codex': 3}
 
 
 # ---------------------------------------------------------------- tickets
@@ -59,6 +59,8 @@ def short_id(r) -> str:
         return 'local_' + core.replace('-', '')[:8]
     if r.source == 'codex':
         return 'codex_' + nid.replace('-', '')[-12:]       # uuid v7: the head is a timestamp, shared by neighbours
+    if r.source == 'antigravity':
+        return 'ag_' + nid.replace('-', '')[:8]
     if r.source == 'claude-cli':
         return 'cli_' + nid.replace('-', '')[:8]
     return re.sub(r'[^A-Za-z0-9_-]+', '-', f'{r.source}_{nid}')[:40]

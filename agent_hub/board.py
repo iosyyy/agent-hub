@@ -470,6 +470,11 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
                           and name.lower() in (r.model or '').lower())
         agents.append({'profile': name, 'label': prof.get('label') or name, 'running': running,
                        'cap': int(prof.get('cap') or caps.get(name) or caps.get('per_profile') or 1)})
+    gem = [r for r in records if r.source == 'antigravity' or 'gemini' in (r.model or '').lower()]
+    if gem and not any('gemini' in a['profile'].lower() for a in agents):
+        # a filter chip for the Gemini conversations (Antigravity); not a dispatch profile, so no cap (0)
+        agents.append({'profile': 'gemini', 'label': 'Gemini', 'cap': 0,
+                       'running': sum(1 for r in gem if r.state == 'running')})
 
     # events from the snapshot diff, then persist the new snapshot
     prev = store.workspaces()

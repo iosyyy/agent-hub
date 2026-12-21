@@ -212,7 +212,7 @@ class FoundText(unittest.TestCase):
         self.b = write(os.path.join(self.root, 'other.html'), '<title>Other</title><p>nothing here</p>')
         self.cfg = {'data_dir': self.data, 'docs': {'roots': [self.root]},
                     'paths': {k: os.path.join(t, 'none') for k in ('desktop_sessions', 'claude_projects',
-                                                                     'codex_sessions')}}
+                                                                     'codex_sessions', 'antigravity')}}
         self.store = Store(os.path.join(self.data, 'hub.db'))
 
     def tearDown(self):
@@ -307,7 +307,7 @@ class MigrationV8(unittest.TestCase):
                 self.assertNotIn("content=''", sql)
                 cfg = {'data_dir': os.path.join(t, 'data'), 'docs': {'roots': [os.path.dirname(f)]},
                        'paths': {k: os.path.join(t, 'none') for k in ('desktop_sessions', 'claude_projects',
-                                                                        'codex_sessions')}}
+                                                                        'codex_sessions', 'antigravity')}}
                 S.refresh(cfg, st)
                 hits = SR.Index(st, cfg)._query(['fallbackphrase'], 30)
                 self.assertEqual([h['title'] for h in hits], ['Beta'])
