@@ -1,9 +1,9 @@
-"""Design H1 (docs/design-h1.md): 主题 (theme, = Jira Initiative) -> 需求 (requirement, = Epic) -> tasks by category.
+"""Design H1 (docs/design-h1.md): theme (= Jira Initiative) -> requirement (= Epic) -> tasks by category.
 
   requirement IDs   project_seq (store v7): (requirement, space) -> seq, given the first time the requirement is seen
                     in a space, oldest first; never renumbered. The ID shown is "<space>-R<seq>" (HUB-R3); a
                     requirement that moves keeps its old ID as an alias.
-  requirement extras  theme (a user's choice sets theme_manual and agents stop changing it), body (描述), status
+  requirement extras  theme (a user's choice sets theme_manual and agents stop changing it), body (description), status
                     (null = derived from its tasks), priority, eta ({category: 'YYYY-MM-DD'}, Jira's "Set PRD ETA").
   agent meta        set_meta: an agent sets its task's category, priority and tags; a field the user set by hand is
                     kept (reported back as `kept`). Tags are given by name: an existing tag is reused (case
@@ -19,6 +19,7 @@ import time
 
 from . import categories as K
 from . import issue_meta as M
+from . import locale_zh_matchers as ZHM
 from .i18n import N_, tr
 from .model import PRIORITIES
 from .store import Missing
@@ -33,7 +34,7 @@ MISSING_LABEL = {'title': N_('title'), 'requirement': N_('requirement'), 'requir
 
 
 def missing_text(keys):
-    """'title, category' (English) or '标题、类别' (Chinese) for the given MISSING_LABEL keys."""
+    """'title, category' (labels in the interface language) for the given MISSING_LABEL keys."""
     return tr(', ').join(tr(MISSING_LABEL[k]) for k in keys)
 RID_RX = re.compile(r'^([A-Za-z][A-Za-z0-9]{0,9})-[Rr](\d+)$')
 
@@ -173,7 +174,7 @@ def agent_meta(st, iid, category=None, priority=None, tags=None, title=None, req
     names = None
     if tags is not None:
         if isinstance(tags, str):
-            tags = [x for x in re.split(r'[,，、]', tags)]
+            tags = [x for x in re.split('[,' + ZHM.TAG_SEPARATORS + ']', tags)]
         if not isinstance(tags, list) or not all(isinstance(t, str) for t in tags):
             raise ValueError(tr('tags must be a list of tag names'))
         names = list(dict.fromkeys(' '.join(t.split()) for t in tags if t and t.strip()))[:MAX_TAGS]

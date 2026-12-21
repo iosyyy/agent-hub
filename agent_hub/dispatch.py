@@ -32,22 +32,23 @@ import uuid
 
 from . import executors as E
 from . import health as H
+from . import locale_zh_matchers as ZHM
 from . import runs as R
 from . import settings as S
 from . import workspace_ops as W
-from .i18n import lang, punct, tr
+from .i18n import lang, punct, tr, write_progress_page
 from .store import Store
 
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PERMISSION_MODES = ('default', 'acceptEdits', 'plan', 'auto', 'approve')
 # `auto` (Claude Code's automated safety check on each tool call) is the dispatch default since 2026-12-20: a real run
 # under acceptEdits + --permission-prompts none had every Bash call denied, so agents could not commit or test.
-FRONT_SIDES = ('前端', 'frontend', 'fe', 'web')   # repos.<name>.side values that mean a UI repo (old configs say 前端)
+FRONT_SIDES = ('frontend', 'fe', 'web') + ZHM.FRONT_SIDES   # repos.<name>.side values that mean a UI repo
 BASE_MODES = ('default', 'acceptEdits', 'plan', 'auto')
 APPROVE_TOOL = 'mcp__agent_hub__approve'
 PLACEHOLDERS = ('key', 'title', 'project', 'repo', 'worktree', 'branch', 'base', 'body', 'progress_dir',
                 'open_pr_rule', 'budget_usd', 'title_rule')
-NEEDS_RX = re.compile(r'^\s*(需要你|needs you)\s*[:：]?\s*', re.I)  # the marker the runner prompt asks for, both languages
+NEEDS_RX = re.compile(rf'^\s*({ZHM.NEEDS_YOU}|needs you)\s*[:{ZHM.COLON}]?\s*', re.I)  # the runner prompt's marker, both languages
 DEFAULT_TEMPLATE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src', 'progress-page.html')
 FALLBACK_BINS = {'claude-print': ('~/.local/bin/claude', '/opt/homebrew/bin/claude', '/usr/local/bin/claude'),
                  'codex-exec': ('~/.claude/bin/codex', '/opt/homebrew/bin/codex', '/usr/local/bin/codex')}
@@ -235,7 +236,7 @@ def check_images(cfg, images):
 
 
 def image_lines(images):
-    """One "附图：<path>" line per image; Claude Code reads local image paths named in the prompt."""
+    """One "Attached image: <path>" line per image; Claude Code reads local image paths named in the prompt."""
     return '\n'.join(tr('Attached image: {p}', p=p) for p in images or [])
 
 
@@ -473,7 +474,7 @@ def prepare_progress(wt, title, kind, template=None):
     os.makedirs(d, exist_ok=True)
     tpl = os.path.expanduser(template or DEFAULT_TEMPLATE)
     if os.path.isfile(tpl) and not os.path.exists(os.path.join(d, 'index.html')):
-        shutil.copyfile(tpl, os.path.join(d, 'index.html'))
+        write_progress_page(tpl, os.path.join(d, 'index.html'))
     cj = os.path.join(d, 'config.json')
     if not os.path.exists(cj):
         with open(cj, 'w', encoding='utf-8') as fh:
@@ -694,7 +695,7 @@ def _needs_of(text):
 
 
 def _progress_needs(wt):
-    """The last progress.jsonl line, when it starts with 需要你 and the run has not written DONE after it."""
+    """The last progress.jsonl line, when it starts with the needs-you marker and the run has not written DONE after it."""
     p = os.path.join(wt or '', '.live-progress', 'progress.jsonl')
     try:
         with open(p, 'rb') as fh:
@@ -1558,7 +1559,7 @@ def _continue_checks(cfg, run, fresh):
 def message(run_id, text, cfg=None, images=None):
     """Continues a finished run's conversation in the same worktree: a new process with --resume (claude) or
     `codex exec resume` (codex), same run id, turn + 1. Queued like a new run when the caps are full. images: paths
-    under <data>/uploads/, added as "附图：<path>" lines."""
+    under <data>/uploads/, added as "Attached image: <path>" lines."""
     return _next_turn(run_id, text, cfg, fresh=False, images=images)
 
 

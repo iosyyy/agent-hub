@@ -4,7 +4,7 @@
                     from the transcripts by agent_hub.doc_scan into edit_file / session_edit; a linked worktree, a
                     removed one included, counts as its main checkout), counted per space; else the space of its
                     sessions' cwd / worktree repo; else (hand-made tasks) the repo named on the task, then the space
-                    most tasks of its requirement have; else MISC「其他」.
+                    most tasks of its requirement have; else MISC ("Other").
   space of a repo   config `spaces`: [{key, name, color, repos: [globs on the main checkout path]}], first match wins;
                     any other repo becomes its own space (key from its name, unique, remembered in config_kv
                     'spaces.auto' so it never changes).
@@ -369,7 +369,7 @@ def logo_for(mapper, key):
 
 
 def _logo_flag(key, name, repos):
-    """True when the space has a logo to show; with none, ask Codex for one in the background (not for 其他)."""
+    """True when the space has a logo to show; with none, ask Codex for one in the background (not for Other)."""
     from . import logo_gen
     if (repos and find_logo(repos)) or logo_gen.existing(key):
         return True
@@ -442,7 +442,7 @@ def number(store, issues, now=None):
         mine = have.get(i['id'], {})
         i['seq'] = mine[i['space']]
         i['space_aliases'] = [f'{s}-{n}' for s, n in sorted(mine.items(), key=lambda kv: kv[1]) if s != i['space']]
-        # 创建于 on the task page: the stored row's time (hand-made, or first edited), else when it was first numbered
+        # Created on the task page: the stored row's time (hand-made, or first edited), else when it was first numbered
         i['created_at'] = created.get(i['id']) or seen.get(i['id']) or None
 
 

@@ -6,7 +6,7 @@ The index lives in the store (search_plain, and search_fts when SQLite has FTS5 
 latest board snapshot at most every REFRESH_S seconds, or at once after a write (the store's write_gen moved).
 Queries with a term under 3 characters (trigram cannot match those) use LIKE.
 
-  idx = Index(store, cfg); idx.ensure(get_board); idx.query('窄屏')
+  idx = Index(store, cfg); idx.ensure(get_board); idx.query('narrow screen')
   -> [{"kind": "issue|project|pr|doc", "id", "title", "sub", "hit", "href"}]  (<= 30)
 """
 from __future__ import annotations

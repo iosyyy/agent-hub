@@ -21,6 +21,7 @@ import threading
 import time
 
 from . import config, github
+from . import locale_zh_matchers as ZHM
 
 # ---------------------------------------------------------------- small helpers
 
@@ -191,7 +192,7 @@ def summary(it):
         with open(os.path.join(d, 'shots', 'manifest.json'), encoding='utf-8') as f:
             m = json.load(f)
         out['shots'] = len(m)
-        out['diffs'] = sum(1 for x in m if (x.get('diff') or '无') != '无')
+        out['diffs'] = sum(1 for x in m if (x.get('diff') or 'none') not in ('none', *ZHM.NO_DIFF_WORDS))
         last = m[-1] if m else None
         out['thumb'] = (last.get('actual') or last.get('design')) if last else None
     except Exception:
@@ -218,7 +219,7 @@ def summary(it):
         except Exception:
             out['mtime'] = 0
         if it.get('note'):
-            out['last'] = last = {'step': '登记', 'status': 'RUNNING', 'text': it['note']}
+            out['last'] = last = {'step': 'Registered', 'status': 'RUNNING', 'text': it['note']}
     out['kept'] = bool(it.get('keep'))
     if it.get('keep'):
         out['archived'] = None
@@ -391,13 +392,13 @@ URGENCY = {'waiting': 0, 'failed': 1, 'running': 2, 'page': 3, 'review_ready': 4
 def side_of(path, kind=None):
     p = (path or '').lower()
     if kind in ('backend',):
-        return '后端'
+        return 'Backend'
     if kind in ('e2e',):
         return 'E2E'
     if 'h5' in p or 'frontend' in p or '/fe-' in p:
-        return '前端'
+        return 'Frontend'
     if 'backend' in p or '/be-' in p or 'worker' in p or 'knowledge-base' in p or 'warehouse' in p:
-        return '后端'
+        return 'Backend'
     return ''
 
 
@@ -408,7 +409,7 @@ REPO_HINTS = [(re.compile(r'\bh5\b', re.I), 'acme/acme-h5'),
               (re.compile(r'\b(data|dwh|acme-data|warehouse)\b', re.I), 'acme/acme-data')]
 DEFAULT_REPO = 'acme/acme-backend'
 PR_REF = re.compile(r'(?:\b([A-Za-z][\w-]*)\s+)?#(\d{2,5})\b')
-OPEN_WORDS = ('未合并', '待合并', '已提', 'PENDING', 'WARN', 'RUNNING', '待做', 'open')
+OPEN_WORDS = ('PENDING', 'WARN', 'RUNNING', 'open') + ZHM.OPEN_WORDS
 
 
 def page_pr_refs(pg, known):

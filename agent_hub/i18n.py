@@ -55,11 +55,38 @@ def N_(msg: str) -> str:
     return msg
 
 
-PUNCT = {'colon': (': ', '：'), 'comma': (', ', '，'), 'list': (', ', '、'), 'semi': ('; ', '；'),
-         'lparen': (' (', '（'), 'rparen': (')', '）'), 'period': ('.', '。'), 'lquote': ('"', '「'), 'rquote': ('"', '」')}
+# name -> English punctuation; the Chinese forms are agent_hub.i18n_zh.PUNCT.
+PUNCT = {'colon': ': ', 'comma': ', ', 'list': ', ', 'semi': '; ', 'lparen': ' (', 'rparen': ')', 'period': '.',
+         'lquote': '"', 'rquote': '"'}
 
 
 def punct(name: str) -> str:
-    """Punctuation between translated pieces: punct('colon') is ': ' in English and '：' in Chinese."""
-    en, zh = PUNCT[name]
-    return pick(en, zh)
+    """Punctuation between translated pieces: punct('colon') is ': ' in English and a full-width colon in Chinese."""
+    if lang() == 'zh':
+        from .i18n_zh import PUNCT as PUNCT_ZH
+        return PUNCT_ZH[name]
+    return PUNCT[name]
+
+
+ZH_SLOT = '/*@zh@*/{}/*@zh@*/'
+
+
+def progress_page_html(path: str) -> str:
+    """The progress page template at `path` with its Chinese texts filled in. The page picks its language when it is
+    shown (<html data-lang>), so the copy carries both; a template without the slot is returned unchanged."""
+    with open(path, encoding='utf-8') as fh:
+        html = fh.read()
+    if ZH_SLOT not in html:
+        return html
+    import json
+
+    from .i18n_zh import PROGRESS_PAGE
+    from .locale_zh_matchers import NO_DIFF_WORDS
+    data = dict(PROGRESS_PAGE, **{'@no-diff': list(NO_DIFF_WORDS)})
+    return html.replace(ZH_SLOT, json.dumps(data, ensure_ascii=False).replace('</', '<\\/'), 1)
+
+
+def write_progress_page(src: str, dst: str) -> None:
+    """Copies the progress page template to `dst` with its Chinese texts filled in."""
+    with open(dst, 'w', encoding='utf-8') as fh:
+        fh.write(progress_page_html(src))

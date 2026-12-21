@@ -126,7 +126,7 @@ def task_detail(board, i):
 
 
 def unclaimed(board, space=None, limit=20):
-    """待办 tasks nobody holds: no live claim and no live session. A suggestion list; picking one up is the agent's
+    """To-do tasks nobody holds: no live claim and no live session. A suggestion list; picking one up is the agent's
     own choice (nothing is dispatched)."""
     out = []
     for i in board.get('issues') or []:

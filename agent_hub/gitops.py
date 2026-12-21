@@ -4,7 +4,7 @@ Every git command is `git -C <dir> <args…>` from an argument list (no shell), 
 GIT_TERMINAL_PROMPT=0 so nothing ever waits for a password. `gh` runs the same way with cwd=<dir>. Push and PR
 calls happen only when the user clicks (the routes call them); nothing here force-pushes or merges.
 
-Errors are GitOpError(status, '<中文>'); the routes turn them into WriteError.
+Errors are GitOpError(status, '<message>'); the routes turn them into WriteError.
 """
 from __future__ import annotations
 

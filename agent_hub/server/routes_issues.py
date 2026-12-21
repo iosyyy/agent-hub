@@ -33,14 +33,14 @@ import inspect
 import json
 import math
 import os
-import shutil
 import time
 from http.server import BaseHTTPRequestHandler
 
 from .. import approvals as A
 from .. import board as B
 from .. import issue_meta as M
-from ..i18n import tr
+from .. import locale_zh_matchers as ZHM
+from ..i18n import tr, write_progress_page
 from ..issue_meta import Conflict
 from ..model import COLUMNS, PRIORITIES
 from ..store import Missing
@@ -368,14 +368,14 @@ def _make_progress_dir(base, title):
     c = W.cfg()
     from ..discover.progress import repo_of_path
     _, repo = repo_of_path(base, c)
-    kind = 'ui' if ((repo or {}).get('side') or '').lower() in ('前端', 'frontend', 'fe', 'web') else 'backend'
+    kind = 'ui' if ((repo or {}).get('side') or '').lower() in ('frontend', 'fe', 'web', *ZHM.FRONT_SIDES) else 'backend'
     d = os.path.join(base, '.live-progress')
     os.makedirs(d, exist_ok=True)
     from ..config import REPO_DIR
     tpl = os.path.expanduser(((c.get('dispatch') or {}).get('progress_template'))
                              or os.path.join(REPO_DIR, 'src', 'progress-page.html'))
     if os.path.isfile(tpl) and not os.path.exists(os.path.join(d, 'index.html')):
-        shutil.copyfile(tpl, os.path.join(d, 'index.html'))
+        write_progress_page(tpl, os.path.join(d, 'index.html'))
     cj = os.path.join(d, 'config.json')
     if not os.path.exists(cj):
         with open(cj, 'w', encoding='utf-8') as fh:

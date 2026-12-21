@@ -1884,3 +1884,122 @@ ZH: dict[str, str] = {
     'The language can only be ':
         '语言只能是 ',
 }
+
+# agent_hub.i18n.punct: the Chinese punctuation between translated pieces.
+PUNCT = {'colon': '：', 'comma': '，', 'list': '、', 'semi': '；', 'lparen': '（', 'rparen': '）', 'period': '。',
+         'lquote': '「', 'rquote': '」'}
+
+# agent_hub.mcp_server.instructions in Chinese (INSTRUCTIONS_EN is the English text).
+MCP_INSTRUCTIONS = ('Agent Hub 是这台机器上的 agent 看板。先用 whoami（或 get_context）看你属于哪个任务；还没归到需求就用 '
+                    'link_requirement 自己归类（选本空间已有的需求，都不合适就 new_requirement 起一个简短中文标题）；用 set_meta 给任务定'
+                    '类别（category）、优先级（priority）和标签（tags，优先用已有标签）；你接手（认领或被派发）的任务还没有标题时，'
+                    '先用 set_meta 的 title 给它起一个简短中文标题（用户写的标题不会被改），所在需求还没有名字时用 requirement_title '
+                    '给需求起名；每轮结束前用 '
+                    'set_status 写一句中文进度；report_progress 写进度页（每个真实步骤一行）；add_doc 把设计稿或报告挂到任务上；'
+                    'board_overview / list_tasks / get_task 看各个面板；空下来可以用 list_unclaimed 找没人认领的待办，用 claim_task '
+                    '认领（只是建议，不会自动派发）；start_run 只会提交派发申请，用户在看板上点批准后才开始，不会自动花钱。')
+
+# src/progress-page.html: the page's texts in Chinese, keyed by its English text; the hub writes them into the copy
+# it makes of the page (agent_hub.i18n.progress_page_html).
+PROGRESS_PAGE = {
+    'UI build · live progress':
+        'UI 构建 · 实时进度',
+    'Loading':
+        '读取中',
+    'Passed {n}':
+        '通过 {n}',
+    'Failed {n}':
+        '失败 {n}',
+    'Running {n}':
+        '进行中 {n}',
+    'Progress log':
+        '进度记录',
+    'No progress yet':
+        '还没有进度',
+    'Live pages (left: design, right: the page being built)':
+        '实时页面（左：设计稿，右：正在构建的页面）',
+    'Reading live.json…':
+        '正在读取 live.json…',
+    'Waiting for config.json to give the page addresses':
+        '等待 config.json 提供页面地址',
+    'Screenshots side by side':
+        '逐项截图对比',
+    'No screenshots yet':
+        '还没有截图',
+    'Report':
+        '报告',
+    'No report.json yet':
+        '还没有 report.json',
+    ' · commit {c}':
+        ' · 提交 {c}',
+    ' (with uncommitted changes)':
+        '（含未提交改动）',
+    ' · registered {t}':
+        ' · 登记于 {t}',
+    'the source is at {head}, the page is still the {built} build':
+        '源码已到 {head}，页面还是 {built} 的构建',
+    'Live page <b>OK</b> · fixed address {url} → build {used}':
+        '实时页面<b>正常</b> · 固定地址 {url} → 构建 {used}',
+    'The main build {up} is unreachable; showing the <b>fallback build</b> {used}':
+        '主构建 {up} 连不上，正在显示<b>备用构建</b> {used}',
+    '<b>Live page not running</b>: {up} in live.json is unreachable (the process exited, or the port changed without updating live.json)':
+        '<b>实时页面未运行</b>：live.json 登记的 {up} 连不上（进程退出或换了端口没更新 live.json）',
+    '<b>Live page stopped</b> (marked by the builder)':
+        '<b>实时页面已停止</b>（构建者标记）',
+    '<b>No live.json</b>: once the builder starts its page it runs <code>hub.py live --dir &lt;progress dir&gt; --upstream http://127.0.0.1:&lt;port&gt;</code>':
+        '<b>没有 live.json</b>：构建者启动页面后要运行 <code>hub.py live --dir &lt;进度目录&gt; --upstream http://127.0.0.1:&lt;端口&gt;</code>',
+    '<b>The fixed-address proxy is not running</b> ({url}): run <code>bin/hub ensure</code>':
+        '<b>固定地址的代理没在跑</b>（{url}）：运行 <code>bin/hub ensure</code>',
+    'live.json has no fixed address: this directory is not registered with the hub yet (hub.py register)':
+        'live.json 没有固定地址：这个目录还没登记到统筹页（hub.py register）',
+    'Live page not running':
+        '实时页面未运行',
+    'No address':
+        '没有地址',
+    'Open in a new window':
+        '新窗口打开',
+    'Design':
+        '设计稿',
+    'Actual page (live)':
+        '实际页面（实时）',
+    'Actual page':
+        '实际页面',
+    'Passed':
+        '通过',
+    'Done':
+        '完成',
+    'Failed':
+        '失败',
+    'Warning':
+        '注意',
+    'To do':
+        '待做',
+    'Running':
+        '进行中',
+    'Info':
+        '信息',
+    'Skipped':
+        '跳过',
+    'E2E test report':
+        'E2E 测试报告',
+    'Backend report':
+        '后端报告',
+    'No report.json yet (the builder updates it after every step)':
+        '还没有 report.json（构建者每完成一步更新它）',
+    'Warnings {n}':
+        '注意 {n}',
+    'Skipped {n}':
+        '跳过 {n}',
+    'Report updated {t}':
+        '报告更新于 {t}',
+    'Waiting to start':
+        '等待开始',
+    'Refreshed {t}':
+        '刷新于 {t}',
+    'Read failed; retrying shortly':
+        '读取失败，稍后重试',
+    'Matches':
+        '一致',
+    'Differs':
+        '有差异',
+}

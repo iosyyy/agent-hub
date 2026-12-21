@@ -20,7 +20,7 @@ def docs_tree(m, q):
     c, st = _ctx()
     t = A.tree(c, st, W.get_board())
     if (q.get('counts') or [''])[0] == '1':
-        # the sidebar's 文档 count for one space: totals only, not the ~600 KB tree
+        # the sidebar's Docs count for one space: totals only, not the ~600 KB tree
         return {'total': t['total'], 'spaces': [{k: s.get(k) for k in ('key', 'count')} for s in t['spaces']],
                 'scan': t['scan']}
     return t

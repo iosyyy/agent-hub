@@ -1,4 +1,4 @@
-"""Line comments on a workspace's diff and the "代码评审意见" message built from them (docs/api-v3.md § G).
+"""Line comments on a workspace's diff and the "Code review comments" message built from them (docs/api-v3.md § G).
 
 Stored in hub.db, table review_comment, created here with CREATE TABLE IF NOT EXISTS through Store.db (the store's
 schema versions are not touched). Each comment keeps the quoted line as it was when the comment was written, so the

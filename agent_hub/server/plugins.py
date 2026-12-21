@@ -5,7 +5,7 @@
     STREAM = [(regex, fn(handler, match, query) -> None)]            GET that writes its own response (SSE)
 
 so each feature track owns its own routes file and app.py never needs editing. Errors: raise
-agent_hub.server.writes.WriteError(status, '<中文>'). Regexes are matched against the unquoted path.
+agent_hub.server.writes.WriteError(status, '<message>'). Regexes are matched against the unquoted path.
 """
 from __future__ import annotations
 

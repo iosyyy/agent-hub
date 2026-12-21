@@ -37,14 +37,6 @@ LEGACY = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 SUPPORTED = MODERN + LEGACY
 META_VERSION = 'io.modelcontextprotocol/protocolVersion'
 SERVER_INFO = {'name': 'agent-hub', 'title': 'Agent Hub', 'version': __version__}
-INSTRUCTIONS_ZH = ('Agent Hub 是这台机器上的 agent 看板。先用 whoami（或 get_context）看你属于哪个任务；还没归到需求就用 '
-                'link_requirement 自己归类（选本空间已有的需求，都不合适就 new_requirement 起一个简短中文标题）；用 set_meta 给任务定'
-                '类别（category）、优先级（priority）和标签（tags，优先用已有标签）；你接手（认领或被派发）的任务还没有标题时，'
-                '先用 set_meta 的 title 给它起一个简短中文标题（用户写的标题不会被改），所在需求还没有名字时用 requirement_title '
-                '给需求起名；每轮结束前用 '
-                'set_status 写一句中文进度；report_progress 写进度页（每个真实步骤一行）；add_doc 把设计稿或报告挂到任务上；'
-                'board_overview / list_tasks / get_task 看各个面板；空下来可以用 list_unclaimed 找没人认领的待办，用 claim_task '
-                '认领（只是建议，不会自动派发）；start_run 只会提交派发申请，用户在看板上点批准后才开始，不会自动花钱。')
 INSTRUCTIONS_EN = ('Agent Hub is the agent board of this machine. First call whoami (or get_context) to see which task '
                    'you belong to; if it is not under a requirement yet, file it yourself with link_requirement (pick an '
                    'existing requirement of this space, or new_requirement with a short title when none fits); use set_meta '
@@ -60,7 +52,8 @@ INSTRUCTIONS_EN = ('Agent Hub is the agent board of this machine. First call who
 
 def instructions():
     """The server instructions in the interface language (config ui.lang)."""
-    return pick(INSTRUCTIONS_EN, INSTRUCTIONS_ZH)
+    from .i18n_zh import MCP_INSTRUCTIONS
+    return pick(INSTRUCTIONS_EN, MCP_INSTRUCTIONS)
 
 
 WAIT_S = 25

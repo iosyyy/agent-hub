@@ -11,7 +11,7 @@ Of a prompt only a hash and the first 200 characters are kept. Event -> state:
   claude  SessionStart idle · UserPromptSubmit running · PostToolUse running · Stop idle · SubagentStop (none) ·
           Notification permission_prompt / elicitation_dialog -> waiting (needs = the message), others (none) ·
           SessionEnd done
-  codex   SessionStart idle · UserPromptSubmit running · PermissionRequest waiting (等你批准：<tool>) ·
+  codex   SessionStart idle · UserPromptSubmit running · PermissionRequest waiting (Waiting for your approval: <tool>) ·
           PostToolUse running · Stop idle · Interrupt idle · SessionEnd done
 Payload fields verified 2026-12-20: Claude Code 2.1.336 (the hook inputs built in its binary) and Codex CLI 0.179.0
 (the *.command.input JSON schemas built in its binary). Only Claude's Stop gets the end-of-turn ask (`block`): Codex

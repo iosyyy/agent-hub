@@ -1,5 +1,5 @@
 """Interface language: every message has a Chinese entry, no Chinese literal is left in the code outside the
-dictionary (data matchers excepted), English is the default and ui.lang = zh switches what the hub says."""
+dictionary and agent_hub/locale_zh_matchers.py, English is the default and ui.lang = zh switches what the hub says."""
 import ast
 import json
 import os
@@ -17,23 +17,10 @@ PKG = os.path.join(ROOT, 'agent_hub')
 HAN = re.compile(r'[\u4e00-\u9fff]')
 PH = re.compile(r'\{(\w+)[^{}]*\}')
 
-# Chinese literals that are data, not interface text: words matched in what agents and users write, the Chinese
-# server instructions, values older configs carry. file (relative to agent_hub/) -> why.
+# The only package modules with Chinese literals: the dictionary and the words matched in what agents and users write.
 DATA_FILES = {
     'i18n_zh.py': 'the dictionary',
-    'i18n.py': 'the Chinese punctuation table',
-    'legacy.py': 'the old hub payload, kept byte-for-byte for /classic and old clients',
-}
-DATA_LITERALS = {
-    'board.py': 'bug words in task titles',
-    'categories.py': 'category words in titles and labels typed by users (both languages)',
-    'discover/progress.py': 'status words agents write in progress reports',
-    'dispatch.py': 'the "needs you" marker and old repo side values',
-    'doc_api.py': 'conclusion / meeting words in docs',
-    'doc_scan.py': 'generic doc titles',
-    'health.py': 'quota words in CLI errors',
-    'mcp_server.py': 'INSTRUCTIONS_ZH',
-    'server/routes_issues.py': 'old repo side values (前端)',
+    'locale_zh_matchers.py': 'Chinese words matched in titles, reports, CLI errors and old configs',
 }
 
 
@@ -75,7 +62,7 @@ class Dictionary(unittest.TestCase):
     def test_no_chinese_literal_left_in_the_code(self):
         left = []
         for rel, p in py_files():
-            if rel in DATA_FILES or rel in DATA_LITERALS:
+            if rel in DATA_FILES:
                 continue
             with open(p, encoding='utf-8') as fh:
                 tree = ast.parse(fh.read())
@@ -168,14 +155,20 @@ class Language(unittest.TestCase):
         self.assertEqual(stamp_lang(b'<html data-lang="en" lang="en">'), b'<html data-lang="zh" lang="zh-CN">')
 
     def test_progress_page_template_has_both_languages(self):
-        with open(os.path.join(ROOT, 'src', 'progress-page.html'), encoding='utf-8') as fh:
+        from agent_hub.i18n_zh import PROGRESS_PAGE
+        path = os.path.join(ROOT, 'src', 'progress-page.html')
+        with open(path, encoding='utf-8') as fh:
             html = fh.read()
-        zh = dict(re.findall(r"'((?:[^'\\]|\\.)*)':'((?:[^'\\]|\\.)*)'", html.split('const ZH=')[1].split('};')[0]))
         used = set(re.findall(r"T\('((?:[^'\\]|\\.)*)'", html)) | set(re.findall(r'data-t="([^"]+)"', html))
         used |= {'Passed', 'Done', 'Failed', 'Warning', 'To do', 'Running', 'Info', 'Skipped'}   # BADGE values
-        self.assertEqual(sorted(used - set(zh)), [])
-        body = html.split('const ZH=')[0] + html.split('const ZH=')[1].split('};', 1)[1]
-        self.assertEqual([m for m in HAN.findall(body)], ['无'])          # the "no difference" marker agents write
+        self.assertEqual(sorted(used - set(PROGRESS_PAGE)), [])
+        self.assertFalse(HAN.search(html))                               # the template itself is English only
+        self.assertIn(i18n.ZH_SLOT, html)
+        filled = i18n.progress_page_html(path)
+        self.assertNotIn(i18n.ZH_SLOT, filled)
+        zh = json.loads(filled.split('const ZH=', 1)[1].split(';\n', 1)[0])
+        self.assertEqual(zh['Matches'], PROGRESS_PAGE['Matches'])
+        self.assertEqual(zh['@no-diff'], ['\u65e0'])                    # the "no difference" marker agents write
 
     def test_agent_notes_are_english_by_default(self):
         from agent_hub.server import routes_collab as RC

@@ -1,5 +1,5 @@
 """Executor health: a tier whose CLI just failed for an account reason (spend cap, usage limit, quota, credit) is
-marked on the board, so "派给有空的档位" skips it and people see why before they pick it.
+marked on the board, so "Send to a free tier" skips it and people see why before they pick it.
 
 Stored in config_kv `executor.health` as {executor: {reason, at}}. A later success of that executor clears it; an
 entry older than TTL_S is ignored (the cap may have been raised)."""
@@ -8,10 +8,12 @@ from __future__ import annotations
 import re
 import time
 
+from . import locale_zh_matchers as ZHM
+
 KEY = 'executor.health'
 TTL_S = 6 * 3600
 ACCOUNT = re.compile(r'spend cap|usage limit|quota|insufficient[_ ]credit|credit balance|out of credits|'
-                     r'rate[ _-]?limit|额度|余额', re.I)
+                     r'rate[ _-]?limit|' + ZHM.QUOTA_WORDS_RX, re.I)
 
 
 def note_failure(store, executor, text):

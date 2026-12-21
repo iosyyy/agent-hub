@@ -6,8 +6,8 @@
                 checkout). Walks skip dot dirs, node_modules and .claude/worktrees/.
   files         .md .html .htm .txt (.dc.html is a design). Deduped by real path and by content hash (the copy with
                 the oldest mtime stays; a progress dir's index.html is never folded: it is the same template everywhere).
-  type          by path in the root (root name included), first match wins: *meeting* 会议纪要, *codex* Codex 评审,
-                *prd* PRD, specs/ plans/ 规格, design/ or .dc.html 设计稿, a progress dir 进度页, else 报告.
+  type          by path in the root (root name included), first match wins: *meeting* meeting minutes, *codex* Codex review,
+                *prd* PRD, specs/ plans/ spec, design/ or .dc.html design, a progress dir progress page, else report.
   author        Write / Edit / MultiEdit tool calls (Claude Desktop + CLI transcripts, subagents folded into their
                 session) and Codex apply_patch paths; the earliest write is the author. Read calls count as
                 references. Only the tool name, the file path, the time and the model are read from a transcript line.
@@ -31,6 +31,7 @@ import threading
 import time
 
 from . import docs as D
+from . import locale_zh_matchers as ZHM
 from .discover import _util as U
 from .i18n import N_, tr
 
@@ -113,7 +114,7 @@ _MD_H1 = re.compile(r'^\s{0,3}#\s+(.+?)\s*#*\s*$', re.M)
 _MD_H = re.compile(r'^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$', re.M)
 _HTML_TITLE = re.compile(r'<title[^>]*>(.*?)</title>', re.I | re.S)
 _HTML_H1 = re.compile(r'<h1[^>]*>(.*?)</h1>', re.I | re.S)
-GENERIC_TITLES = {'', 'document', 'untitled', 'index', 'page', 'live progress', '实时进度'}   # generic titles in either language
+GENERIC_TITLES = {'', 'document', 'untitled', 'index', 'page', 'live progress', *ZHM.GENERIC_TITLES}   # both languages
 
 
 def _clean_title(s, n=200):

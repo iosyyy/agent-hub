@@ -5,8 +5,8 @@ the session window after it ended; a deleted run (worktree removed) never shows.
 wave-3 fields too: name, pinned, archived, repos, sessions, processes, dev (docs/api-v3.md § I). `claude -p` sessions have no Desktop URL, so open_url stays empty; the board links
 the run itself (record.extra['run']).
 
-State: queued / stopped -> idle, running -> running (waiting when its last text starts with 需要你), done -> done
-(waiting when it ended asking 需要你), failed -> failed.
+State: queued / stopped -> idle, running -> running (waiting when its last text starts with the needs-you marker), done -> done
+(waiting when it ended with the needs-you marker), failed -> failed.
 """
 from __future__ import annotations
 

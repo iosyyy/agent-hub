@@ -346,7 +346,7 @@ def slash_commands(executor, home=None, repo_dirs=()):
     return uniq
 
 
-# ---------------------------------------------------------------- versions and a one-line check (设置 › 执行器)
+# ---------------------------------------------------------------- versions and a one-line check (Settings › Executors)
 
 CHECK_PROMPT = 'Reply with exactly two letters: OK'
 CHECK_KEY = 'executor.checks'

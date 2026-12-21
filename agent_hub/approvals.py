@@ -331,7 +331,7 @@ def _need_pending(st, rqid):
 def approve_request(st, cfg, rqid, dispatch, budget_usd=None, permission_mode=None):
     """Starts the run through dispatch.start (the module passed in). The request is claimed first (pending ->
     approving with a conditional UPDATE), so two clicks or two processes start one run; the loser gets Conflict
-    "已经在处理". A failed start puts the request back to pending with the error, so the user can fix it (a repo
+    "already being handled". A failed start puts the request back to pending with the error, so the user can fix it (a repo
     path, a budget) and approve again."""
     rq = _need_pending(st, rqid)
     budget = _budget(cfg, budget_usd if budget_usd is not None else rq['budget_usd'])

@@ -12,7 +12,7 @@
   /p/<id>/…         progress pages, kept here while the old page embeds them (also on the content port)
 
 Writes (POST / PATCH, docs/api-v2.md "Phase 2 additions"): header X-Agent-Hub: 1, Origin (when sent) equal to this
-port's own origin, a JSON object body of at most 256 KB. Replies {"ok": true, ...} or {"ok": false, "error": "<中文>"}.
+port's own origin, a JSON object body of at most 256 KB. Replies {"ok": true, ...} or {"ok": false, "error": "<message>"}.
 """
 from __future__ import annotations
 

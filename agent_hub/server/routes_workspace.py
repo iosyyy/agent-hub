@@ -90,7 +90,7 @@ def get_settings(m, q):
 def check_executor(m, body):
     from .writes import cfg, get_store, invalidate
     res = _call(E.check, cfg(), get_store(), m.group(1))
-    invalidate()                                   # the tier's 暂不可用 mark may have changed
+    invalidate()                                   # the tier's Unavailable mark may have changed
     return {'check': res}
 
 

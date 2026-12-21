@@ -54,7 +54,7 @@ def set_priority(st, iid, priority, by='user'):
 
 
 def set_category(st, iid, category, by='user'):
-    """category one of agent_hub.categories.CATEGORIES (a label such as 前端 works too), or None to go back to the
+    """category one of agent_hub.categories.CATEGORIES (a label such as Frontend, in either language, works too), or None to go back to the
     derived one."""
     from . import categories as K
     _need_issue(st, iid)
@@ -65,7 +65,7 @@ def set_category(st, iid, category, by='user'):
 
 
 def set_estimate(st, iid, estimate):
-    """估算 (Jira story points): a number 0..1000, or None to clear."""
+    """Estimate (Jira story points): a number 0..1000, or None to clear."""
     _need_issue(st, iid)
     if estimate is not None:
         if isinstance(estimate, bool) or not isinstance(estimate, (int, float)) or not (0 <= estimate <= 1000):

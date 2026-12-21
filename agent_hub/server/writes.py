@@ -2,7 +2,7 @@
 and the search index the server keeps.
 
 Every op takes the parsed JSON body (a dict) and returns the reply fields (merged into {"ok": true, ...}), or raises
-WriteError(status, "<中文>"). Manual state always wins over discovery; null releases it. Dispatch ops call track E's
+WriteError(status, "<message>"). Manual state always wins over discovery; null releases it. Dispatch ops call track E's
 agent_hub.dispatch (start / stop / message / get); without it they answer 501.
 
 Exceptions from agent_hub.dispatch map to replies: an attribute `status` (int) wins; else ValueError -> 400,
@@ -309,7 +309,7 @@ def inbox_accept(body):
 
 
 def inbox_classify(body):
-    """POST /api/v2/inbox/classify: one AI pass over 未归类 in the background (agent_hub.inbox_ai)."""
+    """POST /api/v2/inbox/classify: one AI pass over Unsorted in the background (agent_hub.inbox_ai)."""
     from .. import inbox_ai
     c = cfg()
     d = B.dispatch_module()
@@ -487,7 +487,7 @@ def add_doc(body):
 
 
 def link_found_doc(st, did, body):
-    """A discovered doc (f_…): the link replaces its place (project, issue, or project_id 'inbox' = 未归类);
+    """A discovered doc (f_…): the link replaces its place (project, issue, or project_id 'inbox' = Unsorted);
     unlink with no target drops every manual link, so automatic placement applies again."""
     if not st.found_doc(did):
         raise WriteError(404, tr('No such doc: {did}', did=did))

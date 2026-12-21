@@ -120,13 +120,13 @@ def resolve_root(r, by_native):
 
 # ---------------------------------------------------------------- columns
 
-IDLE_STAYS_S = 24 * 3600   # like Jira: a task stays 进行中 between turns; only a day without activity resolves it
+IDLE_STAYS_S = 24 * 3600   # like Jira: a task stays In progress between turns; only a day without activity resolves it
 
 
 def derive_column(workspaces, pr_info=None, manual=None, now=None):
     """workspaces: [{'state', 'prs': [{'url','state','ci'}], 'last_at'}]. Returns (column, column_source).
     An agent ending a turn is not the task being done: with `now`, a session that is only idle
-    (not archived, not ended) and was active within IDLE_STAYS_S keeps the task in 进行中."""
+    (not archived, not ended) and was active within IDLE_STAYS_S keeps the task In progress."""
     if manual:
         return manual, 'manual'
     if not workspaces:
@@ -211,7 +211,7 @@ def group(records, prefixes, manual=None, pr_titles=None, default_branches=DEFAU
             new_issue(r, pid, 'manual', ev, locked=True)
         elif tgt.startswith('issue:'):
             pending_join.append((r, tgt[6:], ev))
-        else:   # 'inbox': pinned to 未归类 by hand
+        else:   # 'inbox': pinned to Unsorted by hand
             new_issue(r, None, 'manual', ev or tr('moved back to Unsorted by hand'), locked=True)
 
     # 2. tickets
@@ -349,7 +349,7 @@ def group(records, prefixes, manual=None, pr_titles=None, default_branches=DEFAU
             ev = tr('created by hand') if seed.get('user') else tr('filed under the requirement by hand') if seed.get('project_id') else tr('moved back to Unsorted by hand')
             issues[iid]['membership'] = {'source': 'manual', 'locked': True, 'evidence': ev}
         if seed.get('title') or seed.get('user'):
-            # a hand-made task created without a title stays untitled (未命名) until it is named, even when a run
+            # a hand-made task created without a title stays Untitled until it is named, even when a run
             # or session has joined it
             issues[iid]['title'] = seed.get('title') or ''
 

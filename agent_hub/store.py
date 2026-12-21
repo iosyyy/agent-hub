@@ -25,7 +25,7 @@ v6 (agent collaboration): hook_beat (latest Claude Code / Codex hook event per s
 requirement a session declares it works on, its own status line), project.theme (a requirement's big theme).
 
 v7 (design H1, requirement hierarchy): issue.category / category_by (user | agent; agent_hub.categories),
-issue.priority_by / tags_by (who set them: a user's choice is never overwritten by an agent), issue.estimate (估算),
+issue.priority_by / tags_by (who set them: a user's choice is never overwritten by an agent), issue.estimate,
 project.body / status / priority / eta (JSON {category: 'YYYY-MM-DD'}) / theme_manual (1 = the theme was set by
 hand, agents no longer change it), project_seq (per-space requirement numbers: <SPACE>-R<n>, never renumbered).
 
@@ -269,7 +269,7 @@ V6_SQL = """
 
 def _migrate_v6(db):
     """hook_beat: the latest hook event per agent session (agent_hub.hooks); agent_claim: what a session says it
-    works on (agent_hub.collab); project.theme: the requirement's big theme (大主题), set by link_requirement."""
+    works on (agent_hub.collab); project.theme: the requirement's broad theme, set by link_requirement."""
     for stmt in [x for x in V6_SQL.split(';') if x.strip()]:
         try:
             db.execute(stmt)
@@ -561,7 +561,7 @@ class Store:
     # -------------------------------------------------------------- hand-made issues and projects (phase 2)
     def create_issue(self, title, body=None, project_id=None, repo=None, now=None):
         """A hand-made issue: created_by 'user', no sessions yet (column todo until one joins). Returns its id. An
-        empty title is allowed: the task shows as 未命名 until its agent names it (agent_hub.hierarchy.agent_meta)."""
+        empty title is allowed: the task shows as Untitled until its agent names it (agent_hub.hierarchy.agent_meta)."""
         title = (title or '').strip()
         if project_id and not self.has_project(project_id):
             raise Missing(tr('No such requirement: {project_id}', project_id=project_id))
@@ -608,7 +608,7 @@ class Store:
         return [f"{r['source']}:{r['native_id']}" for r in rows]
 
     def set_issue_project(self, issue_id, project_id):
-        """project_id: a project id, 'inbox' (back to 未归类) or None (release). Every member session is locked to the
+        """project_id: a project id, 'inbox' (back to Unsorted) or None (release). Every member session is locked to the
         issue so the issue keeps its sessions together; the issue remembers the project (project_manual: '' = inbox).
         None on a discovered issue releases those locks; on a hand-made issue it only clears the project."""
         row = self.issue_row(issue_id)
@@ -723,7 +723,7 @@ class Store:
 
     def link_found_doc(self, doc_id, target):
         """A discovered doc belongs to one place: the new manual link replaces the old one. target 'inbox' pins it
-        to 未归类."""
+        to Unsorted."""
         if not self.found_doc(doc_id):
             raise Missing(tr('No such doc: {doc_id}', doc_id=doc_id))
         with self.tx() as db:
@@ -732,7 +732,7 @@ class Store:
         self._bump()
 
     def docs_count(self) -> int:
-        """Docs the 文档 page lists: discovered ones (duplicates folded) plus copied ones."""
+        """Docs the Docs page lists: discovered ones (duplicates folded) plus copied ones."""
         n = self.db.execute('SELECT COUNT(*) FROM doc_found WHERE dup_of IS NULL').fetchone()[0]
         return int(n) + int(self.db.execute('SELECT COUNT(*) FROM doc').fetchone()[0])
 

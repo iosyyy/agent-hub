@@ -2,13 +2,13 @@
 docs.roots setting. Discovery itself is agent_hub.doc_scan (a background pass); nothing here scans or calls a model.
 
 Requirement of a doc, first match wins (docs/design-d1.md "Data"):
-  1. manual link (doc_link: project:<id> | issue:<id> -> its project | 'inbox' -> 未归类)
+  1. manual link (doc_link: project:<id> | issue:<id> -> its project | 'inbox' -> Unsorted)
   2. a whitelisted ticket key in the path or title, when that requirement exists (p_<KEY>)
   3. the author session's task -> its requirement
   4. a requirement whose sessions' cwd holds the file (deepest cwd; a tie between requirements, or a cwd that is the
      home dir, decides nothing)
-  5. 未归类
-被 N 个任务引用 = tasks whose sessions read the file (Read tool calls) or that it is linked to by hand.
+  5. Unsorted
+"Referenced by N tasks" = tasks whose sessions read the file (Read tool calls) or that it is linked to by hand.
 """
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ import time
 
 from . import doc_scan as S
 from . import docs as D
+from . import locale_zh_matchers as ZHM
 from .discover import _util as U
 from .i18n import tr
 
@@ -218,7 +219,7 @@ def tree(cfg, store, board):
     items = all_items(cfg, store, ctx)
     groups = {}
     for it in items:
-        # a requirement is one group (its space); 未归类 docs are one group per space
+        # a requirement is one group (its space); Unsorted docs are one group per space
         groups.setdefault((it['project_id'], it['space'] if it['project_id'] is None else None), []).append(it)
     pids = {g[0] for g in groups}
     order = [p for p in ctx.order if p in pids] + sorted(p for p in pids if p and p not in ctx.order)
@@ -423,7 +424,7 @@ def content(did, rel, cfg, store):
 
 # ---------------------------------------------------------------- GET /api/v2/blog
 
-CONCL_RX = re.compile(r'(结论|决定|决策|共识|定论|结果|总结|decision|conclusion|outcome|verdict|summary|result)', re.I)
+CONCL_RX = re.compile(r'(decision|conclusion|outcome|verdict|summary|result|' + ZHM.CONCLUSION_WORDS_RX + ')', re.I)
 _BLOCK_TAGS = re.compile(r'<(/?)(p|div|li|ul|ol|h[1-6]|br|tr|table|section|article|blockquote|pre)\b[^>]*>', re.I)
 
 
@@ -474,12 +475,12 @@ def first_conclusion(raw, fmt, cap=400):
     return text[:cap - 1] + '…' if len(text) > cap else text
 
 
-MINUTES_RX = re.compile(r'meeting|minutes|纪要', re.I)
+MINUTES_RX = re.compile(r'meeting|minutes|' + ZHM.MINUTES_WORD_RX, re.I)
 
 
 def is_minutes(item):
-    """A meeting minute gets its own blog post: a 会议纪要 doc whose file name says so. Seat answers and briefs in a
-    meeting folder are 会议纪要 by path (the type rule) but are not minutes."""
+    """A meeting minute gets its own blog post: a meeting-minutes doc whose file name says so. Seat answers and briefs in a
+    meeting folder are meeting docs by path (the type rule) but are not minutes."""
     name = os.path.basename(item.get('rel') or item.get('path') or '')
     return item.get('type') == 'meeting' and bool(MINUTES_RX.search(name))
 

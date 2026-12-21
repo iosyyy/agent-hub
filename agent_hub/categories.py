@@ -1,19 +1,20 @@
 """Task categories (design H1): what kind of work a task is, shown as
-the card's left icon and the 类型 chip of a requirement's 子任务 table.
+the card's left icon and the Type chip of a requirement's Subtasks table.
 
 Where a task's category comes from, first hit wins (`category_source` on the board):
   user    picked by hand in the panel (issue.category_by = 'user'): always wins, an agent never overwrites it
   agent   the agent picked it itself (MCP set_meta / `hub meta` / POST /api/v2/claims/meta)
-  ai      the inbox AI pass (让 AI 分类, the same button as before) suggested it for a task that had none
-  title   a title prefix: [FE] / [前端] / 【后端】 / [QA] …
+  ai      the inbox AI pass (Let AI sort, the same button as before) suggested it for a task that had none
+  title   a title prefix: [FE] / [Backend] / [QA] … (Chinese words and full-width brackets too: locale_zh_matchers)
   repo    the task's repo side: a front-end repo -> frontend, a back-end repo -> backend (same names the web's
           repoSide uses)
-  default misc (杂项)
+  default misc
 """
 from __future__ import annotations
 
 import re
 
+from . import locale_zh_matchers as ZHM
 from .i18n import N_, tr
 
 CATEGORIES = ('pm', 'design', 'data', 'backend', 'frontend', 'qa', 'ops', 'docs', 'research', 'bug', 'refactor',
@@ -23,23 +24,25 @@ LABEL = {'pm': 'PM', 'design': N_('Design'), 'data': N_('Data'), 'backend': N_('
          'misc': N_('Misc')}
 SOURCES = ('user', 'agent', 'ai', 'title', 'repo', 'default')
 
-# title prefix words (lower case, inside [] or 【】) -> category
+# title prefix words (lower case, inside [] or the full-width brackets) -> category
 PREFIX = {
-    'pm': 'pm', 'prd': 'pm', '产品': 'pm', '需求': 'pm', 'pm task': 'pm',
-    'design': 'design', 'ui': 'design', 'ux': 'design', '设计': 'design',
-    'ml': 'data', 'data': 'data', 'ai': 'data', '数据': 'data', '算法': 'data', 'machine learning': 'data',
-    'be': 'backend', 'backend': 'backend', 'server': 'backend', 'api': 'backend', '后端': 'backend',
-    'fe': 'frontend', 'frontend': 'frontend', 'web': 'frontend', 'h5': 'frontend', '前端': 'frontend',
-    'qa': 'qa', 'test': 'qa', 'e2e': 'qa', '测试': 'qa',
-    'ops': 'ops', 'devops': 'ops', 'deploy': 'ops', 'infra': 'ops', 'ci': 'ops', '运维': 'ops', '部署': 'ops',
-    'doc': 'docs', 'docs': 'docs', '文档': 'docs',
-    'research': 'research', 'spike': 'research', '调研': 'research',
-    'bug': 'bug', 'fix': 'bug', 'hotfix': 'bug', '修复': 'bug', '修 bug': 'bug', 'bugfix': 'bug',
-    'refactor': 'refactor', '重构': 'refactor',
-    'sec': 'security', 'security': 'security', '安全': 'security',
-    'misc': 'misc', 'chore': 'misc', '杂项': 'misc',
+    'pm': 'pm', 'prd': 'pm', 'pm task': 'pm',
+    'design': 'design', 'ui': 'design', 'ux': 'design',
+    'ml': 'data', 'data': 'data', 'ai': 'data', 'machine learning': 'data',
+    'be': 'backend', 'backend': 'backend', 'server': 'backend', 'api': 'backend',
+    'fe': 'frontend', 'frontend': 'frontend', 'web': 'frontend', 'h5': 'frontend',
+    'qa': 'qa', 'test': 'qa', 'e2e': 'qa',
+    'ops': 'ops', 'devops': 'ops', 'deploy': 'ops', 'infra': 'ops', 'ci': 'ops',
+    'doc': 'docs', 'docs': 'docs',
+    'research': 'research', 'spike': 'research',
+    'bug': 'bug', 'fix': 'bug', 'hotfix': 'bug', 'bugfix': 'bug',
+    'refactor': 'refactor',
+    'sec': 'security', 'security': 'security',
+    'misc': 'misc', 'chore': 'misc',
 }
-PREFIX_RX = re.compile(r'^\s*[\[【]\s*([^\]】]{1,20}?)\s*[\]】]')
+PREFIX.update(ZHM.CATEGORY_PREFIX)
+_OPEN, _CLOSE = re.escape('[' + ZHM.BRACKET_OPEN), re.escape(']' + ZHM.BRACKET_CLOSE)
+PREFIX_RX = re.compile(rf'^\s*[{_OPEN}]\s*([^{_CLOSE}]{{1,20}}?)\s*[{_CLOSE}]')
 # the same names as packages/web/src/lib/board.ts repoSide
 FRONT = {'h5', 'web', 'front', 'frontend', 'ui', 'app', 'next'}
 BACK = {'backend', 'server', 'api', 'data', 'java', 'service', 'worker', 'signer', 'dwh', 'acme-data'}
@@ -84,7 +87,7 @@ def derive(issue, stored=None, stored_by=None, ai=None):
 
 
 def parse(value):
-    """A category from a name or label ('frontend', '前端', 'FE', 'PM' …). Raises ValueError (Chinese)."""
+    """A category from a name or label ('frontend', 'FE', 'PM', a Chinese label …). Raises ValueError."""
     v = ' '.join(str(value or '').split()).lower()
     if v in CATEGORIES:
         return v

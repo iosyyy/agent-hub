@@ -14,13 +14,14 @@ import json
 import os
 import re
 
+from .. import locale_zh_matchers as ZHM
 from ..i18n import tr
 from ..model import SessionRecord, SourceHealth
 from . import _util as U
 from .manual import _ts, registry
 
 PR_REF = re.compile(r'(?:\b([A-Za-z][\w-]*)\s*)?#(\d{2,5})\b')
-OPEN_WORDS = ('未合并', '待合并', '已提', 'PENDING', 'WARN', 'RUNNING', '待做', 'open')
+OPEN_WORDS = ('PENDING', 'WARN', 'RUNNING', 'open') + ZHM.OPEN_WORDS
 
 
 def repo_hints(cfg):

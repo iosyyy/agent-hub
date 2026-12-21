@@ -29,7 +29,7 @@ the original is never written. A Claude Code CLI or Codex session that is not ru
 The hub stores only an index row per chat (table `chat` in hub.db); messages are read back from the CLIs' own session
 files (~/.claude/projects/<encoded cwd>/<session>.jsonl, ~/.codex/sessions/…/rollout-…-<id>.jsonl).
 
-User errors raise ChatError(status, '<中文>').
+User errors raise ChatError(status, '<message>').
 """
 from __future__ import annotations
 

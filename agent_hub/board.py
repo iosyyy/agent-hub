@@ -19,6 +19,7 @@ import time
 
 from . import __version__
 from . import grouping as G
+from . import locale_zh_matchers as ZHM
 from .discover import _util as U
 from .discover import discover_all
 from .discover.progress import repo_of_path
@@ -185,7 +186,7 @@ def _repo_short(r, cfg):
     return ''
 
 
-BUG_RX = re.compile(r'(^|[^a-z])(fix|bug|hotfix)([^a-z]|$)|修复|报错|故障', re.I)
+BUG_RX = re.compile(r'(^|[^a-z])(fix|bug|hotfix)([^a-z]|$)|' + ZHM.BUG_WORDS_RX, re.I)
 
 
 def _issue_type(r):
@@ -397,7 +398,7 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
     for pid, gp in g['projects'].items():
         its = [i for i in issues if i['project_id'] == pid]
         pm = project_manual.get(pid) or {}
-        # a requirement the board grouped without a name (a spawn tree) is 未命名 until named; an older build's stored
+        # a requirement the board grouped without a name (a spawn tree) is Untitled until named; an older build's stored
         # title (auto_title) is kept until then
         title = pm.get('title') or gp['title'] or pm.get('auto_title') or ''
         if gp['source'] == 'auto:ticket' and not pm.get('title') and its:
@@ -529,7 +530,7 @@ def wip_limits(cfg):
 # ---------------------------------------------------------------- phase 2: hand-made issues, docs, runs, capabilities
 
 def _docs_count(store):
-    """Sidebar 文档 count: docs found in place (copies folded) plus copied docs. Read from the store; the scan
+    """Sidebar Docs count: docs found in place (copies folded) plus copied docs. Read from the store; the scan
     itself runs in the background (agent_hub.doc_scan)."""
     try:
         return store.docs_count()
@@ -553,7 +554,7 @@ def handmade_issues(issue_manual, grouped):
         if m.get('created_by') != 'user' or iid in grouped:
             continue
         col, src = G.derive_column([], manual=m.get('column'))
-        title = m.get('title') or m.get('auto_title') or ''        # '' = created without a title (未命名)
+        title = m.get('title') or m.get('auto_title') or ''        # '' = created without a title (Untitled)
         out.append({
             'id': iid, 'key': '', 'title': title, 'type': 'bug' if BUG_RX.search(title) else 'task',
             'project_id': m.get('project') or None, 'repo': m.get('repo') or '', 'created_by': 'user',
@@ -730,7 +731,7 @@ def attach_spaces(issues, shown, projects, store, cfg):
 def attach_meta(issues, store, cfg=None, auto_parents=None):
     """Priority, tags, parent / children, relations, pending approvals and run requests on every issue. A parent set
     by hand (or cleared by hand) wins; otherwise the parent comes from the spawn tree (auto_parents). An issue
-    with a pending approval (or run request) waits on the user: needs "等你批准：<tool> <summary>", column attention
+    with a pending approval (or run request) waits on the user: needs "Waiting for your approval: <tool> <summary>", column attention
     unless the column is manual, and the hub-run workspace asking shows waiting. Returns the top-level additions
     {tags, approvals, run_requests}."""
     from . import approvals as A

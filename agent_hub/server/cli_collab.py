@@ -2,11 +2,11 @@
 running hub sees the change at its next board request.
 
   hub hook <claude|codex> <event>          hook entry point: reads the hook JSON on stdin (agent_hub.hooks)
-  hub claim [--session ID] (--issue HUB-1 | --requirement "<标题或键>" | --new-requirement "<标题>")
-            [--theme "<大主题>"] [--force]
-  hub status [--session ID] --text "<中文一句>" [--state running|waiting|done]
+  hub claim [--session ID] (--issue HUB-1 | --requirement "<title or key>" | --new-requirement "<title>")
+            [--theme "<broad theme>"] [--force]
+  hub status [--session ID] --text "<one sentence>" [--state running|waiting|done]
   hub meta [--session ID | --task HUB-1] [--title T] [--requirement-title R] [--category C] [--priority P]
-           [--tags "标签1,标签2"]
+           [--tags "tag1,tag2"]
                                            the agent picks its task's title / category / priority / tags (the
                                            user's own choices, a typed title included, are kept)
   hub release --session ID                 (also `hub unclaim`) drop this session's claim

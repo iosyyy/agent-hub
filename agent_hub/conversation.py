@@ -334,7 +334,7 @@ def run_status(run):
 
 
 def describe(cfg, w, issue, run=None):
-    """GET /api/v2/workspaces/<wid>/conversation: what the 聊天 tab needs to follow this workspace live."""
+    """GET /api/v2/workspaces/<wid>/conversation: what the Chat tab needs to follow this workspace live."""
     path, kind = source_of(cfg, w, run)
     out = {'wid': w['id'], 'source': w.get('source'), 'kind': kind, 'available': bool(path and os.path.isfile(path)),
            'send': send_mode(w), 'live': bool(w.get('live')), 'title': w.get('title') or '',

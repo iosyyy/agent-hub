@@ -1,9 +1,9 @@
-"""AI suggestions for 未归类.
+"""AI suggestions for Unsorted.
 
 One `claude -p` call (no tools, no MCP, no saved session, a budget cap, a JSON schema) reads the inbox tasks and the
 requirements and answers per task: put it in requirement X, make a new requirement, archive it, or leave it. It sees
 only what the board already shows — titles, sources, repo, branch, folder names, age — never a transcript. Nothing is
-applied: the answers become the inbox's 建议 and a person confirms each one.
+applied: the answers become the inbox's Suggestions and a person confirms each one.
 
 State lives in config_kv `inbox.ai`: {state: running|done|failed, at, finished_at, cost, error, items: {issue_id: {...}}}.
 """
