@@ -35,15 +35,15 @@ class Base(unittest.TestCase):
 class RefuseTest(Base):
     def test_bypass_permissions_refused(self):
         self.assertIn('bypassPermissions', self.refused('i_hand_1', 'opus', permission_mode='bypassPermissions'))
-        self.assertIn('不支持', self.refused('i_hand_1', 'opus', permission_mode='dontAsk'))
+        self.assertIn('Unsupported', self.refused('i_hand_1', 'opus', permission_mode='dontAsk'))
 
     def test_unknown_profile(self):
-        self.assertIn('没有这个 agent 档位', self.refused('i_hand_1', 'gpt-9'))
+        self.assertIn('No such agent profile', self.refused('i_hand_1', 'gpt-9'))
 
     def test_budget_checks(self):
-        self.assertIn('大于 0', self.refused('i_hand_1', 'opus', budget_usd=0))
-        self.assertIn('大于 0', self.refused('i_hand_1', 'opus', budget_usd=-1))
-        self.assertIn('数字', self.refused('i_hand_1', 'opus', budget_usd='lots'))
+        self.assertIn('greater than 0', self.refused('i_hand_1', 'opus', budget_usd=0))
+        self.assertIn('greater than 0', self.refused('i_hand_1', 'opus', budget_usd=-1))
+        self.assertIn('number', self.refused('i_hand_1', 'opus', budget_usd='lots'))
         self.assertIn('$20', self.refused('i_hand_1', 'opus', budget_usd=20.01))
         self.env.config['dispatch']['max_budget_usd'] = 5
         self.env.write_config()
@@ -54,19 +54,19 @@ class RefuseTest(Base):
         self.env.write_config()
         self.assertIsNone(D._budget(self.env.config, None))
         self.assertIsNone(D._budget(self.env.config, ''))
-        self.assertIn('数字', self.refused('i_hand_1', 'opus', budget_usd=True))
+        self.assertIn('number', self.refused('i_hand_1', 'opus', budget_usd=True))
         self.env.config['dispatch']['budget_usd'] = 4
         self.env.write_config()
         self.assertEqual(D._budget(self.env.config, None), 4)      # a configured default still applies
 
     def test_no_repo_path(self):
         self.env.add_issue('i_x', '', 'backend thing', repo='backend')      # in config, no local path anywhere
-        self.assertIn('找不到 backend 的本地仓库', self.refused('i_x', 'opus'))
-        self.assertIn('找不到 nowhere 的本地仓库', self.refused('i_hand_1', 'opus', repo='nowhere'))
+        self.assertIn('No local checkout of backend found', self.refused('i_x', 'opus'))
+        self.assertIn('No local checkout of nowhere found', self.refused('i_hand_1', 'opus', repo='nowhere'))
 
     def test_no_repo_on_issue(self):
         self.env.add_issue('i_y', '', 'no repo', repo=None)
-        self.assertIn('没有指定仓库', self.refused('i_y', 'opus', repo=''))
+        self.assertIn('has no repo', self.refused('i_y', 'opus', repo=''))
 
     def test_unknown_issue(self):
         self.refused('i_missing', 'opus', repo='agent-hub', status=404)
@@ -74,7 +74,7 @@ class RefuseTest(Base):
     def test_no_runner_binary(self):
         self.env.config['dispatch']['claude_bin'] = os.path.join(self.tmp.name, 'no-such-claude')
         self.env.write_config()
-        self.assertIn('找不到 claude 命令', self.refused('i_hand_1', 'opus'))
+        self.assertIn('Cannot find the claude command', self.refused('i_hand_1', 'opus'))
         caps = D.capabilities()
         self.assertFalse(next(p for p in caps['profiles'] if p['name'] == 'opus')['available'])
         self.assertTrue(caps['dispatch'])           # codex is still there
@@ -112,13 +112,13 @@ class WorktreeTest(Base):
         X.git('remote', 'set-url', 'origin', os.path.join(self.tmp.name, 'gone.git'), cwd=self.env.repo)
         wt, _, base, note = D.prepare_worktree(self.env.repo, 'off')
         self.assertEqual(base, 'origin/main')
-        self.assertIn('拉取 origin/main 失败', note)
+        self.assertIn('Could not fetch origin/main', note)
 
     def test_worktree_error_fails_the_run(self):
         X.git('branch', 'hub/dup', cwd=self.env.repo)
         with self.assertRaises(D.DispatchError) as cm:
             D.prepare_worktree(self.env.repo, 'dup')
-        self.assertIn('建 worktree 失败', cm.exception.message)
+        self.assertIn('Could not create the worktree', cm.exception.message)
 
 
 class RepoPathTest(Base):
@@ -170,14 +170,14 @@ class CapabilitiesTest(Base):
         cfg['repos'] = {'x': {'short': 'x', 'github': 'o/x'}}
         caps = D.capabilities(cfg)
         self.assertFalse(caps['dispatch'])
-        self.assertEqual(caps['dispatch_note'], '没找到任何仓库的本地路径')
+        self.assertEqual(caps['dispatch_note'], 'No local path found for any repo')
 
     def test_no_dispatch_without_binaries(self):
         os.environ['AGENT_HUB_CLAUDE_BIN'] = os.path.join(self.tmp.name, 'none')
         os.environ['AGENT_HUB_CODEX_BIN'] = os.path.join(self.tmp.name, 'none')
         caps = D.capabilities()
         self.assertFalse(caps['dispatch'])
-        self.assertEqual(caps['dispatch_note'], '没找到 claude / codex 命令')
+        self.assertEqual(caps['dispatch_note'], 'No claude / codex command found')
 
     def test_env_binary_wins(self):
         os.environ['AGENT_HUB_CLAUDE_BIN'] = X.FAKE
@@ -196,12 +196,12 @@ class PromptTest(unittest.TestCase):
 
     def test_untitled_task_asks_the_agent_to_name_it(self):
         run = {'issue_id': 'i_u_1', 'issue_key': 'HUB-3', 'title': '', 'budget_usd': None}
-        p = D.build_prompt({}, run, '修一下')
-        self.assertIn('这个任务还没有标题', p)
+        p = D.build_prompt({}, run, 'fix it')
+        self.assertIn('This task has no title yet', p)
         self.assertIn('task=HUB-3', p)
         self.assertIn('meta --task HUB-3 --title', p)
-        self.assertIn('预算：不限。', p)
-        self.assertNotIn('还没有标题', D.build_prompt({}, dict(run, title='有标题'), '修一下'))
+        self.assertIn('Budget: no cap.', p)
+        self.assertNotIn('has no title yet', D.build_prompt({}, dict(run, title='Has a title'), 'fix it'))
 
     def test_fill_leaves_other_braces(self):
         out = D.fill_prompt('{title} {"ts":"x"} {unknown}', {'title': 'T'})

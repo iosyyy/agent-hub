@@ -31,7 +31,7 @@ class Approvals(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.st = Store(os.path.join(self.tmp.name, 'hub.db'))
-        self.iid = self.st.create_issue('改登录页')
+        self.iid = self.st.create_issue('Change the login page')
         self.st.db.execute('CREATE TABLE IF NOT EXISTS run (id TEXT PRIMARY KEY, issue_id TEXT)')
         self.st.db.execute("INSERT INTO run(id, issue_id) VALUES ('r_1', ?)", (self.iid,))
 
@@ -44,7 +44,7 @@ class Approvals(unittest.TestCase):
         a = A.create(self.st, 'r_1', 'Bash', inp, tool_use_id='tu_1')
         self.assertEqual((a['state'], a['summary'], a['issue_id']), ('pending', 'git status', self.iid))
         ev = self.st.events()[0]
-        self.assertEqual((ev['kind'], ev['ref'], ev['text']), ('needs_attention', 'issue:' + self.iid, '等你批准 · Bash git status'))
+        self.assertEqual((ev['kind'], ev['ref'], ev['text']), ('needs_attention', 'issue:' + self.iid, 'Waiting for your approval · Bash git status'))
         self.assertEqual([x['id'] for x in A.pending(self.st)], [a['id']])
         A.decide(self.st, a['id'], 'allow')
         got = A.wait(self.st, a['id'], 1, 900)
@@ -57,10 +57,10 @@ class Approvals(unittest.TestCase):
         a = A.create(self.st, 'r_1', 'Write', {'file_path': '/x/y.py', 'content': '...'})
         A.decide(self.st, a['id'], 'deny')
         r = A.reply(A.get(self.st, a['id']), {})
-        self.assertEqual(r, {'behavior': 'deny', 'message': '用户拒绝了 Write'})
+        self.assertEqual(r, {'behavior': 'deny', 'message': 'The user denied Write'})
         b = A.create(self.st, 'r_1', 'Write', {'file_path': '/x/z.py'})
-        A.decide(self.st, b['id'], 'deny', message='别改这个文件')
-        self.assertEqual(A.reply(A.get(self.st, b['id']), {})['message'], '用户拒绝了 Write：别改这个文件')
+        A.decide(self.st, b['id'], 'deny', message='do not change this file')
+        self.assertEqual(A.reply(A.get(self.st, b['id']), {})['message'], 'The user denied Write: do not change this file')
         with self.assertRaises(ValueError):
             A.decide(self.st, b['id'], 'maybe')
         with self.assertRaises(Missing):
@@ -84,7 +84,7 @@ class Approvals(unittest.TestCase):
         got = A.wait(self.st, a['id'], 5, 900)
         self.assertLess(time.time() - t0, 1)
         self.assertEqual(got['state'], 'expired')
-        self.assertEqual(A.reply(got, {}), {'behavior': 'deny', 'message': '等了 15 分钟没人批准，已拒绝 Bash'})
+        self.assertEqual(A.reply(got, {}), {'behavior': 'deny', 'message': 'nobody approved within 15 minutes; denied Bash'})
         b = A.create(self.st, 'r_1', 'Bash', {})
         t0 = time.time()
         self.assertEqual(A.wait(self.st, b['id'], 0.5, 900)['state'], 'pending')     # wait window, no decision
@@ -99,19 +99,19 @@ class RunRequests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.st = Store(os.path.join(self.tmp.name, 'hub.db'))
-        self.iid = self.st.create_issue('改登录页')
+        self.iid = self.st.create_issue('Change the login page')
 
     def tearDown(self):
         self.st.close()
         self.tmp.cleanup()
 
     def test_approve_calls_dispatch_start(self):
-        rq = A.request_run(self.st, CFG, self.iid, 'opus', 4, note='先看测试', requested_by='claude-cli:abc')
+        rq = A.request_run(self.st, CFG, self.iid, 'opus', 4, note='look at the tests first', requested_by='claude-cli:abc')
         self.assertEqual((rq['state'], rq['budget_usd']), ('pending', 4.0))
-        self.assertEqual(self.st.events()[0]['text'], '等你批准派发 · Claude Opus 5.5 · 上限 $4')
+        self.assertEqual(self.st.events()[0]['text'], 'Waiting for you to approve a dispatch · Claude Opus 5.5 · cap $4')
         d = FakeDispatch()
         rq2, run = A.approve_request(self.st, CFG, rq['id'], d)
-        self.assertEqual(d.calls, [(self.iid, 'opus', 4.0, None, '先看测试')])
+        self.assertEqual(d.calls, [(self.iid, 'opus', 4.0, None, 'look at the tests first')])
         self.assertEqual((rq2['state'], rq2['run_id'], run['id']), ('approved', 'r_new', 'r_new'))
         self.assertEqual(A.pending_requests(self.st), [])
         with self.assertRaises(Conflict):
@@ -121,9 +121,9 @@ class RunRequests(unittest.TestCase):
         rq = A.request_run(self.st, CFG, self.iid, 'codex', None)
         self.assertEqual(rq['budget_usd'], 3.0)
         with self.assertRaises(ValueError):
-            A.approve_request(self.st, CFG, rq['id'], FakeDispatch(fail='找不到 h5 的本地仓库'))
+            A.approve_request(self.st, CFG, rq['id'], FakeDispatch(fail='No local checkout of h5 found'))
         got = A.get_request(self.st, rq['id'])
-        self.assertEqual((got['state'], got['error']), ('pending', '找不到 h5 的本地仓库'))
+        self.assertEqual((got['state'], got['error']), ('pending', 'No local checkout of h5 found'))
         self.assertEqual(A.reject_request(self.st, rq['id'])['state'], 'rejected')
 
     def test_validation(self):
@@ -142,7 +142,7 @@ class ReviewFixes(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.path = os.path.join(self.tmp.name, 'hub.db')
         self.st = Store(self.path)
-        self.iid = self.st.create_issue('改登录页')
+        self.iid = self.st.create_issue('Change the login page')
 
     def tearDown(self):
         self.st.close()
@@ -177,16 +177,17 @@ class ReviewFixes(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         # Only one run starts; the loser sees either "in progress" or "already handled", depending on
         # whether it arrived while the winner was still starting the run or after it had finished.
-        self.assertEqual(sorted(results)[0], 'ok')
-        self.assertIn(sorted(results)[1], ('这个派发申请已经在处理', '这个派发申请已经处理过了'))
+        self.assertEqual(results.count('ok'), 1)
+        loser = next(r for r in results if r != 'ok')
+        self.assertIn(loser, ('This dispatch request is already being handled', 'This dispatch request was already handled'))
         self.assertEqual(A.get_request(self.st, rq['id'])['state'], 'approved')
 
     def test_failed_start_goes_back_to_pending(self):
         rq = A.request_run(self.st, CFG, self.iid, 'opus', 2)
         with self.assertRaises(ValueError):
-            A.approve_request(self.st, CFG, rq['id'], FakeDispatch(fail='坏了'))
+            A.approve_request(self.st, CFG, rq['id'], FakeDispatch(fail='broken'))
         got = A.get_request(self.st, rq['id'])
-        self.assertEqual((got['state'], got['error']), ('pending', '坏了'))
+        self.assertEqual((got['state'], got['error']), ('pending', 'broken'))
 
     def test_non_finite_budgets_are_refused(self):
         for bad in (float('nan'), float('inf'), float('-inf')):
@@ -206,7 +207,7 @@ class ReviewFixes(unittest.TestCase):
     def test_cancel_marks_expired_and_only_pending(self):
         a = A.create(self.st, 'r_1', 'Bash', {'command': 'ls'})
         got = A.cancel(self.st, a['id'])
-        self.assertEqual((got['state'], got['message']), ('expired', '请求已取消'))
+        self.assertEqual((got['state'], got['message']), ('expired', 'request cancelled'))
         self.assertEqual(A.reply(got, {})['behavior'], 'deny')
         b = A.create(self.st, 'r_1', 'Bash', {})
         A.decide(self.st, b['id'], 'allow')

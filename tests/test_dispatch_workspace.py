@@ -73,8 +73,8 @@ class SetupCleanupTest(Base):
         self.repo_conf(setup_script='echo npm broke >&2; exit 3')
         run = D.start('i_hand_1', 'opus', budget_usd=1)
         failed = self.wait_state(run['id'], 'failed')
-        self.assertIn('准备脚本失败', failed['error'])
-        self.assertIn('退出码 3', failed['error'])
+        self.assertIn('Setup script failed', failed['error'])
+        self.assertIn('exit code 3', failed['error'])
         self.assertIn('npm broke', failed['error'])
         self.assertEqual(self.env.calls(), [])
 
@@ -110,7 +110,7 @@ class PrepareTest(Base):
         self.assertEqual([x for x in X.read(exclude).splitlines() if x.strip() == '.live-progress/'], ['.live-progress/'])
         self.assertTrue(os.path.isdir(os.path.join(wt, '.live-progress')))
         self.assertNotIn('.live-progress', X.git('status', '--porcelain', '--untracked-files=all', cwd=wt))
-        self.env.add_issue('i_hand_2', 'HUB-8', '第二个')
+        self.env.add_issue('i_hand_2', 'HUB-8', 'Second')
         run2 = D.start('i_hand_2', 'opus', budget_usd=1)
         self.wait_state(run2['id'], 'done')
         self.assertEqual([x for x in X.read(exclude).splitlines() if x.strip() == '.live-progress/'], ['.live-progress/'])
@@ -201,7 +201,7 @@ class MultiRepoTest(Base):
         self.assertEqual(a[-1], '-')
 
     def test_bad_repos(self):
-        for repos, word in ((['agent-hub', 'agent-hub'], '重复'), (['agent-hub', 'nope'], 'nope'), ([], 'repos')):
+        for repos, word in ((['agent-hub', 'agent-hub'], 'twice'), (['agent-hub', 'nope'], 'nope'), ([], 'repos')):
             with self.assertRaises(D.DispatchError) as cm:
                 D.start('i_hand_1', 'opus', budget_usd=1, repos=repos)
             self.assertIn(word, cm.exception.message)
@@ -282,12 +282,12 @@ class ExecutorTest(Base):
         X.write(mcp, '{"mcpServers": {}}')
         self.env.config['dispatch']['profiles'] = {
             'opus': {'executor': 'claude', 'model': 'claude-opus-5-5', 'label': 'Opus',
-                     'extra_args': ['--append-system-prompt', '用中文'], 'mcp_config': mcp}}
+                     'extra_args': ['--append-system-prompt', 'answer in English'], 'mcp_config': mcp}}
         self.env.write_config()
         run = D.start('i_hand_1', 'opus', budget_usd=1)
         self.wait_state(run['id'], 'done')
         a = self.env.calls()[-1]['argv']
-        self.assertEqual(a[a.index('--append-system-prompt') + 1], '用中文')
+        self.assertEqual(a[a.index('--append-system-prompt') + 1], 'answer in English')
         self.assertEqual(a[a.index('--mcp-config') + 1], mcp)
         self.assertEqual(a[a.index('--model') + 1], 'claude-opus-5-5')
 
@@ -338,11 +338,11 @@ class NewSessionTest(Base):
         done = self.wait_state(run['id'], 'done')
         first = done['session_id']
         self.assertEqual([s['session_id'] for s in done['sessions']], [first])
-        D.message(run['id'], '再补一句')
+        D.message(run['id'], 'add one more line')
         d2 = self.wait_state(run['id'], 'done')
         self.assertEqual(d2['session_id'], first)
         self.assertEqual(d2['sessions'][0]['turns'], 2)
-        ns = D.new_session(run['id'], '换个思路重新做')
+        ns = D.new_session(run['id'], 'redo it another way')
         self.assertNotEqual(ns['session_id'], first)
         d3 = self.wait_state(run['id'], 'done')
         uuid.UUID(d3['session_id'])
@@ -352,7 +352,7 @@ class NewSessionTest(Base):
         a = call['argv']
         self.assertNotIn('--resume', a)
         self.assertEqual(a[a.index('--session-id') + 1], d3['session_id'])
-        self.assertEqual(call['stdin'], '换个思路重新做')
+        self.assertEqual(call['stdin'], 'redo it another way')
         self.assertEqual(os.path.realpath(call['cwd']), os.path.realpath(done['worktree']))
         self.assertEqual(a[a.index('--max-budget-usd') + 1], f"{2 - 0.42 * 2:.2f}")      # what is left
         self.assertEqual(d3['turn'], 3)
@@ -360,7 +360,7 @@ class NewSessionTest(Base):
     def test_codex_new_session_gets_thread_id(self):
         run = D.start('i_hand_1', 'codex', budget_usd=1)
         self.wait_state(run['id'], 'done')
-        D.new_session(run['id'], '重新来')
+        D.new_session(run['id'], 'start over')
         d = self.wait_state(run['id'], 'done')
         a = self.env.calls()[-1]['argv']
         self.assertNotIn('resume', a)
@@ -396,10 +396,10 @@ class ImagesTest(Base):
         a, b = self.upload('a.png'), self.upload('b.png')
         run = D.start('i_hand_1', 'opus', budget_usd=1, images=[a])
         self.wait_state(run['id'], 'done')
-        self.assertIn('附图：' + os.path.realpath(a), self.env.calls()[-1]['stdin'])
-        D.message(run['id'], '看这张', images=[b])
+        self.assertIn('Attached image: ' + os.path.realpath(a), self.env.calls()[-1]['stdin'])
+        D.message(run['id'], 'look at this', images=[b])
         self.wait_state(run['id'], 'done')
-        self.assertEqual(self.env.calls()[-1]['stdin'], '看这张\n\n附图：' + os.path.realpath(b))
+        self.assertEqual(self.env.calls()[-1]['stdin'], 'look at this\n\nAttached image: ' + os.path.realpath(b))
 
     def test_paths_outside_uploads_refused(self):
         outside = os.path.join(self.tmp.name, 'x.png')
@@ -409,13 +409,13 @@ class ImagesTest(Base):
         for imgs in ([outside], [sneaky], ['relative.png']):
             with self.assertRaises(D.DispatchError) as cm:
                 D.start('i_hand_1', 'opus', budget_usd=1, images=imgs)
-            self.assertEqual(cm.exception.message, '图片不在上传目录里')
+            self.assertEqual(cm.exception.message, 'The image is not in the uploads directory')
             self.assertEqual(cm.exception.status, 400)
         run = D.start('i_hand_1', 'opus', budget_usd=1)
         self.wait_state(run['id'], 'done')
         with self.assertRaises(D.DispatchError) as cm:
             D.message(run['id'], 'x', images=[outside])
-        self.assertEqual(cm.exception.message, '图片不在上传目录里')
+        self.assertEqual(cm.exception.message, 'The image is not in the uploads directory')
         self.assertEqual(D.get(run['id'])['run']['state'], 'done')
 
 
@@ -429,7 +429,7 @@ class InheritTest(Base):
         X.write(os.path.join(pd['worktree'], 'parent.txt'), 'from parent')
         X.git('add', '.', cwd=pd['worktree'])
         X.git('commit', '-m', 'parent work', cwd=pd['worktree'])
-        self.env.add_issue('i_child', 'HUB-9', '子任务')
+        self.env.add_issue('i_child', 'HUB-9', 'Subtask')
         self.env.store.db.execute("UPDATE issue SET parent_id='i_hand_1' WHERE id='i_child'")
         child = D.start('i_child', 'opus', budget_usd=1)
         cd = self.wait_state(child['id'], 'done')

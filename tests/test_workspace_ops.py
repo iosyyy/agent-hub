@@ -77,7 +77,7 @@ class ProcessesTest(Base):
         log = W.process_log(setup['id'], tail=5)
         self.assertIn('hello-setup', log['log'])
         agent = W.process_log(rows[1]['id'])
-        self.assertTrue(any('改好了' in x for x in agent['log']))            # summarised, not raw JSON
+        self.assertTrue(any('Fixed' in x for x in agent['log']))            # summarised, not raw JSON
         self.assertFalse(any('secret tool output' in x for x in agent['log']))
         with self.assertRaises(W.WorkspaceError) as cm:
             W.process_log('p_nope')
@@ -127,12 +127,12 @@ class DevServerTest(Base):
         wid = R.workspace_id(run['id'])
         with self.assertRaises(W.WorkspaceError) as cm:
             W.dev_start(wid)
-        self.assertIn('dev 脚本', cm.exception.message)
+        self.assertIn('dev script', cm.exception.message)
         self.repo_conf(dev_script=f'{sys.executable} {FAKE_DEV}')
         os.environ['FAKE_DEV_FAIL'] = '1'
         with self.assertRaises(W.WorkspaceError) as cm:
             W.dev_start(wid)
-        self.assertIn('退出码 4', cm.exception.message)
+        self.assertIn('exit code 4', cm.exception.message)
         self.assertIn('failed on purpose', cm.exception.message)
 
     def test_non_hub_workspace_via_board(self):
@@ -212,7 +212,7 @@ class DevSlowTest(Base):
         os.environ['FAKE_DEV_DELAY'] = '30'
         W.dev_start(wid)
         dev = X.wait_for(lambda: self.dev(wid) if self.dev(wid)['state'] == 'failed' else None, tick=False)
-        self.assertIn('秒内没有', dev['error'])
+        self.assertIn('did not listen on port', dev['error'])
         p = R.proc_get(self.env.store, dev['process_id'])
         self.assertFalse(X.pid_alive(p['pid']))
 
@@ -245,12 +245,12 @@ class ProcessSafetyTest(Base):
         self.repo_conf(setup_script='sleep 20')
         run = D.start('i_hand_1', 'opus', budget_usd=1)
         failed = X.wait_for(lambda: D.get(run['id'])['run'] if D.get(run['id'])['run']['state'] == 'failed' else None)
-        self.assertIn('超时', failed['error'])
+        self.assertIn('timed out', failed['error'])
         setup = [p for p in R.processes(self.env.store, run_id=run['id']) if p['kind'] == 'setup'][0]
         self.assertEqual(setup['state'], 'timeout')
         self.assertFalse(X.pid_alive(setup['pid']))
         self.assertEqual(self.env.calls(), [])
-        self.env.add_issue('i_hand_2', 'HUB-8', '第二个')                 # the slot is free again
+        self.env.add_issue('i_hand_2', 'HUB-8', 'Second')                 # the slot is free again
         r2 = D.start('i_hand_2', 'opus', budget_usd=1)
         self.assertNotEqual(r2['state'], 'queued')                     # claimed at once (it runs its own setup)
         D.stop(r2['id'])
@@ -266,7 +266,7 @@ class ProcessSafetyTest(Base):
         mark = os.path.join(self.tmp.name, 'cleanup-done')
         self.repo_conf(cleanup_script=f'sleep 1; echo done > {mark}')
         run = self.done_run()
-        D.new_session(run['id'], '再来')
+        D.new_session(run['id'], 'again')
         X.wait_for(lambda: D.get(run['id'])['run']['state'] == 'done' and D.get(run['id'])['run']['turn'] == 2)
         procs = R.processes(self.env.store, run_id=run['id'])
         first_cleanup = [p for p in procs if p['kind'] == 'cleanup'][0]
@@ -305,7 +305,7 @@ class OpenTest(Base):
         wid = R.workspace_id(run['id'])
         with self.assertRaises(W.WorkspaceError) as cm:
             W.open_in(wid, 'editor')                     # no idea script, no editor set
-        self.assertIn('编辑器', cm.exception.message)
+        self.assertIn('editor', cm.exception.message)
         out = W.open_in(wid, 'terminal')
         self.assertEqual(X.read(rec).splitlines(), ['-a', 'Terminal', run['worktree']])
         self.assertEqual(out['argv'][0], os.path.join(self.bin, 'open'))
@@ -327,10 +327,10 @@ class MetaDuplicateTest(Base):
     def test_patch_hub_and_other(self):
         run = self.done_run()
         wid = R.workspace_id(run['id'])
-        out = W.patch_workspace(wid, {'name': '  首页改版 ', 'pinned': True})
-        self.assertEqual(out['workspace'], {'id': wid, 'name': '首页改版', 'pinned': True, 'archived': False})
+        out = W.patch_workspace(wid, {'name': '  Home page redesign ', 'pinned': True})
+        self.assertEqual(out['workspace'], {'id': wid, 'name': 'Home page redesign', 'pinned': True, 'archived': False})
         r = D.get(run['id'])['run']
-        self.assertEqual((r['name'], r['pinned'], r['archived']), ('首页改版', True, False))
+        self.assertEqual((r['name'], r['pinned'], r['archived']), ('Home page redesign', True, False))
         W.patch_workspace(wid, {'archived': True, 'name': None})
         r = D.get(run['id'])['run']
         self.assertEqual((r['name'], r['archived']), (None, True))
@@ -386,10 +386,10 @@ class DeleteTest(Base):
         out = W.delete_workspace(R.workspace_id(run['id']), confirm=True)
         self.assertTrue(out['repos'][0]['worktree_removed'])
         self.assertFalse(out['repos'][0]['branch_deleted'])
-        self.assertIn('还没合进', out['repos'][0]['note'])
+        self.assertIn('is not merged into', out['repos'][0]['note'])
         self.assertIn(run['branch'], X.git('branch', '--list', run['branch'], cwd=self.env.repo))
         # a second run whose unmerged branch goes with force=1
-        self.env.add_issue('i_hand_2', 'HUB-8', '第二个')
+        self.env.add_issue('i_hand_2', 'HUB-8', 'Second')
         run2 = self.done_run('i_hand_2')
         X.write(os.path.join(run2['worktree'], 'b.txt'), 'y')
         X.git('add', '.', cwd=run2['worktree'])

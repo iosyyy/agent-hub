@@ -19,7 +19,7 @@ def make_v2(path):
     SCHEMA[1](db)
     db.execute('PRAGMA user_version=2')
     db.execute("INSERT INTO issue(id, title, title_manual, created_by, created_at) VALUES "
-               "('i_old', '老任务', '老任务', 'user', 1)")
+               "('i_old', 'Old task', 'Old task', 'user', 1)")
     db.close()
 
 
@@ -32,7 +32,7 @@ class Migration(unittest.TestCase):
             self.assertEqual(st.version(), len(SCHEMA))
             self.assertGreaterEqual(len(SCHEMA), 3)
             row = st.issue_row('i_old')
-            self.assertEqual((row['title'], row['priority'], row['parent_id']), ('老任务', None, None))
+            self.assertEqual((row['title'], row['priority'], row['parent_id']), ('Old task', None, None))
             tables = {r[0] for r in st.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             self.assertTrue({'tag', 'issue_tag', 'relation', 'run_request', 'approval'} <= tables)
             Store(path).migrate()                       # idempotent
@@ -90,10 +90,10 @@ class Meta(unittest.TestCase):
         self.assertNotIn(self.c, M.meta_maps(self.st)['parent'])
 
     def test_tags(self):
-        t1 = M.create_tag(self.st, '前端', '#2DA44E')
+        t1 = M.create_tag(self.st, 'frontend', '#2DA44E')
         self.assertEqual(t1['color'], '#2da44e')
         with self.assertRaises(M.Conflict):
-            M.create_tag(self.st, ' 前端 ', None)
+            M.create_tag(self.st, ' frontend ', None)
         t2 = M.create_tag(self.st, 'bug', None)
         self.assertRegex(t2['color'], r'^#[0-9a-f]{6}$')
         with self.assertRaises(ValueError):
@@ -102,27 +102,27 @@ class Meta(unittest.TestCase):
         M.set_issue_tags(self.st, self.b, [t1['id']])
         self.assertEqual(sorted(M.meta_maps(self.st)['tags'][self.a]), sorted([t1['id'], t2['id']]))
         counts = {t['name']: t['count'] for t in M.list_tags(self.st)}
-        self.assertEqual(counts, {'前端': 2, 'bug': 1})
+        self.assertEqual(counts, {'frontend': 2, 'bug': 1})
         with self.assertRaises(Missing):
             M.set_issue_tags(self.st, self.a, ['t_nope'])
-        M.update_tag(self.st, t2['id'], name='缺陷', color='#ff0000')
-        self.assertEqual({t['name'] for t in M.list_tags(self.st)}, {'前端', '缺陷'})
+        M.update_tag(self.st, t2['id'], name='defect', color='#ff0000')
+        self.assertEqual({t['name'] for t in M.list_tags(self.st)}, {'frontend', 'defect'})
         M.delete_tag(self.st, t1['id'])
         self.assertEqual(M.meta_maps(self.st)['tags'], {self.a: [t2['id']]})
-        got = M.add_issue_tag(self.st, self.c, '新标签')       # by name, created on the fly
-        self.assertEqual(got['name'], '新标签')
-        self.assertEqual(M.add_issue_tag(self.st, self.c, '新标签')['id'], got['id'])
+        got = M.add_issue_tag(self.st, self.c, 'new tag')       # by name, created on the fly
+        self.assertEqual(got['name'], 'new tag')
+        self.assertEqual(M.add_issue_tag(self.st, self.c, 'new tag')['id'], got['id'])
 
     def test_tag_name_race_is_a_conflict(self):
-        M.create_tag(self.st, '前端')
+        M.create_tag(self.st, 'frontend')
         real = M.tag_by_name
         M.tag_by_name = lambda st, name: None          # the other writer inserted between our check and our insert
         try:
             with self.assertRaises(M.Conflict):
-                M.create_tag(self.st, '前端')
-            t = M.create_tag(self.st, '后端')
+                M.create_tag(self.st, 'frontend')
+            t = M.create_tag(self.st, 'backend')
             with self.assertRaises(M.Conflict):
-                M.update_tag(self.st, t['id'], name='前端')
+                M.update_tag(self.st, t['id'], name='frontend')
         finally:
             M.tag_by_name = real
 

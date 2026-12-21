@@ -27,7 +27,7 @@ class Cli(unittest.TestCase):
                            'snapshot': {}}])
         st.close()
         with open(os.path.join(self.data, 'config.json'), 'w', encoding='utf-8') as fh:   # a sample repo to name
-            json.dump({'repos': {'acme-h5': {'short': 'h5', 'github': 'acme/acme-h5', 'side': '前端'}}}, fh)
+            json.dump({'repos': {'acme-h5': {'short': 'h5', 'github': 'acme/acme-h5', 'side': 'frontend'}}}, fh)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -41,14 +41,14 @@ class Cli(unittest.TestCase):
         return Store(os.path.join(self.data, 'hub.db'))
 
     def test_issue_new_and_list(self):
-        code, out, err = self.hub('issue', 'new', '--title', '命令行任务', '--body', '细节', '--repo', 'h5')
+        code, out, err = self.hub('issue', 'new', '--title', 'CLI task', '--body', 'details', '--repo', 'h5')
         self.assertEqual(code, 0, err)
         iid, url = out.split()[:2]
         self.assertTrue(iid.startswith('i_u'))
         self.assertEqual(url, f'http://127.0.0.1:28950/#/i/{iid}')
         code, out, _ = self.hub('issue', 'list')
         self.assertIn(iid, out)
-        self.assertIn('命令行任务', out)
+        self.assertIn('CLI task', out)
         self.assertNotIn('i_local_aaaa', out)
         self.assertIn('i_local_aaaa', self.hub('issue', 'list', '--all')[1])
         code, _, err = self.hub('issue', 'new')
@@ -59,7 +59,7 @@ class Cli(unittest.TestCase):
         self.assertIn('No such requirement', err)
 
     def test_move(self):
-        iid = self.hub('issue', 'new', '--title', '收对话')[1].split()[0]
+        iid = self.hub('issue', 'new', '--title', 'Takes chats')[1].split()[0]
         code, out, err = self.hub('move', '--session', 'local_aaaa', '--to', 'issue:' + iid)
         self.assertEqual(code, 0, err)
         st = self.store()
@@ -73,9 +73,9 @@ class Cli(unittest.TestCase):
     def test_doc_add_link_list(self):
         f = os.path.join(self.tmp.name, 'plan.md')
         with open(f, 'w', encoding='utf-8') as fh:
-            fh.write('# 计划\n\n- 第一步')
-        iid = self.hub('issue', 'new', '--title', '有文档')[1].split()[0]
-        code, out, err = self.hub('doc', 'add', '--title', '计划', '--kind', 'spec', '--file', f, '--issue', iid)
+            fh.write('# Plan\n\n- first step')
+        iid = self.hub('issue', 'new', '--title', 'Has docs')[1].split()[0]
+        code, out, err = self.hub('doc', 'add', '--title', 'Plan', '--kind', 'spec', '--file', f, '--issue', iid)
         self.assertEqual(code, 0, err)
         did, url = out.split()[:2]
         self.assertEqual(url, f'http://127.0.0.1:28951/d/{did}/')
@@ -83,20 +83,20 @@ class Cli(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(self.data, 'docs', did, 'index.html')))
         # stdin, linked to the conversation running the command: its own Claude Code session (the Desktop host id is
         # inherited by child sessions, so it only counts when there is no own id; the board maps the id back)
-        code, out, err = self.hub('doc', 'add', '--title', '草稿', '--kind', 'design', '--stdin', stdin='<p>稿</p>',
+        code, out, err = self.hub('doc', 'add', '--title', 'Draft', '--kind', 'design', '--stdin', stdin='<p>draft</p>',
                                   env={'CLAUDE_CODE_HOST_SESSION_ID': 'local_aaaa', 'CLAUDE_CODE_SESSION_ID': 'u-1'})
         self.assertEqual(code, 0, err)
         did2 = out.split()[0]
         self.assertIn('session:u-1', out)
-        code, out, _ = self.hub('doc', 'add', '--title', '桌面', '--kind', 'note', '--stdin', stdin='x',
+        code, out, _ = self.hub('doc', 'add', '--title', 'Desktop', '--kind', 'note', '--stdin', stdin='x',
                                 env={'CLAUDE_CODE_HOST_SESSION_ID': 'local_bbbb'})
         self.assertIn('session:desktop:local_bbbb', out)
-        code, out, _ = self.hub('doc', 'add', '--title', 'CLI 会话', '--kind', 'note', '--stdin', stdin='x',
+        code, out, _ = self.hub('doc', 'add', '--title', 'CLI session', '--kind', 'note', '--stdin', stdin='x',
                                 env={'CLAUDE_CODE_SESSION_ID': '9735b652-cli'})
         self.assertIn('session:9735b652-cli', out)
-        code, out, _ = self.hub('doc', 'add', '--title', '无主', '--kind', 'note', '--stdin', stdin='x')
+        code, out, _ = self.hub('doc', 'add', '--title', 'No owner', '--kind', 'note', '--stdin', stdin='x')
         self.assertIn('Not attached to a task', out)
-        code, out, _ = self.hub('doc', 'add', '--title', '指定', '--kind', 'note', '--stdin',
+        code, out, _ = self.hub('doc', 'add', '--title', 'Assigned', '--kind', 'note', '--stdin',
                                 '--session-id', 'local_bbbb', stdin='x')
         self.assertIn('session:desktop:local_bbbb', out)
         # link / unlink / list
@@ -109,7 +109,7 @@ class Cli(unittest.TestCase):
         st.close()
         code, out, _ = self.hub('doc', 'list')
         self.assertIn(did, out)
-        self.assertIn('计划', out)
+        self.assertIn('Plan', out)
         self.assertIn(f'http://127.0.0.1:28951/d/{did}/', out)
         # refusals
         self.assertEqual(self.hub('doc', 'add', '--title', 't', '--kind', 'note')[0], 1)

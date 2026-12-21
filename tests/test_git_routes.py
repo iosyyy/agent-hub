@@ -43,10 +43,10 @@ FAKE_GH = textwrap.dedent('''\
         print('https://github.com/o/r/pull/12')
     elif args[:1] == ['api']:
         if '/pulls/' in args[-1]:
-            print(json.dumps([{'user': {'login': 'rev'}, 'body': '这里要判空', 'path': 'a.txt', 'line': 2,
+            print(json.dumps([{'user': {'login': 'rev'}, 'body': 'check for null here', 'path': 'a.txt', 'line': 2,
                                'html_url': 'https://github.com/o/r/pull/12#r1', 'created_at': '2026-12-19T02:00:00Z'}]))
         else:
-            print(json.dumps([{'user': {'login': 'me'}, 'body': '看一下', 'html_url': 'https://github.com/o/r/pull/12#c1',
+            print(json.dumps([{'user': {'login': 'me'}, 'body': 'take a look', 'html_url': 'https://github.com/o/r/pull/12#c1',
                                'created_at': '2026-12-19T01:00:00Z'}]))
     else:
         sys.exit(2)
@@ -66,7 +66,7 @@ class Stub(types.ModuleType):
             import time
             time.sleep(self.delay)
         if run_id == 'r_busy':
-            e = RuntimeError('它还在跑，等它停下再发消息')
+            e = RuntimeError('It is still running; wait until it stops to send a message')
             e.status = 409
             raise e
         self.calls.append((run_id, text))
@@ -114,10 +114,10 @@ class RouteCase(unittest.TestCase):
         os.makedirs(self.outside)
         self.sub = os.path.join(self.r.work, 'pkg')
         os.makedirs(self.sub)
-        self.board = {'issues': [{'id': 'i_1', 'title': '修登录按钮', 'workspaces': [
+        self.board = {'issues': [{'id': 'i_1', 'title': 'Fix the login button', 'workspaces': [
             {'id': 'w_run1', 'source': 'hub-run', 'title': 'run 1', 'worktree': self.r.work, 'branch': 'feature',
-             'report': '改好了登录按钮', 'run': {'id': 'r_1', 'worktree': self.r.work, 'base': 'origin/main',
-                                               'last_text': '改好了登录按钮，测试全过'}},
+             'report': 'Fixed the login button', 'run': {'id': 'r_1', 'worktree': self.r.work, 'base': 'origin/main',
+                                               'last_text': 'Fixed the login button, all tests pass'}},
             {'id': 'w_busy', 'source': 'hub-run', 'title': 'busy', 'worktree': self.r.work,
              'run': {'id': 'r_busy', 'worktree': self.r.work}},
             {'id': 'w_cli1', 'source': 'claude-cli', 'title': 'cli', 'cwd': self.sub, 'worktree': ''},
@@ -211,7 +211,7 @@ class StatusAndDiff(RouteCase):
         self.assertEqual((j['ahead'], j['behind'], j['pr']), (1, 1, None))
         self.assertTrue(j['remote'])
         self.assertFalse(j['can']['merge'])
-        self.assertEqual(j['merge_blocked'], '按你的规矩不合并 PR')
+        self.assertEqual(j['merge_blocked'], 'By your rules, PRs are not merged')
 
     def test_diff_list_and_file(self):
         write(os.path.join(self.r.work, 'a.txt'), 'one\nTWO\nthree\n')
@@ -230,9 +230,9 @@ class StatusAndDiff(RouteCase):
 class Actions(RouteCase):
     def test_commit_and_push(self):
         write(os.path.join(self.r.work, 'a.txt'), 'changed\n')
-        st, j = self.req('POST', '/api/v2/workspaces/w_run1/git/commit', {'message': '改 a'})
+        st, j = self.req('POST', '/api/v2/workspaces/w_run1/git/commit', {'message': 'change a'})
         self.assertEqual((st, j['ok']), (200, True), j)
-        st, j = self.req('POST', '/api/v2/workspaces/w_run1/git/commit', {'message': '改 a'})
+        st, j = self.req('POST', '/api/v2/workspaces/w_run1/git/commit', {'message': 'change a'})
         self.assertEqual(st, 400)
         st, j = self.req('POST', '/api/v2/workspaces/w_run1/git/push')
         self.assertEqual((st, j['branch']), (200, 'feature'), j)
@@ -244,12 +244,12 @@ class Actions(RouteCase):
         st, j = self.req('POST', '/api/v2/workspaces/w_run1/git/rebase')
         self.assertEqual(st, 200)
         self.assertEqual((j['ok'], j['conflicts']), (False, ['a.txt']))
-        self.assertIn('冲突', j['error'])
+        self.assertIn('conflict', j['error'])
         st, j = self.req('POST', '/api/v2/workspaces/w_run1/git/resolve-with-agent')
         self.assertEqual((st, j['via']), (200, 'run'), j)
         run_id, text = self.stub.calls[-1]
         self.assertEqual(run_id, 'r_1')
-        self.assertIn('解决 rebase 冲突', text)
+        self.assertIn('Resolve the rebase conflicts', text)
         self.assertIn('a.txt', text)
         st, j = self.req('POST', '/api/v2/workspaces/w_cli1/git/resolve-with-agent')
         self.assertEqual((st, j['via']), (200, 'copy'))
@@ -279,7 +279,7 @@ class Actions(RouteCase):
 
     def test_merge_refused(self):
         st, j = self.req('POST', '/api/v2/workspaces/w_run1/git/merge')
-        self.assertEqual((st, j['error']), (403, '按你的规矩不合并 PR'))
+        self.assertEqual((st, j['error']), (403, 'By your rules, PRs are not merged'))
 
 
 class PullRequests(RouteCase):
@@ -294,8 +294,8 @@ class PullRequests(RouteCase):
         self.assertIn('--draft', argv)
         self.assertEqual(argv[argv.index('--base') + 1], 'main')
         self.assertEqual(argv[argv.index('--head') + 1], 'feature')
-        self.assertEqual(argv[argv.index('--title') + 1], '修登录按钮')
-        self.assertIn('改好了登录按钮，测试全过', create['stdin'])
+        self.assertEqual(argv[argv.index('--title') + 1], 'Fix the login button')
+        self.assertIn('Fixed the login button, all tests pass', create['stdin'])
         self.assertIn('fix login button', create['stdin'])
         self.assertEqual(os.path.realpath(create['cwd']), self.r.work)
         # second create: the branch already has a PR
@@ -308,11 +308,11 @@ class PullRequests(RouteCase):
     def test_create_with_given_title_body_and_non_draft_refused(self):
         self.r.commit(self.r.work, 'c.txt', 'c\n', 'x')
         self.assertEqual(self.req('POST', '/api/v2/workspaces/w_run1/git/pr', {'draft': False})[0], 400)
-        st, j = self.req('POST', '/api/v2/workspaces/w_cli1/git/pr', {'title': '我的标题', 'body': '我的说明'})
+        st, j = self.req('POST', '/api/v2/workspaces/w_cli1/git/pr', {'title': 'My title', 'body': 'My description'})
         self.assertEqual(st, 200, j)
         create = [c for c in self.gh_calls() if c['argv'][:2] == ['pr', 'create']][0]
-        self.assertEqual(create['argv'][create['argv'].index('--title') + 1], '我的标题')
-        self.assertEqual(create['stdin'], '我的说明')
+        self.assertEqual(create['argv'][create['argv'].index('--title') + 1], 'My title')
+        self.assertEqual(create['stdin'], 'My description')
 
     def test_update_and_comments(self):
         self.assertEqual(self.req('POST', '/api/v2/workspaces/w_run1/git/pr/update', {'title': 't'})[0], 404)
@@ -320,13 +320,13 @@ class PullRequests(RouteCase):
         self.r.commit(self.r.work, 'c.txt', 'c\n', 'x')
         self.req('POST', '/api/v2/workspaces/w_run1/git/pr', {})
         self.r.commit(self.r.work, 'd.txt', 'd\n', 'more')
-        st, j = self.req('POST', '/api/v2/workspaces/w_run1/git/pr/update', {'title': '新标题', 'body': '新说明'})
+        st, j = self.req('POST', '/api/v2/workspaces/w_run1/git/pr/update', {'title': 'New title', 'body': 'New description'})
         self.assertEqual(st, 200, j)
         self.assertEqual(sh(self.r.origin, 'rev-parse', 'feature'), sh(self.r.work, 'rev-parse', 'HEAD'))
         edit = [c for c in self.gh_calls() if c['argv'][:2] == ['pr', 'edit']][0]
         self.assertEqual(edit['argv'][:3], ['pr', 'edit', '12'])
-        self.assertIn('新标题', edit['argv'])
-        self.assertEqual(edit['stdin'], '新说明')
+        self.assertIn('New title', edit['argv'])
+        self.assertEqual(edit['stdin'], 'New description')
         st, j = self.req('GET', '/api/v2/workspaces/w_run1/git/pr/comments')
         self.assertEqual(st, 200, j)
         self.assertEqual([c['author'] for c in j['comments']], ['me', 'rev'])
