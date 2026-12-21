@@ -40,7 +40,7 @@ describe.each(['board-v2', 'material3'] as const)(
       );
       expect(container.textContent).toContain('reported by hook');
       expect(container.textContent).not.toContain('status inferred');
-      expect(container.textContent).toContain('Declared by the agent itself');
+      expect(container.textContent).toContain('Declared by the agent');
       expect(container.textContent).toContain(
         'Codex "Board" · Claimed HUB-1, Filed under the requirement "Copy the Jira board" (Frontend) · “Writing tests” · 2 min ago',
       );

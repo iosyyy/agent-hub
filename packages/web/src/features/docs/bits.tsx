@@ -36,7 +36,7 @@ export function DocAvatar({ author }: { author: Pick<DocAuthor, 'name' | 'model'
     return (
       <span
         className="dav you"
-        title={t('written by you (no agent wrote this file)')}
+        title={t('written by you')}
         aria-label={t('you')}
       >
         {t('you')}

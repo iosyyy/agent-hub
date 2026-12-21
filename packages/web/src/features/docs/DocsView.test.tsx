@@ -68,7 +68,7 @@ describe('Docs · Page tree', () => {
     expect(within(shop).getAllByRole('link')).toHaveLength(2 + 45);
     expect(within(shop).queryByText(/Show \d+ more/)).toBeNull();
     expect(screen.getByRole('region', { name: 'Agent Hub' })).toHaveTextContent('Docs space D1');
-    expect(screen.getByText('Pick a doc on the left')).toBeInTheDocument();
+    expect(screen.getByText('Select a doc')).toBeInTheDocument();
   });
 
   it('folds a requirement and remembers it in this browser', async () => {

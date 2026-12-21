@@ -154,10 +154,10 @@ const SCREENS = {
     act: async (p, skin) => {
       await p.keyboard.press('c');
       await p.getByRole('textbox', { name: 'Title', exact: true }).fill('Catalog card title shrinks to one line at 390px');
-      await p.getByRole('textbox', { name: 'Task description (handed to the agent as written)', exact: true }).fill('The design wants two lines with an ellipsis. When fixed, put 390 / 1024 screenshots side by side on the progress page.');
-      if (skin === 'material3') await p.locator('.who label', { hasText: 'Dispatch to a free profile' }).click();
-      else await p.locator('.opt', { hasText: 'Dispatch to a free profile' }).click();
-      await p.getByRole('textbox', { name: 'Budget cap (dollars; empty = no cap)', exact: true }).fill('3');
+      await p.getByRole('textbox', { name: 'Description', exact: true }).fill('The design wants two lines with an ellipsis. When fixed, put 390 / 1024 screenshots side by side on the progress page.');
+      if (skin === 'material3') await p.locator('.who label', { hasText: 'Any free profile' }).click();
+      else await p.locator('.opt', { hasText: 'Any free profile' }).click();
+      await p.getByRole('textbox', { name: 'Budget cap ($)', exact: true }).fill('3');
       await p.evaluate(() => {
         const v2 = document.querySelector('.dlg');
         if (v2) v2.scrollTop = 0;

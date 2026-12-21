@@ -69,7 +69,7 @@ function useHealth(board: Board | undefined) {
         ),
         sub:
           blocked && !busy
-            ? t('Unavailable for now: {reason}', { reason: blocked.reason })
+            ? t('Unavailable: {reason}', { reason: blocked.reason })
             : `${a.running || 0} / ${a.cap || 0} ${busy ? t('running') : t('idle')}`,
       };
     });
@@ -79,7 +79,7 @@ function useHealth(board: Board | undefined) {
       search: false,
       groups: [
         { label: t('Data sources'), items: sources },
-        { label: t('Agent profiles (click to open settings)'), items: agents },
+        { label: t('Agent profiles'), items: agents },
       ],
       onPick: (v) => {
         if (v.startsWith('a:')) router.push('/settings');
@@ -414,7 +414,7 @@ export function Sidebar({
           />
         ))}
         {loaded && !ps.length ? (
-          <div className="s3-none">{t('This project has no requirements yet')}</div>
+          <div className="s3-none">{t('No requirements yet')}</div>
         ) : null}
         {ps.length > cards.length || all ? (
           <button

@@ -64,7 +64,7 @@ export function ActivityList({
             {a.count && a.count > 1 ? (
               <span
                 className="h1n"
-                title={t('{count} times in a row; the time is the latest', { count: a.count })}
+                title={t('{count} times in a row', { count: a.count })}
               >
                 × {a.count}
               </span>

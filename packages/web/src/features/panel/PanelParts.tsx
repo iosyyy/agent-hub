@@ -40,7 +40,7 @@ function BySource({ src }: { src: string | null | undefined }) {
       className="bytag"
       title={
         src === 'agent'
-          ? t("Chosen by this task's agent; once you change it, it will not change it again")
+          ? t("Set by the agent; your change locks it")
           : t('Source: {t}', { t: tv })
       }
     >
@@ -115,7 +115,7 @@ export function PanelRows({ board, issue: i }: { board: Board | undefined; issue
               <span
                 className="tag"
                 title={t(
-                  'The status is reported by the conversation itself, not inferred from records',
+                  'Reported by the conversation',
                 )}
               >
                 {STATE_SOURCE_LABEL[i.state_source]}
@@ -131,9 +131,9 @@ export function PanelRows({ board, issue: i }: { board: Board | undefined; issue
           <LinkAction
             onClick={(e) => pk.column(el(e), i)}
             trailingIcon="arrow_drop_down"
-            title={t('Which column')}
+            title={t('Column')}
           >
-            {i.column_source === 'manual' ? t('Manual') : t('Follow automatic')}
+            {i.column_source === 'manual' ? t('Manual') : t('Auto')}
           </LinkAction>
         </span>
       </div>
@@ -168,7 +168,7 @@ export function PanelRows({ board, issue: i }: { board: Board | undefined; issue
           {typeof i.estimate === 'number' ? null : (
             <span className="hint-inline">
               {' '}
-              {t('Story points like Jira; the requirement page adds them up')}
+              {t('Story points, summed per requirement')}
             </span>
           )}
         </span>
@@ -180,7 +180,7 @@ export function PanelRows({ board, issue: i }: { board: Board | undefined; issue
             <Link
               className="plain"
               href={`/project?id=${encodeURIComponent(p.id)}`}
-              title={t('Open the requirement page')}
+              title={t('Open requirement')}
             >
               {projectName(p)}
             </Link>
@@ -194,14 +194,14 @@ export function PanelRows({ board, issue: i }: { board: Board | undefined; issue
             <>
               {' '}
               <span className="tag">
-                {t('Filed automatically ·')} {i.membership.evidence || t('rule')}
+                {t('Auto-filed ·')} {i.membership.evidence || t('rule')}
               </span>
             </>
           ) : null}
           {i.membership?.locked ? (
             <>
               {' '}
-              <span className="tag lock">{t('Pinned by hand')}</span>
+              <span className="tag lock">{t('Locked')}</span>
             </>
           ) : null}
         </span>
@@ -212,7 +212,7 @@ export function PanelRows({ board, issue: i }: { board: Board | undefined; issue
           <span>
             {i.claims.map((c) => (
               <div key={c.session} title={c.session}>
-                <span className="tag">{t('Declared by the agent itself')}</span>{' '}
+                <span className="tag">{t('Declared by the agent')}</span>{' '}
                 {claimText(c, board?.now ?? c.updated_at ?? 0)}
               </div>
             ))}
@@ -312,7 +312,7 @@ export function TreeAndRelations({ board, issue: i }: { board: Board | undefined
               {m3 ? (
                 <IconButton
                   icon="close"
-                  label={t('Remove this relation')}
+                  label={t('Remove relation')}
                   className="x"
                   onClick={() => act(() => deleteRelation(r.id), { ok: t('Relation removed') })}
                 />
@@ -320,8 +320,8 @@ export function TreeAndRelations({ board, issue: i }: { board: Board | undefined
                 <button
                   type="button"
                   className="x"
-                  title={t('Remove this relation')}
-                  aria-label={t('Remove this relation')}
+                  title={t('Remove relation')}
+                  aria-label={t('Remove relation')}
                   onClick={() => act(() => deleteRelation(r.id), { ok: t('Relation removed') })}
                 >
                   ✕
@@ -380,7 +380,7 @@ const LOG_KIND: Record<string, string> = {
 
 function RunLog({ runId }: { runId: string }) {
   const q = useRunLog(runId);
-  if (q.isPending) return <div className="runlog">{t('Reading…')}</div>;
+  if (q.isPending) return <div className="runlog">{t('Loading…')}</div>;
   if (q.error) return <div className="runlog">{q.error.message}</div>;
   const log = q.data?.log ?? [];
   return (
@@ -501,7 +501,7 @@ export function WorkspaceExtras({
               {run.permission_mode
                 ? ` · ${run.permission_mode === 'approve' ? t('approve (one by one)') : run.permission_mode}`
                 : ''}
-              {run.started_at ? t(' · started at {v0}', { v0: hhmm(run.started_at) }) : ''}
+              {run.started_at ? t(' · started {v0}', { v0: hhmm(run.started_at) }) : ''}
               {run.error ? (
                 <span style={{ color: m3 ? 'var(--md-sys-color-error)' : 'var(--red)' }}>
                   {' '}

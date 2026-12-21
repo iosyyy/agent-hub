@@ -88,7 +88,7 @@ function WorkspaceBlock({
       ) : null}
       {purl ? (
         <a className="link" href={purl} target="_blank" rel="noopener noreferrer">
-          {t('Open the full progress page (screenshot comparison, live page, reports) →')}
+          {t('Open progress page →')}
         </a>
       ) : null}
     </>
@@ -207,7 +207,7 @@ export function IssuePanel({
           <span>{t('Spawned from')}</span>
           <span>
             {i.derived_from}
-            {t(' (no shared branch / PR / ticket, so it is a task of its own)')}
+            {t(' (no shared branch, PR or ticket)')}
           </span>
         </div>
       ) : null}
@@ -223,14 +223,14 @@ export function IssuePanel({
       <TreeAndRelations board={board} issue={i} />
       <div className="box">
         <h3>
-          {t('Runs (workspaces)')}
+          {t('Runs')}
           <LinkAction
             onClick={() => openDispatch(i.id)}
             disabled={!board?.capabilities?.dispatch}
             title={
               board?.capabilities?.dispatch
                 ? undefined
-                : t('No repo or runner found on this machine; dispatching is not possible for now')
+                : t('No repo or agent found; can\'t dispatch')
             }
           >
             {t('+ Dispatch another')}
@@ -251,7 +251,7 @@ export function IssuePanel({
           <div className="ws">
             <div className="h">
               <Avatar model="" />
-              <b>{t('Not dispatched yet')}</b>
+              <b>{t('Not dispatched')}</b>
             </div>
           </div>
         )}
@@ -311,21 +311,21 @@ export function IssuePanel({
           variant="primary"
           href={openUrl || undefined}
           disabled={!openUrl}
-          title={openUrl ? undefined : t('This run has no Claude link')}
+          title={openUrl ? undefined : t('No Claude link')}
         >
           {t('Open in Claude')}
         </Button>
         <Button
           onClick={() => setComposeFor(composeFor === null ? (msgDefault?.id ?? '') : null)}
           disabled={!i.workspaces.length}
-          title={i.workspaces.length ? undefined : t('Not dispatched yet; nothing to send to')}
+          title={i.workspaces.length ? undefined : t('Not dispatched')}
         >
           {t('Message the agent')}
         </Button>
         <Button
           onClick={stopAll}
           disabled={!liveRuns.length}
-          title={liveRuns.length ? undefined : t('No running Agent Hub run')}
+          title={liveRuns.length ? undefined : t('No active run')}
         >
           {t('Stop')}
         </Button>
@@ -333,7 +333,7 @@ export function IssuePanel({
       </div>
       <div className="hint" style={{ marginTop: m3 ? 12 : 10 }}>
         {t(
-          '"Message the agent" works only for runs Agent Hub dispatched itself; a Desktop conversation can only be copied to the clipboard.',
+          'Only Agent Hub runs take messages; others are copied',
         )}
       </div>
     </aside>
@@ -361,7 +361,7 @@ function PanelCrumb({ board, issue: i }: { board: Board | undefined; issue: Issu
       text: projectName(p),
       title: t('Requirement'),
     });
-  else parts.push({ href: '/inbox', text: t('Unsorted'), title: t('Not under a requirement yet') });
+  else parts.push({ href: '/inbox', text: t('Unsorted'), title: t('No requirement') });
   if (parent)
     parts.push({
       href: `/?issue=${encodeURIComponent(parent.id)}`,
@@ -372,7 +372,7 @@ function PanelCrumb({ board, issue: i }: { board: Board | undefined; issue: Issu
     parts.push({
       href: issuePageHref(i.id, urlKeep),
       text: id,
-      title: t('{id} (⌘ / Ctrl-click opens a new page; link can be copied)', { id }),
+      title: t('{id} (⌘-click for new tab)', { id }),
       self: true,
     });
   return (

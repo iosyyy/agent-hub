@@ -37,7 +37,7 @@ for (const skin of SKINS) {
     await expect(page.locator('.crumb')).toHaveText('Docs / Agent Hub local workspace / Meeting notes');
     const rail = page.locator('.drail');
     await expect(rail).toBeVisible();
-    await expect(rail.locator('h3')).toHaveText(['Contents', 'Linked tasks', 'Other docs in the same requirement', 'History']);
+    await expect(rail.locator('h3')).toHaveText(['Contents', 'Linked tasks', 'Same requirement', 'History']);
     // reader measurements from the artboard
     const box = await reader.evaluate((el) => {
       const s = getComputedStyle(el);
@@ -108,7 +108,7 @@ test('docs · Link to a requirement… moves a doc and Back to automatic brings 
   await expect(hub.locator('.dgroup', { hasText: 'Agent Hub local workspace' }).locator('.drow', { hasText: 'Docs space, design D1' })).toBeVisible();
   await expect(page.locator('.dby')).toContainText('requirement Agent Hub local workspace');
   await page.getByRole('button', { name: 'Link to a requirement…' }).click();
-  await page.locator('.pal.pop .it', { hasText: 'Back to automatic' }).click();
+  await page.locator('.pal.pop .it', { hasText: 'Set to auto' }).click();
   await expect(hub.locator('.dgroup', { hasText: 'Unsorted' }).locator('.drow', { hasText: 'Docs space, design D1' })).toBeVisible();
   expect(errors).toEqual([]);
 });

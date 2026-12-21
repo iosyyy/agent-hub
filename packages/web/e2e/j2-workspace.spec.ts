@@ -127,7 +127,7 @@ for (const skin of SKINS) {
     await expect(page.locator('.gact .why')).toContainText('Merge: By your rules, PRs are not merged');
     if (skin === 'board-v2') {
       await btn(page, skin, 'Create draft PR').click();
-      await btn(page, skin, 'Push and create a draft PR').click();
+      await btn(page, skin, 'Push and create PR').click();
       await expect(page.locator('.toast').last()).toContainText('Draft PR #41 created');
     }
     await expect(page.locator('.prc').first()).toContainText('The Stop button should also work while queued');

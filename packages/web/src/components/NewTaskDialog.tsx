@@ -87,9 +87,9 @@ export function NewTaskDialog({
   const submit = async (then: 'todo' | 'dispatch') => {
     if (fixture) return toast.show(FIXTURE_REFUSED(), 'error');
     if (images.uploading)
-      return toast.show(t('Images are still uploading; submit in a moment'), 'error');
+      return toast.show(t('Images still uploading'), 'error');
     if (project === NEW_PROJECT && !newProject.trim())
-      return toast.show(t('The new requirement needs a name'), 'error');
+      return toast.show(t('Name the new requirement'), 'error');
     const req: CreateIssueBody = {
       title: title.trim(),
       body,
@@ -120,7 +120,7 @@ export function NewTaskDialog({
           toast.show(
             errorMessage(
               e,
-              t('The task was created, but its priority / tags / parent were not saved'),
+              t('Task created, but priority, tags or parent not saved'),
             ),
             'error',
           );
@@ -129,7 +129,7 @@ export function NewTaskDialog({
       toast.show(
         then === 'dispatch'
           ? r.run?.state === 'queued'
-            ? t('Created; the dispatch is queued')
+            ? t('Created, dispatch queued')
             : t('Created and dispatched')
           : t('Task created'),
         'ok',
@@ -168,7 +168,7 @@ export function NewTaskDialog({
             title={
               caps?.dispatch
                 ? undefined
-                : t('No repo or runner found on this machine; dispatching is not possible for now')
+                : t('No repo or agent found; can\'t dispatch')
             }
           >
             {t('Create and dispatch')}
@@ -182,30 +182,30 @@ export function NewTaskDialog({
           value={title}
           onChange={setTitle}
           placeholder={t(
-            'One sentence on what to do; leave empty and the agent that takes it names it',
+            'One line; empty lets the agent name it',
           )}
         />
         {m3 ? (
           <>
             <TextArea
-              label={t('Task description (handed to the agent as written)')}
+              label={t('Description')}
               value={body}
               onChange={setBody}
               rows={3}
-              placeholder={t('Background, acceptance criteria, screenshots or reports to attach')}
+              placeholder={t('Context, acceptance criteria, screenshots')}
             />
             <ImageStrip images={images} />
           </>
         ) : (
           <div className="f">
             <label htmlFor="nt-body">
-              {t('Task description (handed to the agent as written)')}
+              {t('Description')}
             </label>
             <textarea
               id="nt-body"
               value={body}
               rows={3}
-              placeholder={t('Background, acceptance criteria, screenshots or reports to attach')}
+              placeholder={t('Context, acceptance criteria, screenshots')}
               onChange={(e) => setBody(e.target.value)}
             />
             <ImageStrip images={images} />
@@ -237,7 +237,7 @@ export function NewTaskDialog({
               },
               ...repos.map((r) => ({
                 value: r.name,
-                label: r.path ? r.name : t('{name} (not found on this machine)', { name: r.name }),
+                label: r.path ? r.name : t('{name} (not found)', { name: r.name }),
                 disabled: !r.path,
               })),
             ]}
@@ -245,7 +245,7 @@ export function NewTaskDialog({
         </div>
         {project === NEW_PROJECT ? (
           <TextField
-            label={t('New requirement name')}
+            label={t('Requirement name')}
             value={newProject}
             onChange={setNewProject}
             placeholder={t('e.g. Catalog narrow-screen fix')}
@@ -257,7 +257,7 @@ export function NewTaskDialog({
             value={cat}
             onChange={setCat}
             options={[
-              { value: '', label: t('Let the agent choose') },
+              { value: '', label: t('Auto') },
               ...CATEGORIES.map(([id, , long]) => ({ value: id, label: long })),
             ]}
           />

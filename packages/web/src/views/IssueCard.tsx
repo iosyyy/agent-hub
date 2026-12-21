@@ -178,7 +178,7 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
           <a
             className="k"
             href={issuePageHref(i.id, urlKeep)}
-            title={t('Open {id} (⌘ / Ctrl-click opens a new page)', { id })}
+            title={t('Open {id} (⌘-click for new tab)', { id })}
             onClick={(e) => {
               e.stopPropagation();
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab / window: let the browser have it
@@ -192,8 +192,8 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
         {sub.total ? (
           <span
             className="subs"
-            title={t('Subtasks: {done} of {total} done', { done: sub.done, total: sub.total })}
-            aria-label={t('Subtasks: {done} of {total} done', { done: sub.done, total: sub.total })}
+            title={t('Subtasks: {done}/{total} done', { done: sub.done, total: sub.total })}
+            aria-label={t('Subtasks: {done}/{total} done', { done: sub.done, total: sub.total })}
           >
             ☰ {sub.done}/{sub.total}
           </span>
@@ -315,8 +315,8 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
         <md-assist-chip
           class="reqchip"
           has-icon
-          title={t('Requirement: {reqName} (click to change)', { reqName })}
-          aria-label={t('Requirement: {reqName} (click to change)', { reqName })}
+          title={t('Requirement: {reqName}', { reqName })}
+          aria-label={t('Requirement: {reqName}', { reqName })}
           aria-haspopup="dialog"
           onClick={(e: MouseEvent<HTMLElement>) => {
             e.stopPropagation();
@@ -358,7 +358,7 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
           <a
             className="k"
             href={issuePageHref(i.id, urlKeep)}
-            title={t('Open {id} (⌘ / Ctrl-click opens a new page)', { id })}
+            title={t('Open {id} (⌘-click for new tab)', { id })}
             onClick={(e) => {
               e.stopPropagation();
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab / window: let the browser have it
@@ -372,8 +372,8 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
         {sub.total ? (
           <span
             className="subs"
-            title={t('Subtasks: {done} of {total} done', { done: sub.done, total: sub.total })}
-            aria-label={t('Subtasks: {done} of {total} done', { done: sub.done, total: sub.total })}
+            title={t('Subtasks: {done}/{total} done', { done: sub.done, total: sub.total })}
+            aria-label={t('Subtasks: {done}/{total} done', { done: sub.done, total: sub.total })}
           >
             <Sym name="checklist" />
             {sub.done}/{sub.total}

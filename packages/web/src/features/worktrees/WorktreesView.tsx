@@ -16,7 +16,7 @@ import type { CleanupReply, WorktreeRow } from '../workspace-tabs/types';
 import { sizeText } from '../workspace-tabs/workspace';
 import { cleanupResult, OPEN_APPS, shortPath, summary, widOf } from './worktrees';
 
-const NO_RUN = (): string => t('No run belongs to it, so it cannot be opened from the board');
+const NO_RUN = (): string => t('No run; can\'t open here');
 
 /** /worktrees: hub worktrees with size and run, open in editor / terminal / Finder, delete, orphan clean-up (§ I). */
 export function WorktreesView() {
@@ -44,7 +44,7 @@ export function WorktreesView() {
     onSuccess: (r) =>
       r.would_remove.length
         ? setDry(r)
-        : toast.show(t('No orphan worktrees; nothing to clean'), 'ok'),
+        : toast.show(t('No orphan worktrees'), 'ok'),
     onError: fail,
   });
   const clean = useMutation({
@@ -101,7 +101,7 @@ export function WorktreesView() {
       <div className="bar">
         <span className="why">
           {t(
-            'Worktrees created by Agent Hub dispatches. Orphan = no run uses it (the run was deleted or never recorded).',
+            'Worktrees made by dispatches. Orphans have no run',
           )}
         </span>
         <span className="grow" />
@@ -115,7 +115,7 @@ export function WorktreesView() {
           disabled={preview.isPending || !sum.orphans}
           title={
             sum.orphans
-              ? t('A dry run first lists what would be deleted; then you confirm')
+              ? t('Shows a dry run first')
               : t('No orphans')
           }
         >
@@ -124,15 +124,15 @@ export function WorktreesView() {
       </div>
       <div className="page">
         {q.isLoading ? (
-          <Note>{t('Reading worktrees (sizes are computed, so this can be slow)…')}</Note>
+          <Note>{t('Loading worktrees…')}</Note>
         ) : null}
         {q.error ? (
           <Note error>
-            {t('Cannot read worktrees: ')}
+            {t('Couldn\'t load worktrees: ')}
             {errMsg(q.error)}
           </Note>
         ) : null}
-        {q.data && !rows.length ? <Note>{t('No worktrees created by Agent Hub yet.')}</Note> : null}
+        {q.data && !rows.length ? <Note>{t('No worktrees yet')}</Note> : null}
         {rows.length ? (
           <div className="wtl">
             <div className="wtr hd">
@@ -236,7 +236,7 @@ export function WorktreesView() {
               {t('Cancel')}
             </Button>
             <Button variant="danger" onClick={() => clean.mutate()} disabled={clean.isPending}>
-              {t('Confirm deleting {n}', { n: dry?.would_remove.length ?? 0 })}
+              {t('Delete {n}', { n: dry?.would_remove.length ?? 0 })}
             </Button>
           </>
         }
@@ -244,7 +244,7 @@ export function WorktreesView() {
         <div className="hint" style={m3 ? undefined : { marginBottom: 12 }}>
           {t('Dry run: these')} {dry?.would_remove.length ?? 0}{' '}
           {t(
-            'will be deleted (git worktree remove without --force; ones with uncommitted changes are kept). Branches are all kept.',
+            'will be deleted (no --force; ones with changes are kept). Branches are kept.',
           )}
         </div>
         <div className="dry">
@@ -285,7 +285,7 @@ export function WorktreesView() {
         </div>
         <div className="hint" style={m3 ? undefined : { marginBottom: 12 }}>
           {t(
-            'The agent is stopped first and the cleanup script runs, then git worktree remove. The branch is deleted only when merged. Deleted means gone.',
+            'Stops the agent, runs cleanup, then removes the worktree. Merged branches are deleted. This can\'t be undone.',
           )}
         </div>
         <label
@@ -299,9 +299,9 @@ export function WorktreesView() {
           <Switch
             checked={force}
             onChange={setForce}
-            label={t('Delete even if the branch is not merged (force)')}
+            label={t('Also delete unmerged branch')}
           />
-          {t('Delete even if the branch is not merged (force)')}
+          {t('Also delete unmerged branch')}
         </label>
       </Dialog>
     </>

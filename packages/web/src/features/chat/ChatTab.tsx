@@ -69,7 +69,7 @@ export function ChatTab({ issueId, workspaceId: wid }: WorkspaceTabProps) {
         />
       );
     }
-    if (conv.isLoading) return <div className="msg sys">{t('Reading the chat…')}</div>;
+    if (conv.isLoading) return <div className="msg sys">{t('Loading conversation…')}</div>;
   }
   return (
     <ChatPane

@@ -181,7 +181,7 @@ export function CategoryChip({
         className="catchip"
         data-cat={cat}
         onClick={onClick}
-        title={title ?? t('Type: {v0} (click to change)', { v0: catLong(cat) })}
+        title={title ?? t('Type: {v0}', { v0: catLong(cat) })}
         aria-haspopup="dialog"
       >
         {catLabel(cat)}

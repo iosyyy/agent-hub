@@ -10,7 +10,7 @@ import { issueById, projectName, repoSide, taskId } from './board';
 
 /** Category id, chip label, long label (picker), in the picker's order. */
 export const CATEGORIES = lazyRows<readonly [Category, string, string]>([
-  ['pm', 'PM', () => t('Product PM')],
+  ['pm', 'PM', () => t('Product')],
   ['design', () => t('Design'), () => t('Design')],
   ['data', () => t('Data'), () => t('Data / ML')],
   ['backend', () => t('Backend'), () => t('Backend')],

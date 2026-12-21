@@ -27,10 +27,10 @@ describe('settings rules', () => {
   it('validates the editable profile fields like the server', () => {
     expect(validateProfile(draftOf(prof('opus')))).toEqual({});
     expect(validateProfile({ ...draftOf(prof('opus')), model: ' ', cap: '9' })).toEqual({
-      model: 'The model cannot be empty',
-      cap: 'Must be an integer from 1 to 8',
+      model: 'Enter a model',
+      cap: 'Must be 1–8',
     });
-    expect(validateProfile({ ...draftOf(prof('opus')), cap: '1.5' }).cap).toBe('Must be an integer from 1 to 8');
+    expect(validateProfile({ ...draftOf(prof('opus')), cap: '1.5' }).cap).toBe('Must be 1–8');
     expect(validateProfile({ ...draftOf(prof('opus')), cap: '' })).toEqual({});
   });
 
@@ -60,7 +60,7 @@ describe('settings rules', () => {
   });
 
   it('the locked note names the config file the server reports', () => {
-    expect(lockedNote(undefined)).toBe('Can only be changed in config.json');
+    expect(lockedNote(undefined)).toBe('Set in config.json');
     expect(lockedNote({ config_path: '/d/config.json' } as never)).toBe(
       'Can only be changed in /d/config.json',
     );
@@ -85,7 +85,7 @@ describe('settings rules', () => {
   });
 
   it('describes a repo row', () => {
-    expect(repoLine(undefined, null)).toBe('No local repo found; cannot dispatch');
+    expect(repoLine(undefined, null)).toBe('No local repo; can\'t dispatch');
     expect(repoLine(undefined, '/r')).toBe('/r');
     expect(
       repoLine(

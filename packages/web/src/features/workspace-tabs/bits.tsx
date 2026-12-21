@@ -58,7 +58,7 @@ export function CopyDialog({
             onClick={async () => {
               const ok = await copyText(text);
               toast.show(
-                ok ? t('Copied') : t('Copy failed: select the text and copy it by hand'),
+                ok ? t('Copied') : t('Couldn\'t copy. Copy it by hand'),
                 ok ? 'ok' : 'error',
               );
             }}

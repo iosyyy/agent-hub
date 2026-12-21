@@ -114,7 +114,7 @@ export function TopBar({
             <path d="m20 20-3.5-3.5" />
           </svg>
         )}
-        <span>{t('Search requirements, tasks, conversation text, PRs, branches')}</span>
+        <span>{t('Search tasks, conversations, PRs…')}</span>
         <kbd>⌘K</kbd>
         {m3 ? <md-ripple /> : null}
       </button>
@@ -135,9 +135,9 @@ export function TopBar({
           toggle
           selected={dm}
           aria-label={
-            dm ? t('Banners: on (click to turn off)') : t('Banners: off (click to turn on)')
+            dm ? t('Banners on') : t('Banners off')
           }
-          title={dm ? t('Banners: on (click to turn off)') : t('Banners: off (click to turn on)')}
+          title={dm ? t('Banners on') : t('Banners off')}
           onClick={() => writeDanmaku(!dm)}
         >
           <md-icon>subtitles_off</md-icon>
@@ -147,7 +147,7 @@ export function TopBar({
         <IconButton
           icon="subtitles"
           glyph={DmGlyph}
-          label={dm ? t('Banners: on (click to turn off)') : t('Banners: off (click to turn on)')}
+          label={dm ? t('Banners on') : t('Banners off')}
           pressed={dm}
           onClick={() => writeDanmaku(!dm)}
           className={dm ? 'opt-ic' : 'opt-ic dim'}
@@ -168,7 +168,7 @@ export function TopBar({
       <IconButton
         icon="contrast"
         glyph={ThemeGlyph}
-        label={t('Theme: {v0} (click to switch)', { v0: themeLabel(theme) })}
+        label={t('Theme: {v0}', { v0: themeLabel(theme) })}
         onClick={cycle}
         className="opt-ic"
         id="themebtn"
@@ -176,7 +176,7 @@ export function TopBar({
       <IconButton
         icon="palette"
         glyph={SkinGlyph}
-        label={t('Skin: {v0} (click to preview {v1}, not saved)', {
+        label={t('Skin: {v0}', {
           v0: SKIN_LABEL[skin],
           v1: SKIN_LABEL[other],
         })}

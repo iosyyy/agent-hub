@@ -129,9 +129,9 @@ describe('LiveChat', () => {
       // the run ends: the same conversation continues (no copy)
       act(() => es.emit('state', { state: 'idle', run: runInfo({ state: 'done' }) }));
       await waitFor(() =>
-        expect(container.querySelector('.livestat .doing')).toHaveTextContent('This turn is done'),
+        expect(container.querySelector('.livestat .doing')).toHaveTextContent('This turn finished'),
       );
-      expect(screen.getByText('Continue this session (the same session, not a copy)')).toBeInTheDocument();
+      expect(screen.getByText('Continue this session')).toBeInTheDocument();
     },
   );
 
@@ -154,7 +154,7 @@ describe('LiveChat', () => {
     const { unmount } = renderUi(
       <LiveChat wid="w_cli" conv={cli} onOpenChat={onOpenChat} onNewChat={vi.fn()} />,
     );
-    expect(screen.getByText('Sending continues this conversation directly (the same session, not a copy)')).toBeInTheDocument();
+    expect(screen.getByText('Continues this conversation')).toBeInTheDocument();
     act(() => {
       FakeES.all[0]!.emit('user', { text: 'Start' }, 100);
     });

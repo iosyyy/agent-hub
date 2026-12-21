@@ -42,12 +42,12 @@ export function stateLines(s: GitStatus): StateLine[] {
   if (!s.remote)
     out.push({
       tone: 'grey',
-      text: t('This repo has no origin remote, so it cannot push or create PRs'),
+      text: t('No origin remote; can\'t push or open PRs'),
     });
   else if (!s.branch) out.push({ tone: 'red', text: t('Not on any branch (detached HEAD)') });
   else if (s.remote_branch)
     out.push({ tone: 'green', text: t('Pushed to origin/{branch}', { branch: s.branch }) });
-  else out.push({ tone: 'yellow', text: t('The branch is not pushed yet') });
+  else out.push({ tone: 'yellow', text: t('Branch not pushed yet') });
   if (s.pr) {
     const bits = [
       s.pr.draft && s.pr.state === 'OPEN' ? t('Draft') : (PR_STATE[s.pr.state] ?? s.pr.state),
@@ -75,32 +75,32 @@ export function disabledWhy(s: GitStatus) {
   const pushWhy = !s.remote
     ? t('No origin remote')
     : s.rebase_in_progress
-      ? t('A rebase is not finished')
+      ? t('A rebase is in progress')
       : !s.branch
         ? t('Not on any branch')
         : s.branch === s.base
-          ? t('Not pushing directly on the target branch')
+          ? t('Can\'t push to the target branch')
           : undefined;
   const rebaseWhy = s.rebase_in_progress
-    ? t('A rebase is already unfinished')
+    ? t('A rebase is in progress')
     : trackedDirty(s).length
-      ? t('There are uncommitted changes; commit before rebasing')
+      ? t('Commit changes before rebasing')
       : !s.base_ref
         ? t('Target branch not found')
         : undefined;
   const prOpen = s.pr?.state === 'OPEN';
   const prWhy = !s.can.push
-    ? (pushWhy ?? t('Cannot push now'))
+    ? (pushWhy ?? t('Can\'t push now'))
     : prOpen
       ? t('This branch already has an open PR')
       : s.ahead <= 0
-        ? t('No new commits compared with the target branch')
+        ? t('No new commits vs. target branch')
         : !s.can.pr_create
-          ? t('gh (GitHub CLI) is not installed on this computer')
+          ? t('GitHub CLI (gh) not installed')
           : undefined;
   return {
-    push: s.can.push ? undefined : (pushWhy ?? t('Cannot push now')),
-    rebase: s.can.rebase ? undefined : (rebaseWhy ?? t('Cannot rebase now')),
+    push: s.can.push ? undefined : (pushWhy ?? t('Can\'t push now')),
+    rebase: s.can.rebase ? undefined : (rebaseWhy ?? t('Can\'t rebase now')),
     prCreate: prWhy,
     prUpdate: s.can.pr_update ? undefined : t('This branch has no open PR'),
     merge: s.merge_blocked || NEVER_MERGE(),

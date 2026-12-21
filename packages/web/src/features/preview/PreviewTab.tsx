@@ -54,18 +54,18 @@ export function checkPreview(
   appOrigin: string,
 ): { src: string; why?: string } {
   const raw = d?.preview_url || d?.url || '';
-  if (!raw) return { src: '', why: t('The server gave no preview address') };
+  if (!raw) return { src: '', why: t('No preview URL') };
   let u: URL;
   try {
     u = new URL(raw);
   } catch {
-    return { src: '', why: t('The preview address is not a full http address ({raw})', { raw }) };
+    return { src: '', why: t('Invalid preview URL: {raw}', { raw }) };
   }
   if (u.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(u.hostname) || !u.port) {
     return {
       src: '',
       why: t(
-        'The preview address can only be http://127.0.0.1:port or http://localhost:port on this machine (now {raw})',
+        'Preview must be on 127.0.0.1 or localhost: {raw}',
         { raw },
       ),
     };
@@ -74,7 +74,7 @@ export function checkPreview(
     return {
       src: '',
       why: t(
-        'The preview address has the same origin as the board ({origin}), so it is not framed, for safety',
+        'Preview shares the board origin ({origin}); not embedded',
         { origin: u.origin },
       ),
     };
@@ -83,9 +83,9 @@ export function checkPreview(
 
 /** "dev script: pnpm dev · port variable FRONTEND_PORT" (what Start will run). */
 export function devHint(r: RepoSetting | undefined): string {
-  if (!r) return t('Not started yet');
+  if (!r) return t('Not started');
   if (!r.dev_script)
-    return t('Repo {name} has no dev script (it can only be set in config.json)', { name: r.name });
+    return t('Repo {name} has no dev script (set it in config.json)', { name: r.name });
   return t('dev script: {dev_script}{v1}', {
     dev_script: r.dev_script,
     v1:
@@ -122,18 +122,18 @@ export function PreviewTab({ workspaceId: wid }: WorkspaceTabProps) {
     onSuccess: (r, what) => {
       qc.setQueryData(wsKey(wid, 'dev'), r.dev);
       toast.show(
-        what === 'start' ? t('The dev server is starting') : t('The dev server stopped'),
+        what === 'start' ? t('Dev server starting') : t('Dev server stopped'),
         'ok',
       );
       qc.invalidateQueries({ queryKey: wsKey(wid, 'processes') });
     },
     onError: (e) => toast.show(errMsg(e), 'error'),
   });
-  if (dev.isLoading) return <Note>{t('Reading the dev server status…')}</Note>;
+  if (dev.isLoading) return <Note>{t('Loading dev server status…')}</Note>;
   if (dev.error)
     return (
       <Note error>
-        {t('Cannot read the dev server status: ')}
+        {t('Couldn\'t load dev server status: ')}
         {errMsg(dev.error)}
       </Note>
     );
@@ -144,7 +144,7 @@ export function PreviewTab({ workspaceId: wid }: WorkspaceTabProps) {
   const width = DEVICES.find((x) => x.id === device)!.width;
   const start = (
     <Button variant="primary" icon="play_arrow" onClick={() => act.mutate('start')} disabled={busy}>
-      {d.state === 'starting' ? t('Starting…') : t('Start the dev server')}
+      {d.state === 'starting' ? t('Starting…') : t('Start dev server')}
     </Button>
   );
   return (
@@ -194,22 +194,22 @@ export function PreviewTab({ workspaceId: wid }: WorkspaceTabProps) {
           <iframe title={t('dev preview')} src={src} style={{ width }} sandbox={SANDBOX} />
         ) : on ? (
           <div className="pvempty" role="alert">
-            <h3>{t('The dev server is running, but its preview address is not shown here')}</h3>
+            <h3>{t('Running; no preview here')}</h3>
             <div>{why}</div>
           </div>
         ) : (
           <div className="pvempty">
             <h3>
               {d.state === 'starting'
-                ? t('The dev server is starting up')
+                ? t('Dev server starting')
                 : d.state === 'failed'
-                  ? t('The dev server did not start')
-                  : t('The dev server is not running')}
+                  ? t('Dev server didn\'t start')
+                  : t('Dev server not running')}
             </h3>
             <div>
               {d.state === 'failed' && d.error
                 ? d.error
-                : t('Once started, the page shows here; the port is opened on 127.0.0.1 only.')}
+                : t('The page shows here once started (127.0.0.1 only)')}
             </div>
             {start}
           </div>

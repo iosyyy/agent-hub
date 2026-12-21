@@ -26,17 +26,17 @@ export function Composer({ target, onClose }: { target: Workspace | null; onClos
   const running = !!run && (run.state === 'running' || run.state === 'queued');
   const who = target ? [target.model, target.branch].filter(Boolean).join(' · ') : '';
   const send = async () => {
-    if (!text.trim()) return toast.show(t('The message cannot be empty'), 'error');
+    if (!text.trim()) return toast.show(t('Enter a message'), 'error');
     if (!run) {
       try {
         await navigator.clipboard.writeText(text);
-        toast.show(t('Copied to the clipboard; paste it into Claude'), 'ok');
+        toast.show(t('Copied. Paste it into Claude'), 'ok');
       } catch {
-        toast.show(t('The browser does not allow copying; select and copy it by hand'), 'error');
+        toast.show(t('Couldn\'t copy. Copy it by hand'), 'error');
       }
       return;
     }
-    if (images.uploading) return toast.show(t('Images are still uploading'), 'error');
+    if (images.uploading) return toast.show(t('Images still uploading'), 'error');
     setBusy(true);
     const r = await act(
       () =>
@@ -44,7 +44,7 @@ export function Composer({ target, onClose }: { target: Workspace | null; onClos
           text: text.trim(),
           ...(images.paths.length ? { images: images.paths } : {}),
         }),
-      { ok: t('Sent to the agent; it continues') },
+      { ok: t('Sent to the agent') },
     );
     setBusy(false);
     if (r) {
@@ -67,32 +67,32 @@ export function Composer({ target, onClose }: { target: Workspace | null; onClos
       <div className="to">
         {run
           ? t('To: {who}', { who })
-          : t('{v0} was not dispatched by Agent Hub; it can only be copied to the clipboard', {
+          : t('{v0} is not an Agent Hub run; copy only', {
               v0: who || t('this conversation'),
             })}
-        {running ? t(' (still running; wait until it stops to send)') : ''}
+        {running ? t(' (running; send when it stops)') : ''}
       </div>
       {m3 ? (
         <TextArea
           value={text}
           onChange={setText}
           rows={2}
-          placeholder={t('Continue… (⌘↵ to send, images can be pasted)')}
-          ariaLabel={t('Message to the agent')}
+          placeholder={t('Message… (⌘↵ to send)')}
+          ariaLabel={t('Message')}
         />
       ) : (
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={t('Continue… (⌘↵ to send, images can be pasted)')}
-          aria-label={t('Message to the agent')}
+          placeholder={t('Message… (⌘↵ to send)')}
+          aria-label={t('Message')}
           autoFocus
         />
       )}
       <Thumbs images={images} />
       <div className="act">
         {run ? (
-          <AttachButton images={images} hint={t('Screenshots can be pasted')} compact />
+          <AttachButton images={images} hint={t('Paste screenshots here')} compact />
         ) : null}
         <span className="grow" />
         <Button variant={m3 ? 'text' : 'secondary'} className="sm" onClick={onClose}>
@@ -103,7 +103,7 @@ export function Composer({ target, onClose }: { target: Workspace | null; onClos
           className="sm"
           onClick={send}
           disabled={busy || running}
-          title={running ? t('It is still running; wait until it stops to send') : undefined}
+          title={running ? t('Still running; send when it stops') : undefined}
         >
           {run ? t('Send') : t('Copy')}
         </Button>

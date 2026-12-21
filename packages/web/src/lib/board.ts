@@ -623,7 +623,7 @@ export const STATE_SOURCE_LABEL: Record<string, string> = {
     return t('reported by hook');
   },
   get agent() {
-    return t('self-reported by the agent');
+    return t('reported by the agent');
   },
   record: '',
   get inferred() {
@@ -631,7 +631,7 @@ export const STATE_SOURCE_LABEL: Record<string, string> = {
   },
 };
 
-/** One "Declared by the agent itself" line: who, what it holds, its own status, when. */
+/** One "Declared by the agent" line: who, what it holds, its own status, when. */
 export function claimText(c: Claim, now: number): string {
   const who = `${c.agent === 'codex' ? 'Codex' : c.agent === 'claude' ? 'Claude' : 'agent'}${c.title ? t(' "{title}"', { title: c.title }) : ''}`;
   const what = [
@@ -648,7 +648,7 @@ export function claimText(c: Claim, now: number): string {
   const tail = [
     c.text ? t('“{text}”', { text: c.text }) : '',
     c.updated_at ? ago(c.updated_at, now) : '',
-    c.live === false ? t('The conversation is no longer running') : '',
+    c.live === false ? t('Conversation ended') : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -670,7 +670,7 @@ export function agentProgress(
     return {
       pct,
       label: `${m[1]}/${m[2]}`,
-      title: t('Progress reported by the agent: step {v0} of {v1} ({pct}%)', {
+      title: t('Step {v0} of {v1} ({pct}%)', {
         v0: m[1],
         v1: m[2],
         pct,
@@ -679,6 +679,6 @@ export function agentProgress(
   }
   const pct = Math.max(0, Math.min(100, Number(v)));
   return Number.isFinite(pct)
-    ? { pct, label: `${pct}%`, title: t('Progress reported by the agent: {pct}%', { pct }) }
+    ? { pct, label: `${pct}%`, title: t('Progress {pct}%', { pct }) }
     : null;
 }

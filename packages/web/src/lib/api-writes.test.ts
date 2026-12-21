@@ -92,10 +92,10 @@ describe('write', () => {
     });
     await expect(
       write('POST', '/api/v2/x', {}, down as unknown as typeof fetch),
-    ).rejects.toMatchObject({ message: 'Cannot reach the Agent Hub service; not saved', status: 0 });
+    ).rejects.toMatchObject({ message: 'Can\'t reach Agent Hub; not saved', status: 0 });
     const html = vi.fn(async () => new Response('<html>', { status: 200 }));
     await expect(write('POST', '/api/v2/x', {}, html as unknown as typeof fetch)).rejects.toThrow(
-      'The service did not answer with JSON',
+      'Bad response from Agent Hub',
     );
     const plain = vi.fn(async () => new Response('forbidden', { status: 403 }));
     await expect(

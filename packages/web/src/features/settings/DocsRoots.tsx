@@ -40,13 +40,13 @@ export function DocsRoots() {
     mutationFn: (p: string) => addDocsRoot(p),
     onSuccess: (_r, p) => {
       setPath('');
-      done(t('Added "{p}"; the next scan (within about a minute) reads it', { p }));
+      done(t('Added "{p}". Scanning within a minute', { p }));
     },
     onError: fail,
   });
   const rm = useMutation({
     mutationFn: (p: string) => removeDocsRoot(p),
-    onSuccess: (_r, p) => done(t('Removed "{p}"; its docs disappear after the next scan', { p })),
+    onSuccess: (_r, p) => done(t('Removed "{p}"', { p })),
     onError: fail,
   });
   const submit = () => {
@@ -58,14 +58,14 @@ export function DocsRoots() {
       <h2>{t('Doc directories')}</h2>
       <Note>
         {t(
-          'The docs page reads only .md / .html / .txt in these directories, in place, without copying. "Known progress page directories" and "repos agents worked in" are automatic.',
+          'Reads .md, .html and .txt in place. Progress pages and agent repos are added automatically',
         )}
       </Note>
-      {q.isLoading ? <Note>{t('Reading the doc directories…')}</Note> : null}
+      {q.isLoading ? <Note>{t('Loading directories…')}</Note> : null}
       {q.error ? (
         <Note error>
-          {t('Cannot read the doc directories: ')}
-          {errorMessage(q.error, t('nothing was read'))}
+          {t('Couldn\'t load directories: ')}
+          {errorMessage(q.error, t('empty response'))}
         </Note>
       ) : null}
       {q.data?.scan.scanning ? <Note>{t('Scanning docs…')}</Note> : null}
@@ -100,7 +100,7 @@ export function DocsRoots() {
         <TextField
           value={path}
           onChange={setPath}
-          placeholder={t('Absolute path, like ~/notes or /Users/me/docs')}
+          placeholder={t('Absolute path, e.g. ~/notes')}
           ariaLabel={t('New doc directory')}
           onKeyDown={(e) => e.key === 'Enter' && submit()}
         />

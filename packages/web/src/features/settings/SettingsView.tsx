@@ -56,13 +56,13 @@ type TagRow = { id: string; name: string; color: string; count: number };
 
 const SKIN_TEXT: Record<Skin, [string, string]> = {
   get 'board-v2'(): [string, string] {
-    return ['board-v2', t('The Jira-style draft you picked, design/board-v2.html')];
+    return ['board-v2', t('Jira-style board')];
   },
   get material3(): [string, string] {
     return [
       t('Material 3 (default)'),
       t(
-        "Google Material Design 3 with Material Web 2.5.0 components, in the board's existing colours",
+        "Material Design 3 components",
       ),
     ];
   },
@@ -116,7 +116,7 @@ function Appearance() {
     <section>
       <h2>
         {t('Appearance')}
-        {preview ? <span className="why">{t('This is a ?skin= preview, not saved')}</span> : null}
+        {preview ? <span className="why">{t('Previewing ?skin=, not saved')}</span> : null}
       </h2>
       <div className="skinpick" role="radiogroup" aria-label={t('Skin')}>
         {(['board-v2', 'material3'] as const).map((s) =>
@@ -147,7 +147,7 @@ function Appearance() {
       <div className="srow">
         <div className="tx">
           <b>{t('Light / dark')}</b>
-          <span>{t('With System, it follows the macOS appearance')}</span>
+          <span>{t('System follows macOS')}</span>
         </div>
         <Segmented
           label={t('Light / dark')}
@@ -174,7 +174,7 @@ function LanguageRow({ saved }: { saved: Lang | undefined }) {
     <div className="srow">
       <div className="tx">
         <b>{t('Language')}</b>
-        <span>{t('The interface, the CLI and the notes the hub sends to agents')}</span>
+        <span>{t('UI, CLI and agent notes')}</span>
       </div>
       <Segmented
         label={t('Language')}
@@ -248,7 +248,7 @@ function ProfileDialog({
         <TextField
           value={d.cap}
           onChange={set('cap')}
-          label={t('How many at once (1-8)')}
+          label={t('Concurrency (1–8)')}
           type="number"
         />
       </div>
@@ -265,7 +265,7 @@ function ProfileDialog({
                 v0: {
                   label: t('Display name'),
                   model: t('Model'),
-                  cap: t('How many at once'),
+                  cap: t('Concurrency'),
                   use_for: t('Good for'),
                   executor: 'agent',
                 }[k],
@@ -359,10 +359,10 @@ function RepoDialog({ s, name, onClose }: { s: SettingsData; name: string; onClo
         </>
       }
     >
-      {q.isLoading ? <Note>{t('Reading the repo settings…')}</Note> : null}
+      {q.isLoading ? <Note>{t('Loading repo settings…')}</Note> : null}
       {q.error ? (
         <Note error>
-          {t('Cannot read the repo settings: ')}
+          {t('Couldn\'t load repo settings: ')}
           {errMsg(q.error)}
         </Note>
       ) : null}
@@ -445,7 +445,7 @@ function Profiles({ s }: { s: SettingsData }) {
                   {blockedText(blocked.reason)}
                   {t(' (')}
                   {agoText(blocked.at)}
-                  {t(') · comes back after the next success or after 6 hours')}
+                  {t(') · back after 6 h or the next success')}
                 </span>
               ) : null}
             </div>
@@ -456,7 +456,7 @@ function Profiles({ s }: { s: SettingsData }) {
       <div className="srow">
         <div className="tx">
           <b>{t('Default profile')}</b>
-          <span>{t('"Dispatch to a free profile" and new chats use it first')}</span>
+          <span>{t('"Any free profile" and new chats use it first')}</span>
         </div>
         <Select
           label={m3 ? t('Default profile') : undefined}
@@ -512,7 +512,7 @@ function Repos({ s }: { s: SettingsData }) {
           <Button onClick={() => setEdit(r.name)}>{r.path ? t('Edit') : t('Set path')}</Button>
         </div>
       ))}
-      {!repos.length ? <Note>{t('The board has not recognised any repo yet.')}</Note> : null}
+      {!repos.length ? <Note>{t('No repos found yet')}</Note> : null}
       {edit ? <RepoDialog s={s} name={edit} onClose={() => setEdit('')} /> : null}
     </section>
   );
@@ -528,7 +528,7 @@ function Switches({ s }: { s: SettingsData }) {
         {t('Switches')}
         <span className="why">
           {t(
-            'All off by default; they turn on only with your agreement, and every change is your click',
+            'Off by default. Only you can turn them on',
           )}
         </span>
       </h2>
@@ -560,7 +560,7 @@ function Switches({ s }: { s: SettingsData }) {
           </div>
         );
       })}
-      {!keys.length ? <Note>{t('No switches.')}</Note> : null}
+      {!keys.length ? <Note>{t('No switches')}</Note> : null}
     </section>
   );
 }
@@ -578,7 +578,7 @@ function WipLimits({ s }: { s: SettingsData }) {
     const tv = v.trim();
     const n = tv === '' ? null : Number(tv);
     if (n !== null && (!Number.isInteger(n) || n < 1 || n > 999))
-      return toast.show(t('A column limit must be an integer from 1 to 999, or empty'), 'error');
+      return toast.show(t('Limit must be 1–999, or empty'), 'error');
     if ((wip[col] ?? null) === n) return;
     save.mutate(
       { ui: { wip: { ...wip, [col]: n } } },
@@ -598,10 +598,10 @@ function WipLimits({ s }: { s: SettingsData }) {
       <h2>{t('Column limits')}</h2>
       <div className="srow">
         <div className="tx">
-          <b>{t('Most cards per column')}</b>
+          <b>{t('Max cards per column')}</b>
           <span>
             {t(
-              "Like Jira's column constraints: the column title on the board turns red when it goes over; empty = no limit",
+              "Column title turns red when over. Empty = no limit",
             )}
           </span>
         </div>
@@ -634,8 +634,8 @@ function EditorTerminal({ s }: { s: SettingsData }) {
   const editor =
     s.editor ||
     (s.editor_resolved?.value
-      ? t('{value} (found automatically)', { value: s.editor_resolved.value })
-      : t('(not set, and no idea command found)'));
+      ? t('{value} (auto-detected)', { value: s.editor_resolved.value })
+      : t('(not set; idea not found)'));
   return (
     <section>
       <h2>{t('Editor and terminal')}</h2>
@@ -643,23 +643,23 @@ function EditorTerminal({ s }: { s: SettingsData }) {
         <div className="tx">
           <b>{t('Editor')}</b>
           <span>
-            {t('"Open in editor" uses it; when not set, JetBrains\' idea command is used')}
+            {t('Used by "Open in editor"; defaults to idea')}
           </span>
         </div>
       </div>
       <div className="lockpad">
-        <LockedValue value={editor} note={t('Can only be changed in config.json')} title={note} />
+        <LockedValue value={editor} note={t('Set in config.json')} title={note} />
       </div>
       <div className="srow">
         <div className="tx">
           <b>{t('Terminal')}</b>
-          <span>{t('The app "Open in terminal" uses')}</span>
+          <span>{t('Used by "Open in terminal"')}</span>
         </div>
       </div>
       <div className="lockpad">
         <LockedValue
           value={s.terminal_app || 'Terminal'}
-          note={t('Can only be changed in config.json')}
+          note={t('Set in config.json')}
           title={note}
         />
       </div>
@@ -717,10 +717,10 @@ function Tags() {
   return (
     <section>
       <h2>{t('Tags')}</h2>
-      {q.isLoading ? <Note>{t('Reading tags…')}</Note> : null}
+      {q.isLoading ? <Note>{t('Loading tags…')}</Note> : null}
       {q.error ? (
         <Note error>
-          {t('Cannot read tags: ')}
+          {t('Couldn\'t load tags: ')}
           {errMsg(q.error)}
         </Note>
       ) : null}
@@ -823,7 +823,7 @@ function Tags() {
         }
       >
         <div className="hint">
-          {t('Removes this tag from')} {deleting?.count ?? 0} {t('tasks; this cannot be undone.')}
+          {t('Removes this tag from')} {deleting?.count ?? 0} {t('tasks. This can\'t be undone.')}
         </div>
       </Dialog>
     </section>
@@ -857,14 +857,14 @@ function Slash() {
         />
       </h2>
       <div className="slash">
-        {q.isLoading ? <Note>{t('Reading commands…')}</Note> : null}
+        {q.isLoading ? <Note>{t('Loading commands…')}</Note> : null}
         {q.error ? (
           <Note error>
-            {t('Cannot read commands: ')}
+            {t('Couldn\'t load commands: ')}
             {errMsg(q.error)}
           </Note>
         ) : null}
-        {q.data && !q.data.length ? <Note>{t('No commands found for this agent.')}</Note> : null}
+        {q.data && !q.data.length ? <Note>{t('No commands for this agent')}</Note> : null}
         {(q.data ?? []).map((c) => (
           <div className="srow" key={c.name}>
             <div className="tx">
@@ -895,7 +895,7 @@ function Executors({ s }: { s: SettingsData }) {
       toast.show(
         r.check.ok
           ? t('{name} works ({v1} s)', { name, v1: (r.check.ms / 1000).toFixed(1) })
-          : t('{name} did not run: {note}', { name, note: r.check.note }),
+          : t('{name} failed: {note}', { name, note: r.check.note }),
         r.check.ok ? 'ok' : 'error',
       );
       qc.invalidateQueries({ queryKey: ['settings'] });
@@ -918,32 +918,32 @@ function Executors({ s }: { s: SettingsData }) {
               <b>{e.label}</b>
               <span>
                 {e.installed
-                  ? [e.version || t('version unreadable'), e.path].filter(Boolean).join(' · ')
+                  ? [e.version || t('version unknown'), e.path].filter(Boolean).join(' · ')
                   : t('not installed')}
                 {e.installed
                   ? e.tested
-                    ? t(' · tested on this machine')
-                    : t(' · set up from the official docs, not run on this machine yet')
+                    ? t(' · tested here')
+                    : t(' · not tested here yet')
                   : ''}
               </span>
               {c ? (
                 <span style={c.ok ? good : bad} title={c.note}>
-                  {t('Last try: ')}
+                  {t('Last test: ')}
                   {c.ok
                     ? t('works ({v0} s)', { v0: (c.ms / 1000).toFixed(1) })
-                    : t('did not run · {note}', { note: c.note })}{' '}
+                    : t('failed · {note}', { note: c.note })}{' '}
                   · {agoText(c.at)}
                 </span>
               ) : e.installed ? (
                 <span style={muted}>
                   {t(
-                    'Not tried yet: "Try it" really runs one "reply OK" prompt to see whether it starts and is signed in',
+                    'Not tested. "Test" sends one real prompt',
                   )}
                 </span>
               ) : null}
             </div>
             <Button disabled={!e.installed || running} onClick={() => check.mutate(e.name)}>
-              {running ? t('Trying…') : t('Try it')}
+              {running ? t('Testing…') : t('Test')}
             </Button>
           </div>
         );
@@ -965,10 +965,10 @@ export function SettingsView() {
       <div className="page">
         <div className="settings">
           <Appearance />
-          {s.isLoading ? <Note>{t('Reading settings…')}</Note> : null}
+          {s.isLoading ? <Note>{t('Loading settings…')}</Note> : null}
           {s.error ? (
             <Note error>
-              {t('Cannot read settings: ')}
+              {t('Couldn\'t load settings: ')}
               {errMsg(s.error)}
             </Note>
           ) : null}

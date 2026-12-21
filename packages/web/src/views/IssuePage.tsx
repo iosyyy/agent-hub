@@ -80,16 +80,16 @@ const TABS: { id: string; label: string; ws?: string }[] = [
 ];
 const NO_TAB: Record<string, string> = {
   get chat() {
-    return t('This agent has no conversation to continue');
+    return t('No conversation to continue');
   },
   get changes() {
-    return t('This agent has no working directory, so changes cannot be shown');
+    return t('No working directory; no changes to show');
   },
   get git() {
-    return t('This agent has no working directory');
+    return t('No working directory');
   },
   get processes() {
-    return t('Only runs dispatched by Agent Hub have processes');
+    return t('Only Agent Hub runs have processes');
   },
 };
 
@@ -135,8 +135,8 @@ export function IssuePageView() {
           </div>
           <p className="ipdesc ipnone">
             {id
-              ? t('"{id}" may have been merged, archived or renumbered.', { id })
-              : t('No task given.')}{' '}
+              ? t('"{id}" may have been merged, archived or renumbered', { id })
+              : t('No task specified')}{' '}
             <Link className="iplink" href="/">
               {t('Back to the board')}
             </Link>
@@ -192,7 +192,7 @@ function IssuePage({ board, issue: i }: { board: Board; issue: Issue }) {
                 role="tab"
                 aria-selected={tv.id === cur.id}
                 disabled={off}
-                title={off ? (ws ? NO_TAB[tv.id] : t('Not dispatched yet; no agent')) : undefined}
+                title={off ? (ws ? NO_TAB[tv.id] : t('Not dispatched')) : undefined}
                 onClick={() => setTab(tv.id)}
               >
                 {tv.label}
@@ -217,7 +217,7 @@ function IssuePage({ board, issue: i }: { board: Board; issue: Issue }) {
               workspaceId={ws.id}
             />
           ) : (
-            <div className="ipempty">{ws ? NO_TAB[cur.id] : t('Not dispatched yet; no agent')}</div>
+            <div className="ipempty">{ws ? NO_TAB[cur.id] : t('Not dispatched')}</div>
           )}
         </div>
       </div>
@@ -251,7 +251,7 @@ function Crumb({ board, issue: i }: { board: Board; issue: Issue }) {
             {projectName(p)}
           </Link>
         ) : (
-          <Link href="/inbox" title={t('Not under a requirement yet')}>
+          <Link href="/inbox" title={t('No requirement')}>
             {t('Unsorted')}
           </Link>
         )}
@@ -261,7 +261,7 @@ function Crumb({ board, issue: i }: { board: Board; issue: Issue }) {
             <Link
               className="ipcur"
               href={issuePageHref(i.id, s)}
-              title={t('{id} (link can be copied)', { id })}
+              title={t('Link to {id}', { id })}
             >
               {id}
             </Link>
@@ -271,9 +271,9 @@ function Crumb({ board, issue: i }: { board: Board; issue: Issue }) {
       <span className="ipnav">
         <Link
           href={issuePanelHref(i.id, s)}
-          title={t("Back to the board, with this task's side panel open")}
+          title={t("Open in board panel")}
         >
-          {t('⤡ Back to the board panel')}
+          {t('⤡ Board panel')}
         </Link>
         {' · '}
         <More issue={i} />
@@ -324,11 +324,11 @@ function More({ issue: i }: { issue: Issue }) {
                         label:
                           live.length > 1
                             ? t('Stop {n} runs', { n: live.length })
-                            : t('Stop the run'),
+                            : t('Stop run'),
                       },
                     ]
                   : []),
-                { value: 'doc', label: t('Link a doc or design…') },
+                { value: 'doc', label: t('Link a doc…') },
                 { value: 'archive', label: i.archived ? t('Unarchive') : t('Archive') },
               ],
             },
@@ -372,10 +372,10 @@ function Actions({ board, issue: i }: { board: Board; issue: Issue }) {
         title={
           can
             ? undefined
-            : t('No repo or runner found on this machine; dispatching is not possible for now')
+            : t('No repo or agent found; can\'t dispatch')
         }
       >
-        {t('▶ Dispatch an agent')}
+        {t('▶ Dispatch')}
       </button>
     </div>
   );
@@ -542,14 +542,14 @@ function Side({
     i.created_by === 'user'
       ? t('created by you')
       : i.state_source === 'hook'
-        ? t('created automatically by a hook')
+        ? t('created by a hook')
         : i.state_source === 'agent'
-          ? t('created automatically by an agent')
-          : t('created automatically by Agent Hub');
+          ? t('created by an agent')
+          : t('created by Agent Hub');
   const pickWs = (anchor: HTMLElement) =>
     pick({
       anchor,
-      title: t('Whose conversation and changes to show'),
+      title: t('Show agent'),
       search: false,
       groups: [
         {
@@ -576,7 +576,7 @@ function Side({
   ) : (
     <>
       <span className="h1noag" />
-      <span className="ipagname ipnone">{t('Not dispatched yet')}</span>
+      <span className="ipagname ipnone">{t('Not dispatched')}</span>
     </>
   );
   return (
@@ -590,8 +590,8 @@ function Side({
           aria-haspopup="dialog"
           title={
             i.column_source === 'manual'
-              ? t('A column you set by hand (click to change)')
-              : t('Follows automatic (click to change)')
+              ? t('Column: locked')
+              : t('Column: auto')
           }
         >
           {ST_TEXT[i.column] ?? i.column}
@@ -602,8 +602,8 @@ function Side({
             className="ipsrc"
             title={
               i.state_guessed
-                ? t('Not reported; the status is inferred from records')
-                : t('The status is reported by the conversation itself, not inferred from records')
+                ? t('Inferred from records')
+                : t('Reported by the conversation')
             }
           >
             {src}
@@ -620,7 +620,7 @@ function Side({
               className="ipv ipagent ipclick"
               onClick={(e) => pickWs(el(e))}
               aria-haspopup="dialog"
-              title={t('This task has {n} agents; click to switch', { n: i.workspaces.length })}
+              title={t('{n} agents on this task', { n: i.workspaces.length })}
             >
               {agent}
             </button>
@@ -659,14 +659,14 @@ function Side({
                   aria-valuenow={prog.pct}
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  aria-label={t('Progress reported by the agent')}
+                  aria-label={t('Agent progress')}
                 >
                   <span style={{ width: `${prog.pct}%` }} />
                 </span>{' '}
                 {prog.label}
               </>
             ) : (
-              <span className="ipnone">{t('The agent has not reported progress yet')}</span>
+              <span className="ipnone">{t('No progress reported yet')}</span>
             )}
           </span>
         </div>
@@ -702,7 +702,7 @@ function Side({
               <Link
                 className="ipplain"
                 href={`/project?id=${encodeURIComponent(p.id)}`}
-                title={t('Open the requirement page')}
+                title={t('Open requirement')}
               >
                 {projectName(p)}
               </Link>

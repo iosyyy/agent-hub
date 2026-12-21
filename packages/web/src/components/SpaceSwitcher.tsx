@@ -117,7 +117,7 @@ export function SpaceSwitcher({ board }: { board: Board | undefined }) {
         className="spsw"
         aria-haspopup="menu"
         aria-expanded={open}
-        title={t('Project: {name} (click to switch)', { name })}
+        title={t('Project: {name}', { name })}
         onClick={() => setOpen((o) => !o)}
       >
         <Mark space={cur} />

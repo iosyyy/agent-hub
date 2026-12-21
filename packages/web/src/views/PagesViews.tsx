@@ -54,16 +54,16 @@ export function InboxView() {
   const now = board?.now ?? 0;
   const aiLine = !ai
     ? t(
-        'The AI reads only titles, sources, repos, branches, directory names and times, never the conversations; it gives suggestions, and each takes effect only after you confirm it.',
+        'AI sees titles, repos and branches, not conversations. Nothing applies until you confirm',
       )
     : running
-      ? t('The AI is looking at {v0} tasks…', { v0: ai.count ?? '' })
+      ? t('Sorting {v0} tasks…', { v0: ai.count ?? '' })
       : ai.state === 'failed'
-        ? t('The last AI sorting failed ({v0}): {v1}', {
+        ? t('Last AI sort failed ({v0}): {v1}', {
             v0: ago(ai.finished_at || ai.at, now),
             v1: ai.error || t('no result'),
           })
-        : t('Last AI sorting {v0} · looked at {v1} · {v2} suggestions · cost ${v3}', {
+        : t('Last AI sort {v0} · {v1} tasks · {v2} suggestions · ${v3}', {
             v0: ago(ai.finished_at || ai.at, now),
             v1: ai.count ?? 0,
             v2: ai.suggested ?? 0,
@@ -101,7 +101,7 @@ export function InboxView() {
           <span className="grow" />
           {bulk.length ? (
             <Button onClick={acceptAll}>
-              {t('Accept all AI suggestions (')}
+              {t('Accept all (')}
               {bulk.length}
               {t(')')}
             </Button>
@@ -111,13 +111,13 @@ export function InboxView() {
             disabled={running || !list.length}
             onClick={() => act(() => inboxClassify(), { ok: (r) => r.message })}
           >
-            {running ? t('AI sorting…') : t('Let the AI sort')}
+            {running ? t('Sorting…') : t('Sort with AI')}
           </Button>
         </div>
       </div>
       <div className="note">
         {t(
-          'Tasks with no ticket key and outside every spawn tree land here. Confirming records them as "pinned by hand", and the automatic rules no longer change them.',
+          'Tasks with no ticket or parent land here. Confirmed moves are locked',
         )}
       </div>
       <div className="note" data-inbox-ai={ai?.state ?? 'none'}>
@@ -159,7 +159,7 @@ export function InboxView() {
                         <>
                           {t('Suggested new requirement')} <b>{sg!.new_title}</b>
                           {sameNew.length > 1
-                            ? t(' ({n} tasks in all, moved together when you confirm)', {
+                            ? t(' ({n} tasks)', {
                                 n: sameNew.length,
                               })
                             : ''}{' '}
@@ -206,7 +206,7 @@ export function InboxView() {
                                     ),
                                   ),
                                 {
-                                  ok: t('Moved to the new requirement ({n} tasks)', {
+                                  ok: t('Moved {n} tasks to the new requirement', {
                                     n: sameNew.length,
                                   }),
                                 },
@@ -266,7 +266,7 @@ export function InboxView() {
           ) : (
             <div className="empty">
               <h3>{t('No unsorted tasks')}</h3>
-              {t('Every task is under a requirement')}
+              {t('Every task has a requirement')}
             </div>
           )}
         </div>
@@ -364,18 +364,18 @@ export function docNote(
   state: 'probing' | 'ok' | 'down',
   contentPort: number | undefined,
 ): string {
-  if (!url) return t('This doc has no address');
+  if (!url) return t('This doc has no URL');
   if (!contentPort)
     return t(
-      'The read-only content port is unknown (the board data has no content_port), so it is not opened on the board, for safety; use "Open in a new tab"',
+      'Content port unknown; use "Open in a new tab"',
     );
   if (!frameUrl)
     return t(
-      'This doc is not under /d/ of the read-only content port {contentPort}, so it is not opened on the board, for safety; use "Open in a new tab"',
+      'Not served by content port {contentPort}; use "Open in a new tab"',
       { contentPort },
     );
   if (state === 'down')
-    return t('Cannot open this doc: the content port is not running, or the doc was deleted.');
+    return t('Couldn\'t open doc. Content port off, or doc deleted');
   return t('Opening…');
 }
 
@@ -453,7 +453,7 @@ export function DocView() {
           </div>
         </div>
         <div className="note">
-          {t('It may have been deleted.')}
+          {t('It may have been deleted')}
           <Link className="link" href="/">
             {t('Back to the board')}
           </Link>
@@ -490,10 +490,10 @@ export function DocView() {
         <Button
           disabled
           title={t(
-            'The switch for publishing to claude.ai is not on yet (each doc needs your go-ahead)',
+            'Publishing to claude.ai is off',
           )}
         >
-          {t('Publish to claude.ai (each doc needs your go-ahead)')}
+          {t('Publish to claude.ai')}
         </Button>
       </div>
       <div className="frame">

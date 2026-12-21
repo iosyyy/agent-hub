@@ -25,7 +25,7 @@ const base: GitStatus = {
 describe('git header rules', () => {
   it('state lines: not pushed, no PR; then a draft PR with pending CI', () => {
     expect(stateLines(base)).toEqual([
-      { tone: 'yellow', text: 'The branch is not pushed yet' },
+      { tone: 'yellow', text: 'Branch not pushed yet' },
       { tone: 'grey', text: 'No PR yet' },
     ]);
     const pr = stateLines({
@@ -54,18 +54,18 @@ describe('git header rules', () => {
     const w = disabledWhy(base);
     expect(w.push).toBeUndefined();
     expect(w.prCreate).toBeUndefined();
-    expect(w.rebase).toBe('There are uncommitted changes; commit before rebasing');
+    expect(w.rebase).toBe('Commit changes before rebasing');
     expect(w.merge).toBe('By your rules, PRs are not merged');
     expect(
       disabledWhy({ ...base, ahead: 0, can: { ...base.can, pr_create: false } }).prCreate,
-    ).toBe('No new commits compared with the target branch');
+    ).toBe('No new commits vs. target branch');
     expect(
       disabledWhy({ ...base, remote: false, can: { ...base.can, push: false, pr_create: false } })
         .push,
     ).toBe('No origin remote');
     expect(
       disabledWhy({ ...base, rebase_in_progress: true, can: { ...base.can, push: false } }).rebase,
-    ).toBe('A rebase is already unfinished');
+    ).toBe('A rebase is in progress');
   });
 
   it('CI text', () => {

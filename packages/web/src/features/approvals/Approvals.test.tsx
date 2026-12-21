@@ -66,7 +66,7 @@ describe('approvals', () => {
       </Wrap>,
     );
     expect(getByText('Agent dispatch request 1')).toBeInTheDocument();
-    fireEvent.change(getByLabelText('Budget cap (dollars; empty = no cap)'), { target: { value: '4.5' } });
+    fireEvent.change(getByLabelText('Budget cap ($)'), { target: { value: '4.5' } });
     fireEvent.click(getByText('Approve dispatch'));
     await waitFor(() => expect(f).toHaveBeenCalled());
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
@@ -89,7 +89,7 @@ describe('approvals', () => {
         <RunRequestBox board={b} issue={dwh} />
       </Wrap>,
     );
-    fireEvent.change(getByLabelText('Budget cap (dollars; empty = no cap)'), { target: { value: '' } });
+    fireEvent.change(getByLabelText('Budget cap ($)'), { target: { value: '' } });
     fireEvent.click(getByText('Approve dispatch'));
     await waitFor(() => expect(f).toHaveBeenCalled());
     const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
@@ -112,10 +112,10 @@ describe('approvals', () => {
     );
     fireEvent.click(getByText('Deny'));
     expect(f).not.toHaveBeenCalled(); // first the reason box
-    fireEvent.change(getByLabelText('Reason for denying (optional, passed on to the agent)'), {
+    fireEvent.change(getByLabelText('Reason for the agent'), {
       target: { value: 'Only run the tests for the change' },
     });
-    fireEvent.click(getByText('Confirm deny'));
+    fireEvent.click(getByText('Deny'));
     await waitFor(() => expect(f).toHaveBeenCalled());
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/v2/approvals/ap_1');

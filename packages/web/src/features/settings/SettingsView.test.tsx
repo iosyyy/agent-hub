@@ -116,10 +116,10 @@ describe('SettingsView', () => {
     expect(locks[0]!.querySelector('input,textarea,select')).toBeNull();
     expect(dlg).toHaveTextContent('Can only be changed in /Users/me/.claude/live-hub/config.json');
     // a bad value blocks saving with the reason
-    fireEvent.change(within(dlg).getByLabelText('How many at once (1-8)'), { target: { value: '12' } });
+    fireEvent.change(within(dlg).getByLabelText('Concurrency (1–8)'), { target: { value: '12' } });
     expect(within(dlg).getByRole('button', { name: 'Save' })).toBeDisabled();
     expect(within(dlg).getByRole('alert')).toHaveTextContent('How many at once: Must be an integer from 1 to 8');
-    fireEvent.change(within(dlg).getByLabelText('How many at once (1-8)'), { target: { value: '2' } });
+    fireEvent.change(within(dlg).getByLabelText('Concurrency (1–8)'), { target: { value: '2' } });
     fireEvent.click(within(dlg).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(api.calls.some((c) => c.method === 'PATCH')).toBe(true));
     const body = api.calls.find((c) => c.method === 'PATCH')!.body as {
@@ -140,7 +140,7 @@ describe('SettingsView', () => {
     const api = setup();
     const { container } = renderUi(<SettingsView />);
     await screen.findByText('Browser notifications');
-    expect(screen.getByText('A system notification when something needs you, CI fails or there is a breakthrough')).toBeInTheDocument();
+    expect(screen.getByText('When something needs you or CI fails')).toBeInTheDocument();
     const values = [...container.querySelectorAll('.lockpad .lockv .mono')].map(
       (e) => e.textContent,
     );
@@ -258,7 +258,7 @@ describe('SettingsView · Executors', () => {
       (x) => (x as HTMLElement).dataset.executor,
     );
     expect(rows.indexOf('amp')).toBe(rows.length - 1);
-    fireEvent.click(within(gem).getByRole('button', { name: 'Try it' }));
+    fireEvent.click(within(gem).getByRole('button', { name: 'Test' }));
     await vi.waitFor(() =>
       expect(
         api.calls.some((c) => c.method === 'POST' && c.url.endsWith('/executors/gemini/check')),

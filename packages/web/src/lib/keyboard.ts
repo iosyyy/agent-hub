@@ -107,8 +107,8 @@ export const SHORTCUTS: Array<{ group: string; rows: ReadonlyArray<[string, stri
       [() => t('Command palette / search'), ['⌘', 'K']],
       [() => t('Filter the board'), ['/']],
       [() => t('New task'), ['C']],
-      [() => t('This list of shortcuts'), ['?']],
-      [() => t('Close the panel or dialog'), ['Esc']],
+      [() => t('Shortcuts'), ['?']],
+      [() => t('Close panel or dialog'), ['Esc']],
     ]),
   },
   {
@@ -129,7 +129,7 @@ export const SHORTCUTS: Array<{ group: string; rows: ReadonlyArray<[string, stri
     },
     rows: lazyRows<[string, string[]]>([
       [() => t('Next / previous'), ['J', 'K']],
-      [() => t('Open the selected card'), ['↵']],
+      [() => t('Open selected card'), ['↵']],
       [() => t('Move one column left / right'), ['⇧', '← / →']],
     ]),
   },
@@ -138,8 +138,8 @@ export const SHORTCUTS: Array<{ group: string; rows: ReadonlyArray<[string, stri
       return t('Drag and drop');
     },
     rows: lazyRows<[string, string[]]>([
-      [() => t('Drag a card to another column = place it there by hand'), () => [t('drag')]],
-      [() => t('Back to automatic: "Follow automatic" in the side panel'), ['—']],
+      [() => t('Drag to another column to lock it there'), () => [t('drag')]],
+      [() => t('Unlock: "Auto" in the side panel'), ['—']],
     ]),
   },
 ];

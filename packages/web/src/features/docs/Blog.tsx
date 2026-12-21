@@ -33,7 +33,7 @@ function Daily({
       </div>
       <div className="pt">{p.title}</div>
       <div className="pb">
-        {p.summary || t('No docs, PRs or things waiting for you were recorded this day.')}
+        {p.summary || t('Nothing recorded this day')}
       </div>
       {lists ? (
         <div className="pc">
@@ -137,7 +137,7 @@ function Meeting({ p, onOpen }: { p: BlogMeeting; onOpen: Open }) {
         {postDay(p.date)} · {who}
       </div>
       <div className="pt">{p.title}</div>
-      <div className="pb">{p.excerpt || t('(no conclusion section found in the notes)')}</div>
+      <div className="pb">{p.excerpt || t('(no conclusion found)')}</div>
       <div className="pc">
         <a
           className="linkbtn"
@@ -171,8 +171,8 @@ export function BlogFeed({ types, onOpen }: { types: DocTypeInfo[] | undefined; 
         ) : null}
         {q.error && !posts.length ? (
           <div className="dmsg bad" role="alert">
-            {t('Cannot read the blog: ')}
-            {errorMessage(q.error, t('nothing was read'))}{' '}
+            {t('Couldn\'t load the blog: ')}
+            {errorMessage(q.error, t('empty response'))}{' '}
             <button type="button" className="linkbtn" onClick={() => void q.refetch()}>
               {t('Retry')}
             </button>
@@ -181,7 +181,7 @@ export function BlogFeed({ types, onOpen }: { types: DocTypeInfo[] | undefined; 
         {!q.isPending && !q.error && !posts.length ? (
           <div className="dmsg">
             {t(
-              'Nothing to summarise yet: when agents write docs, open or merge PRs, or need you, a post appears here every day.',
+              'Nothing yet. A daily post appears once agents write docs or open PRs',
             )}
           </div>
         ) : null}
@@ -199,15 +199,15 @@ export function BlogFeed({ types, onOpen }: { types: DocTypeInfo[] | undefined; 
             disabled={q.isFetchingNextPage}
             onClick={() => void q.fetchNextPage()}
           >
-            {q.isFetchingNextPage ? t('Reading older posts…') : t('Older')}
+            {q.isFetchingNextPage ? t('Loading older posts…') : t('Older')}
           </button>
         ) : posts.length ? (
           <div className="dmsg">{t('Nothing older')}</div>
         ) : null}
         {q.error && posts.length ? (
           <div className="dmsg bad">
-            {t('Older posts could not be read: ')}
-            {errorMessage(q.error, t('nothing was read'))}
+            {t('Couldn\'t load older posts: ')}
+            {errorMessage(q.error, t('empty response'))}
           </div>
         ) : null}
       </div>

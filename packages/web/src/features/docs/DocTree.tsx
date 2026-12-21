@@ -82,14 +82,14 @@ export function DocTree({
       ) : null}
       {tree?.scan.error ? (
         <div className="dmsg bad">
-          {t('The last scan failed: ')}
+          {t('Last scan failed: ')}
           {tree.scan.error}
         </div>
       ) : null}
       {error && !tree ? (
         <div className="dmsg bad" role="alert">
-          {t('Cannot read the docs: ')}
-          {errorMessage(error, t('nothing was read'))}{' '}
+          {t('Couldn\'t load docs: ')}
+          {errorMessage(error, t('empty response'))}{' '}
           <button type="button" className="linkbtn" onClick={onRetry}>
             {t('Retry')}
           </button>
@@ -105,10 +105,10 @@ export function DocTree({
       {tree && !spaces.length ? (
         <div className="dmsg">
           {filtering
-            ? t('No doc has "{v0}" in its title or path', { v0: filter.trim() })
+            ? t('No docs match "{v0}"', { v0: filter.trim() })
             : scanning
-              ? t('No docs found yet; they appear here once the scan finishes')
-              : t('No docs found yet. Add directories under Settings → Doc directories.')}
+              ? t('No docs yet')
+              : t('No docs yet. Add folders in Settings → Doc directories')}
         </div>
       ) : null}
       {spaces.map((sp) => (
@@ -129,7 +129,7 @@ export function DocTree({
                   onClick={() => !filtering && toggleDocGroup(g.key)}
                   title={
                     filtering
-                      ? t('Everything is expanded while filtering')
+                      ? t('Expanded while filtering')
                       : open
                         ? t('Collapse')
                         : t('Expand')

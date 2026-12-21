@@ -96,7 +96,7 @@ describe('board lanes (design B)', () => {
     expect(
       acme.querySelector('.cell[data-col="done"] .card[data-issue="i_landing"]'),
     ).not.toBeNull();
-    expect(acme.querySelector('.more-done')).toHaveTextContent('Only those done in the last 24 hours');
+    expect(acme.querySelector('.more-done')).toHaveTextContent('Done in last 24 h');
     expect(container.querySelectorAll('.more-done')).toHaveLength(1);
   });
 

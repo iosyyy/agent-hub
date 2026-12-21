@@ -177,7 +177,7 @@ export function CommandPalette({
     },
     {
       id: 'chat',
-      label: t('New chat (talk to Claude / Codex on the board)'),
+      label: t('New chat'),
       icon: 'chat',
       run: () => setChat('new'),
       words: t('new chat claude codex'),
@@ -192,7 +192,7 @@ export function CommandPalette({
     },
     {
       id: 'skin',
-      label: t('Switch skin: {v0} (preview, not saved)', {
+      label: t('Preview skin: {v0}', {
         v0: other === 'material3' ? 'Material 3' : 'board-v2',
       }),
       icon: 'palette',
@@ -285,7 +285,7 @@ export function CommandPalette({
             <Command.Input
               value={q}
               onValueChange={setQ}
-              placeholder={t('Search requirements, tasks, PRs, branches, docs')}
+              placeholder={t('Search tasks, PRs, docs…')}
               aria-label={t('Search')}
               autoFocus
             />
@@ -295,7 +295,7 @@ export function CommandPalette({
           <Command.Input
             value={q}
             onValueChange={setQ}
-            placeholder={t('Search requirements, tasks, PRs, branches, docs')}
+            placeholder={t('Search tasks, PRs, docs…')}
             aria-label={t('Search')}
             autoFocus
           />
@@ -308,7 +308,7 @@ export function CommandPalette({
             <div className="busy">
               {t('Nothing found for "')}
               {tv}
-              {t('"; you can create it')}
+              {t('"; create it')}
             </div>
           ) : null}
           {!tv && recent.length ? (
@@ -390,7 +390,7 @@ export function CommandPalette({
             <kbd>Esc</kbd> {t('close')}
           </span>
           <span style={{ marginLeft: 'auto' }}>
-            {t('Search titles, keys, branches, PRs, docs')}
+            {t('Search tasks, PRs, docs…')}
           </span>
         </div>
       </Command>

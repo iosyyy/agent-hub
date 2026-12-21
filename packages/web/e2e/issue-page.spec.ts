@@ -40,7 +40,7 @@ for (const skin of SKINS) {
     await expect(pg.getByRole('navigation', { name: 'Location' })).toHaveText('Agent Hub / Agent Hub local workspace / HUB-1');
     await expect(pg.locator('.ipnav')).toHaveText('⤡ Back to the board panel · ⋯');
     await expect(pg.locator('.iptitle h1')).toHaveText('Local agent dashboard');
-    await expect(pg.locator('.ipacts button')).toHaveText(['+ Subtask', '🔗 Link a task', '▶ Dispatch an agent']);
+    await expect(pg.locator('.ipacts button')).toHaveText(['+ Subtask', '🔗 Link a task', '▶ Dispatch']);
     await expect(pg.getByRole('region', { name: 'Description' })).toContainText('agents report their state, progress and category through hooks and MCP');
     const subs = pg.getByRole('region', { name: 'Subtasks' });
     await expect(subs.locator('.ipcount')).toHaveText('2/2 done');
@@ -75,8 +75,8 @@ for (const skin of SKINS) {
     const n = skin === 'material3' ? 5 : 4;
     const patched = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().includes('/api/v2/issues/i_ip_dash/meta'));
     await row('Estimate').getByRole('button', { name: /^\d pts$/ }).click();
-    await row('Estimate').getByLabel('Estimate (points)').fill(String(n));
-    await row('Estimate').getByLabel('Estimate (points)').press('Enter');
+    await row('Estimate').getByLabel('Estimate (pts)').fill(String(n));
+    await row('Estimate').getByLabel('Estimate (pts)').press('Enter');
     expect((await patched).postDataJSON()).toEqual({ estimate: n });
     await expect(row('Estimate')).toContainText(`${n} pts`);
     // a sub-task's ID opens its own page; Back returns
@@ -87,7 +87,7 @@ for (const skin of SKINS) {
     await page.goBack();
     await expect(pg.locator('.iptitle h1')).toHaveText('Local agent dashboard');
     // Back to the board panel -> the board with this task's panel; Back / Forward both ways
-    await pg.getByRole('link', { name: '⤡ Back to the board panel' }).click();
+    await pg.getByRole('link', { name: '⤡ Board panel' }).click();
     await expect(page).toHaveURL(/\/\?issue=i_ip_dash/);
     await expect(page.locator('.panel h2')).toHaveText('Local agent dashboard');
     await page.goBack();

@@ -256,7 +256,7 @@ export function ListView() {
           ))}
         </div>
         <span className="lab" style={{ marginLeft: 8 }}>
-          {t('Click a header to sort · filters and sorting are kept in the address bar')}
+          {t('Click a header to sort')}
         </span>
       </div>
       <div className="body">
@@ -271,7 +271,7 @@ export function ListView() {
             )
           ) : (
             <div className="lempty">
-              {m3 ? <Sym name="filter_alt_off" /> : null} {t('No tasks match the filter')}
+              {m3 ? <Sym name="filter_alt_off" /> : null} {t('No matching tasks')}
             </div>
           )}
         </div>

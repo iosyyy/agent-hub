@@ -81,7 +81,7 @@ export function Composer({
               <img src={a.url} alt={a.name} />
               <button
                 type="button"
-                aria-label={t('Remove this image')}
+                aria-label={t('Remove image')}
                 onClick={() => c.setAtts((xs) => xs.filter((x) => x !== a))}
               >
                 ✕

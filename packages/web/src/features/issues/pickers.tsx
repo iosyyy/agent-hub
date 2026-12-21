@@ -56,7 +56,7 @@ export function useIssuePickers(board: Board | undefined) {
         },
       ];
       if (i.membership?.locked)
-        more.push({ value: 'release', label: t('Follow automatic (unpin)'), keywords: t('auto') });
+        more.push({ value: 'release', label: t('Auto (unlock)'), keywords: t('auto') });
       more.push({ value: 'new', label: t('+ New requirement…'), keywords: t('new') });
       pick({
         anchor,
@@ -74,17 +74,17 @@ export function useIssuePickers(board: Board | undefined) {
           void act(() => patchIssue(i.id, { project_id }), {
             ok:
               v === 'release'
-                ? t('Back to automatic grouping')
+                ? t('Grouping set to auto')
                 : v === 'inbox'
                   ? t('Moved back to Unsorted')
-                  : t('Requirement changed (pinned by hand)'),
+                  : t('Requirement changed'),
             optimistic:
               v === 'release'
                 ? undefined
                 : (b) =>
                     withIssue(b, i.id, {
                       project_id: v === 'inbox' ? null : v,
-                      membership: { source: 'manual', evidence: t('placed by you'), locked: true },
+                      membership: { source: 'manual', evidence: t('set by you'), locked: true },
                     }),
           });
         },
@@ -98,12 +98,12 @@ export function useIssuePickers(board: Board | undefined) {
       const manual = i.column_source === 'manual';
       pick({
         anchor,
-        title: t('Which column'),
+        title: t('Column'),
         search: false,
         groups: [
           {
             items: [
-              { value: 'auto', label: t('Follow automatic'), sub: manual ? '' : t('current') },
+              { value: 'auto', label: t('Auto'), sub: manual ? '' : t('current') },
               ...COLS.map(([id, l]) => ({
                 value: id,
                 label: l,
@@ -163,8 +163,8 @@ export function useIssuePickers(board: Board | undefined) {
         anchor,
         title: t('Type'),
         note: mine
-          ? t('A type you chose; agents will not change it')
-          : t('Once you choose, agents will not change it'),
+          ? t('Locked')
+          : t('Locks once set'),
         groups: [
           {
             items: CATEGORIES.map(([id, , long]) => ({
@@ -180,7 +180,7 @@ export function useIssuePickers(board: Board | undefined) {
               ? [
                   {
                     value: 'auto',
-                    label: t('Follow automatic (agent / AI / rules)'),
+                    label: t('Auto'),
                     keywords: t('auto'),
                   },
                 ]
@@ -190,7 +190,7 @@ export function useIssuePickers(board: Board | undefined) {
         onPick: (v) => {
           const next = v === 'auto' ? null : (v as Category);
           void act(() => patchIssueMeta(i.id, { category: next }), {
-            ok: next ? t('Type changed') : t('Type handed back to automatic'),
+            ok: next ? t('Type changed') : t('Type set to auto'),
             optimistic: next
               ? (b) => withIssue(b, i.id, { category: next, category_source: 'user' })
               : undefined,
@@ -218,8 +218,8 @@ export function useIssuePickers(board: Board | undefined) {
         pick({
           anchor,
           title: t('Tags'),
-          note: t('multiple choice'),
-          placeholder: t('Filter or type a new tag name'),
+          note: t('multi-select'),
+          placeholder: t('Filter or create a tag'),
           stayOpen: true,
           groups: [{ items: items() }],
           extra: (q) =>
@@ -260,7 +260,7 @@ export function useIssuePickers(board: Board | undefined) {
       pick({
         anchor,
         title: t('Parent task'),
-        placeholder: t('Search task titles or keys'),
+        placeholder: t('Search tasks'),
         groups: [
           { items: i.parent_id ? [{ value: 'none', label: t('No parent task') }] : [] },
           { label: t('Tasks'), items },
@@ -292,7 +292,7 @@ export function useIssuePickers(board: Board | undefined) {
         pick({
           anchor,
           title: t('Add a relation: {v0}', { v0: RELATION_LABEL[type] }),
-          placeholder: t('Search task titles or keys'),
+          placeholder: t('Search tasks'),
           header: (
             <div className="pop-seg" role="radiogroup" aria-label={t('Relation type')}>
               {RELATION_TYPES.map((tv) => (
@@ -348,7 +348,7 @@ export function useIssuePickers(board: Board | undefined) {
           {
             items: [
               { value: 'inbox', label: t('Unsorted'), icon: swatch('#738496') },
-              { value: 'release', label: t('Back to automatic (regroup by the rules)') },
+              { value: 'release', label: t('Set to auto') },
             ],
           },
         ],
@@ -359,7 +359,7 @@ export function useIssuePickers(board: Board | undefined) {
                 session: `${w.source}:${w.native_id}`,
                 target: v === 'release' ? null : v,
               }),
-            { ok: v === 'release' ? t('Back to automatic grouping') : t('Moved (pinned by hand)') },
+            { ok: v === 'release' ? t('Grouping set to auto') : t('Moved') },
           ),
       });
     },

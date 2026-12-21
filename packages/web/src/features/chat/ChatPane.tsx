@@ -117,7 +117,7 @@ export function ApprovalBlock({ a, onDone }: { a: ApprovalRow; onDone: () => voi
       toast.show(
         decision === 'allow'
           ? remember
-            ? t('{tool} is allowed for the rest of this conversation', { tool: a.tool })
+            ? t('{tool} allowed for this conversation', { tool: a.tool })
             : t('Allowed')
           : t('Denied'),
         'ok',
@@ -319,7 +319,7 @@ export function ChatPane({
         label:
           label(p.name, p.label) +
           (p.blocked
-            ? t(' (unavailable for now: {v0})', { v0: blockedText(p.blocked.reason) })
+            ? t(' (unavailable: {v0})', { v0: blockedText(p.blocked.reason) })
             : ''),
         executor: execOf(p.name),
         blocked: !!p.blocked,
@@ -387,7 +387,7 @@ export function ChatPane({
     const body = text.trim();
     if (!body || sending) return;
     if (budgetBad) {
-      toast.show(t('The budget must be a number above 0 (dollars), or empty = no cap'), 'error');
+      toast.show(t('Budget must be above $0, or empty'), 'error');
       return;
     }
     setSending(true);
@@ -520,7 +520,7 @@ export function ChatPane({
           <IconButton
             icon="close"
             glyph="✕"
-            label={chatId ? t('Close the chat') : t('Close')}
+            label={chatId ? t('Close chat') : t('Close')}
             onClick={close}
           />
         ) : null}
@@ -551,12 +551,12 @@ export function ChatPane({
             prefix={m3 ? '$' : undefined}
             className={m3 ? 'budget' : undefined}
             placeholder={budgetPlaceholder(caps?.default_budget_usd)}
-            ariaLabel={t('Budget (dollars)')}
+            ariaLabel={t('Budget ($)')}
           />
         ) : null}
         <span
           className={over ? 'cost over' : 'cost'}
-          title={t('Spent in this conversation / budget cap per process')}
+          title={t('Spent / cap per process')}
         >
           {fresh
             ? typeof lim === 'number' && lim > 0
@@ -581,18 +581,18 @@ export function ChatPane({
                 </>
               ) : needRepo ? (
                 t(
-                  "Pick a repo to start a new chat in its directory. Chats are kept in Claude Code / Codex's own records and also open with claude --resume.",
+                  "Pick a repo to start a chat in it. Chats also open with claude --resume.",
                 )
               ) : (
                 t(
-                  "Start a new chat in this workspace's directory. Chats are kept in Claude Code / Codex's own records and also open with claude --resume.",
+                  "Start a chat in this workspace. Chats also open with claude --resume.",
                 )
               )}
             </div>
             {needRepo ? (
               repos.length ? (
                 <SourcePick
-                  label={t('Which repo')}
+                  label={t('Repo')}
                   value={repo}
                   onChange={setRepo}
                   options={repos.map((r) => ({
@@ -604,7 +604,7 @@ export function ChatPane({
               ) : (
                 <div className="msg err" role="alert">
                   {t(
-                    'No repo has a local path yet, so no new chat can be started; fill in the path under Repos in Settings.',
+                    'No repo has a local path. Set one in Settings → Repos',
                   )}
                 </div>
               )
@@ -643,16 +643,16 @@ export function ChatPane({
             ) : null}
           </div>
         ) : detail.isLoading ? (
-          <div className="msg sys">{t('Reading the conversation…')}</div>
+          <div className="msg sys">{t('Loading conversation…')}</div>
         ) : detail.error ? (
           <div className="msg err" role="alert">
-            {t('Cannot read this conversation: ')}
+            {t('Couldn\'t load conversation: ')}
             {errMsg(detail.error)}
           </div>
         ) : (
           <>
             {view && !view.items.length ? (
-              <div className="msg sys">{t('No messages yet. Say the first thing.')}</div>
+              <div className="msg sys">{t('No messages yet')}</div>
             ) : null}
             <Items items={view?.items ?? []} />
             {mine.map((a) => (
@@ -676,11 +676,11 @@ export function ChatPane({
               </div>
             ) : null}
             {status === 'reconnecting' ? (
-              <div className="msg sys">{t('Connection lost; reconnecting…')}</div>
+              <div className="msg sys">{t('Connection lost, reconnecting…')}</div>
             ) : null}
             {view?.state === 'closed' ? (
               <div className="msg sys">
-                {t('The conversation is closed; sending another message reopens it with --resume.')}
+                {t('Conversation closed. Send to reopen it')}
               </div>
             ) : null}
           </>
@@ -694,8 +694,8 @@ export function ChatPane({
         sendLabel={fresh ? t('Start chat') : t('Send')}
         placeholder={
           fresh
-            ? t('First message… (⌘↵ to send, images can be pasted)')
-            : t('Continue… (⌘↵ to send, images can be pasted)')
+            ? t('Message… (⌘↵ to send)')
+            : t('Message… (⌘↵ to send)')
         }
         extra={
           running ? (

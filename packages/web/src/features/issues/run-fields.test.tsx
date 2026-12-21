@@ -70,7 +70,7 @@ describe('budget field', () => {
     expect(parseBudget('lots')).toBe('bad');
     expect(budgetPlaceholder(null)).toBe('No cap');
     expect(budgetPlaceholder(4)).toBe('Empty uses the default $4');
-    expect(BUDGET_LABEL()).toBe('Budget cap (dollars; empty = no cap)');
+    expect(BUDGET_LABEL()).toBe('Budget cap ($)');
   });
 
   it('dispatches without budget_usd when the field is empty', () => {
@@ -93,6 +93,6 @@ describe('budget field', () => {
     );
     const got = JSON.parse(screen.getByTestId('body').textContent ?? '{}') as { body: object };
     expect(got.body).not.toHaveProperty('budget_usd');
-    expect(screen.getAllByText('Budget cap (dollars; empty = no cap)').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Budget cap ($)').length).toBeGreaterThan(0);
   });
 });

@@ -73,18 +73,18 @@ export function statusLine(
     doing = run.needs
       ? t('Waiting for your reply: {needs}', { needs: run.needs })
       : run.state === 'failed'
-        ? t('Stopped with an error{v0}', {
+        ? t('Failed{v0}', {
             v0: run.error ? t(': {error}', { error: run.error }) : '',
           })
         : run.state === 'stopped'
           ? t('Stopped')
-          : t('This turn is done');
+          : t('This turn finished');
   }
   const start = live.turnAt ?? run?.started_at ?? null;
   const time = running && start ? elapsed(now - start) : '';
   const cost = run ? costLine(run.cost_usd, run.budget_usd) : '';
   const pending = run?.pending
-    ? tn(run.pending, '1 message queued; sent when this turn ends', '{n} messages queued; sent when this turn ends')
+    ? tn(run.pending, '1 message queued', '{n} messages queued')
     : '';
   return { doing, time, cost, pending };
 }
@@ -178,10 +178,10 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
         if (freshNext) {
           await newRunSession(run!.id, text, images);
           setFreshNext(false);
-          toast.show(t('New session started; continuing in the same workspace'), 'ok');
+          toast.show(t('New session in the same workspace'), 'ok');
         } else {
           await sendToRun(run!.id, text, images);
-          if (running) toast.show(t('Queued: sent in this session when this turn ends'), 'ok');
+          if (running) toast.show(t('Queued for when this turn ends'), 'ok');
         }
         comp.clear();
         qc.invalidateQueries({ queryKey: conversationKey(wid) });
@@ -216,18 +216,18 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
   const letter = profileLetter(conv.model || conv.executor || 'c');
   const hint = isRun
     ? freshNext
-      ? t('The next message starts a new session in this workspace (same run)')
+      ? t('Next message starts a new session')
       : running
-        ? t('Messages sent now are queued and sent in this session when this turn ends')
-        : t('Continue this session (the same session, not a copy)')
+        ? t('Messages queue until this turn ends')
+        : t('Continue this session')
     : conv.send === 'resume'
-      ? t('Sending continues this conversation directly (the same session, not a copy)')
+      ? t('Continues this conversation')
       : conv.source === 'desktop'
         ? t(
-            'Sending continues a copy (--fork-session); the original Desktop conversation is not written to',
+            'Continues a copy; the original is untouched',
           )
         : t(
-            'It is still running elsewhere: sending continues a copy, and the original is not written to',
+            'Running elsewhere: continues a copy',
           );
   return (
     <aside className={cx('chat', 'inline', 'livechat', fs.full && 'chat-full')} aria-label={t('Chat pane')}>
@@ -268,7 +268,7 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
         ) : null}
         <b className="doing">
           {line.doing ||
-            (conv.available ? t('Follow only (read-only)') : t('No conversation record yet'))}
+            (conv.available ? t('Read only') : t('No conversation record yet'))}
         </b>
         {line.time ? <span className="sep">{line.time}</span> : null}
         {line.pending ? <span className="sep">{line.pending}</span> : null}
@@ -278,8 +278,8 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
         {view && !view.items.length ? (
           <div className="msg sys">
             {conv.available
-              ? t('Reading the conversation…')
-              : t('This conversation has no record yet (it may still be queued or preparing).')}
+              ? t('Loading conversation…')
+              : t('No record yet. It may still be queued')}
           </div>
         ) : null}
         <Items items={view?.items ?? []} />
@@ -291,7 +291,7 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
           />
         ))}
         {status === 'reconnecting' ? (
-          <div className="msg sys">{t('Connection lost; reconnecting…')}</div>
+          <div className="msg sys">{t('Connection lost, reconnecting…')}</div>
         ) : null}
         <JumpToLatest show={!atBottom} onClick={toBottom} />
       </div>
@@ -302,8 +302,8 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
         sendLabel={isRun && running && !freshNext ? t('Queue') : t('Send')}
         placeholder={
           running && isRun
-            ? t('Continue… (sent when this turn ends, ⌘↵ to send)')
-            : t('Continue… (⌘↵ to send, images can be pasted)')
+            ? t('Message… (sent after this turn, ⌘↵)')
+            : t('Message… (⌘↵ to send)')
         }
         hint={hint}
         extra={

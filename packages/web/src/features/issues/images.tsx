@@ -13,7 +13,7 @@ function toBase64(f: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result).replace(/^data:[^,]*,/, ''));
-    r.onerror = () => reject(new Error(t('Cannot read this file')));
+    r.onerror = () => reject(new Error(t('Couldn\'t read file')));
     r.readAsDataURL(f);
   });
 }
@@ -74,7 +74,7 @@ export function useImages(fixture: boolean) {
             xs.map((x) => (x.key === key ? { ...x, path: r.path, uploading: false } : x)),
           );
         } catch (e) {
-          toast.show(errorMessage(e, t('The image was not uploaded')), 'error');
+          toast.show(errorMessage(e, t('Image upload failed')), 'error');
           URL.revokeObjectURL(preview);
           setImgs((xs) => xs.filter((x) => x.key !== key));
         }
@@ -134,7 +134,7 @@ export function Thumbs({ images }: { images: ReturnType<typeof useImages> }) {
           <img src={i.preview} alt={i.name} />
           <button
             type="button"
-            title={t('Remove this image')}
+            title={t('Remove image')}
             aria-label={t('Remove {name}', { name: i.name })}
             onClick={() => images.remove(i.key)}
           >
@@ -190,7 +190,7 @@ export function AttachButton({
 /** Thumbnails, then the "Attach images" button. */
 export function ImageStrip({
   images,
-  hint = t('You can also paste a screenshot (png / jpg / gif / webp, ≤ 10 MB)'),
+  hint = t('Paste screenshots here (≤ 10 MB)'),
 }: {
   images: ReturnType<typeof useImages>;
   hint?: string;

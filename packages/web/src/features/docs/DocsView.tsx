@@ -113,15 +113,15 @@ export function DocsView() {
             ) : (
               <article className="dreader none">
                 <div className="dempty">
-                  <h3>{t('Pick a doc on the left')}</h3>
+                  <h3>{t('Select a doc')}</h3>
                   <p>
                     {docs
                       ? t(
-                          '{total} in all: PRDs, specs, meeting notes, reviews, reports, designs and progress pages written by agents, read in place, not copied.',
+                          '{total} docs written by agents, read in place',
                           { total: docs.total },
                         )
                       : t(
-                          'PRDs, specs, meeting notes, reviews, reports, designs and progress pages written by agents are all here.',
+                          'Docs written by agents show up here',
                         )}
                   </p>
                 </div>

@@ -37,7 +37,7 @@ const HOW: Record<string, string> = {
     return t('by ticket');
   },
   get author() {
-    return t('by the conversation that wrote it');
+    return t('by author conversation');
   },
   get cwd() {
     return t('by directory');
@@ -65,7 +65,7 @@ export function linkChoices(
     },
   ];
   if (doc.requirement?.how === 'manual')
-    other.push({ value: 'auto', label: t('Back to automatic'), sub: undefined });
+    other.push({ value: 'auto', label: t('Set to auto'), sub: undefined });
   return [
     { label: t('Requirements'), items: reqs },
     { label: t('Others'), items: other },
@@ -131,11 +131,11 @@ export function DocPane({
           </div>
         ) : (
           <div className="dempty" role={q.error ? 'alert' : undefined}>
-            <h3>{notFound ? t('Doc not found') : t('Cannot read this doc')}</h3>
+            <h3>{notFound ? t('Doc not found') : t('Couldn\'t load doc')}</h3>
             <p>
               {notFound
-                ? t('It may have been deleted or moved; it leaves the list after the next scan.')
-                : errorMessage(q.error, t('nothing was read'))}
+                ? t('It may have been moved or deleted')
+                : errorMessage(q.error, t('empty response'))}
             </p>
           </div>
         )}
@@ -162,7 +162,7 @@ export function DocPane({
         void act(() => linkDoc(doc.id, linkBody(v)), {
           ok:
             v === 'auto'
-              ? t('Moved back to automatic grouping')
+              ? t('Grouping set to auto')
               : v === 'inbox'
                 ? t('Moved to Unsorted')
                 : t('Linked to "{target}"', { target }),
@@ -211,7 +211,7 @@ export function DocPane({
               href={openUrl}
               target="_blank"
               rel="noopener noreferrer"
-              title={t('Open the original file in a new tab (read-only content port)')}
+              title={t('Open original in a new tab')}
             >
               {t('Open the original')}
             </a>
@@ -220,7 +220,7 @@ export function DocPane({
               type="button"
               className="dbtn"
               disabled
-              title={t('This doc has no address to open')}
+              title={t('This doc has no URL')}
             >
               {t('Open the original')}
             </button>
@@ -237,7 +237,7 @@ export function DocPane({
             type="button"
             className="dbtn dfull-btn"
             aria-pressed={full}
-            title={full ? t('Exit full screen (Esc)') : t('Read this doc full screen')}
+            title={full ? t('Exit full screen (Esc)') : t('Full screen')}
             onClick={() => setFull((v) => !v)}
           >
             {full ? t('✕ Exit full screen') : t('⤢ Full screen')}
@@ -250,7 +250,7 @@ export function DocPane({
             {[
               model || t('you'),
               model && doc.author?.session_title
-                ? t('written by the conversation "{session_title}"', {
+                ? t('by "{session_title}"', {
                     session_title: doc.author.session_title,
                   })
                 : '',
@@ -272,24 +272,24 @@ export function DocPane({
               </span>
             )}
             {doc.ref_count
-              ? t(' · referenced by {ref_count} tasks', { ref_count: doc.ref_count })
+              ? t(' · used by {ref_count} tasks', { ref_count: doc.ref_count })
               : ''}
           </span>
         </div>
         <div className="drule" />
         {q.isPending ? (
-          <div className="dskel big" aria-label={t('Loading the text')}>
+          <div className="dskel big" aria-label={t('Loading…')}>
             <i />
             <i />
             <i />
           </div>
         ) : q.error ? (
           <div className="dempty" role="alert">
-            <h3>{notFound ? t('Doc not found') : t('Cannot read the text')}</h3>
+            <h3>{notFound ? t('Doc not found') : t('Couldn\'t load doc')}</h3>
             <p>
               {notFound
-                ? t('It may have been deleted or moved.')
-                : errorMessage(q.error, t('nothing was read'))}
+                ? t('It may have been moved or deleted')
+                : errorMessage(q.error, t('empty response'))}
             </p>
           </div>
         ) : isHtml ? (
@@ -305,10 +305,10 @@ export function DocPane({
             </div>
           ) : (
             <div className="dempty">
-              <h3>{t('This page is HTML and is shown through the read-only content port')}</h3>
+              <h3>{t('HTML page, shown via the content port')}</h3>
               <p>
                 {t(
-                  'The content port is not open (content port in the settings); use "Open the original" to read it in a new tab.',
+                  'Content port is off. Use "Open the original"',
                 )}
               </p>
             </div>
@@ -322,7 +322,7 @@ export function DocPane({
           />
         ) : (
           <div className="dempty">
-            <p>{t('This doc is empty.')}</p>
+            <p>{t('This doc is empty')}</p>
           </div>
         )}
       </article>
@@ -372,11 +372,11 @@ export function DocPane({
                 );
               })
             ) : (
-              <div className="rn">{t('No task references it yet')}</div>
+              <div className="rn">{t('No linked tasks')}</div>
             )}
           </section>
           <section>
-            <h3>{t('Other docs in the same requirement')}</h3>
+            <h3>{t('Same requirement')}</h3>
             {d.siblings.length ? (
               d.siblings.map((s) => (
                 <a

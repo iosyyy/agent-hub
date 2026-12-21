@@ -64,7 +64,7 @@ function Lang({ children }: { children: ReactNode }) {
         noMatches: t('No matches'),
         navigation: t('Navigation'),
         pinned: t('Pinned'),
-        lockedNote: t('Can only be changed in config.json'),
+        lockedNote: t('Set in config.json'),
         theme: { system: t('System'), light: t('Light'), dark: t('Dark') },
       }}
     >

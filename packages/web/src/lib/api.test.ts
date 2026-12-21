@@ -91,10 +91,10 @@ describe('writes', () => {
   });
 
   it('surface the server error sentence', async () => {
-    const f = vi.fn(async () => json({ ok: false, error: 'The title cannot be empty' }, { status: 400 }));
+    const f = vi.fn(async () => json({ ok: false, error: 'Enter a title' }, { status: 400 }));
     await expect(
       createIssue({ title: '', then: 'todo' }, f as unknown as typeof fetch),
-    ).rejects.toMatchObject({ message: 'The title cannot be empty', status: 400 });
+    ).rejects.toMatchObject({ message: 'Enter a title', status: 400 });
   });
 });
 

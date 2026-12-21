@@ -76,7 +76,7 @@ describe('Unsorted · AI', () => {
         ]),
       );
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Let the AI sort' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sort with AI' }));
     await vi.waitFor(() =>
       expect(api.calls.some((x) => x.method === 'POST' && x.url.includes('/inbox/classify'))).toBe(
         true,

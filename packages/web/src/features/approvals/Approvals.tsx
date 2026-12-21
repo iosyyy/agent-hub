@@ -31,7 +31,7 @@ function useDecide() {
           decision === 'deny'
             ? t('Denied {tool}', { tool: a.tool })
             : remember
-              ? t('{tool} is now always allowed for the rest of this run', { tool: a.tool })
+              ? t('{tool} allowed for this run', { tool: a.tool })
               : t('Allowed {tool}', { tool: a.tool }),
       },
     );
@@ -49,7 +49,7 @@ export function CardApprovals({ board, issue }: { board: Board | undefined; issu
   if (!aps.length) return null;
   const a = aps[0]!;
   return (
-    <div className="need" title={t('Open the card to allow or deny in the side panel')}>
+    <div className="need" title={t('Open the card to respond')}>
       {m3 ? <Sym name="gpp_maybe" /> : <NeedIcon />}
       {/* one text box in both skins: the card cuts it to two lines */}
       <span>
@@ -112,14 +112,14 @@ function ApprovalRow({
       {denying ? (
         <>
           <TextField
-            label={t('Reason for denying (optional, passed on to the agent)')}
+            label={t('Reason for the agent')}
             value={why}
             onChange={setWhy}
-            placeholder={t("e.g. don't run the full test suite yet, only the changed tests")}
+            placeholder={t("e.g. run only the changed tests")}
           />
           <div className="btnrow">
             <Button variant="danger" className="sm" onClick={deny}>
-              {t('Confirm deny')}
+              {t('Deny')}
             </Button>
             <Button variant="text" onClick={() => setDenying(false)}>
               {t('Cancel')}
@@ -135,7 +135,7 @@ function ApprovalRow({
               </md-filled-tonal-button>
               <md-outlined-button onClick={() => setDenying(true)}>{t('Deny')}</md-outlined-button>
               <md-text-button onClick={() => decide(a, 'allow', true)}>
-                {t('Always allow in this run')} {a.tool}
+                {t('Always allow')} {a.tool}
               </md-text-button>
             </>
           ) : (
@@ -147,7 +147,7 @@ function ApprovalRow({
                 {t('Deny')}
               </Button>
               <Button variant="text" onClick={() => decide(a, 'allow', true)}>
-                {t('Always allow in this run')} {a.tool}
+                {t('Always allow')} {a.tool}
               </Button>
             </>
           )}
@@ -171,7 +171,7 @@ function RunRequestRow({ board, rq }: { board: Board | undefined; rq: RunRequest
     const b = parseBudget(budget);
     if (b === 'bad')
       return toast.show(
-        t('The budget must be a number above 0 (dollars), or empty = no cap'),
+        t('Budget must be above $0, or empty'),
         'error',
       );
     void act(
@@ -183,7 +183,7 @@ function RunRequestRow({ board, rq }: { board: Board | undefined; rq: RunRequest
       {
         ok: (r) =>
           r.run?.state === 'queued'
-            ? t('Approved; the dispatch is queued')
+            ? t('Approved, dispatch queued')
             : t('Approved and dispatched'),
       },
     );
@@ -212,7 +212,7 @@ function RunRequestRow({ board, rq }: { board: Board | undefined; rq: RunRequest
       {rq.note ? <pre>{rq.note}</pre> : null}
       {rq.error ? (
         <div className="formerr">
-          {t('The last approval was not dispatched: ')}
+          {t('Last dispatch failed: ')}
           {rq.error}
         </div>
       ) : null}
@@ -253,7 +253,7 @@ function RunRequestRow({ board, rq }: { board: Board | undefined; rq: RunRequest
           </>
         )}
         <span style={{ fontSize: 12, color: m3 ? undefined : 'var(--ter)' }}>
-          {t('Money is spent only after you approve; agents cannot dispatch by themselves')}
+          {t('Nothing is spent until you approve')}
         </span>
       </div>
     </div>

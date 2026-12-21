@@ -73,12 +73,12 @@ export const MAX_IMAGE = 10 * 1024 * 1024;
 /** Reads a pasted / picked image and stores it through POST /api/v2/uploads (docs/api-v3.md § G). */
 export async function uploadImage(file: File): Promise<UploadReply> {
   if (!IMAGE_TYPES.includes(file.type))
-    throw new Error(t('Only png / jpg / gif / webp images can be attached'));
-  if (file.size > MAX_IMAGE) throw new Error(t('The image is over 10 MB'));
+    throw new Error(t('Only PNG, JPG, GIF or WebP'));
+  if (file.size > MAX_IMAGE) throw new Error(t('Image over 10 MB'));
   const data = await new Promise<string>((res, rej) => {
     const r = new FileReader();
     r.onload = () => res(String(r.result).replace(/^data:[^,]*,/, ''));
-    r.onerror = () => rej(new Error(t('Cannot read this image')));
+    r.onerror = () => rej(new Error(t('Couldn\'t read image')));
     r.readAsDataURL(file);
   });
   return post<UploadReply>('/api/v2/uploads', {

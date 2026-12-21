@@ -47,7 +47,7 @@ export function EstimateEdit({ issue: i }: { issue: Issue }) {
       max={1000}
       step={0.5}
       value={edit}
-      aria-label={t('Estimate (points)')}
+      aria-label={t('Estimate (pts)')}
       autoFocus
       onChange={(e) => setEdit(e.target.value)}
       onBlur={save}

@@ -46,9 +46,9 @@ for (const skin of SKINS) {
       await page.keyboard.press('c');
       const title = `J1 dispatch test ${skin} ${Date.now()}`;
       await field(page, skin, 'Title').fill(title);
-      if (skin === 'material3') await page.locator('.who label', { hasText: 'Dispatch to a free profile' }).click();
-      else await page.locator('.opt', { hasText: 'Dispatch to a free profile' }).click();
-      await field(page, skin, 'Budget cap (dollars; empty = no cap)').fill('2');
+      if (skin === 'material3') await page.locator('.who label', { hasText: 'Any free profile' }).click();
+      else await page.locator('.opt', { hasText: 'Any free profile' }).click();
+      await field(page, skin, 'Budget cap ($)').fill('2');
       await button(page, 'Create and dispatch').click();
       await expect(toast(page, /Created/)).toBeVisible();
       await expect(page.locator('.panel h2')).toHaveText(title);

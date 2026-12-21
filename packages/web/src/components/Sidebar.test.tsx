@@ -91,7 +91,7 @@ describe('board design B chrome', () => {
       const req = pick.mock.calls[0]![0];
       expect(req.groups.map((g: { label: string }) => g.label)).toEqual([
         'Data sources',
-        'Agent profiles (click to open settings)',
+        'Agent profiles',
       ]);
       req.onPick('a:opus');
       expect(push).toHaveBeenCalledWith('/settings');

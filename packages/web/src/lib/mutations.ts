@@ -12,7 +12,7 @@ import { type BoardData, forgetBoardEtag } from './queries';
 import { type WriteGate, writeGate } from './write-gate';
 
 export const FIXTURE_REFUSED = (): string =>
-  t('This is sample data and cannot be saved (connect to the Agent Hub service first)');
+  t('Sample data can\'t be saved');
 
 export type ActionOpts<T> = {
   /** Toast after success (Chinese). Omit for silent writes. */

@@ -36,7 +36,7 @@ export function cleanupResult(r: CleanupReply): string {
         v1: r.kept.map((k) => k.note || t('has uncommitted changes')).join(t(' / ')),
       })
     : '';
-  return tn(r.removed.length, 'Deleted {n} orphan worktree{kept}. Branches are all kept.', 'Deleted {n} orphan worktrees{kept}. Branches are all kept.', {
+  return tn(r.removed.length, 'Deleted {n} orphan worktree{kept}', 'Deleted {n} orphan worktrees{kept}', {
     kept,
   });
 }

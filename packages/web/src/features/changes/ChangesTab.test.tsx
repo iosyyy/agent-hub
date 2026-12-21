@@ -86,7 +86,7 @@ describe('ChangesTab', () => {
     const api = setup('run');
     const { container } = renderUi(<ChangesTab issueId="i_hub12" workspaceId={WID} />);
     expect(
-      await screen.findByText('This file has no text changes (maybe only permissions changed, or it is empty).'),
+      await screen.findByText('No text changes'),
     ).toBeInTheDocument();
     await openPanel();
     await screen.findByText('const a = 1;');
@@ -123,7 +123,7 @@ describe('ChangesTab', () => {
     // send review: dialog with an optional note, then the run gets it
     fireEvent.click(await screen.findByRole('button', { name: 'Send review (1)' }));
     const dlg = await screen.findByRole('dialog', { name: 'Send review comments' });
-    fireEvent.change(within(dlg).getByLabelText('More details (optional)'), {
+    fireEvent.change(within(dlg).getByLabelText('Extra notes'), {
       target: { value: 'Run the tests after the change' },
     });
     fireEvent.click(within(dlg).getByRole('button', { name: 'Send to the agent' }));

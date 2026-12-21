@@ -183,7 +183,7 @@ describe('ChatPane', () => {
     // the open chat hides the new-chat choices
     expect(screen.queryByLabelText('Model')).toBeNull();
     expect(screen.queryByLabelText('Permissions')).toBeNull();
-    expect(screen.queryByLabelText('Budget (dollars)')).toBeNull();
+    expect(screen.queryByLabelText('Budget ($)')).toBeNull();
   });
 
   it('shows the chat’s pending approval inline and decides it with the page token', async () => {

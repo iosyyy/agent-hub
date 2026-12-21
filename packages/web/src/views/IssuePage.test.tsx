@@ -106,7 +106,7 @@ describe('task page (design/issue-page.html)', () => {
         'href',
         '/project?id=p_agent-hub',
       );
-      expect(within(page).getByRole('link', { name: '⤡ Back to the board panel' })).toHaveAttribute(
+      expect(within(page).getByRole('link', { name: '⤡ Board panel' })).toHaveAttribute(
         'href',
         '/?issue=i_hub12',
       );
@@ -116,7 +116,7 @@ describe('task page (design/issue-page.html)', () => {
       expect([...page.querySelectorAll('.ipacts button')].map((x) => x.textContent)).toEqual([
         '+ Subtask',
         '🔗 Link a task',
-        '▶ Dispatch an agent',
+        '▶ Dispatch',
       ]);
       expect(within(page).getByRole('region', { name: 'Description' })).toHaveTextContent(
         'Group every conversation on this machine by requirement on a Jira-style board.',
@@ -190,12 +190,12 @@ describe('task page (design/issue-page.html)', () => {
     const page = await screen.findByTestId('issuepage');
     const pick = sh.pick as ReturnType<typeof vi.fn>;
     fireEvent.click(page.querySelector('.ipstat')!);
-    expect(pick.mock.lastCall![0].title).toBe('Which column');
+    expect(pick.mock.lastCall![0].title).toBe('Column');
     fireEvent.click(within(page).getByRole('button', { name: 'More actions' }));
     expect(pick.mock.lastCall![0].groups[0].items.map((x: { label: string }) => x.label)).toEqual([
       'Open in Claude',
       'Stop 2 runs',
-      'Link a doc or design…',
+      'Link a doc…',
       'Archive',
     ]);
     pick.mock.lastCall![0].onPick('doc');
@@ -203,7 +203,7 @@ describe('task page (design/issue-page.html)', () => {
     // three agents work on it: Assigned agent picks which one the tabs follow
     fireEvent.click(page.querySelector('.ipagent')!);
     const req = pick.mock.lastCall![0];
-    expect(req.title).toBe('Whose conversation and changes to show');
+    expect(req.title).toBe('Show agent');
     expect(req.groups[0].items).toHaveLength(3);
     req.onPick('w_hub12');
     expect(await within(page).findByText('Opus 5.5 · Desktop conversation')).toBeInTheDocument();

@@ -8,7 +8,7 @@ import { t } from '@/i18n';
 
 export const MODE_LABEL: Record<string, string> = {
   get approve() {
-    return t('approve (each tool call waits for your approval)');
+    return t('approve (approve each tool call)');
   },
 };
 const USE: Record<string, string> = {
@@ -27,8 +27,8 @@ export type RunBody = { profile: string; budget_usd?: number; permission_mode?: 
 
 /** Short Chinese text for an account failure (spend cap, quota), the CLI's own words otherwise. */
 export function blockedText(reason: string) {
-  if (/spend cap/i.test(reason)) return t('The workspace spend cap is used up');
-  if (/usage limit|rate.?limit/i.test(reason)) return t('The usage limit was reached');
+  if (/spend cap/i.test(reason)) return t('Workspace spend cap reached');
+  if (/usage limit|rate.?limit/i.test(reason)) return t('Usage limit reached');
   if (/quota|credit/i.test(reason)) return t('Not enough quota or balance');
   return reason.length > 60 ? `${reason.slice(0, 60)}…` : reason;
 }
@@ -50,13 +50,13 @@ export function parseBudget(raw: string): number | null | 'bad' {
   return Number.isFinite(b) && b > 0 ? b : 'bad';
 }
 
-export const BUDGET_LABEL = (): string => t('Budget cap (dollars; empty = no cap)');
+export const BUDGET_LABEL = (): string => t('Budget cap ($)');
 
 /** The budget field's placeholder: "No cap", or the configured default an empty field falls back to. */
 export const budgetPlaceholder = (def: number | null | undefined) =>
-  typeof def === 'number' && def > 0 ? t('Empty uses the default ${def}', { def }) : t('No cap');
+  typeof def === 'number' && def > 0 ? t('Default ${def}', { def }) : t('No cap');
 
-/** "Who does it" + budget + permission mode, shared by New task and + Dispatch another. `todo` adds "Create only, dispatch later". */
+/** "Agent" + budget + permission mode, shared by New task and + Dispatch another. `todo` adds "Create only". */
 export function useRunFields(caps: Capabilities | undefined, opts: { todo: boolean }) {
   const [who, setWho] = useState<string>(opts.todo ? 'todo' : 'free');
   const [budget, setBudget] = useState('');
@@ -74,7 +74,7 @@ export function useRunFields(caps: Capabilities | undefined, opts: { todo: boole
     if (!profile) return { error: t('No profile available') };
     const b = parseBudget(budget);
     if (b === 'bad')
-      return { error: t('The budget must be a number above 0 (dollars), or empty = no cap') };
+      return { error: t('Budget must be above $0, or empty') };
     const m = mode || caps?.default_permission_mode || '';
     return {
       body: {
@@ -114,30 +114,30 @@ export function RunFields({
   const { free } = run;
   const freeSub = free
     ? free.running < free.cap
-      ? t('Now {label} ({running} / {cap} running)', {
+      ? t('{label} · {running} / {cap} running', {
           label: free.label,
           running: free.running,
           cap: free.cap,
         })
-      : t('All busy; queued for {label}', { label: free.label })
+      : t('All busy, queued for {label}', { label: free.label })
     : t('No profile available');
   const options: Array<{ id: string; label: string; sub: string }> = [
     ...(run.todo
       ? [
           {
             id: 'todo',
-            label: t('Create only, dispatch later'),
-            sub: t('Put it in "To do" to dispatch later or do it yourself'),
+            label: t('Create only'),
+            sub: t('Goes to To do'),
           },
         ]
       : []),
-    { id: 'free', label: t('Dispatch to a free profile'), sub: freeSub },
+    { id: 'free', label: t('Any free profile'), sub: freeSub },
     // every configured tier is offered (the grid wraps to another row); none is hidden to fit the draft's 2 × 2
     ...run.profiles.map((p) => ({
       id: p.name,
       label: p.label,
       sub: p.blocked
-        ? t('Unavailable for now: {v0} ({v1})', {
+        ? t('Unavailable: {v0} ({v1})', {
             v0: blockedText(p.blocked.reason),
             v1: agoText(p.blocked.at),
           })
@@ -152,8 +152,8 @@ export function RunFields({
       {showWho ? (
         m3 ? (
           <div>
-            <div className="flabel">{t('Who does it')}</div>
-            <div className="who" role="radiogroup" aria-label={t('Who does it')}>
+            <div className="flabel">{t('Agent')}</div>
+            <div className="who" role="radiogroup" aria-label={t('Agent')}>
               {options.map((o) => (
                 <label
                   key={o.id}
@@ -171,8 +171,8 @@ export function RunFields({
           </div>
         ) : (
           <div className="f">
-            <label>{t('Who does it')}</label>
-            <div className="opts" role="radiogroup" aria-label={t('Who does it')}>
+            <label>{t('Agent')}</label>
+            <div className="opts" role="radiogroup" aria-label={t('Agent')}>
               {options.map((o) => (
                 <div
                   key={o.id}
@@ -214,7 +214,7 @@ export function RunFields({
                 ? t('Default ({default_permission_mode})', {
                     default_permission_mode: caps.default_permission_mode,
                   })
-                : t('You set the default'),
+                : t('Set by you'),
             },
             ...modes.map((m) => ({ value: m, label: MODE_LABEL[m] ?? m })),
           ]}

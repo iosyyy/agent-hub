@@ -164,7 +164,7 @@ function CommentBox({
           onChange={setText}
           rows={3}
           label={t('Comment on {where}', { where })}
-          placeholder={t('This line is included when it is sent to the agent')}
+          placeholder={t('Sent to the agent with this line')}
         />
       ) : (
         <TextArea
@@ -172,7 +172,7 @@ function CommentBox({
           onChange={setText}
           ariaLabel={t('Review comment')}
           placeholder={t(
-            'Comment on {where} (this line is included when it is sent to the agent)',
+            'Comment on {where}',
             { where },
           )}
         />
@@ -201,7 +201,7 @@ type RowsProps = {
 function lnProps(l: DiffLine | null, onOpen: (a: Anchor) => void) {
   const a = l ? anchorOf(l) : null;
   if (!a) return {};
-  const label = t('Write a review comment on {v0}line {line}', {
+  const label = t('Comment on {v0}line {line}', {
     v0: a.side === 'old' ? t('old version ') : '',
     line: a.line,
   });
@@ -390,21 +390,21 @@ function FileView({
     );
   };
   let body: React.ReactNode;
-  if (diff.isLoading) body = <Note>{t("Reading this file's changes…")}</Note>;
+  if (diff.isLoading) body = <Note>{t("Loading changes…")}</Note>;
   else if (diff.error)
     body = (
       <Note error>
-        {t("Cannot read this file's changes: ")}
+        {t("Couldn't load changes: ")}
         {errMsg(diff.error)}
       </Note>
     );
-  else if (diff.data?.binary) body = <Note>{t('Binary file; content not shown.')}</Note>;
+  else if (diff.data?.binary) body = <Note>{t('Binary file not shown')}</Note>;
   else if (diff.data?.too_large)
-    body = <Note>{t('File too large (over 2 MB or 20,000 lines); not shown here.')}</Note>;
+    body = <Note>{t('Too large to show: over 2 MB or 20,000 lines')}</Note>;
   else if (diff.data && !diff.data.hunks.length)
     body = (
       <Note>
-        {t('This file has no text changes (maybe only permissions changed, or it is empty).')}
+        {t('No text changes')}
       </Note>
     );
   else if (diff.data) {
@@ -425,7 +425,7 @@ function FileView({
         </div>
         {fold.hidden ? (
           <Note>
-            {t('{n} more lines not shown (drawing too many at once is slow).', { n: fold.hidden })}{' '}
+            {t('{n} more lines not shown', { n: fold.hidden })}{' '}
             <Button variant="text" onClick={() => setShowAll(true)}>
               {t('Show anyway')}
             </Button>
@@ -497,17 +497,17 @@ export function ChangesTab({ workspaceId: wid }: WorkspaceTabProps) {
         setSendOpen(false);
         setExtra('');
         if (r.via === 'run')
-          toast.show(t('Sent to the agent ({sent} comments)', { sent: r.sent }), 'ok');
+          toast.show(t('Sent {sent} comments to the agent', { sent: r.sent }), 'ok');
         else setCopy(r.text);
       },
       onError: (e) => toast.show(errMsg(e), 'error'),
     });
 
-  if (files.isLoading) return <Note>{t('Reading the changes…')}</Note>;
+  if (files.isLoading) return <Note>{t('Loading changes…')}</Note>;
   if (files.error)
     return (
       <Note error>
-        {t('Cannot read the changes: ')}
+        {t('Couldn\'t load changes: ')}
         {errMsg(files.error)}
       </Note>
     );
@@ -538,7 +538,7 @@ export function ChangesTab({ workspaceId: wid }: WorkspaceTabProps) {
           variant="primary"
           icon="send"
           disabled={!pendingCount}
-          title={pendingCount ? undefined : t('No unsent review comments yet')}
+          title={pendingCount ? undefined : t('No pending comments')}
           onClick={() => setSendOpen(true)}
         >
           {pendingCount ? t('Send review ({pendingCount})', { pendingCount }) : t('Send review')}
@@ -569,7 +569,7 @@ export function ChangesTab({ workspaceId: wid }: WorkspaceTabProps) {
               {t('Cancel')}
             </Button>
             <Button variant="primary" onClick={doSend} disabled={send.isPending}>
-              {isRun ? t('Send to the agent') : t('Make text')}
+              {isRun ? t('Send to the agent') : t('Generate text')}
             </Button>
           </>
         }
@@ -581,12 +581,12 @@ export function ChangesTab({ workspaceId: wid }: WorkspaceTabProps) {
           )}
           {isRun
             ? t("sent to this run's agent, which continues in the same worktree.")
-            : t('This was not dispatched by Agent Hub; text is made for you to copy to Claude.')}
+            : t('Not an Agent Hub run: copy the text to Claude')}
         </div>
         <TextArea
           value={extra}
           onChange={setExtra}
-          label={t('More details (optional)')}
+          label={t('Extra notes')}
           placeholder={t('e.g. run tests/test_writes.py after the change')}
         />
       </Dialog>
@@ -595,7 +595,7 @@ export function ChangesTab({ workspaceId: wid }: WorkspaceTabProps) {
         onClose={() => setCopy('')}
         title={t('Copy to Claude')}
         hint={t(
-          'This was not dispatched by Agent Hub, so the board cannot send the message for you. Copy the text below and paste it into Claude. The comments are marked as sent.',
+          'Not an Agent Hub run, so it can\'t be sent from here. Paste this into Claude. Comments are marked as sent.',
         )}
         text={copy}
       />

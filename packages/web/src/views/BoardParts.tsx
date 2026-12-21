@@ -191,11 +191,11 @@ function AgentFilter({ board }: { board: Board | undefined }) {
             type="button"
             className={on ? 'agav on' : 'agav'}
             aria-pressed={on}
-            aria-label={t('Only tasks of the {name} profile', { name })}
+            aria-label={t('Only {name}', { name })}
             title={
               on
-                ? t('Only {name} (click to clear)', { name })
-                : t('Only tasks of the {name} profile', { name })
+                ? t('Only {name}', { name })
+                : t('Only {name}', { name })
             }
             onClick={() => pick(a.profile)}
           >
@@ -414,7 +414,7 @@ export function FilterBar({
               onClick={() => set({ active: !f.active })}
             />
             <Chip
-              label={t('Only mine to handle')}
+              label={t('Needs me only')}
               selected={f.mine}
               onClick={() => set({ mine: !f.mine })}
             />
@@ -468,7 +468,7 @@ function AddButton() {
   );
 }
 
-/** Done's "Show N done earlier" / "Only those done in the last 24 hours" switch. */
+/** Done's "Show N done earlier" / "Done in last 24 h" switch. */
 function MoreDone({
   hidden,
   open,
@@ -482,8 +482,8 @@ function MoreDone({
   return (
     <button className="more-done" type="button" onClick={onToggle}>
       {open
-        ? t('Only those done in the last 24 hours')
-        : t('Show {hidden} done earlier', { hidden })}
+        ? t('Done in last 24 h')
+        : t('Show {hidden} older', { hidden })}
     </button>
   );
 }
@@ -528,7 +528,7 @@ export function Columns({
       <div className="board">
         <div className="empty">
           <h3>{t('No tasks yet')}</h3>
-          {t('Press C to create one, or wait for agents to start work and they appear here')}
+          {t('Press C to create one')}
         </div>
       </div>
     );
@@ -603,7 +603,7 @@ function Wip({ board, col, n }: { board: Board | undefined; col: Column; n: numb
       className="wipn"
       title={
         n > max
-          ? t('Over the column limit {max} (change it in Settings)', { max })
+          ? t('Over limit {max}', { max })
           : t('Column limit {max}', { max })
       }
     >
@@ -677,7 +677,7 @@ function Lanes({
           </div>
         ))}
       </div>
-      {lanes.length ? null : <div className="lnone">{t('No tasks match the filters')}</div>}
+      {lanes.length ? null : <div className="lnone">{t('No matching tasks')}</div>}
       {lanes.map((l) => {
         // a lane whose tasks are all done starts folded; opening it
         // is remembered as open:<key>, folding a busy lane as <key>
@@ -693,7 +693,7 @@ function Lanes({
               onClick={() => (drag.dragged() ? undefined : flip())}
               onPointerDown={drag.onHead(l.key)}
               onKeyDown={drag.onKey(l.key)}
-              title={t('{v0} this lane · drag to reorder (Alt+↑/↓)', {
+              title={t('{v0} · drag to reorder (Alt+↑/↓)', {
                 v0: open ? t('Collapse') : t('Expand'),
               })}
             >

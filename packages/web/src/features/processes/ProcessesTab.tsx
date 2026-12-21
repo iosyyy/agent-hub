@@ -71,17 +71,17 @@ export function ProcessesTab({ workspaceId: wid }: WorkspaceTabProps) {
     if (el && live) el.scrollTop = el.scrollHeight;
   }, [lines.length, live]);
 
-  if (!rid) return <Note>{t('Only runs dispatched by Agent Hub have a process list.')}</Note>;
-  if (list.isLoading) return <Note>{t('Reading processes…')}</Note>;
+  if (!rid) return <Note>{t('Only Agent Hub runs have processes')}</Note>;
+  if (list.isLoading) return <Note>{t('Loading processes…')}</Note>;
   if (list.error)
     return (
       <Note error>
-        {t('Cannot read processes: ')}
+        {t('Couldn\'t load processes: ')}
         {errMsg(list.error)}
       </Note>
     );
   if (!procs.length)
-    return <Note>{t('This run has no process yet (it may still be queued).')}</Note>;
+    return <Note>{t('No process yet. It may be queued')}</Note>;
   return (
     <div className="procs">
       <div className="plist" role="listbox" aria-label={t('Processes')}>
@@ -110,15 +110,15 @@ export function ProcessesTab({ workspaceId: wid }: WorkspaceTabProps) {
             <StateBadge state={sel.state} />
             <span className="grow" />
             <span className="why">
-              {live ? t('Refreshes every 3 seconds while running') : t('Finished')}
-              {sel.kind === 'agent' ? t(' · summary only, no raw tool output') : ''}
+              {live ? t('Refreshes every 3 s') : t('Finished')}
+              {sel.kind === 'agent' ? t(' · summary only') : ''}
             </span>
           </div>
           <pre ref={pre}>
             {log.isLoading
-              ? t('Reading the log…')
+              ? t('Loading log…')
               : log.error
-                ? t('Cannot read the log: {v0}', { v0: errMsg(log.error) })
+                ? t('Couldn\'t load log: {v0}', { v0: errMsg(log.error) })
                 : lines.length
                   ? lines.join('\n')
                   : t('(no output yet)')}

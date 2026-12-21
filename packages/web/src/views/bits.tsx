@@ -130,7 +130,7 @@ export function FixtureTag({ on }: { on: boolean }) {
     <span
       className="tag"
       title={t(
-        'Not connected to /api/v2/board; showing the sample data bundled with the front end',
+        'Not connected; showing sample data',
       )}
     >
       {t('Sample data')}
@@ -174,7 +174,7 @@ export function PrioChip({
         className={cls}
         onClick={onClick}
         id={id}
-        title={x ? t('Priority: {v0} (click to change)', { v0: x[1] }) : t('Set priority')}
+        title={x ? t('Priority: {v0}', { v0: x[1] }) : t('Set priority')}
         aria-haspopup="dialog"
       >
         {inner}
@@ -326,7 +326,7 @@ export function ReqChip({
     <button
       type="button"
       className="proj"
-      title={t('Requirement: {name} (click to change)', { name })}
+      title={t('Requirement: {name}', { name })}
       aria-haspopup="dialog"
       onClick={(e: MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();

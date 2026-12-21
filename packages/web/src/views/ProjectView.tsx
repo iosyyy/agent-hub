@@ -95,7 +95,7 @@ export function ProjectView() {
           </div>
         </div>
         <div className="note">
-          {t('It may have been merged or archived.')}
+          {t('It may have been merged or archived')}
           <Link className="link" href="/">
             {t('Back to the board')}
           </Link>
@@ -206,7 +206,7 @@ function ReqMain({ board, p, fixture }: { board: Board; p: Project; fixture: boo
         <Link
           className="h1me"
           href={`/project?id=${encodeURIComponent(p.id)}`}
-          title={t('Requirement key (link can be copied)')}
+          title={t('Requirement key')}
         >
           {rid || projectName(p)}
         </Link>
@@ -233,7 +233,7 @@ function ReqMain({ board, p, fixture }: { board: Board; p: Project; fixture: boo
             }}
           />
         ) : (
-          <h1 title={t('Click to rename')} onClick={() => setRename(p.title)}>
+          <h1 title={t('Rename')} onClick={() => setRename(p.title)}>
             {projectUnnamed(p) ? (
               <span className="untitled">{projectName(p)}</span>
             ) : (
@@ -263,7 +263,7 @@ function ReqMain({ board, p, fixture }: { board: Board; p: Project; fixture: boo
       ) : (
         <p
           className={description ? 'rdesc' : 'rdesc h1empty'}
-          title={t('Click to edit the description')}
+          title={t('Edit description')}
           onClick={() => setDesc(p.body ?? description)}
         >
           {description || t('Add a description…')}
@@ -271,7 +271,7 @@ function ReqMain({ board, p, fixture }: { board: Board; p: Project; fixture: boo
       )}
       <section className="rsec" aria-label={t('Subtasks')}>
         <div className="h1hd">
-          <span>{t('Subtasks (split by role)')}</span>
+          <span>{t('Subtasks by role')}</span>
           <span className="h1r">
             {prog.pct}
             {t('% done')}
@@ -302,7 +302,7 @@ function ReqMain({ board, p, fixture }: { board: Board; p: Project; fixture: boo
               <th>{t('Number')}</th>
               <th>{t('Content')}</th>
               <th>{t('Status')}</th>
-              <th>{t('Agent working on it')}</th>
+              <th>{t('Agent')}</th>
             </tr>
           </thead>
           <tbody>
@@ -358,7 +358,7 @@ function ReqMain({ board, p, fixture }: { board: Board; p: Project; fixture: boo
               <tr className="h1empty">
                 <td colSpan={5}>
                   {t(
-                    'No subtasks yet: click "+ New subtask", or let an agent file into this requirement with link_requirement',
+                    'No subtasks yet',
                   )}
                 </td>
               </tr>
@@ -399,7 +399,7 @@ function ReqMain({ board, p, fixture }: { board: Board; p: Project; fixture: boo
       <section className="rsec" aria-label={t('Activity')}>
         <div className="h1hd">
           <span>{t('Activity')}</span>
-          <span className="h1r">{t('History, newest first')}</span>
+          <span className="h1r">{t('History')}</span>
         </div>
         <div className="rlist">
           <ActivityList board={board} list={rows} onOpen={s.openIssue} limit={20} />
@@ -444,7 +444,7 @@ function ReqSide({ board, p }: { board: Board; p: Project }) {
           items: [
             {
               value: 'auto',
-              label: t('Follow the subtasks (automatic)'),
+              label: t('Auto (from subtasks)'),
               sub: p.status_manual ? '' : t('current'),
             },
             ...(['todo', 'running', 'done'] as const).map((x) => ({
@@ -469,7 +469,7 @@ function ReqSide({ board, p }: { board: Board; p: Project }) {
       anchor,
       title: t('Theme'),
       placeholder: t('Filter or type a new theme'),
-      note: t('A theme you chose; agents will not change it'),
+      note: t('Locked'),
       groups: [
         {
           items: themes.map((tv) => ({
@@ -479,7 +479,7 @@ function ReqSide({ board, p }: { board: Board; p: Project }) {
             sub: tv === p.theme ? t('current') : '',
           })),
         },
-        { items: p.theme ? [{ value: 'none', label: t('No theme (clear)') }] : [] },
+        { items: p.theme ? [{ value: 'none', label: t('No theme') }] : [] },
       ],
       extra: (q) =>
         q && !themes.some((tv) => tv === q.trim())
@@ -524,7 +524,7 @@ function ReqSide({ board, p }: { board: Board; p: Project }) {
   const addEta = (anchor: HTMLElement) =>
     pick({
       anchor,
-      title: t('Which role to set a planned finish date for'),
+      title: t('Role'),
       search: false,
       groups: [
         {
@@ -544,7 +544,7 @@ function ReqSide({ board, p }: { board: Board; p: Project }) {
         data-st={status}
         onClick={(e) => setStatus(el(e))}
         aria-haspopup="dialog"
-        title={p.status_manual ? t('A status you set by hand') : t('Follows the subtasks')}
+        title={p.status_manual ? t('Status: locked') : t('From subtasks')}
       >
         {STATUS_LABEL[status]} ▾
       </button>
@@ -588,7 +588,7 @@ function ReqSide({ board, p }: { board: Board; p: Project }) {
             <span
               className="h1hint"
               title={t(
-                'The requirement has no priority of its own: showing the highest among its subtasks; click to set one',
+                'Highest of its subtasks',
               )}
             >
               {t('from subtasks')}
@@ -673,14 +673,14 @@ function ReqSide({ board, p }: { board: Board; p: Project }) {
           type="button"
           onClick={() =>
             act(() => patchProject(p.id, { archived: !p.archived }), {
-              ok: p.archived ? t('Unarchived') : t('Archived (no longer shown in the sidebar)'),
+              ok: p.archived ? t('Unarchived') : t('Archived'),
             })
           }
         >
           {p.archived ? t('Unarchive') : t('Archive')}
         </button>
         <Link href={`/?space=${encodeURIComponent(p.space ?? '')}`} style={{ color: 'var(--sec)' }}>
-          {t('View on the board')}
+          {t('View on board')}
         </Link>
         {s.archived ? null : (
           <span style={{ color: 'var(--ter)' }}>

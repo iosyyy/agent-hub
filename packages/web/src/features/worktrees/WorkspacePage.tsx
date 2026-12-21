@@ -46,15 +46,15 @@ export function WorkspacePage() {
           <div className="empty">
             <h3>
               {loading
-                ? t('Reading the board…')
+                ? t('Loading board…')
                 : wid
                   ? t('Workspace not found')
-                  : t('No workspace given')}
+                  : t('No workspace specified')}
             </h3>
             {loading ? null : (
               <div>
                 {t(
-                  'It may have been deleted, or the board has not found it yet. Go back to the worktree list and pick one.',
+                  'It may have been deleted. Pick one from Worktrees',
                 )}
               </div>
             )}

@@ -49,18 +49,18 @@ function PrComments({ wid, url, number }: { wid: string; url: string; number: nu
       </h3>
       {q.isLoading ? (
         <div className="step" style={muted}>
-          {t('Reading PR comments…')}
+          {t('Loading PR comments…')}
         </div>
       ) : null}
       {q.error ? (
         <div className="step" style={muted}>
-          {t('Cannot read PR comments: ')}
+          {t('Couldn\'t load PR comments: ')}
           {errMsg(q.error)}
         </div>
       ) : null}
       {q.data && !q.data.comments.length ? (
         <div className="step" style={muted}>
-          {t('No comments on the PR yet.')}
+          {t('No PR comments yet')}
         </div>
       ) : null}
       {(q.data?.comments ?? []).map((c, n) => (
@@ -107,7 +107,7 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
       if (a === 'rebase') {
         const r = await post<RebaseReply>(gitUrl(wid, '/rebase'));
         if (!r.ok)
-          throw new Error(r.error || t('The rebase hit conflicts and stopped in the middle'));
+          throw new Error(r.error || t('Rebase stopped on conflicts'));
         return t('Rebased onto {onto}{v1}', {
           onto: r.onto,
           v1: r.note ? t(' ({note})', { note: r.note }) : '',
@@ -152,11 +152,11 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
     },
   });
 
-  if (st.isLoading) return <Note>{t('Reading git status…')}</Note>;
+  if (st.isLoading) return <Note>{t('Loading git status…')}</Note>;
   if (st.error || !st.data)
     return (
       <Note error>
-        {t('Cannot read git status: ')}
+        {t('Couldn\'t load git status: ')}
         {errMsg(st.error)}
       </Note>
     );
@@ -203,8 +203,8 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
         {s.rebase_in_progress ? (
           <div className="conflict" style={m3 ? undefined : { marginTop: 10 }}>
             <b>
-              {t('Rebase stopped in the middle: ')}
-              {s.conflicts.length} {t(' files have conflicts')}
+              {t('Rebase paused: ')}
+              {s.conflicts.length} {t(' files in conflict')}
             </b>
             {s.conflicts.length ? (
               <ul>
@@ -312,7 +312,7 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
           ))
         ) : (
           <div className="step" style={muted}>
-            {t('The workspace is clean.')}
+            {t('Working tree clean')}
           </div>
         )}
       </div>
@@ -322,7 +322,7 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
         <div className="box">
           <h3>{t('PR comments')}</h3>
           <div className="step" style={muted}>
-            {t('No PR yet. Once a draft PR exists, its GitHub comments show here.')}
+            {t('No PR yet')}
           </div>
         </div>
       )}
@@ -366,7 +366,7 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
           <>
             {cancel}
             <Button variant="primary" onClick={() => act.mutate('pr')} disabled={busy}>
-              {t('Push and create a draft PR')}
+              {t('Push and create PR')}
             </Button>
           </>
         }
@@ -378,11 +378,11 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
             '. Empty fields are filled in: the title is the task title; the description has the task, the latest report and the commit list. The board never merges it.',
           )}
         </div>
-        <TextField value={prTitle} onChange={setPrTitle} label={t('Title (optional)')} />
+        <TextField value={prTitle} onChange={setPrTitle} label={t('Title')} />
         <TextArea
           value={prBody}
           onChange={setPrBody}
-          label={t('Description (optional)')}
+          label={t('Description')}
           rows={5}
         />
       </Dialog>
@@ -404,7 +404,7 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
         }
       >
         <div className="hint" style={m3 ? undefined : { marginBottom: 12 }}>
-          {t('Changes, ahead / behind, rebase and PR all use it. Stored on this workspace only.')}
+          {t('Used for diff, rebase and PR. This workspace only')}
         </div>
         <TextField
           value={target}
@@ -418,7 +418,7 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
         onClose={() => setCopy('')}
         title={t('Copy to Claude')}
         hint={t(
-          'This was not dispatched by Agent Hub, so the board cannot send the message for you. Copy the text below and paste it into Claude.',
+          'Not an Agent Hub run, so it can\'t be sent from here. Paste this into Claude.',
         )}
         text={copy}
       />

@@ -115,7 +115,7 @@ export async function fetchBoard(opts: {
   } catch {
     if (opts.firstLoad) return { kind: 'fixture', board: fixtureBoard() };
     throw new ApiError(
-      t('Cannot reach the Agent Hub service (127.0.0.1); showing the last data'),
+      t('Can\'t reach Agent Hub; showing cached data'),
       0,
     );
   }
@@ -128,7 +128,7 @@ export async function fetchBoard(opts: {
   try {
     data = await r.json();
   } catch {
-    throw new ApiError(t('The board data has the wrong format (not JSON)'), r.status);
+    throw new ApiError(t('Board data is malformed'), r.status);
   }
   return { kind: 'board', board: normalizeBoard(data), etag: r.headers.get('ETag') ?? '' };
 }
@@ -141,7 +141,7 @@ async function errorText(r: Response): Promise<string> {
     /* not JSON */
   }
   const tv = await r.text().catch(() => '');
-  return tv && tv.length < 200 ? tv : t('The API returned {status}', { status: r.status });
+  return tv && tv.length < 200 ? tv : t('Request failed ({status})', { status: r.status });
 }
 
 /** The decision token the server stamps into the pages it serves (`<meta name="agent-hub-token">`, docs/api-v3.md § H). */
@@ -153,7 +153,7 @@ export function decisionToken(
 
 export const NO_TOKEN = (): string =>
   t(
-    'This page has no confirmation token: approve from the board the Agent Hub service opened (a dev preview cannot approve)',
+    'No approval token. Open this page from Agent Hub',
   );
 
 type Method = 'POST' | 'PATCH' | 'DELETE';
@@ -184,14 +184,14 @@ export async function write<T>(
   try {
     r = await f(path, { method, headers, body: JSON.stringify(body ?? {}) });
   } catch {
-    throw new ApiError(t('Cannot reach the Agent Hub service; not saved'), 0);
+    throw new ApiError(t('Can\'t reach Agent Hub; not saved'), 0);
   }
   if (!r.ok) throw new ApiError(await errorText(r), r.status);
   try {
     return (await r.json()) as T;
   } catch {
     throw new ApiError(
-      t('The service did not answer with JSON; not sure whether it was saved'),
+      t('Bad response; may not be saved'),
       r.status,
     );
   }
@@ -205,13 +205,13 @@ export async function read<T>(path: string, fetchImpl?: Fetch, signal?: AbortSig
     r = await f(path, { cache: 'no-store', signal });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new ApiError(t('Cannot reach the Agent Hub service'), 0);
+    throw new ApiError(t('Can\'t reach Agent Hub'), 0);
   }
   if (!r.ok) throw new ApiError(await errorText(r), r.status);
   try {
     return (await r.json()) as T;
   } catch {
-    throw new ApiError(t('The service did not answer with JSON'), r.status);
+    throw new ApiError(t('Bad response from Agent Hub'), r.status);
   }
 }
 

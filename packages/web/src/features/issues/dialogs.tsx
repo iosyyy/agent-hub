@@ -62,7 +62,7 @@ export function ProjectDialog({
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const ok = async () => {
-    if (!title.trim()) return toast.show(t('The name cannot be empty'), 'error');
+    if (!title.trim()) return toast.show(t('Enter a name'), 'error');
     setBusy(true);
     const r = await act(
       () => createProject({ title: title.trim(), ...(key.trim() ? { key: key.trim() } : {}) }),
@@ -89,15 +89,15 @@ export function ProjectDialog({
           placeholder={t('e.g. Catalog narrow-screen fix')}
         />
         <TextField
-          label={t('Ticket key (optional)')}
+          label={t('Ticket key')}
           value={key}
           onChange={setKey}
           placeholder={t('e.g. ACME-2001')}
         />
       </div>
       <div className="hint">
-        {t('Requirements you create are pinned by default.')}
-        {then ? t('Once created, this task goes into it and is recorded as "pinned by hand".') : ''}
+        {t('New requirements are pinned')}
+        {then ? t('This task moves into it') : ''}
       </div>
     </Dialog>
   );
@@ -129,7 +129,7 @@ export function DispatchDialog({
   const ok = async () => {
     const v = run.value();
     if ('error' in v) return toast.show(v.error, 'error');
-    if (images.uploading) return toast.show(t('Images are still uploading'), 'error');
+    if (images.uploading) return toast.show(t('Images still uploading'), 'error');
     setBusy(true);
     const r = await act(
       () =>
@@ -140,7 +140,7 @@ export function DispatchDialog({
         }),
       {
         ok: (x) =>
-          x.run.state === 'queued' ? t('Dispatched; queued for a free slot') : t('Dispatched'),
+          x.run.state === 'queued' ? t('Dispatched, waiting for a slot') : t('Dispatched'),
       },
     );
     setBusy(false);
@@ -166,7 +166,7 @@ export function DispatchDialog({
           title={
             caps?.dispatch
               ? undefined
-              : t('No repo or runner found on this machine; dispatching is not possible for now')
+              : t('No repo or agent found; can\'t dispatch')
           }
         />
       }
@@ -178,11 +178,11 @@ export function DispatchDialog({
       <div onPaste={images.onPaste} style={{ display: 'contents' }}>
         <RunFields run={run} board={board} />
         <TextArea
-          label={t('More details (optional, added after the task description for the agent)')}
+          label={t('Extra notes')}
           value={note}
           onChange={setNote}
           rows={3}
-          placeholder={t('What should it do differently this time')}
+          placeholder={t('What to change this time')}
         />
         <ImageStrip images={images} />
       </div>
@@ -219,9 +219,9 @@ export function DocDialog({
       : '';
   const port = board?.capabilities?.content_port ?? 18801;
   const ok = async () => {
-    if (!title.trim()) return toast.show(t('The title cannot be empty'), 'error');
+    if (!title.trim()) return toast.show(t('Enter a title'), 'error');
     if (!path.trim() && !content.trim())
-      return toast.show(t('Give a local file path, or paste the content'), 'error');
+      return toast.show(t('Add a file path or paste content'), 'error');
     setBusy(true);
     const body = {
       title: title.trim(),
@@ -238,7 +238,7 @@ export function DocDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={target.issue_id ? t('Link a doc to the task') : t('Add a doc to the requirement')}
+      title={target.issue_id ? t('Link a doc') : t('Add a doc')}
       actions={<Actions onClose={onClose} label={t('Link')} onOk={ok} busy={busy} />}
     >
       {owner ? <div className="hint">{owner}</div> : null}
@@ -259,14 +259,14 @@ export function DocDialog({
           }))}
         />
         <TextField
-          label={t('Local file (absolute path, .html or .md)')}
+          label={t('Local file (.html or .md)')}
           value={path}
           onChange={setPath}
           placeholder={t('/Users/you/…/index.html')}
         />
       </div>
       <TextArea
-        label={t('Or paste the content')}
+        label={t('Or paste content')}
         value={content}
         onChange={setContent}
         rows={4}
