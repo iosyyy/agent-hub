@@ -25,3 +25,16 @@ for (const skin of ['material3', 'board-v2'] as const) {
     await expect.poll(() => lanes.count()).toBe(before);
   });
 }
+
+// The choice is kept in this browser: leaving the board and coming back (a link without ?active) keeps it on.
+test('Only in progress survives a page switch', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Only in progress' }).click();
+  await expect(page).toHaveURL(/active=1/);
+  await page.locator('#side .s3-nav').getByText('Docs', { exact: true }).click();
+  await expect(page).toHaveURL(/\/docs/);
+  await page.locator('#side .s3-nav').getByText('Board', { exact: true }).click();
+  await expect(page).toHaveURL(/active=1/);
+  await expect(page.getByRole('button', { name: 'Only in progress' })).toHaveAttribute('aria-pressed', 'true');
+});

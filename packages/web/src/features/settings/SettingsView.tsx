@@ -603,8 +603,7 @@ function WipLimits({ s }: { s: SettingsData }) {
             )}
           </span>
         </div>
-      </div>
-      <div className="wipgrid">
+        <div className="wipgrid">
         {COLS.map(([c, label]) => (
           <label key={c} className="wipcell">
             <span>{label}</span>
@@ -622,6 +621,7 @@ function WipLimits({ s }: { s: SettingsData }) {
             />
           </label>
         ))}
+      </div>
       </div>
     </section>
   );

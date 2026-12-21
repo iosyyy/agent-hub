@@ -410,9 +410,7 @@ export function activeIssueFilter(list: Issue[]): (i: Issue) => boolean {
 
 export function filterIssues(b: Board | undefined, list: Issue[], f: Filters): Issue[] {
   const q = f.q.trim().toLowerCase();
-  const active = f.active ? activeIssueFilter(list) : null;
-  return list.filter((i) => {
-    if (active && !active(i)) return false;
+  const kept = list.filter((i) => {
     if (i.archived && !f.archived) return false;
     if (f.space && i.space !== f.space) return false;
     if (f.repo && i.repo !== f.repo) return false;
@@ -440,6 +438,11 @@ export function filterIssues(b: Board | undefined, list: Issue[], f: Filters): I
     }
     return true;
   });
+  // Decided on what the other filters kept: an archived or out-of-space task in progress must not keep a lane whose
+  // visible tasks are all done (2026-12-21: such a lane showed only "Show 3 earlier").
+  if (!f.active) return kept;
+  const active = activeIssueFilter(kept);
+  return kept.filter(active);
 }
 
 /** Repos with live issues, in first-seen order, with counts. */

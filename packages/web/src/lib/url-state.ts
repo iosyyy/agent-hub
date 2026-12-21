@@ -176,10 +176,45 @@ function mirror(s: UrlState, mode: 'push' | 'replace') {
   else window.history.replaceState(window.history.state, '', url);
 }
 
+// Board view choices the user expects to keep when they leave and come back (2026-12-21):
+// "Only in progress", "Show archived" and the lane grouping. Saved in this browser; a URL that names one wins.
+const PREFS_KEY = 'agent-hub.board.prefs';
+type Prefs = Pick<UrlState, 'active' | 'archived' | 'lanes'>;
+const PREF_PARAMS = { active: 'active', archived: 'archived', lanes: 'lanes' } as const;
+
+function readPrefs(): Partial<Prefs> {
+  try {
+    const v = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+}
+
+function savePrefs(s: UrlState): void {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ active: s.active, archived: s.archived, lanes: s.lanes }));
+  } catch {
+    /* private mode: the choice lasts for this visit */
+  }
+}
+
+/** The URL's state, with saved board choices filled in for the parameters the URL does not name. */
+export function withPrefs(s: UrlState, search: string, prefs: Partial<Prefs>): UrlState {
+  const sp = new URLSearchParams(search);
+  const out = { ...s };
+  if (!sp.has(PREF_PARAMS.active) && typeof prefs.active === 'boolean') out.active = prefs.active;
+  if (!sp.has(PREF_PARAMS.archived) && typeof prefs.archived === 'boolean') out.archived = prefs.archived;
+  if (!sp.has(PREF_PARAMS.lanes) && (prefs.lanes === '' || prefs.lanes === 'none' || prefs.lanes === 'parent'))
+    out.lanes = prefs.lanes;
+  return out;
+}
+
 export const useUrlState = create<UrlState & Actions>()((set, get) => ({
   ...initial(),
   setFilters: (patch) => {
     set(patch);
+    savePrefs(get());
     mirror(get(), 'replace');
   },
   setList: (patch) => {
@@ -188,6 +223,7 @@ export const useUrlState = create<UrlState & Actions>()((set, get) => ({
   },
   setLanes: (lanes) => {
     set({ lanes });
+    savePrefs(get());
     mirror(get(), 'replace');
   },
   openIssue: (id) => {
@@ -229,7 +265,11 @@ export const useUrlState = create<UrlState & Actions>()((set, get) => ({
     if (step) window.history.pushState(window.history.state, '', url);
     else window.history.replaceState(window.history.state, '', url);
   },
-  syncFromUrl: () => set(parseSearch(window.location.search)),
+  syncFromUrl: () => {
+    const search = window.location.search;
+    set(withPrefs(parseSearch(search), search, readPrefs()));
+    mirror(get(), 'replace');
+  },
 }));
 
 export const selectFilters = (s: UrlState): Filters => ({

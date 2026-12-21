@@ -167,3 +167,14 @@ describe('Only in progress', () => {
     if (deadReq) expect(kept).not.toContain(deadReq);
   });
 });
+
+describe('Only in progress, archived tasks', () => {
+  it('an archived task in progress does not keep a requirement whose shown tasks are all done', () => {
+    const b = fixtureBoard();
+    const req = b.issues.find((i) => i.project_id && i.column === 'done')!;
+    const ghost = { ...req, id: 'ghost', column: 'running' as const, archived: true };
+    const peers = b.issues.filter((i) => i.project_id === req.project_id && i.id !== req.id).map((i) => ({ ...i, column: 'done' as const }));
+    const list = [req, ...peers, ghost];
+    expect(filterIssues(b, list, { ...EMPTY_FILTERS, active: true })).toEqual([]);
+  });
+});

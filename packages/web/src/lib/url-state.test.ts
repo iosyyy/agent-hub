@@ -5,6 +5,7 @@ import {
   parseSearch,
   toSearch,
   useUrlState,
+  withPrefs,
 } from './url-state';
 
 describe('URL state', () => {
@@ -156,5 +157,15 @@ describe('task page links', () => {
     expect(issuePanelHref('i_hub12', { skin: 'board-v2', fixture: false })).toBe(
       '/?issue=i_hub12&skin=board-v2',
     );
+  });
+});
+
+describe('saved board choices', () => {
+  it('fill in what the URL does not name, and the URL wins', () => {
+    const prefs = { active: true, archived: true, lanes: 'none' as const };
+    const fromEmpty = withPrefs(parseSearch(''), '', prefs);
+    expect([fromEmpty.active, fromEmpty.archived, fromEmpty.lanes]).toEqual([true, true, 'none']);
+    const named = withPrefs(parseSearch('?active=0&lanes=parent'), '?active=0&lanes=parent', prefs);
+    expect([named.active, named.lanes, named.archived]).toEqual([false, 'parent', true]);
   });
 });
