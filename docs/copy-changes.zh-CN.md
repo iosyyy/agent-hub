@@ -1,7 +1,7 @@
 # Copy changes: the 60 most visible strings
 
 Before → after for the strings people see most (board, task panel, task page, chat, settings,
-new-task dialog). The rules behind them are in [copy-style.md](copy-style.md). Placeholders such as `{n}` are filled at run time.
+new-task dialog). The rules behind them are in [copy-style.zh-CN.md](copy-style.zh-CN.md). Placeholders such as `{n}` are filled at run time.
 
 | # | English before | English after | 中文 before | 中文 after |
 | --- | --- | --- | --- | --- |

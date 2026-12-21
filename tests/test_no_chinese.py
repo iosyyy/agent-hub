@@ -21,8 +21,6 @@ ALLOWED = {
     'packages/web/src/i18n/zh.ts',      # the web app's Chinese dictionary
     'packages/web/src/i18n/zh-data.ts', # Chinese words agents write in data (title prefixes, theme names)
     'tests/test_i18n.py',               # covers the Chinese side
-    'docs/copy-style.md',               # the copy rules and glossary, in both languages
-    'docs/copy-changes.md',             # before / after table of the copy, in both languages
 }
 SKIPPED_PREFIXES = ()
 
@@ -40,7 +38,8 @@ class NoChinese(unittest.TestCase):
             self.skipTest('not a git checkout')
         found = []
         for rel in files:
-            if rel in ALLOWED or rel.startswith(SKIPPED_PREFIXES):
+            # *.zh-CN.md: Chinese editions and bilingual references (README, copy style and glossary).
+            if rel in ALLOWED or rel.startswith(SKIPPED_PREFIXES) or rel.endswith('.zh-CN.md'):
                 continue
             path = os.path.join(ROOT, rel)
             if not os.path.isfile(path):
