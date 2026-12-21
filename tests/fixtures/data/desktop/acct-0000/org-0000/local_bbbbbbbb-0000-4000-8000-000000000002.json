@@ -31,7 +31,7 @@
  "postTurnSummary": {
   "status_category": "blocked",
   "status_detail": "needs a pick",
-  "needs_action": "请选设计稿 A 还是 B",
+  "needs_action": "Please pick design A or B",
   "summarizes_uuid": "u-b"
  },
  "postTurnSummaryFor": "u-b",

@@ -8,7 +8,7 @@ from .test_git_routes import RouteCase
 
 class Send(RouteCase):
     def add(self, wid, **kw):
-        body = {'path': 'a.txt', 'line': 2, 'side': 'new', 'text': '这里要改'}
+        body = {'path': 'a.txt', 'line': 2, 'side': 'new', 'text': 'change this'}
         body.update(kw)
         st, j = self.req('POST', f'/api/v2/workspaces/{wid}/comments', body)
         self.assertEqual(st, 200, j)
@@ -20,26 +20,26 @@ class Send(RouteCase):
 
     def test_hub_run_gets_message(self):
         self.add('w_run1')
-        self.add('w_run1', line=3, text='这一行也看看')
-        st, j = self.req('POST', '/api/v2/workspaces/w_run1/review/send', {'extra': '改完跑测试'})
+        self.add('w_run1', line=3, text='look at this line too')
+        st, j = self.req('POST', '/api/v2/workspaces/w_run1/review/send', {'extra': 'run the tests when done'})
         self.assertEqual(st, 200, j)
         self.assertEqual((j['via'], j['sent']), ('run', 2))
         run_id, text = self.stub.calls[-1]
         self.assertEqual(run_id, 'r_1')
-        self.assertTrue(text.startswith('代码评审意见'))
+        self.assertTrue(text.startswith('Code review comments'))
         self.assertIn('a.txt:2', text)
         self.assertIn('> TWO', text)
-        self.assertIn('这一行也看看', text)
-        self.assertIn('改完跑测试', text)
+        self.assertIn('look at this line too', text)
+        self.assertIn('run the tests when done', text)
         comments = self.req('GET', '/api/v2/workspaces/w_run1/comments')[1]['comments']
         self.assertTrue(all(c['sent'] for c in comments))
         # nothing new to send
         self.assertEqual(self.req('POST', '/api/v2/workspaces/w_run1/review/send', {})[0], 400)
         # only the new comment goes out next time
-        self.add('w_run1', text='新的一条')
+        self.add('w_run1', text='a new one')
         self.req('POST', '/api/v2/workspaces/w_run1/review/send', {})
-        self.assertNotIn('这一行也看看', self.stub.calls[-1][1])
-        self.assertIn('新的一条', self.stub.calls[-1][1])
+        self.assertNotIn('look at this line too', self.stub.calls[-1][1])
+        self.assertIn('a new one', self.stub.calls[-1][1])
 
     def test_other_session_gets_text(self):
         self.add('w_cli1')
@@ -52,7 +52,7 @@ class Send(RouteCase):
         self.add('w_busy')
         st, j = self.req('POST', '/api/v2/workspaces/w_busy/review/send', {})
         self.assertEqual(st, 409)
-        self.assertIn('还在跑', j['error'])
+        self.assertIn('still running', j['error'])
         self.assertFalse(self.req('GET', '/api/v2/workspaces/w_busy/comments')[1]['comments'][0]['sent'])
 
     def test_double_click_sends_once(self):

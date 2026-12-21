@@ -56,7 +56,7 @@ class WebRoot(unittest.TestCase):
     def test_pages_assets_and_skin(self):
         st, _, b = self.get('/')
         self.assertEqual(st, 200)
-        self.assertIn(b'<html data-lang="zh" data-skin="material3" lang="zh-CN">', b)   # ui.lang = zh in these tests
+        self.assertIn(b'<html data-lang="en" data-skin="material3" lang="en">', b)
         from agent_hub import approvals
         if b'<head' in b:
             self.assertIn(b'name="agent-hub-token" content="' + approvals.decision_token().encode(), b)

@@ -77,7 +77,7 @@ class PatchTest(Base):
     def test_profiles_round_trip(self):
         out = S.patch({'profiles': {
             'opus': {'label': 'Opus', 'executor': 'claude', 'model': 'claude-opus-5-5', 'cap': 2,
-                     'extra_args': ['--append-system-prompt', '用中文']},
+                     'extra_args': ['--append-system-prompt', 'answer in English']},
             'gem': {'label': 'Gemini', 'executor': 'gemini', 'model': 'gemini-3-pro'}},
             'default_profile': 'gem'}, allow_locked=True)
         self.assertEqual(set(out['profiles']), {'opus', 'gem'})
@@ -87,7 +87,7 @@ class PatchTest(Base):
         self.assertEqual(u['dispatch']['profiles']['gem']['executor'], 'gemini')
         self.assertIsNone(u['dispatch']['profiles']['sonnet'])      # a default profile removed stays removed
         self.assertEqual(u['repos']['agent-hub']['path'], self.repo)  # other keys untouched
-        self.assertEqual(S.get()['profiles']['opus']['extra_args'], ['--append-system-prompt', '用中文'])
+        self.assertEqual(S.get()['profiles']['opus']['extra_args'], ['--append-system-prompt', 'answer in English'])
 
     def test_profile_validation(self):
         self.bad({'profiles': {'x': {'executor': 'claude', 'extra_args': ['--dangerously-skip-permissions']}}},
@@ -95,11 +95,11 @@ class PatchTest(Base):
         self.bad({'profiles': {'x': {'executor': 'claude', 'extra_args': ['--permission-mode', 'bypassPermissions']}}},
                  'bypassPermissions')
         self.bad({'profiles': {'x': {'executor': 'nope'}}}, 'nope')
-        self.bad({'profiles': {'bad name!': {'executor': 'claude'}}}, '名字')
+        self.bad({'profiles': {'bad name!': {'executor': 'claude'}}}, 'names can only use')
         self.bad({'profiles': {'x': {'executor': 'claude', 'cap': 0}}}, 'cap')
         self.bad({'profiles': {'x': {'executor': 'claude', 'mcp_config': '/no/such.json'}}}, 'mcp_config')
         self.bad({'profiles': {'x': {'executor': 'claude', 'color': 'red'}}}, 'color')
-        self.bad({'profiles': {}}, '至少')
+        self.bad({'profiles': {}}, 'at least one')
         self.bad({'default_profile': 'ghost'}, 'ghost')
         self.bad({'profiles': {'x': {'executor': 'claude'}}}, 'opus')     # default profile would vanish
         self.bad({'what': 1}, 'what')
@@ -123,8 +123,8 @@ class PatchTest(Base):
     def test_editor_terminal(self):
         out = S.patch({'editor': None, 'terminal_app': 'iTerm'}, allow_locked=True)
         self.assertEqual(out['terminal_app'], 'iTerm')
-        self.bad({'terminal_app': ''}, '终端')
-        self.bad({'editor': '/no/such/editor'}, '编辑器')
+        self.bad({'terminal_app': ''}, 'terminal app')
+        self.bad({'editor': '/no/such/editor'}, 'editor command')
 
 
 class RepoSettingsTest(Base):
@@ -152,11 +152,11 @@ class RepoSettingsTest(Base):
                 S.repo_patch('agent-hub', body, allow_locked=True)
             self.assertIn(word, cm.exception.message)
         bad({'copy_files': ['../secret']}, '..')
-        bad({'copy_files': ['/etc/passwd']}, '相对')
+        bad({'copy_files': ['/etc/passwd']}, 'relative')
         bad({'dev_port_env': 'port; rm'}, 'dev_port_env')
         for name in ('PATH', 'HOME', 'LD_PRELOAD', 'DYLD_INSERT_LIBRARIES', 'NODE_OPTIONS', 'AGENT_HUB_RUN_ID'):
             bad({'dev_port_env': name}, name)
-        bad({'path': '/no/such/dir'}, '目录')
+        bad({'path': '/no/such/dir'}, 'directory')
         bad({'setup_script': 3}, 'setup_script')
         bad({'github': 'x/y'}, 'github')
         with self.assertRaises(S.SettingsError) as cm:
@@ -172,7 +172,7 @@ class LockedOverHttpTest(Base):
             fn(*a)
         self.assertEqual(cm.exception.status, 403)
         self.assertIn('config.json', cm.exception.message)
-        self.assertIn('防止 agent 通过接口改脚本', cm.exception.message)
+        self.assertIn('so an agent cannot change scripts over the API', cm.exception.message)
 
     def test_settings_locked_fields(self):
         self.locked(S.patch, {'editor': 'Visual Studio Code'})
@@ -194,10 +194,10 @@ class LockedOverHttpTest(Base):
         self.assertEqual(s['locked'], {'editor': True, 'terminal_app': True})
         self.assertEqual(s['profiles']['opus']['locked'], {'mcp_config': True, 'extra_args': True})
         # sending a profile back unchanged (or without the locked keys) keeps the file's values
-        out = S.patch({'profiles': {'opus': dict(s['profiles']['opus'], label='Opus 新名字'),
+        out = S.patch({'profiles': {'opus': dict(s['profiles']['opus'], label='Opus new name'),
                                     'sonnet': {'executor': 'claude', 'model': 'claude-sonnet-5-5'}},
                        'default_profile': 'sonnet', 'switches': {'sound': True}})
-        self.assertEqual(out['profiles']['opus']['label'], 'Opus 新名字')
+        self.assertEqual(out['profiles']['opus']['label'], 'Opus new name')
         self.assertEqual(out['profiles']['opus']['extra_args'], ['--max-turns', '9'])
         out = S.patch({'profiles': {'opus': {'executor': 'claude', 'model': 'm2'},
                                     'sonnet': {'executor': 'claude'}}})

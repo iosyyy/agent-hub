@@ -1,20 +1,20 @@
 [
  {
   "id": "be-page",
-  "title": "后端 · 合并与上线",
+  "title": "Backend · merge and ship",
   "dir": "__ROOT__/pages/be",
-  "session": "ACME-1949 V3 上线",
+  "session": "ACME-1949 V3 launch",
   "added": "2026-12-18T09:00:00+0800",
   "live_port": "__LIVE0__",
   "owner": {
-   "session": "ACME-1949 V3 上线",
+   "session": "ACME-1949 V3 launch",
    "session_id": "local_aaaa0001",
    "model": "Opus 5.5"
   }
  },
  {
   "id": "done-page",
-  "title": "收尾页",
+  "title": "Wrap-up page",
   "dir": "__ROOT__/pages/done",
   "session": "",
   "added": "2026-12-18T09:00:00+0800",
@@ -22,7 +22,7 @@
  },
  {
   "id": "codex-run",
-  "title": "Codex 复核",
+  "title": "Codex re-check",
   "session": "codex",
   "added": "2026-12-18T09:00:00+0800",
   "touched": "2026-12-18T09:30:00+0800",
@@ -33,6 +33,6 @@
   },
   "dir": null,
   "manual": true,
-  "note": "复核 ACME-1949 后端"
+  "note": "Re-checking the ACME-1949 backend"
  }
 ]

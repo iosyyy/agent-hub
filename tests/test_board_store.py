@@ -30,21 +30,21 @@ class StoreTest(unittest.TestCase):
     def test_snapshot_never_overwrites_manual_fields(self):
         self.s.set_column('i_1', 'done')
         self.s.set_issue_archived('i_1', True)
-        self.s.set_project('p_X', pinned=True, title='我的需求')
+        self.s.set_project('p_X', pinned=True, title='My requirement')
         self.s.save_snapshot([{'id': 'p_X', 'key': 'X', 'title': 'auto title', 'source': 'auto:ticket', 'evidence': 'e'}],
                              [{'id': 'i_1', 'title': 'auto', 'project_id': 'p_X', 'column': 'running', 'last_at': 5}],
                              [{'id': 'w_1', 'issue_id': 'i_1', 'source': 'desktop', 'native_id': 'local_1', 'snapshot': {'state': 'running'}}])
         self.assertEqual(self.s.issue_manual()['i_1']['column'], 'done')
         self.assertEqual(self.s.issue_manual()['i_1']['archived'], 1)
         pm = self.s.project_manual()['p_X']
-        self.assertEqual((pm['pinned'], pm['title']), (True, '我的需求'))
+        self.assertEqual((pm['pinned'], pm['title']), (True, 'My requirement'))
         self.assertEqual(self.s.workspaces()['desktop:local_1']['snapshot'], {'state': 'running'})
         self.s.set_column('i_1', None)
         self.assertIsNone(self.s.issue_manual()['i_1']['column'])
 
     def test_memberships(self):
         self.s.lock_membership('desktop:local_1', 'project:p_X')
-        self.assertEqual(self.s.memberships(), {'desktop:local_1': {'target': 'project:p_X', 'evidence': '手动归入', 'locked': True}})
+        self.assertEqual(self.s.memberships(), {'desktop:local_1': {'target': 'project:p_X', 'evidence': 'filed by hand', 'locked': True}})
         self.s.release_membership('desktop:local_1')
         self.assertEqual(self.s.memberships(), {})
 
@@ -62,8 +62,8 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(sum(hours), total)
 
     def test_events_dedupe_and_kinds(self):
-        self.assertIsNotNone(self.s.add_event('major', 'issue:i_1', '突破', major=True, dedupe='k'))
-        self.assertIsNone(self.s.add_event('major', 'issue:i_1', '突破', major=True, dedupe='k'))
+        self.assertIsNotNone(self.s.add_event('major', 'issue:i_1', 'Breakthrough', major=True, dedupe='k'))
+        self.assertIsNone(self.s.add_event('major', 'issue:i_1', 'Breakthrough', major=True, dedupe='k'))
         self.assertIsNone(self.s.add_event('chat_message', 'issue:i_1', 'x'))
         ev = self.s.events()
         self.assertEqual(len(ev), 1)

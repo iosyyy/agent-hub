@@ -7,19 +7,19 @@
     {
      "name": "h5 #3123",
      "status": "PENDING",
-     "value": "未合并",
+     "value": "open",
      "note": ""
     },
     {
-     "name": "后端 #3081",
+     "name": "backend #3081",
      "status": "PASS",
-     "value": "已合并",
+     "value": "merged",
      "note": ""
     },
     {
-     "name": "检查",
+     "name": "Checks",
      "status": "FAIL",
-     "value": "1 个失败",
+     "value": "1 failed",
      "note": "DATA #709 open"
     }
    ]

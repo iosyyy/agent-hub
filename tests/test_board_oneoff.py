@@ -16,7 +16,7 @@ class OneOff(unittest.TestCase):
         out = collapse_codex_oneoffs([a, b] + keep)
         card = next(i for i in out if i['id'] == ONEOFF_ID)
         self.assertEqual(card['collapsed']['count'], 2)
-        self.assertEqual(card['title'], 'Codex 一次性运行 · 2 个')
+        self.assertEqual(card['title'], 'One-off Codex runs · 2')
         self.assertEqual({i['id'] for i in out} - {ONEOFF_ID}, {i['id'] for i in keep})
 
     def test_a_single_run_is_left_alone(self):
@@ -55,5 +55,5 @@ class FoldedWrites(unittest.TestCase):
     def test_other_fields_are_refused(self):
         with self.assertRaises(self.W.WriteError) as e:
             self.W.patch_issue(ONEOFF_ID, {'title': 'x'})
-        self.assertIn('整组', str(e.exception.args[-1]) + str(getattr(e.exception, 'msg', '')))
+        self.assertIn('as a whole', str(e.exception.args[-1]) + str(getattr(e.exception, 'msg', '')))
         self.assertEqual(self.calls, [])

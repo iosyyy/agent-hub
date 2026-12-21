@@ -55,12 +55,12 @@ class Board(unittest.TestCase):
 
     def test_extras_on_hand_made_and_discovered_issues(self):
         disc = self.issue(self.build(), native=X.A)['id']
-        parent = self.st.create_issue('父任务')
-        child = self.st.create_issue('子任务')
+        parent = self.st.create_issue('Parent task')
+        child = self.st.create_issue('Subtask')
         M.set_priority(self.st, parent, 'high')
         M.set_priority(self.st, disc, 'urgent')
         M.set_parent(self.st, child, parent)
-        t = M.create_tag(self.st, '前端', '#2da44e')
+        t = M.create_tag(self.st, 'frontend', '#2da44e')
         M.set_issue_tags(self.st, child, [t['id']])
         M.set_issue_tags(self.st, disc, [t['id']])
         rel = M.create_relation(self.st, parent, 'blocks', disc)
@@ -71,16 +71,16 @@ class Board(unittest.TestCase):
         self.assertEqual(d['priority'], 'urgent')
         self.assertEqual(p['relations'], [{'id': rel['id'], 'type': 'blocks', 'issue_id': disc}])
         self.assertEqual(d['relations'][0]['type'], 'blocked_by')
-        self.assertEqual(b['tags'], [{'id': t['id'], 'name': '前端', 'color': '#2da44e', 'count': 2}])
+        self.assertEqual(b['tags'], [{'id': t['id'], 'name': 'frontend', 'color': '#2da44e', 'count': 2}])
 
     def test_pending_approval_and_run_request_need_the_user(self):
-        iid = self.st.create_issue('改登录页')
+        iid = self.st.create_issue('Change the login page')
         self.st.db.execute('CREATE TABLE IF NOT EXISTS run (id TEXT PRIMARY KEY, issue_id TEXT)')
         self.st.db.execute("INSERT OR IGNORE INTO run(id, issue_id) VALUES ('r_1', ?)", (iid,))
         a = A.create(self.st, 'r_1', 'Bash', {'command': 'git push'})
         b = self.build()
         i = self.issue(b, iid)
-        self.assertEqual(i['needs'], '等你批准：Bash git push')
+        self.assertEqual(i['needs'], 'Waiting for your approval: Bash git push')
         self.assertEqual(i['column'], 'attention')
         self.assertEqual([x['id'] for x in i['approvals']], [a['id']])
         self.assertEqual(b['approvals'][0]['issue_id'], iid)
@@ -92,13 +92,13 @@ class Board(unittest.TestCase):
         rq = A.request_run(self.st, cfg, iid, 'opus', 2)
         b = self.build()
         i = self.issue(b, iid)
-        self.assertEqual(i['needs'], '等你批准派发：opus · 上限 $2')
+        self.assertEqual(i['needs'], 'Waiting for you to approve a dispatch: opus · cap $2')
         self.assertEqual(i['column'], 'attention')
         self.assertEqual([x['id'] for x in b['run_requests']], [rq['id']])
         self.assertEqual(i['run_requests'][0]['profile'], 'opus')
 
     def test_manual_column_still_wins(self):
-        iid = self.st.create_issue('改登录页')
+        iid = self.st.create_issue('Change the login page')
         self.st.set_column(iid, 'done')
         A.request_run(self.st, dict(self.cfg, dispatch=CFG_D), iid, 'opus', 2)
         self.assertEqual(self.issue(self.build(), iid)['column'], 'done')
@@ -118,12 +118,12 @@ class Board(unittest.TestCase):
         self.assertTrue(any(e['issue_id'] == disc['id'] for _, e in idx['paths']))
 
     def test_tag_names_are_searchable(self):
-        iid = self.st.create_issue('改登录页')
-        M.add_issue_tag(self.st, iid, '性能优化')
+        iid = self.st.create_issue('Change the login page')
+        M.add_issue_tag(self.st, iid, 'Performance work')
         idx = Index(self.st, self.cfg)
         idx.rebuild(self.build())
-        self.assertIn(iid, [r['id'] for r in idx.query('性能优化')])
-        self.assertIn(iid, [r['id'] for r in idx.query('性能')])        # LIKE fallback under 3 chars
+        self.assertIn(iid, [r['id'] for r in idx.query('Performance work')])
+        self.assertIn(iid, [r['id'] for r in idx.query('performance')])        # LIKE fallback under 3 chars
 
 
 if __name__ == '__main__':

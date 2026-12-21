@@ -23,13 +23,13 @@ class DesktopTest(unittest.TestCase):
     def test_window_and_bad_files(self):
         self.assertEqual(set(self.by), {X.A, X.B, X.C, X.D, X.F})   # E is 10 days old; broken file skipped
         self.assertTrue(self.health.ok)
-        self.assertIn('Desktop 5 个对话', self.health.note)
-        self.assertIn('1 个文件读不了', self.health.note)
+        self.assertIn('Desktop: 5 conversations', self.health.note)
+        self.assertIn('1 files unreadable', self.health.note)
 
     def test_states(self):
         self.assertEqual(self.by[X.A].state, 'running')       # transcript ends inside a turn, written 60 s ago
         self.assertEqual(self.by[X.B].state, 'waiting')
-        self.assertEqual(self.by[X.B].needs, '请选设计稿 A 还是 B')
+        self.assertEqual(self.by[X.B].needs, 'Please pick design A or B')
         self.assertEqual(self.by[X.C].state, 'idle')        # the app's 'completed' recap is the turn, not the task
         self.assertEqual(self.by[X.F].state, 'archived')      # archived beats a stale needs_action
         self.assertEqual(self.by[X.F].needs, '')

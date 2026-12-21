@@ -50,7 +50,7 @@ class SearchTest(unittest.TestCase):
         res = self.q('feat/shared')                                 # a workspace branch
         self.assertIn(('issue', 'i_local_cccccccc'), self.kinds_ids(res))
         self.assertIn('feat/shared', next(r for r in res if r['id'] == 'i_local_cccccccc')['hit'])
-        iid = self.store.create_issue('任务', body='需要迁移 orders 计数')
+        iid = self.store.create_issue('Task', body='needs to migrate the orders count')
         self.assertIn(('issue', iid), self.kinds_ids(self.q('orders')))
 
     def test_pr_project_and_doc(self):
@@ -60,19 +60,19 @@ class SearchTest(unittest.TestCase):
         self.assertIn('acme-h5#3123', pr['sub'])
         proj = next(r for r in self.q('ACME-1949') if r['kind'] == 'project')
         self.assertEqual((proj['id'], proj['href']), ('p_ACME-1949', '#/p/p_ACME-1949'))
-        d = docs.add_content(self.store, self.cfg, '# 方案\n\n移动端卡片在窄屏下折成两行显示', '卡片方案', 'design')
+        d = docs.add_content(self.store, self.cfg, '# Plan\n\nOn narrow screens the mobile cards wrap onto twolinesplit', 'Card plan', 'design')
         self.store.link_doc(d['id'], 'issue:i_local_bbbbbbbb')
-        res = self.q('折成两行')
+        res = self.q('twolinesplit')
         self.assertEqual(self.kinds_ids(res), [('doc', d['id'])])
         self.assertEqual(res[0]['href'], f"#/d/{d['id']}")
-        self.assertIn('设计稿', res[0]['sub'])
+        self.assertIn('Design', res[0]['sub'])
         self.assertIn('ACME-1949 welcome page', res[0]['sub'])
-        self.assertIn('折成两行', res[0]['hit'])
+        self.assertIn('twolinesplit', res[0]['hit'])
 
     def test_short_terms_use_like_and_shape(self):
-        self.store.create_issue('改版', body='')
-        res = self.q('改版')                                     # 2 characters: trigram cannot, LIKE does
-        self.assertEqual(res[0]['title'], '改版')
+        self.store.create_issue('zq', body='')
+        res = self.q('zq')                                     # 2 characters: trigram cannot, LIKE does
+        self.assertEqual(res[0]['title'], 'zq')
         self.assertEqual(set(res[0]), {'kind', 'id', 'title', 'sub', 'hit', 'href'})
         self.assertEqual(self.q(''), [])
         self.assertEqual(self.q('   '), [])
@@ -82,8 +82,8 @@ class SearchTest(unittest.TestCase):
 
     def test_at_most_30_results(self):
         for n in range(40):
-            self.store.create_issue(f'批量任务 {n}')
-        self.assertEqual(len(self.q('批量任务')), 30)
+            self.store.create_issue(f'Batch task {n}')
+        self.assertEqual(len(self.q('Batch task')), 30)
 
     def test_like_fallback_without_fts(self):
         self.store.db.execute('DROP TABLE search_fts')
@@ -95,8 +95,8 @@ class SearchTest(unittest.TestCase):
         n = self.builds
         self.q('welcome')
         self.assertEqual(self.builds, n)                         # fresh: no rebuild
-        self.store.create_issue('写之后马上能搜到')
-        self.assertEqual(self.q('马上能搜')[0]['title'], '写之后马上能搜到')
+        self.store.create_issue('Searchable right after the write')
+        self.assertEqual(self.q('Searchable right')[0]['title'], 'Searchable right after the write')
         self.assertEqual(self.builds, n + 1)
         self.idx.at -= search.REFRESH_S + 1
         self.q('welcome')

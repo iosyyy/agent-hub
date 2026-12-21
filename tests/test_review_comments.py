@@ -20,10 +20,10 @@ class Module(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_crud_per_workspace(self):
-        c = RV.add(self.st, 'w_a', 'src/x.py', 12, 'new', '这里要判空', quote='    return user.name')
+        c = RV.add(self.st, 'w_a', 'src/x.py', 12, 'new', 'check for null here', quote='    return user.name')
         self.assertTrue(c['id'].startswith('rc_'))
-        self.assertEqual((c['path'], c['line'], c['side'], c['text'], c['sent']), ('src/x.py', 12, 'new', '这里要判空', False))
-        RV.add(self.st, 'w_b', 'y.py', 1, 'old', '别删')
+        self.assertEqual((c['path'], c['line'], c['side'], c['text'], c['sent']), ('src/x.py', 12, 'new', 'check for null here', False))
+        RV.add(self.st, 'w_b', 'y.py', 1, 'old', 'do not delete')
         self.assertEqual([x['id'] for x in RV.list_comments(self.st, 'w_a')], [c['id']])
         RV.mark_sent(self.st, [c['id']])
         self.assertTrue(RV.list_comments(self.st, 'w_a')[0]['sent'])
@@ -35,7 +35,7 @@ class Module(unittest.TestCase):
             RV.delete(self.st, 'w_a', RV.list_comments(self.st, 'w_b')[0]['id'])
 
     def test_validate(self):
-        self.assertEqual(RV.validate({'path': 'a.py', 'line': 3, 'side': 'old', 'text': ' 改名 '}), ('a.py', 3, 'old', '改名'))
+        self.assertEqual(RV.validate({'path': 'a.py', 'line': 3, 'side': 'old', 'text': ' rename '}), ('a.py', 3, 'old', 'rename'))
         self.assertEqual(RV.validate({'path': 'a.py', 'line': 3, 'text': 'x'})[2], 'new')
         for bad in ({}, {'path': 'a', 'line': 0, 'text': 'x'}, {'path': 'a', 'line': True, 'text': 'x'},
                     {'path': 'a', 'line': 1, 'text': ''}, {'path': 'a', 'line': 1, 'side': 'left', 'text': 'x'},
@@ -44,27 +44,27 @@ class Module(unittest.TestCase):
                 RV.validate(bad)
 
     def test_compose(self):
-        a = {'path': 'src/x.py', 'line': 12, 'side': 'new', 'quote': '    return user.name', 'text': '这里要判空'}
-        b = {'path': 'y.py', 'line': 3, 'side': 'old', 'quote': '', 'text': '为什么删掉'}
-        t = RV.compose([a, b], extra='改完跑一下测试')
-        self.assertTrue(t.startswith('代码评审意见'))
+        a = {'path': 'src/x.py', 'line': 12, 'side': 'new', 'quote': '    return user.name', 'text': 'check for null here'}
+        b = {'path': 'y.py', 'line': 3, 'side': 'old', 'quote': '', 'text': 'why delete this'}
+        t = RV.compose([a, b], extra='run the tests when done')
+        self.assertTrue(t.startswith('Code review comments'))
         self.assertIn('src/x.py:12', t)
         self.assertIn('> return user.name', t)
-        self.assertIn('这里要判空', t)
-        self.assertIn('y.py:3（旧版本）', t)
-        self.assertIn('改完跑一下测试', t)
+        self.assertIn('check for null here', t)
+        self.assertIn('y.py:3 (old version)', t)
+        self.assertIn('run the tests when done', t)
 
 
 class Routes(RouteCase):
     def test_add_list_delete_with_quote(self):
         write(os.path.join(self.r.work, 'a.txt'), 'one\nTWO\nthree\n')
         st, j = self.req('POST', '/api/v2/workspaces/w_run1/comments',
-                         {'path': 'a.txt', 'line': 2, 'side': 'new', 'text': '大小写不对'})
+                         {'path': 'a.txt', 'line': 2, 'side': 'new', 'text': 'wrong case'})
         self.assertEqual(st, 200, j)
         cid = j['comment']['id']
         self.assertEqual(j['comment']['quote'], 'TWO')
         st, j = self.req('POST', '/api/v2/workspaces/w_run1/comments',
-                         {'path': 'a.txt', 'line': 2, 'side': 'old', 'text': '原来是小写'})
+                         {'path': 'a.txt', 'line': 2, 'side': 'old', 'text': 'it was lower case'})
         self.assertEqual(j['comment']['quote'], 'two')
         st, j = self.req('GET', '/api/v2/workspaces/w_run1/comments')
         self.assertEqual((st, len(j['comments'])), (200, 2))

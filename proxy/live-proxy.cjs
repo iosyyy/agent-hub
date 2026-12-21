@@ -56,11 +56,11 @@ async function pick(dir) {
 }
 
 function downPage(res, id, j, port) {
-  const when = j?._mtime ? new Date(j._mtime).toLocaleString('zh-CN', { hour12: false }) : '—';
-  const tried = j ? candidates(j).map(u => u.origin).join('、') || '（live.json 里没有 upstream）' : '（没有 live.json）';
-  const why = !j ? '这个进度目录还没有 live.json：构建者启动页面后要运行 hub.py live 登记地址。'
-    : j.state === 'stopped' ? '构建者已把实时页面标记为停止。' : '登记的构建地址都连不上（进程已退出或换了端口但没更新 live.json）。';
-  const body = `<!doctype html><meta charset="utf-8"><title>实时页面未运行</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b0c;color:#f4f4f5;font:14px/1.6 -apple-system,"PingFang SC",sans-serif}div{max-width:560px;padding:28px;border:1px solid #3a2a2a;border-radius:14px;background:#161112}h1{margin:0 0 8px;font-size:18px;color:#ff7b7b}p{margin:6px 0;color:#c9c9cf}code{color:#f5b84b}</style><div><h1>实时页面未运行</h1><p>${esc(why)}</p><p>尝试过：<code>${esc(tried)}</code></p><p>live.json 更新于：${esc(when)}${j?.commit ? `，构建提交 <code>${esc(j.commit)}</code>` : ''}</p><p>本页地址固定为 <code>http://127.0.0.1:${port}</code>（${esc(id)}），构建恢复后刷新即可。</p></div>`;
+  const when = j?._mtime ? new Date(j._mtime).toLocaleString('en-US', { hour12: false }) : '—';
+  const tried = j ? candidates(j).map(u => u.origin).join(', ') || '(no upstream in live.json)' : '(no live.json)';
+  const why = !j ? 'This progress directory has no live.json yet: once the builder starts its page it runs hub.py live to register the address.'
+    : j.state === 'stopped' ? 'The builder marked the live page as stopped.' : 'None of the registered build addresses answer (the process exited, or the port changed without updating live.json).';
+  const body = `<!doctype html><meta charset="utf-8"><title>Live page not running</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b0c;color:#f4f4f5;font:14px/1.6 -apple-system,"PingFang SC",sans-serif}div{max-width:560px;padding:28px;border:1px solid #3a2a2a;border-radius:14px;background:#161112}h1{margin:0 0 8px;font-size:18px;color:#ff7b7b}p{margin:6px 0;color:#c9c9cf}code{color:#f5b84b}</style><div><h1>Live page not running</h1><p>${esc(why)}</p><p>Tried: <code>${esc(tried)}</code></p><p>live.json updated: ${esc(when)}${j?.commit ? `, build commit <code>${esc(j.commit)}</code>` : ''}</p><p>This page always lives at <code>http://127.0.0.1:${port}</code> (${esc(id)}); reload it once the build is back.</p></div>`;
   res.writeHead(502, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(body);
 }
 

@@ -1,4 +1,4 @@
-"""AI suggestions for 未归类: inputs carry only board fields, answers are checked, nothing is applied."""
+"""AI suggestions for Unsorted: inputs carry only board fields, answers are checked, nothing is applied."""
 import json
 import os
 import tempfile
@@ -15,7 +15,7 @@ NOW = 1_800_000_000.0
 def board():
     return {
         'now': NOW,
-        'projects': [{'id': 'p_1', 'key': 'SHOP-033', 'title': 'EUR 价格', 'repos': ['h5']},
+        'projects': [{'id': 'p_1', 'key': 'SHOP-033', 'title': 'EUR prices', 'repos': ['h5']},
                      {'id': 'p_old', 'title': 'old', 'archived': True}],
         'issues': [
             {'id': 'i_a', 'title': 'fix EUR currency', 'repo': 'h5', 'project_id': None, 'last_at': NOW - 3600,
@@ -41,13 +41,13 @@ class Inputs(unittest.TestCase):
     def test_clean_drops_unknown_tasks_projects_and_empty_titles(self):
         items, projects = inbox_ai.inputs(board())
         got = inbox_ai.clean({'items': [
-            {'issue_id': 'i_a', 'action': 'project', 'project_id': 'p_1', 'reason': '同一分支'},
+            {'issue_id': 'i_a', 'action': 'project', 'project_id': 'p_1', 'reason': 'same branch'},
             {'issue_id': 'i_b', 'action': 'project', 'project_id': 'p_nope', 'reason': 'x'},
             {'issue_id': 'i_c', 'action': 'archive', 'reason': 'not inbox'},
             {'issue_id': 'i_b', 'action': 'new', 'new_title': '', 'reason': 'x'},
             {'issue_id': 'i_zz', 'action': 'keep', 'reason': 'x'},
         ]}, items, projects)
-        self.assertEqual(got, {'i_a': {'action': 'project', 'reason': '同一分支', 'project_id': 'p_1'}})
+        self.assertEqual(got, {'i_a': {'action': 'project', 'reason': 'same branch', 'project_id': 'p_1'}})
 
 
 class Run(unittest.TestCase):
@@ -72,8 +72,8 @@ class Run(unittest.TestCase):
         def fake(argv, input, **kw):
             seen['argv'], seen['input'] = argv, input
             out = {'total_cost_usd': 0.12, 'is_error': False, 'structured_output': {'items': [
-                {'issue_id': 'i_a', 'action': 'project', 'project_id': 'p_1', 'reason': '同一分支'},
-                {'issue_id': 'i_b', 'action': 'archive', 'reason': '一次性测试'}]}}
+                {'issue_id': 'i_a', 'action': 'project', 'project_id': 'p_1', 'reason': 'same branch'},
+                {'issue_id': 'i_b', 'action': 'archive', 'reason': 'One-off test'}]}}
             return SimpleNamespace(returncode=0, stdout=json.dumps(out), stderr='')
 
         ok, msg = inbox_ai.start(self.store, board(), {}, '/bin/claude', run=fake)
@@ -84,7 +84,7 @@ class Run(unittest.TestCase):
         self.assertEqual(seen['argv'][seen['argv'].index('--tools') + 1], '')
         self.assertIn('--no-session-persistence', seen['argv'])
         self.assertIn('fix EUR currency', seen['input'])
-        rule = [{'issue_id': 'i_a', 'project_id': 'p_1', 'evidence': '同一 PR #1'}]
+        rule = [{'issue_id': 'i_a', 'project_id': 'p_1', 'evidence': 'same PR #1'}]
         sugg, summary = inbox_ai.merge(rule, self.store, board()['issues'])
         self.assertEqual([(x['issue_id'], x.get('source')) for x in sugg], [('i_a', None), ('i_b', 'ai')])
         self.assertEqual(sugg[1]['action'], 'archive')
@@ -92,8 +92,8 @@ class Run(unittest.TestCase):
 
     def test_a_new_requirement_that_now_exists_becomes_put_into_it(self):
         self.store.kv_set(inbox_ai.KEY, {'state': 'done', 'at': NOW, 'items': {
-            'i_a': {'action': 'new', 'new_title': 'V3 Catalog', 'reason': '同目录'},
-            'i_b': {'action': 'new', 'new_title': '别的事', 'reason': 'x'}}})
+            'i_a': {'action': 'new', 'new_title': 'V3 Catalog', 'reason': 'same dir'},
+            'i_b': {'action': 'new', 'new_title': 'Something else', 'reason': 'x'}}})
         projects = [{'id': 'p_lib', 'title': 'v3 catalog'}]
         sugg, _ = inbox_ai.merge([], self.store, board()['issues'], projects)
         got = {x['issue_id']: (x['action'], x['project_id']) for x in sugg}
@@ -105,12 +105,12 @@ class Run(unittest.TestCase):
                                    stderr='')
         self.store.kv_set(inbox_ai.KEY, {'state': 'running', 'at': time.time()})
         ok, msg = inbox_ai.start(self.store, board(), {}, '/bin/claude', run=fake)
-        self.assertEqual((ok, msg), (False, 'AI 正在分类，等它跑完'))
+        self.assertEqual((ok, msg), (False, 'The AI is sorting; wait for it to finish'))
         self.store.kv_set(inbox_ai.KEY, {})
         self.assertTrue(inbox_ai.start(self.store, board(), {}, '/bin/claude', run=fake)[0])
         s = self.wait()
         self.assertEqual((s['state'], s['error']), ('failed', 'spend cap reached'))
-        self.assertEqual(inbox_ai.start(self.store, board(), {}, None, run=fake), (False, '没找到 claude 命令，分不了类'))
+        self.assertEqual(inbox_ai.start(self.store, board(), {}, None, run=fake), (False, 'No claude command found; cannot sort'))
 
 
 if __name__ == '__main__':

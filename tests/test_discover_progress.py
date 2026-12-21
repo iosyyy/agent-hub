@@ -22,9 +22,9 @@ class ManualProgressTest(unittest.TestCase):
         recs, h = manual.discover(self.cfg)
         self.assertEqual([r.native_id for r in recs], ['codex-agent'])
         r = recs[0]
-        self.assertEqual((r.source, r.state, r.report, r.model), ('manual', 'running', '跑回归', 'gpt-6.3'))
+        self.assertEqual((r.source, r.state, r.report, r.model), ('manual', 'running', 'Running the regression suite', 'gpt-6.3'))
         self.assertTrue(r.state_guessed)
-        self.assertIn('手动登记 1 个', h.note)
+        self.assertIn('1 registered by hand', h.note)
 
     def test_overrides_applied(self):
         recs, health = discover_all(self.cfg)
@@ -43,7 +43,7 @@ class ManualProgressTest(unittest.TestCase):
         self.assertEqual(s['counts']['PASS'], 2)
         self.assertEqual(s['counts']['PENDING'], 1)
         self.assertEqual(s['total'], 3)
-        self.assertEqual([x['step'] for x in s['recent']], ['等你', '跑测试', '跑测试'])
+        self.assertEqual([x['step'] for x in s['recent']], ['Waiting for you', 'Run tests', 'Run tests'])
         self.assertTrue(s['recent'][1]['major'])
         self.assertEqual(len(s['majors']), 1)
         self.assertEqual(s['report']['warn'], 2)
@@ -51,7 +51,7 @@ class ManualProgressTest(unittest.TestCase):
         page = by['page:orphan-page']
         self.assertTrue(page.extra['page_only'])
         prog = next(h for h in health if h.source == 'progress')
-        self.assertIn('进度页 2 个（1 个没有对应对话）', prog.note)
+        self.assertIn('2 progress pages (1 without a conversation)', prog.note)
 
     def test_pr_refs_use_config_repos(self):
         recs, _ = discover_all(self.cfg)

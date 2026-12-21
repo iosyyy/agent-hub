@@ -62,13 +62,13 @@ class DetectTest(unittest.TestCase):
         self.assertEqual(rows['codex']['path'], p)
 
     def test_generic_argv(self):
-        a = E.build_argv('gemini', '/x/gemini', model='gemini-3-pro', prompt='做事', add_dirs=['/w/b'])
+        a = E.build_argv('gemini', '/x/gemini', model='gemini-3-pro', prompt='Do things', add_dirs=['/w/b'])
         self.assertEqual(a[0], '/x/gemini')
-        self.assertEqual(a[a.index('-p') + 1], '做事')
+        self.assertEqual(a[a.index('-p') + 1], 'Do things')
         self.assertEqual(a[a.index('--output-format') + 1], 'stream-json')
         self.assertEqual(a[a.index('-m') + 1], 'gemini-3-pro')
         self.assertEqual(a[a.index('--include-directories') + 1], '/w/b')
-        r = E.build_argv('gemini', '/x/gemini', model='', prompt='再来', session='s1', resume=True)
+        r = E.build_argv('gemini', '/x/gemini', model='', prompt='again', session='s1', resume=True)
         self.assertNotIn('-m', r)
         self.assertEqual(r[r.index('--resume') + 1], 's1')
         for name in E.ORDER:
@@ -98,7 +98,7 @@ class ExtraArgsTest(unittest.TestCase):
         return cm.exception.message
 
     def test_allowed(self):
-        self.ok('claude', ['--append-system-prompt', '用中文', '--max-turns', '30', '--effort=high'])
+        self.ok('claude', ['--append-system-prompt', 'answer in English', '--max-turns', '30', '--effort=high'])
         self.ok('codex', ['-c', 'model_reasoning_effort="high"', '-c', 'service_tier="priority"', '--search'])
         self.ok('claude', ['--allowedTools', 'Read', '--effort', 'high'])
         self.ok('claude', [])
@@ -127,8 +127,8 @@ class ExtraArgsTest(unittest.TestCase):
             shutil.rmtree(tmp)
 
     def test_double_dash_before_positional_prompt(self):
-        o = E.build_argv('opencode', '/b/opencode', model='m', prompt='-rf 看起来像参数')
-        self.assertEqual(o[-2:], ['--', '-rf 看起来像参数'])
+        o = E.build_argv('opencode', '/b/opencode', model='m', prompt='-rf looks like an option')
+        self.assertEqual(o[-2:], ['--', '-rf looks like an option'])
         c = E.build_argv('cursor-agent', '/b/cursor-agent', model='m', prompt='p', session='c1', resume=True)
         self.assertEqual(c[-2:], ['--', 'p'])
         self.assertLess(c.index('--resume'), c.index('--'))
@@ -166,12 +166,12 @@ class SlashCommandsTest(unittest.TestCase):
             with open(p, 'w') as fh:
                 fh.write(text)
         w(os.path.join(self.home, '.claude', 'commands', 'review.md'),
-          '---\ndescription: 审查当前改动\n---\nReview $ARGUMENTS\n')
+          '---\ndescription: Review the current changes\n---\nReview $ARGUMENTS\n')
         w(os.path.join(self.home, '.claude', 'commands', 'git', 'sync.md'), 'Sync with main.\n')
         w(os.path.join(self.home, '.claude', 'skills', 'deploy', 'SKILL.md'),
           '---\nname: deploy\ndescription: Deploy the app\n---\nbody\n')
         w(os.path.join(self.repo, '.claude', 'commands', 'test.md'), '# Run the tests\nrun them\n')
-        w(os.path.join(self.home, '.codex', 'prompts', 'plan.md'), '---\ndescription: 写计划\n---\nplan\n')
+        w(os.path.join(self.home, '.codex', 'prompts', 'plan.md'), '---\ndescription: Write a plan\n---\nplan\n')
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -179,7 +179,7 @@ class SlashCommandsTest(unittest.TestCase):
     def test_claude(self):
         rows = E.slash_commands('claude', home=self.home, repo_dirs=[self.repo])
         by = {r['name']: r for r in rows}
-        self.assertEqual(by['/review']['description'], '审查当前改动')
+        self.assertEqual(by['/review']['description'], 'Review the current changes')
         self.assertEqual(by['/review']['scope'], 'user')
         self.assertEqual(by['/git:sync']['description'], 'Sync with main.')
         self.assertEqual(by['/test']['scope'], 'project')
@@ -189,7 +189,7 @@ class SlashCommandsTest(unittest.TestCase):
 
     def test_codex(self):
         rows = E.slash_commands('codex', home=self.home)
-        self.assertEqual(rows, [{'name': '/prompts:plan', 'description': '写计划', 'scope': 'user'}])
+        self.assertEqual(rows, [{'name': '/prompts:plan', 'description': 'Write a plan', 'scope': 'user'}])
 
     def test_other_and_unknown(self):
         self.assertEqual(E.slash_commands('gemini', home=self.home), [])

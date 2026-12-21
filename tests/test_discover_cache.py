@@ -69,7 +69,7 @@ class SlimDesktopCache(unittest.TestCase):
         full = {'recordKind': 'ccd', 'sessionId': 'local_z', 'title': 'T', 'cwd': '/tmp', 'model': 'claude-opus-5-5',
                 'createdAt': now * 1000, 'lastActivityAt': now * 1000, 'branch': 'b',
                 'prs': [{'url': 'https://github.com/o/r/pull/1', 'prNumber': 1, 'repo': 'o/r', 'state': 'OPEN'}],
-                'postTurnSummary': {'status_category': 'blocked', 'needs_action': '看一下'},
+                'postTurnSummary': {'status_category': 'blocked', 'needs_action': 'take a look'},
                 'transcript': ['big'] * 100, 'uiState': {'x': 1}}
         slim = {k: full[k] for k in desktop.KEYS if k in full}
         cfg = {'now': now}

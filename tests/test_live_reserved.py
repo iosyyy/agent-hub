@@ -31,7 +31,7 @@ if __name__ == '__main__':
 
 
 class ProxyRefusesHubPorts(unittest.TestCase):
-    """The running proxy never forwards to a reserved port: it shows its 实时页面未运行 page instead."""
+    """The running proxy never forwards to a reserved port: it shows its Live page not running page instead."""
 
     def run_proxy(self, reserved):
         import http.server
@@ -80,7 +80,7 @@ class ProxyRefusesHubPorts(unittest.TestCase):
                 try:
                     body = urllib.request.urlopen(f'http://127.0.0.1:{live_port}/', timeout=3).read()
                     break
-                except urllib.error.HTTPError as e:     # the 实时页面未运行 page comes with an error status
+                except urllib.error.HTTPError as e:     # the Live page not running page comes with an error status
                     body = e.read()
                     break
                 except Exception:
@@ -98,4 +98,4 @@ class ProxyRefusesHubPorts(unittest.TestCase):
     def test_reserved_port_is_not_forwarded(self):
         body = self.run_proxy(reserved=True)
         self.assertNotIn('UPSTREAM-PAGE', body)
-        self.assertIn('实时页面未运行', body)
+        self.assertIn('Live page not running', body)

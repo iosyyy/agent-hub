@@ -25,7 +25,7 @@ def main():
     for target in candidates():
         if os.path.isfile(target):
             os.execv(sys.executable, [sys.executable, target] + sys.argv[1:])
-    sys.exit('agent hub 没有安装：在 ~/code/agent-hub 里运行 bin/hub install')
+    sys.exit('agent hub is not installed: run bin/hub install in ~/code/agent-hub')
 
 
 if __name__ == '__main__':

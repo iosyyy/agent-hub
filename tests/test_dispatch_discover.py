@@ -40,18 +40,18 @@ class AdapterTest(Base):
         recs, h = hub_runs.discover(self.cfg)
         self.assertEqual(len(recs), 1)
         r = recs[0]
-        self.assertEqual((r.source, r.native_id, r.title), ('hub-run', run['id'], '把 README 补一句'))
+        self.assertEqual((r.source, r.native_id, r.title), ('hub-run', run['id'], 'Add a sentence to the README'))
         self.assertEqual(r.model, 'Opus 5.5')
         self.assertEqual((r.cwd, r.worktree, r.branch), (run['worktree'], run['worktree'], run['branch']))
         self.assertEqual(r.state, 'waiting')
-        self.assertEqual(r.needs, '请确认要不要改公共接口')
-        self.assertTrue(r.report.startswith('需要你'))
+        self.assertEqual(r.needs, 'Please confirm whether to change the public API')
+        self.assertTrue(r.report.startswith('Needs you'))
         self.assertEqual(r.open_url, '')
         self.assertEqual(r.progress_dirs, [os.path.join(run['worktree'], '.live-progress')])
         self.assertEqual(r.extra['run']['id'], run['id'])
         self.assertEqual(r.extra['run']['state'], 'done')
         self.assertTrue(h.ok)
-        self.assertIn('派发的任务 1 个', h.note)
+        self.assertIn('1 dispatched tasks', h.note)
 
     def test_states(self):
         base = {'id': 'r_x', 'title': 't', 'model': 'gpt-6.3-astra', 'created_at': time.time()}
@@ -155,7 +155,7 @@ class RecoveryTest(Base):
             D.tick()
             get = lambda rid: R.get(self.env.store, rid)  # noqa: E731
             self.assertEqual(get('r_dead')['state'], 'failed')
-            self.assertEqual(get('r_dead')['error'], '服务重启时进程已不在')
+            self.assertEqual(get('r_dead')['error'], 'The process was gone when the server restarted')
             self.assertEqual(get('r_finished')['state'], 'done')
             self.assertAlmostEqual(get('r_finished')['cost_usd'], 1.25)
             self.assertEqual(get('r_live')['state'], 'running')
@@ -165,7 +165,7 @@ class RecoveryTest(Base):
             live.wait()
             D.tick()
             self.assertEqual(get('r_live')['state'], 'failed')
-            self.assertEqual(get('r_live')['error'], '进程退出了，没有留下结果')
+            self.assertEqual(get('r_live')['error'], 'The process exited without leaving a result')
         finally:
             if live.poll() is None:
                 live.kill()
@@ -207,8 +207,8 @@ class LogTest(Base):
         self.assertTrue(tool.startswith('Bash · git status && yyy'))
         self.assertLessEqual(max(len(e['text']) for e in out['log']), 400)
         self.assertFalse(any('secret tool output' in e['text'] for e in out['log']))
-        self.assertIn('花费 $0.42', out['log'][-1]['text'])
-        self.assertTrue(out['log'][0]['text'].startswith('派发 · Claude Opus 5.5'))
+        self.assertIn('cost $0.42', out['log'][-1]['text'])
+        self.assertTrue(out['log'][0]['text'].startswith('Dispatch · Claude Opus 5.5'))
         self.assertTrue(all(e['ts'] for e in out['log']))
         self.assertEqual(len(D.get(run['id'], tail=2)['log']), 2)
         self.assertEqual(out['run']['id'], run['id'])
@@ -219,7 +219,7 @@ class LogTest(Base):
     def test_summarize_line_codex_and_errors(self):
         s = D.summarize_line
         self.assertEqual(s({'type': 'item.completed', 'item': {'type': 'file_change', 'changes': [{'path': 'a.py'}]}})[0]['text'],
-                         '改文件 · a.py')
+                         'Edit files · a.py')
         self.assertEqual(s({'type': 'turn.failed', 'error': {'message': 'nope'}})[0]['kind'], 'error')
         e = s({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'is_error': True, 'content': 'z' * 900}]}})[0]
         self.assertEqual(e['kind'], 'error')

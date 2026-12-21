@@ -19,15 +19,15 @@ class FakeStore:
 class Health(unittest.TestCase):
     def test_account_failure_marks_then_success_clears(self):
         st = FakeStore()
-        self.assertTrue(H.note_failure(st, 'codex', 'Codex 报错：You hit your spend cap set by the owner'))
+        self.assertTrue(H.note_failure(st, 'codex', 'Codex error: You hit your spend cap set by the owner'))
         self.assertIn('spend cap', H.blocked(st)['codex']['reason'])
         H.note_ok(st, 'codex')
         self.assertEqual(H.blocked(st), {})
 
     def test_task_failures_do_not_mark_the_tier(self):
         st = FakeStore()
-        self.assertFalse(H.note_failure(st, 'claude', '进程退出码 1：SyntaxError in app.py'))
-        self.assertFalse(H.note_failure(st, 'claude', '预算用完了（$1.02 / $1）'))
+        self.assertFalse(H.note_failure(st, 'claude', 'Process exit code 1: SyntaxError in app.py'))
+        self.assertFalse(H.note_failure(st, 'claude', 'The budget ran out ($1.02 / $1)'))
         self.assertEqual(H.blocked(st), {})
 
     def test_old_entries_are_ignored(self):

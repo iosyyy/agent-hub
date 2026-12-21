@@ -79,14 +79,14 @@ class BoardTest(unittest.TestCase):
         bi = self.issue(b, X.B)
         self.assertEqual(bi['project_id'], 'p_ACME-1949')
         self.assertEqual(bi['column'], 'attention')
-        self.assertEqual(bi['needs'], '请选设计稿 A 还是 B')
+        self.assertEqual(bi['needs'], 'Please pick design A or B')
         self.assertEqual(bi['repo'], 'h5')
         self.assertEqual(bi['type'], 'bug')                            # fix/ branch
         self.assertEqual(bi['context'], {'used': 53000, 'window': 200000})
         prog = bi['workspaces'][0]['progress']
         self.assertEqual(prog['id'], 'page-b')
         self.assertEqual(prog['stale_prs'], [{'label': 'acme-backend#3078', 'url': PR_BE, 'state': 'MERGED'}])
-        self.assertEqual(bi['last_step'], '选设计稿')
+        self.assertEqual(bi['last_step'], 'Pick a design')
         # root A (running) anchors a spawn project; child C joins it; Codex parent on C's branch joins C's issue
         ai = self.issue(b, X.A)
         self.assertEqual(ai['column'], 'running')
@@ -130,15 +130,15 @@ class BoardTest(unittest.TestCase):
         self.cfg['_now'] = X.NOW + 120                                  # past the PR cache TTL
         with open(os.path.join(self.root, 'repos/acme-h5/.claude/worktrees/welcome/.live-progress/progress.jsonl'),
                   'a', encoding='utf-8') as f:
-            f.write(json.dumps({'ts': '2026-12-18T05:00:00Z', 'step': '上线', 'status': 'FAIL', 'text': '部署失败'},
+            f.write(json.dumps({'ts': '2026-12-18T05:00:00Z', 'step': 'Go live', 'status': 'FAIL', 'text': 'Deploy failed'},
                                ensure_ascii=False) + '\n')
-            f.write(json.dumps({'ts': '2026-12-18T05:01:00Z', 'step': '多币种', 'status': 'PASS', 'text': '多币种测试全过',
+            f.write(json.dumps({'ts': '2026-12-18T05:01:00Z', 'step': 'Multi-currency', 'status': 'PASS', 'text': 'Multi-currency tests all pass',
                                 'major': True}, ensure_ascii=False) + '\n')
         b = self.build()
         kinds = sorted(e['kind'] for e in b['events'])
         self.assertEqual(kinds, ['ci_red', 'major'])
         major = next(e for e in b['events'] if e['kind'] == 'major')
-        self.assertEqual(major['text'], '突破 · 多币种测试全过')
+        self.assertEqual(major['text'], 'Breakthrough · Multi-currency tests all pass')
         self.assertTrue(major['major'])
         self.assertEqual(major['ref'], 'issue:' + self.issue(b, X.B)['id'])
         self.assertEqual(len(self.build()['events']), 2)               # unchanged snapshot: nothing new
@@ -148,7 +148,7 @@ class BoardTest(unittest.TestCase):
         self.cfg['_now'] = X.NOW + 46 * 60                              # A's open turn is now treated as ended
         with open(os.path.join(self.root, 'repos/acme-h5/.claude/worktrees/welcome/.live-progress/progress.jsonl'),
                   'a', encoding='utf-8') as f:
-            f.write(json.dumps({'ts': '2026-12-18T06:00:00Z', 'step': '上线', 'status': 'FAIL', 'text': 'x'}) + '\n')
+            f.write(json.dumps({'ts': '2026-12-18T06:00:00Z', 'step': 'Go live', 'status': 'FAIL', 'text': 'x'}) + '\n')
         kinds = sorted(e['kind'] for e in self.build()['events'])
         self.assertIn('run_done', kinds)
         self.assertIn('run_failed', kinds)
@@ -169,7 +169,7 @@ class BoardTest(unittest.TestCase):
     def test_table_has_titles_only(self):
         out = board.table(self.build())
         self.assertIn('ACME-1949 welcome page', out)
-        self.assertIn('未归类', out)
+        self.assertIn('Unsorted', out)
         self.assertNotIn(self.root, out)
         self.assertNotIn('PLACEHOLDER', out)
 

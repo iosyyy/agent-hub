@@ -229,10 +229,10 @@ class Actions(GitCase):
     def test_commit_everything(self):
         write(os.path.join(self.r.work, 'a.txt'), 'changed\n')
         write(os.path.join(self.r.work, 'n.txt'), 'n\n')
-        res = G.commit(self.r.work, '修改 a')
+        res = G.commit(self.r.work, 'change a')
         self.assertEqual(len(res['commit']), 40)
         self.assertEqual(sh(self.r.work, 'status', '--porcelain'), '')
-        self.assertEqual(sh(self.r.work, 'log', '-1', '--format=%s'), '修改 a')
+        self.assertEqual(sh(self.r.work, 'log', '-1', '--format=%s'), 'change a')
 
     def test_commit_nothing_is_400(self):
         with self.assertRaises(G.GitOpError) as cm:
@@ -279,7 +279,7 @@ class Actions(GitCase):
         res = G.rebase(self.r.work, 'main', 'origin/main')
         self.assertFalse(res['ok'])
         self.assertEqual(res['conflicts'], ['a.txt'])
-        self.assertIn('冲突', res['error'])
+        self.assertIn('conflict', res['error'])
         s = G.status(self.r.work, pr_lookup=lambda d, b: None)
         self.assertTrue(s['rebase_in_progress'])
         self.assertEqual(s['conflicts'], ['a.txt'])

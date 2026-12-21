@@ -1,3 +1,3 @@
-{"ts": "2026-12-18T01:00:00Z", "step": "编译", "status": "RUNNING", "text": "开始"}
-{"ts": "2026-12-18T01:10:00Z", "step": "编译", "status": "PASS", "text": "通过"}
-{"ts": "2026-12-18T01:20:00Z", "step": "合并", "status": "RUNNING", "text": "等 h5 #3123"}
+{"ts": "2026-12-18T01:00:00Z", "step": "Compile", "status": "RUNNING", "text": "Start"}
+{"ts": "2026-12-18T01:10:00Z", "step": "Compile", "status": "PASS", "text": "Passed"}
+{"ts": "2026-12-18T01:20:00Z", "step": "Merge", "status": "RUNNING", "text": "Waiting for h5 #3123"}

@@ -27,12 +27,12 @@ class CodexTest(unittest.TestCase):
         p = self.by[X.CODEX_PARENT]
         self.assertEqual(p.extra['subthreads'], 1)
         self.assertEqual(p.extra['guardian_reviews'], 1)
-        self.assertIn('折叠 2 个子线程', self.health.note)
-        self.assertIn('1 个找不到父线程', self.health.note)
+        self.assertIn('2 sub-threads folded', self.health.note)
+        self.assertIn('1 without a parent thread', self.health.note)
 
     def test_format_drift_is_visible(self):
         self.assertFalse(self.health.ok)
-        self.assertIn('Codex 会话格式变了，已跳过 1 个文件', self.health.note)
+        self.assertIn('Codex session format changed; skipped 1 files', self.health.note)
 
     def test_state_and_usage(self):
         p = self.by[X.CODEX_PARENT]

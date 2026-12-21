@@ -11,23 +11,23 @@ Automatic since 2026-12-18:
 
   hub.py ensure                      # start hub (127.0.0.1:18800) + live proxy if not running, print URL
   hub.py serve                       # run the hub in the foreground
-  hub.py register --id X --title T --dir D --session "<对话名>" --model "<模型>" [--session-id local_…]
+  hub.py register --id X --title T --dir D --session "<conversation name>" --model "<model>" [--session-id local_…]
                                      # also assigns a fixed live port (18810-18889)
   hub.py owner --id X [--session …] [--model …] [--session-id …]   # change the owner of a card
   hub.py archive --id X / hub.py unarchive --id X                  # pin a card to history / back to in progress
 
   Manual, optional: discovery covers Claude Desktop sessions. An agent
   that is not one (Codex, a CLI run, a script) can register itself without --dir:
-    hub.py register --id X --title T --session "<对话名/agent>" --model M [--session-id …] [--note "…"]
+    hub.py register --id X --title T --session "<conversation name/agent>" --model M [--session-id …] [--note "…"]
   and repeat `register` to refresh its note and time. Keep or drop is manual and beats the automatic rules:
-    hub.py keep    (--id X | --session-id local_…)   # stays under 进行中 until released
-    hub.py archive (--id X | --session-id local_…)   # goes to 历史 now
+    hub.py keep    (--id X | --session-id local_…)   # stays under In progress until released
+    hub.py archive (--id X | --session-id local_…)   # goes to History now
     hub.py release (--id X | --session-id local_…)   # back to the automatic rules
     hub.py unregister --id X
   hub.py unregister --id X
 
   History is automatic: a card whose last step is DONE, or whose progress.jsonl has not
-  changed for 24 hours, is listed under 历史; a new step brings it back to 进行中. `archive` pins it there.
+  changed for 24 hours, is listed under History; a new step brings it back to In progress. `archive` pins it there.
 
   # THE BUILDING AGENT RUNS THIS EVERY TIME IT STARTS / RESTARTS / MOVES ITS BUILD SERVER:
   hub.py live --dir D --upstream http://127.0.0.1:<port> [--source <repo dir>] [--commit <sha>]
@@ -42,6 +42,22 @@ upstream live.json names right now and makes it framable by the hub.
 """
 import json, os, sys, time, socket, subprocess, argparse, mimetypes, urllib.parse, urllib.request, urllib.error
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+
+
+def _zh_matchers():
+    """Chinese status words agents write, from agent_hub/locale_zh_matchers.py next to this file (absent: none)."""
+    try:
+        import importlib.util
+        p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'agent_hub', 'locale_zh_matchers.py')
+        spec = importlib.util.spec_from_file_location('_hub_locale_zh', p)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return tuple(mod.OPEN_WORDS), tuple(mod.NO_DIFF_WORDS)
+    except Exception:
+        return (), ()
+
+
+_ZH_OPEN, _ZH_NO_DIFF = _zh_matchers()
 
 HOME = os.path.expanduser('~/.claude/live-hub')
 REG = os.path.join(HOME, 'registry.json')
@@ -130,7 +146,7 @@ def live_status(it):
     head = git_head(j.get('source'))
     if head and j.get('commit') and not head.startswith(j['commit'][:7]) and not j['commit'].startswith(head[:7]):
         out['stale'] = {'built': j['commit'], 'head': head}
-    if not out['proxy']: out['state_note'] = '固定地址的代理没有在跑：运行 hub.py ensure'
+    if not out['proxy']: out['state_note'] = 'The fixed-address proxy is not running: run hub.py ensure'
     return out
 
 def summary(it):
@@ -154,7 +170,7 @@ def summary(it):
     try:
         with open(os.path.join(d, 'shots', 'manifest.json'), encoding='utf-8') as f: m = json.load(f)
         out['shots'] = len(m)
-        out['diffs'] = sum(1 for x in m if (x.get('diff') or '无') != '无')
+        out['diffs'] = sum(1 for x in m if (x.get('diff') or 'none') not in ('none', *_ZH_NO_DIFF))
         last = m[-1] if m else None
         out['thumb'] = (last.get('actual') or last.get('design')) if last else None
     except Exception: out['shots'] = 0; out['diffs'] = 0; out['thumb'] = None
@@ -174,7 +190,7 @@ def summary(it):
     if it.get('manual') and not os.path.isfile(os.path.join(d, 'progress.jsonl')):
         try: out['mtime'] = time.mktime(time.strptime((it.get('touched') or it.get('added') or '')[:19], '%Y-%m-%dT%H:%M:%S'))
         except Exception: out['mtime'] = 0
-        if it.get('note'): out['last'] = last = {'step': '登记', 'status': 'RUNNING', 'text': it['note']}
+        if it.get('note'): out['last'] = last = {'step': 'Registered', 'status': 'RUNNING', 'text': it['note']}
     out['kept'] = bool(it.get('keep'))
     if it.get('keep'): out['archived'] = None
     elif it.get('archived'): out['archived'] = 'pinned'
@@ -334,10 +350,10 @@ URGENCY = {'waiting': 0, 'failed': 1, 'running': 2, 'page': 3, 'review_ready': 4
 
 def side_of(path, kind=None):
     p = (path or '').lower()
-    if kind in ('backend',): return '后端'
+    if kind in ('backend',): return 'Backend'
     if kind in ('e2e',): return 'E2E'
-    if 'h5' in p or 'frontend' in p or '/fe-' in p: return '前端'
-    if 'backend' in p or '/be-' in p or 'worker' in p or 'knowledge-base' in p or 'warehouse' in p: return '后端'
+    if 'h5' in p or 'frontend' in p or '/fe-' in p: return 'Frontend'
+    if 'backend' in p or '/be-' in p or 'worker' in p or 'knowledge-base' in p or 'warehouse' in p: return 'Backend'
     return ''
 
 
@@ -348,7 +364,7 @@ REPO_HINTS = [(re.compile(r'\bh5\b', re.I), 'acme/acme-h5'),
               (re.compile(r'\b(data|dwh|acme-data|warehouse)\b', re.I), 'acme/acme-data')]
 DEFAULT_REPO = 'acme/acme-backend'
 PR_REF = re.compile(r'(?:\b([A-Za-z][\w-]*)\s+)?#(\d{2,5})\b')
-OPEN_WORDS = ('未合并', '待合并', '已提', 'PENDING', 'WARN', 'RUNNING', '待做', 'open')
+OPEN_WORDS = ('PENDING', 'WARN', 'RUNNING', 'open') + _ZH_OPEN
 
 def page_pr_refs(pg, known):
     """known: {(repo, number): url} from the requirement's sessions."""
@@ -514,16 +530,16 @@ def find(a):
 def append_progress(d, status, text):
     try:
         with open(os.path.join(d, 'progress.jsonl'), 'a', encoding='utf-8') as f:
-            f.write(json.dumps({'ts': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'step': '实时页面', 'status': status, 'text': text}, ensure_ascii=False) + '\n')
+            f.write(json.dumps({'ts': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'step': 'Live page', 'status': status, 'text': text}, ensure_ascii=False) + '\n')
     except Exception: pass
 
 def cmd_live(a):
-    if not a.dir: sys.exit('live: --dir 是必填（进度目录）')
+    if not a.dir: sys.exit('live: --dir is required (the progress directory)')
     d = os.path.abspath(a.dir); f = os.path.join(d, 'live.json'); old = read_json(f) or {}
     if a.stopped:
         j = {**old, 'state': 'stopped', 'updated_at': now()}
     else:
-        if not a.upstream: sys.exit('live: 需要 --upstream http://127.0.0.1:<port>（或 --stopped）')
+        if not a.upstream: sys.exit('live: needs --upstream http://127.0.0.1:<port> (or --stopped)')
         commit, dirty = a.commit, None
         if a.source:
             commit = commit or git_head(a.source)
@@ -539,15 +555,15 @@ def cmd_live(a):
     tmp = f + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as fh: json.dump(j, fh, ensure_ascii=False, indent=1)
     os.replace(tmp, f)
-    if a.stopped: append_progress(d, 'DONE', '实时页面已停止（构建者主动停止）')
+    if a.stopped: append_progress(d, 'DONE', 'Live page stopped (stopped by the builder)')
     else:
-        extra = f"，提交 {j['commit']}{'（含未提交改动）' if j.get('dirty') else ''}" if j.get('commit') else ''
-        append_progress(d, 'PASS', f"实时页面登记到 {j['upstream']}{extra}；固定地址 {stable or '（目录未登记到统筹页）'}")
-    print(stable or 'live.json 已写入，但这个目录没有登记到统筹页：先运行 hub.py register')
+        extra = f", commit {j['commit']}{' (with uncommitted changes)' if j.get('dirty') else ''}" if j.get('commit') else ''
+        append_progress(d, 'PASS', f"Live page registered at {j['upstream']}{extra}; fixed address {stable or '(directory not registered with the hub)'}")
+    print(stable or 'live.json written, but this directory is not registered with the hub: run hub.py register first')
 
 def cmd_check(a):
     ensure_proxy(); it = find(a)
-    if not it: sys.exit('check: 没有这个登记项')
+    if not it: sys.exit('check: no such entry')
     st = live_status(it); ok = st['state'] in ('up', 'fallback') and st['proxy']
     print(json.dumps({k: v for k, v in st.items() if k != 'live'}, ensure_ascii=False))
     cfg = read_json(os.path.join(it['dir'], 'config.json')) or {}
@@ -564,8 +580,8 @@ def cmd_check(a):
         except Exception as e: code, xfo, csp = str(e), None, ''
         blocked = bool(xfo) or ("frame-ancestors" in csp and '127.0.0.1:*' not in csp)
         if code != 200 or blocked: ok = False
-        print(f"{'OK ' if code == 200 and not blocked else 'BAD'} {code} {'嵌入被拦 ' if blocked else ''}{u}")
-    print('结论：' + ('实时页面可用（仍需截图确认页面内容正确）' if ok else '实时页面不可用'))
+        print(f"{'OK ' if code == 200 and not blocked else 'BAD'} {code} {'framing blocked ' if blocked else ''}{u}")
+    print('Verdict: ' + ('the live page works (still take a screenshot to confirm the page content is right)' if ok else 'the live page does not work'))
     sys.exit(0 if ok else 1)
 
 if __name__ == '__main__':
@@ -587,7 +603,7 @@ if __name__ == '__main__':
         ensure_proxy()
         print(URL)
     elif a.cmd == 'register':
-        if not a.id: sys.exit('register: 需要 --id')
+        if not a.id: sys.exit('register: needs --id')
         items = load(); old = next((i for i in items if i['id'] == a.id), {})
         items = [i for i in items if i['id'] != a.id]
         it = {**old, 'id': a.id, 'title': a.title or old.get('title') or a.id, 'session': a.session or old.get('session', ''),
@@ -599,8 +615,8 @@ if __name__ == '__main__':
         if a.note is not None: it['note'] = a.note
         items.append(it); assign_ports([i for i in items if i.get('dir')] ); save(items); ensure_proxy()
         print(URL + '#/' + a.id)
-        if it.get('dir'): print(f"固定实时地址 http://127.0.0.1:{it.get('live_port')}  ← 构建者启动页面后运行 hub.py live --dir {it['dir']} --upstream …")
-        else: print('已手动登记（没有进度目录）；再次 register 可更新 --note 和时间；去留用 keep / archive / release')
+        if it.get('dir'): print(f"Fixed live address http://127.0.0.1:{it.get('live_port')}  ← once the builder starts its page, run hub.py live --dir {it['dir']} --upstream …")
+        else: print('Registered by hand (no progress directory); register again to refresh --note and the time; keep / archive / release decide whether it stays')
     elif a.cmd == 'unregister':
         save([i for i in load() if i['id'] != a.id])
     elif a.cmd in ('keep', 'archive', 'release', 'unarchive') and a.session_id and not a.id:
@@ -610,7 +626,7 @@ if __name__ == '__main__':
         save_ovr(o); print('ok')
     elif a.cmd in ('owner', 'keep', 'archive', 'release', 'unarchive'):
         items = load(); it = next((i for i in items if i['id'] == a.id), None)
-        if not it: sys.exit(f'{a.cmd}: 没有这个登记项 {a.id}（对话用 --session-id）')
+        if not it: sys.exit(f'{a.cmd}: no such entry {a.id} (use --session-id for conversations)')
         if a.cmd == 'owner':
             o = dict(it.get('owner') or {'session': it.get('session', '')})
             if a.session: o['session'] = a.session; it['session'] = a.session

@@ -1,7 +1,7 @@
 {
  "recordKind": "ccd",
  "sessionId": "local_aaaa0001",
- "title": "ACME-1949 V3 上线",
+ "title": "ACME-1949 V3 launch",
  "model": "claude-opus-5-5",
  "effort": "high",
  "cwd": "__ROOT__/repos/acme-backend",
@@ -15,11 +15,11 @@
  "postTurnSummaryFor": "u-a1",
  "postTurnSummary": {
   "status_category": "blocked",
-  "status_detail": "等合并",
-  "needs_action": "确认合并 #3081"
+  "status_detail": "Waiting to merge",
+  "needs_action": "Confirm merging #3081"
  },
  "turnWrapUp": {
-  "description": "后端发布准备好了"
+  "description": "The backend release is ready"
  },
  "isArchived": false,
  "prs": [

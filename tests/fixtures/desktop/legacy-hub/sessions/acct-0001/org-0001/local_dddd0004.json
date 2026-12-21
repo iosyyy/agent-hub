@@ -1,7 +1,7 @@
 {
  "recordKind": "ccd",
  "sessionId": "local_dddd0004",
- "title": "/review DATA-12 数据核对",
+ "title": "/review DATA-12 data reconciliation",
  "model": "gpt-6.3-astra",
  "cwd": "__ROOT__/repos/acme-data",
  "createdAt": -200000000,

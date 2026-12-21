@@ -1,4 +1,4 @@
-"""设置 › 执行器: version and a one-line check per CLI, remembered, and fed to the tier health."""
+"""Settings › Executors: version and a one-line check per CLI, remembered, and fed to the tier health."""
 import os
 import subprocess
 import tempfile
@@ -45,7 +45,7 @@ class Check(unittest.TestCase):
         fake = lambda argv, input=None, **kw: SimpleNamespace(returncode=41, stdout='', stderr=err)  # noqa: E731
         r = E.check({}, self.store, 'gemini', run=fake)
         self.assertFalse(r['ok'])
-        self.assertTrue(r['note'].startswith('还没登录：在终端运行一次 gemini'), r['note'])
+        self.assertTrue(r['note'].startswith('Not signed in: run gemini once in a terminal'), r['note'])
         self.assertIn('Please set an Auth method', r['note'])
 
     def test_other_errors_keep_their_last_line(self):
@@ -55,7 +55,7 @@ class Check(unittest.TestCase):
     def test_timeout_and_missing_cli(self):
         def slow(argv, input=None, **kw):
             raise subprocess.TimeoutExpired(argv, 1)
-        self.assertIn('秒没有回答', E.check({}, self.store, 'gemini', run=slow)['note'])
+        self.assertIn('seconds', E.check({}, self.store, 'gemini', run=slow)['note'])
         with mock.patch.object(E, 'find_bin', return_value=None):
             with self.assertRaises(E.ExecutorError):
                 E.check({}, self.store, 'gemini')

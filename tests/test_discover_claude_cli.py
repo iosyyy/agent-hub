@@ -23,7 +23,7 @@ class ClaudeCliTest(unittest.TestCase):
         by = {r.native_id: r for r in recs}
         self.assertNotIn(X.TA, by)                         # listed by claude agents, but Desktop owns it
         self.assertEqual(set(by), {'77777777-7777-4777-8777-777777777777', X.TCLI})
-        self.assertIn('1 个属于 Desktop', h.note)
+        self.assertIn('1 belong to Desktop', h.note)
         self.assertTrue(h.ok)
 
     def test_listed_agent(self):
@@ -47,11 +47,11 @@ class ClaudeCliTest(unittest.TestCase):
 
     def test_agents_command_failure_is_reported(self):
         self.cfg['_claude_agents'] = []
-        self.cfg['_claude_agents_error'] = 'claude agents 5 秒没响应'
+        self.cfg['_claude_agents_error'] = 'claude agents did not answer within 5 seconds'
         recs, h = claude_cli.discover(self.cfg)
         self.assertEqual([r.native_id for r in recs], [X.TCLI])
         self.assertFalse(h.ok)
-        self.assertIn('只看了 transcript', h.note)
+        self.assertIn('transcripts only', h.note)
 
 
 if __name__ == '__main__':

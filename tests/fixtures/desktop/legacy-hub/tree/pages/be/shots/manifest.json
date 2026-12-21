@@ -1,14 +1,14 @@
 [
  {
-  "title": "首页",
+  "title": "Home",
   "design": "d.png",
   "actual": "a.png",
-  "diff": "按钮差 2px"
+  "diff": "Button off by 2px"
  },
  {
-  "title": "空",
+  "title": "Empty",
   "design": "d2.png",
   "actual": "a2.png",
-  "diff": "无"
+  "diff": "none"
  }
 ]

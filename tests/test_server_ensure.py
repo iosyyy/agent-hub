@@ -39,7 +39,7 @@ class Ensure(unittest.TestCase):
                                          f'http://127.0.0.1:{self.app}/api/version'],
                                         capture_output=True, text=True).stdout, '404')   # the old hub has no version
         r = self.w.run(['ensure'], self.home, check=True, **self.ports)
-        self.assertIn('旧版统筹页', r.stderr)   # the fixture home has ui.lang = zh
+        self.assertIn('the old hub page', r.stderr)
         old.wait(5)
         self.assertIsNotNone(old.returncode)
         self.assertEqual(get_json(self.app, '/api/version')['version'], __version__)
@@ -64,7 +64,7 @@ class InstallAndShim(unittest.TestCase):
 
     def test_install_then_shim_runs_the_installed_copy(self):
         r = self.w.run(['install', '--no-build', '--skin', 'material3'], self.home, check=True)
-        self.assertIn('界面：material3', r.stdout)
+        self.assertIn('Skin: material3', r.stdout)
         with open(os.path.join(self.home, '.claude', 'live-hub', 'config.json'), encoding='utf-8') as f:
             self.assertEqual(json.load(f)['ui']['skin'], 'material3')
         root = os.path.join(self.home, '.local', 'share', 'agent-hub')
@@ -83,7 +83,7 @@ class InstallAndShim(unittest.TestCase):
         with open(os.path.join(dest, 'web-dist', 'index.html'), 'w') as fh:
             fh.write('<!doctype html>built')
         r = self.w.run(['install', '--no-build'], self.home, check=True)
-        self.assertIn('沿用已装的前端', r.stdout)
+        self.assertIn('keeping the installed front end', r.stdout)
         self.assertTrue(os.path.isfile(os.path.join(dest, 'bin', 'hub')))
         with open(os.path.join(dest, 'web-dist', 'index.html')) as fh:
             self.assertEqual(fh.read(), '<!doctype html>built')

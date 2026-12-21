@@ -69,7 +69,7 @@ class Http(unittest.TestCase):
         st, headers, body = get(self.content, '/p/be-page/progress.jsonl')
         self.assertEqual(st, 200)
         self.assertEqual(headers['content-type'], 'text/plain; charset=utf-8')
-        self.assertIn('编译'.encode(), body)
+        self.assertIn('Compile'.encode(), body)
         st, headers, _ = get(self.content, '/p/be-page')
         self.assertEqual((st, headers.get('location')), (302, '/p/be-page/'))
         st, _, body = get(self.content, '/p/be-page/__live')
@@ -88,7 +88,7 @@ class Http(unittest.TestCase):
     def test_progress_pages_still_on_app_port(self):
         st, _, body = get(self.app, '/p/be-page/progress.jsonl')
         self.assertEqual(st, 200)
-        self.assertIn('编译'.encode(), body)
+        self.assertIn('Compile'.encode(), body)
 
     # -- app endpoints
     def test_board_and_search_and_version(self):

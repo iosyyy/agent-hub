@@ -18,9 +18,9 @@ class HookWarning(unittest.TestCase):
             with open(os.path.join(home, 'settings.local.json'), 'w') as fh:
                 json.dump({'hooks': {'PermissionRequest': [{'matcher': 'Bash', 'hooks': [{'type': 'command', 'command': 'y'}]}]}}, fh)
             w = cli.hook_warning(home)
-            self.assertIn('有 3 个 PermissionRequest 钩子', w)
-            self.assertIn('http://127.0.0.1:23333/permission（settings.json）', w)
-            self.assertIn('y（settings.local.json）', w)
+            self.assertIn('There are 3 PermissionRequest hooks', w)
+            self.assertIn('http://127.0.0.1:23333/permission (settings.json)', w)
+            self.assertIn('y (settings.local.json)', w)
             self.assertNotIn('not-me', w)
 
     def test_none_without_hooks_or_files(self):

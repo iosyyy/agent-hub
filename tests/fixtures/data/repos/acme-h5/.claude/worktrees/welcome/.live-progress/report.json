@@ -8,17 +8,17 @@
     {
      "name": "h5 #3123",
      "status": "PENDING",
-     "value": "未合并",
+     "value": "open",
      "note": ""
     },
     {
-     "name": "backend 修复",
+     "name": "backend fix",
      "status": "WARN",
-     "value": "#3078 已提",
+     "value": "#3078 open",
      "note": ""
     },
     {
-     "name": "无关仓库",
+     "name": "Unrelated repo",
      "status": "PASS",
      "value": "other-repo #55",
      "note": ""

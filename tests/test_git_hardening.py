@@ -81,7 +81,7 @@ class FakeGit(GitCase):
         with self.assertRaises(G.GitOpError) as cm:
             G.dirty(self.r.work)
         self.assertEqual(cm.exception.status, 504)
-        self.assertIn('超时', cm.exception.msg)
+        self.assertIn('timed out', cm.exception.msg)
         self.assertLess(time.time() - t, 3)
         with open(self.pidfile) as fh:
             pid = int(fh.read())

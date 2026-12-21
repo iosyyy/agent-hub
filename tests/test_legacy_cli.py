@@ -45,7 +45,7 @@ def run_sequence(old, app_port, upstream):
         data = w.data(home)
         root = w.root
         with open(os.path.join(root, 'pages', 'be', 'config.json'), 'w', encoding='utf-8') as f:
-            json.dump({'title': '后端', 'kind': 'backend', 'views': [{'title': '首页', 'actual': '/'}]}, f)
+            json.dump({'title': 'backend', 'kind': 'backend', 'views': [{'title': 'Home', 'actual': '/'}]}, f)
         port_env = {'LIVE_HUB_PORT': app_port} if old else {'AGENT_HUB_PORT': app_port}
         out = []
 
@@ -61,9 +61,9 @@ def run_sequence(old, app_port, upstream):
             out.append((argv, r.returncode, text))
             return r
 
-        run('register', '--id', 'manual-x', '--title', 'X 任务', '--session', 'codex', '--model', 'gpt-6.3-astra',
-            '--note', '第一步')
-        run('register', '--id', 'manual-x', '--note', '第二步')
+        run('register', '--id', 'manual-x', '--title', 'X task', '--session', 'codex', '--model', 'gpt-6.3-astra',
+            '--note', 'Step one')
+        run('register', '--id', 'manual-x', '--note', 'Step two')
         run('keep', '--id', 'be-page')
         run('archive', '--id', 'done-page')
         run('release', '--id', 'done-page')
@@ -76,7 +76,7 @@ def run_sequence(old, app_port, upstream):
         run('archive', '--id', 'nope')
         run('unregister', '--id', 'manual-x')
         run('live', '--dir', os.path.join(root, 'pages', 'be'), '--upstream', f'http://127.0.0.1:{upstream}/',
-            '--by', 'test', '--cmd', 'serve it', '--note', '起来了', '--fallback', 'http://127.0.0.1:9/')
+            '--by', 'test', '--cmd', 'serve it', '--note', 'It is up', '--fallback', 'http://127.0.0.1:9/')
         # the proxy needs a moment to bind the live port after it starts
         live_port = next(i for i in load(os.path.join(data, 'registry.json')) if i['id'] == 'be-page')['live_port']
         for _ in range(50):

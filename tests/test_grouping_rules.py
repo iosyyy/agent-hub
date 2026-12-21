@@ -26,15 +26,15 @@ class GroupingTest(unittest.TestCase):
         i = issue_of(g, a)
         self.assertEqual(i['project_id'], 'p_ACME-1949')
         self.assertEqual(i['key'], 'ACME-1949')
-        self.assertEqual(i['membership'], {'source': 'ticket', 'evidence': '标题含 ACME-1949', 'locked': False})
+        self.assertEqual(i['membership'], {'source': 'ticket', 'evidence': 'title contains ACME-1949', 'locked': False})
         self.assertEqual(g['projects']['p_ACME-1949']['source'], 'auto:ticket')
 
     def test_ticket_from_branch_and_pr_title(self):
         a = rec('local_a', 'welcome', branch='fix/acme-1949-x')
         b = rec('local_b', 'other', prs=['https://github.com/Org/r/pull/5'])
         g = group([a, b], PREFIXES, pr_titles={'https://github.com/Org/r/pull/5': 'SHOP-7: fix'})
-        self.assertEqual(issue_of(g, a)['membership']['evidence'], '分支含 ACME-1949')
-        self.assertEqual(issue_of(g, b)['membership']['evidence'], 'PR 标题含 SHOP-7')
+        self.assertEqual(issue_of(g, a)['membership']['evidence'], 'branch contains ACME-1949')
+        self.assertEqual(issue_of(g, b)['membership']['evidence'], 'PR title contains SHOP-7')
 
     def test_lone_session_is_issue_only(self):
         a = rec('local_a', 'notes on utf-8 and SHA-256')
@@ -46,10 +46,10 @@ class GroupingTest(unittest.TestCase):
 
     def test_manual_beats_ticket(self):
         a = rec('local_a', 'ACME-1949 welcome')
-        g = group([a], PREFIXES, manual={skey(a): {'target': 'project:p_mine', 'evidence': '手动归入'}})
+        g = group([a], PREFIXES, manual={skey(a): {'target': 'project:p_mine', 'evidence': 'filed by hand'}})
         i = issue_of(g, a)
         self.assertEqual(i['project_id'], 'p_mine')
-        self.assertEqual(i['membership'], {'source': 'manual', 'evidence': '手动归入', 'locked': True})
+        self.assertEqual(i['membership'], {'source': 'manual', 'evidence': 'filed by hand', 'locked': True})
         self.assertNotIn('p_ACME-1949', g['projects'])
 
     def test_manual_join_issue_and_inbox(self):
@@ -84,7 +84,7 @@ class GroupingTest(unittest.TestCase):
         self.assertEqual(g['projects'], {})
         ids = {issue_of(g, x)['id'] for x in (root, c1, c2)}
         self.assertEqual(len(ids), 3)
-        self.assertIn('派生', g['placement'][skey(c1)]['evidence'])
+        self.assertIn('spawn', g['placement'][skey(c1)]['evidence'])
         self.assertEqual(issue_of(g, c1)['derived_from'], 'coordinator')
 
     def test_spawn_tree_with_one_related_child_is_one_issue(self):
@@ -124,10 +124,10 @@ class GroupingTest(unittest.TestCase):
         g = group([a, x, p1, p2], PREFIXES)
         self.assertEqual(issue_of(g, x)['id'], issue_of(g, a)['id'])     # the Desktop session anchors
         self.assertEqual(issue_of(g, x)['anchor'], skey(a))
-        self.assertEqual(g['placement'][skey(x)]['evidence'], '同一分支 feat/x')
+        self.assertEqual(g['placement'][skey(x)]['evidence'], 'same branch feat/x')
         self.assertEqual(issue_of(g, p2)['id'], issue_of(g, p1)['id'])
-        self.assertEqual(g['placement'][skey(p2)]['evidence'], '同一 PR r#9')
-        self.assertEqual(issue_of(g, a)['membership'], {'source': 'inbox', 'evidence': '未归类；1 个对话因同一分支 feat/x并入',
+        self.assertEqual(g['placement'][skey(p2)]['evidence'], 'same PR r#9')
+        self.assertEqual(issue_of(g, a)['membership'], {'source': 'inbox', 'evidence': 'unsorted; 1 conversations joined by same branch feat/x',
                                                         'locked': False})
 
     def test_shared_branch_joins_a_ticketed_issue(self):
@@ -149,7 +149,7 @@ class GroupingTest(unittest.TestCase):
         b = rec('codex-1', 'Codex · k', source='codex', cwd='/w/repo/.claude/worktrees/k')
         g = group([a, b], PREFIXES)
         s = g['suggestions']
-        self.assertEqual(s, [{'issue_id': issue_of(g, b)['id'], 'project_id': 'p_ACME-9', 'evidence': '同一目录 k'}])
+        self.assertEqual(s, [{'issue_id': issue_of(g, b)['id'], 'project_id': 'p_ACME-9', 'evidence': 'same directory k'}])
 
     def test_generic_directory_is_not_suggested(self):
         recs = [rec('local_a', 'ACME-9 x', cwd='/w/code')] + \
