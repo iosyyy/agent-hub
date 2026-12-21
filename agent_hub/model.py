@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, asdict
 from typing import Optional
 
-SOURCES = ("desktop", "claude-cli", "codex", "manual", "hub-run", "hub-chat")
+SOURCES = ("desktop", "claude-cli", "codex", "antigravity", "manual", "hub-run", "hub-chat")
 SESSION_STATES = ("running", "waiting", "idle", "done", "failed", "archived")
 COLUMNS = ("todo", "attention", "running", "review", "done")
 
@@ -34,7 +34,7 @@ class PrRef:
 class SessionRecord:
     """One agent conversation, whatever produced it. Only whitelisted metadata: never message bodies."""
     source: str                    # one of SOURCES
-    native_id: str                 # local_… / cli session uuid / codex thread id / manual card id
+    native_id: str                 # local_… / cli session uuid / codex thread id / antigravity conversation id / manual card id
     title: str
     model: str = ""                # display name, e.g. "Opus 5.5", "gpt-6.3-astra"
     cwd: str = ""

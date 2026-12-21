@@ -1198,4 +1198,6 @@ export const zh = {
   'Nothing found for "{q}"': '没找到「{q}」',
   'Unavailable: ': '暂不可用：',
   'Locked fields run programs or copy files, so agents can\'t change them. {note}': '锁定字段会运行程序或复制文件，agent 不能修改。{note}',
+  'Antigravity conversation': 'Antigravity 对话',
+  'Read-only here. Continue in Antigravity.': '只读，请在 Antigravity 里继续',
 } satisfies Record<string, string>;

@@ -70,7 +70,8 @@ def make_env(tmp, agents=None):
     cfg.update({
         '_now': NOW, 'data_dir': os.path.join(root, 'hubdata'), 'repos': REPOS, 'ticket_prefixes': TICKET_PREFIXES,
         'paths': {'desktop_sessions': os.path.join(root, 'desktop'), 'claude_projects': os.path.join(root, 'projects'),
-                  'codex_sessions': os.path.join(root, 'codex')},
+                  'codex_sessions': os.path.join(root, 'codex'),
+                  'antigravity': os.path.join(root, 'antigravity')},
         'docs': {'roots': ['@progress', '@repos']},          # never the real ~/.claude/reports in a test
         '_claude_agents': agents if agents is not None else [
             {'sessionId': TA, 'cwd': root, 'kind': 'interactive', 'name': 'desktop one', 'pid': 11, 'status': 'busy',

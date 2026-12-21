@@ -1,7 +1,7 @@
 """Live conversation of a workspace that is not a hub chat (docs/api-v3.md § K, "Live conversations").
 
 A run Agent Hub dispatched (source `hub-run`) writes its agent's stream to <data>/runs/<id>/stream.jsonl; a session
-started elsewhere (Claude Desktop, Claude Code CLI, Codex) writes its own transcript file. Both are tailed here and
+started elsewhere (Claude Desktop, Claude Code CLI, Codex, Antigravity) writes its own transcript file. Both are tailed here and
 turned into the chat pane's events (agent_hub.chat):
 
   user {text}                     a message the user sent (a run's later turns, a transcript's user lines)
@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 
 from . import chat as C
 from . import chat_images as CI
@@ -44,18 +45,22 @@ def _tool_result(b):
 
 class Converter:
     """Turns lines of one file into events. kind: 'run' (claude -p / codex exec --json stream with hub lines),
-    'claude' (a Claude Code transcript) or 'codex' (a Codex rollout)."""
+    'claude' (a Claude Code transcript), 'codex' (a Codex rollout) or 'antigravity' (an Antigravity
+    transcript_full.jsonl: one step per line)."""
 
     def __init__(self, kind):
         self.kind = kind
         self.seen = set()          # codex item ids already shown as tools
         self.turn_at = None        # when the run's current turn started (its hub marker)
+        self.open_tools = []       # antigravity: tool call ids waiting for their result step, in order
 
     def feed(self, j):
         if self.kind == 'claude':
             return self._claude_transcript(j)
         if self.kind == 'codex':
             return self._codex_rollout(j)
+        if self.kind == 'antigravity':
+            return self._antigravity(j)
         return self._run(j)
 
     # ------------------------------------------------------------ a dispatched run's stream
@@ -212,6 +217,57 @@ class Converter:
         return []
 
 
+AG_REQUEST = re.compile(r'<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>', re.S)
+AG_STAMP = re.compile(r'^(Created At|Completed At):[^\n]*\n?', re.M)
+AG_ARG_KEYS = ('CommandLine', 'Path', 'AbsolutePath', 'TargetFile', 'Query', 'Url', 'SearchPath', 'Pattern')
+
+
+def _ag_args(name, args):
+    """A one-line summary of an Antigravity tool call's args (CommandLine, Path, Query… first)."""
+    if not isinstance(args, dict):
+        return _short(args, 160)
+    for k in AG_ARG_KEYS:
+        v = args.get(k)
+        if isinstance(v, str) and v.strip():
+            return _short(v, 160)
+    return D._tool_input(name, args)
+
+
+def _ag_step(self, j):
+    """One Antigravity transcript step -> events. USER_INPUT: the text inside <USER_REQUEST> (metadata the app adds
+    around it is left out). PLANNER_RESPONSE: its text and tool calls (thinking is never shown). GENERIC: the
+    result of the oldest open tool call. SYSTEM_MESSAGE: skipped."""
+    ty, src = j.get('type'), j.get('source')
+    if ty == 'USER_INPUT' and src in ('USER_EXPLICIT', None):
+        c = str(j.get('content') or '')
+        m = AG_REQUEST.search(c)
+        text = (m.group(1) if m else c).strip()
+        return [('user', {'text': text})] if text else []
+    if ty == 'PLANNER_RESPONSE':
+        out = []
+        text = str(j.get('content') or '').strip()
+        if text:
+            out.append(('delta', {'text': text, 'new': True}))
+        for k, tc in enumerate(j.get('tool_calls') or []):
+            if not isinstance(tc, dict):
+                continue
+            tid = str(tc.get('id') or f"ag-{j.get('step_index')}-{k}")
+            self.open_tools.append(tid)
+            name = str(tc.get('name') or tr('Tool'))
+            out.append(('tool', {'id': tid, 'name': name, 'input_summary': _ag_args(name, tc.get('args'))}))
+        return out
+    if ty == 'GENERIC' and self.open_tools:
+        tid = self.open_tools.pop(0)
+        st = str(j.get('status') or '')
+        body = AG_STAMP.sub('', str(j.get('content') or '')).strip() or str(j.get('error') or '')
+        return [('tool_result', {'tool_use_id': tid, 'is_error': st in ('ERROR', 'INVALID', 'CANCELED'),
+                                 'summary': _short(body)})]
+    return []
+
+
+Converter._antigravity = _ag_step
+
+
 class Tail:
     """Reads a file incrementally from a byte offset and returns new events (whole lines only)."""
 
@@ -305,16 +361,22 @@ def source_of(cfg, w, run=None):
         return C.claude_file(sid, cfg, w.get('cwd')), 'claude'
     if src == 'codex':
         return C.codex_file(w.get('native_id'), cfg), 'codex'
+    if src == 'antigravity':
+        from .discover import antigravity as AG
+        return (AG.transcript_path(AG.root(cfg), w.get('native_id') or '') or None), 'antigravity'
     raise NotFound(tr('This workspace has no conversation to follow'))
 
 
 def send_mode(w):
     """How the composer continues this conversation: `run` (the same run: queued while it works, then --resume of
     the same session), `resume` (a hub chat that resumes this very session in place: CLI / Codex sessions that are
-    not running) or `fork` (a copy; the original is never written: Desktop, or a session still running elsewhere)."""
+    not running), `fork` (a copy; the original is never written: Desktop, or a session still running elsewhere) or
+    `none` (Antigravity: followed read-only, continued in its own app)."""
     src = w.get('source')
     if src == 'hub-run':
         return 'run'
+    if src == 'antigravity':
+        return 'none'           # read-only here: the conversation goes on in the Antigravity app
     if src in ('claude-cli', 'codex') and not w.get('live'):
         return 'resume'
     return 'fork'
@@ -339,7 +401,7 @@ def describe(cfg, w, issue, run=None):
     out = {'wid': w['id'], 'source': w.get('source'), 'kind': kind, 'available': bool(path and os.path.isfile(path)),
            'send': send_mode(w), 'live': bool(w.get('live')), 'title': w.get('title') or '',
            'issue_id': (issue or {}).get('id') or '', 'session_id': w.get('native_id') or '',
-           'executor': 'codex' if kind == 'codex' else 'claude', 'model': w.get('model') or '',
+           'executor': kind if kind in ('codex', 'antigravity') else 'claude', 'model': w.get('model') or '',
            'state': 'running' if w.get('state') == 'running' else 'idle', 'run': None}
     if run:
         out.update(state=run_state(run), run=run_status(run), session_id=run.get('session_id') or '',

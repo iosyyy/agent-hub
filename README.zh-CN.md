@@ -37,8 +37,8 @@
 
 ## 功能
 
-- **自己找到你的对话**：Claude Code（Desktop 和 CLI）和 Codex 的对话不用任何配置就会出现；只读记录里白名单内的
-  元数据字段。
+- **自己找到你的对话**：Claude Code（Desktop 和 CLI）、Codex 和 Google Antigravity（Gemini）的对话不用任何配置
+  就会出现；只读记录里白名单内的元数据字段。
 - **自动归类**：按单号、派生树、分支或 PR 把对话归成任务、把任务归到需求；归不上的进「未归类」，可以让 AI 给每个
   任务建议去处（每条都要你确认）。
 - **Jira 式看板**：五列（待办 · 等你处理 · 进行中 · 待 review · 已完成）、需求泳道、筛选、列表视图、PR 和 CI 状态、
@@ -88,6 +88,8 @@ bin/hub agents uninstall                            # 只删 Agent Hub 自己加
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Claude Code | `~/.claude/settings.json`：SessionStart、UserPromptSubmit、PostToolUse、Stop、SubagentStop、Notification、SessionEnd                     | `claude mcp add -s user agent-hub -- python3 <hub> mcp`（Claude 自己存进 `~/.claude.json`） |
 | Codex       | `$CODEX_HOME/hooks.json`（默认 `~/.codex`）：SessionStart、UserPromptSubmit、PermissionRequest、PostToolUse、Stop、Interrupt、SessionEnd | `$CODEX_HOME/config.toml` 里的 `[mcp_servers.agent-hub]`                                    |
+| Antigravity | 自己的插件 `~/.gemini/config/plugins/agent-hub/hooks.json`：SessionStart、PreInvocation、PostToolUse、Stop                                | 插件的 `mcp_config.json`；已有名为 `agent-hub` 的服务时不再加                                |
+| Gemini CLI  | `~/.gemini/settings.json`（文件存在时）：SessionStart、BeforeAgent、AfterTool、AfterAgent、Notification、SessionEnd                       | 同一文件里的 `mcpServers.agent-hub`                                                         |
 
 - 每条 hook 命令都以 `2>/dev/null || true` 结尾，最多几秒，看板停了或坏了也不会卡住 agent；看板不在时上报先存下，
   之后补发。用户输入只保留前 200 个字符和一个哈希。改文件前会先备份成 `<文件>.agent-hub-backup-<时间>`。
@@ -96,6 +98,10 @@ bin/hub agents uninstall                            # 只删 Agent Hub 自己加
   （`whoami`、`board_overview`、`list_tasks`、`get_task`、`claim_task`、`set_status`、`link_requirement`、`set_meta`
   等，写成 `[mcp_servers.agent-hub.tools.<工具>] approval_mode = "approve"`）。派发运行、批准和改任务仍然会问你。
 - hook 需要 Codex ≥ 0.179（`[features] hooks = true`，默认开启）；关掉时 `agents check` 会提醒。
+- **Antigravity 和 Gemini CLI** 不在默认范围里：加 `--antigravity` 和 / 或 `--gemini`（先跑
+  `bin/hub agents install --antigravity --dry-run`），装完重启 Antigravity。如果 Antigravity 的设置迁移把 Claude Code
+  的 hook 复制成了 `claude-agent-hub` 组，`agents check` 会指出来：它把 Antigravity 对话当成 Claude 上报，还丢掉看板的
+  提示。`--replace-migrated` 只删这一组（先备份）。Antigravity 对话在聊天页只读跟随，要继续请回到 Antigravity。
 - 没有 MCP 时 agent 也能用命令行：`hub claim --requirement "<标题>"`、`hub status --text "<一句话>"`、
   `hub meta --task HUB-1 --title "<标题>" --category frontend --priority high`、`hub release --session <id>`。
 
@@ -145,7 +151,7 @@ bin/hub agents uninstall                            # 只删 Agent Hub 自己加
                                hook / MCP ──► agent 自己的上报优先于推断
 ```
 
-1. **发现**：读 Claude Desktop、Claude Code CLI 和 Codex 的对话记录和进度目录，只保留白名单字段。
+1. **发现**：读 Claude Desktop、Claude Code CLI、Codex 和 Antigravity 的对话记录和进度目录，只保留白名单字段。
 2. **归类**：按单号、派生树、共同的分支或 PR 把对话归成任务、把任务归到需求；hook、MCP 调用和你的手动操作优先。
 3. **看板**：Python 标准库服务器 + SQLite，开在 `127.0.0.1:18800`；agent 写的页面（进度页、文档）在
    `127.0.0.1:18801` 只读、沙箱化地提供。

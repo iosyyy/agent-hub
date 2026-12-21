@@ -22,11 +22,12 @@
               [--issue ID | --project ID | --session SKEY | --session-id ID]   prints the doc id and URL
   hub doc link --id DOC (--issue … | --project … | --session …) [--unlink]  |  hub doc list
   hub dispatch | runs | stop | message …   (agent_hub.dispatch_cli, phase 2 track E)
-  hub hook <claude|codex> <event>   hook entry point (stdin = the hook JSON); never blocks, always exits 0
+  hub hook <claude|codex|antigravity|gemini> <event>   hook entry point (stdin = the hook JSON); never blocks, always exits 0
   hub claim [--session ID] (--issue HUB-1 | --requirement R | --new-requirement T) [--theme T] [--force]
   hub status [--session ID] --text "<one line>" [--state running|waiting|done]  |  hub release --session ID  |  hub claims
   hub meta [--session ID | --task HUB-1] [--category C] [--priority P] [--tags "a,b"]   (agent picks; yours win)
-  hub agents install|uninstall [--claude] [--codex] [--dry-run]  |  hub agents check
+  hub agents install|uninstall [--claude] [--codex] [--antigravity [--replace-migrated]] [--gemini] [--dry-run]
+  hub agents check
 
 Environment: AGENT_HUB_DATA, AGENT_HUB_PORT (or LIVE_HUB_PORT), AGENT_HUB_CONTENT_PORT, LIVE_HUB_SESSIONS_ROOT,
 LIVE_HUB_IDLE_EXIT_S. See agent_hub/config.py.

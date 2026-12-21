@@ -173,6 +173,34 @@ describe('LiveChat', () => {
     renderUi(<LiveChat wid="w_cli" conv={desk} onOpenChat={onOpenChat} onNewChat={vi.fn()} />);
     expect(screen.getByText(/Continues a copy; the original is untouched/)).toBeInTheDocument();
   });
+
+  it('an Antigravity conversation is followed read-only, with the Gemini mark', async () => {
+    stubApi({});
+    const ag = conv({
+      wid: 'w_ag_1',
+      source: 'antigravity',
+      kind: 'antigravity',
+      send: 'none',
+      executor: 'antigravity',
+      model: 'gemini-test-pro',
+      state: 'idle',
+      live: false,
+      run: null,
+      session_id: 'aaaaaaaa-1',
+    });
+    const { container } = renderUi(
+      <LiveChat wid="w_ag_1" conv={ag} onOpenChat={vi.fn()} onNewChat={vi.fn()} />,
+    );
+    act(() => {
+      FakeES.all[0]!.emit('user', { text: 'Fix the cart' }, 100);
+    });
+    await screen.findByText('Fix the cart');
+    expect(screen.getByText('Read-only here. Continue in Antigravity.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Message')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    expect(container.querySelector('.ch .agent-logo[data-vendor="gemini"]')).not.toBeNull();
+    expect(screen.getByText('Antigravity · gemini-test-pro')).toBeInTheDocument();
+  });
 });
 
 describe('statusLine', () => {

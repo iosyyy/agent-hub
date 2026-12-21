@@ -1,7 +1,7 @@
 """Agent collaboration verbs (docs/api-v3.md § M). They write to the store directly (no running hub needed); a
 running hub sees the change at its next board request.
 
-  hub hook <claude|codex> <event>          hook entry point: reads the hook JSON on stdin (agent_hub.hooks)
+  hub hook <claude|codex|antigravity|gemini> <event>          hook entry point: reads the hook JSON on stdin (agent_hub.hooks)
   hub claim [--session ID] (--issue HUB-1 | --requirement "<title or key>" | --new-requirement "<title>")
             [--theme "<broad theme>"] [--force]
   hub status [--session ID] --text "<one sentence>" [--state running|waiting|done]
@@ -11,7 +11,8 @@ running hub sees the change at its next board request.
                                            user's own choices, a typed title included, are kept)
   hub release --session ID                 (also `hub unclaim`) drop this session's claim
   hub claims                               list every claim
-  hub agents install [--claude] [--codex] [--dry-run] | uninstall [--claude] [--codex] [--dry-run] | check
+  hub agents install [--claude] [--codex] [--antigravity [--replace-migrated]] [--gemini] [--dry-run]
+  hub agents uninstall [--claude] [--codex] [--antigravity] [--gemini] [--dry-run] | check
 
 --session defaults to the conversation running the command: CLAUDE_CODE_HOST_SESSION_ID (Claude Desktop, local_…),
 else CLAUDE_CODE_SESSION_ID (Claude Code), else CODEX_THREAD_ID (Codex).

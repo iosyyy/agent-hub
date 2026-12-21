@@ -393,6 +393,24 @@ _SIGN_IN = {
     'claude': N_('Not signed in: run claude in a terminal, then type /login'),
     'codex': N_('Not signed in: run codex login in a terminal'),
 }
+_TRUST = re.compile(r'not running in a trusted (directory|folder)', re.I)   # Gemini CLI refuses to start there
+# CSI (colours, cursor), OSC (titles, links) and the two-byte escapes a CLI may print even when it is not on a tty
+ANSI_RX = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]')
+DETAIL_MAX = 2000
+
+
+def strip_ansi(text):
+    return ANSI_RX.sub('', text or '')
+
+
+def check_dir(store):
+    """Where the check runs: one fixed folder next to the hub's data, so a CLI that asks to trust a folder (Gemini CLI)
+    needs to be told once, not for a new temp dir on every try."""
+    d = os.path.join(os.path.dirname(os.path.abspath(store.path)), 'executor-check')
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
 _AUTH = re.compile(r'set an auth method|not logged in|please (run )?/?login|invalid api key|unauthorized|'
                    r'authentication (failed|required)|401', re.I)
 
@@ -418,8 +436,13 @@ def _error_text(*texts):
     return ''
 
 
-def _hint(name, msg):
-    return tr(_SIGN_IN.get(name, 'Not signed in')) + tr(' ({v0})', v0=msg[:120]) if msg and _AUTH.search(msg) else msg
+def _hint(name, msg, raw='', folder=''):
+    if msg and _AUTH.search(msg):
+        return tr(_SIGN_IN.get(name, 'Not signed in')) + tr(' ({v0})', v0=msg[:120])
+    if _TRUST.search(raw or '') or _TRUST.search(msg or ''):
+        # never bypassed here (--skip-trust / GEMINI_CLI_TRUST_WORKSPACE): trusting a folder is the user's call
+        return tr('Folder not trusted: run {name} once in {folder} and choose Trust', name=name, folder=folder)
+    return msg
 
 
 def _tail(text, n=200):
@@ -428,10 +451,10 @@ def _tail(text, n=200):
 
 
 def check(cfg, store, name, run=None):
-    """Run the one-line check, remember it in config_kv executor.checks and tell the tier health about it.
-    Returns {ok, at, ms, note}."""
+    """Run the one-line check in check_dir(), remember it in config_kv executor.checks and tell the tier health about
+    it. Returns {ok, at, ms, note, dir, detail?}: note is one short line (ANSI escapes removed, a known failure turned
+    into what to do), detail the raw output (last 2000 characters) when that says more."""
     import subprocess
-    import tempfile
     import time
 
     from . import health
@@ -443,14 +466,15 @@ def check(cfg, store, name, run=None):
     argv, stdin = check_argv(name, binary)
     run = run or subprocess.run
     t0 = time.time()
-    with tempfile.TemporaryDirectory(prefix='agent-hub-check-') as d:
-        try:
-            r = run(argv, input=stdin, capture_output=True, text=True, timeout=CHECK_TIMEOUT_S, cwd=d)
-            out, err, rc = r.stdout or '', r.stderr or '', r.returncode
-        except subprocess.TimeoutExpired:
-            out, err, rc = '', tr('No answer within {CHECK_TIMEOUT_S} seconds', CHECK_TIMEOUT_S=CHECK_TIMEOUT_S), -1
-        except Exception as e:                       # cannot start at all
-            out, err, rc = '', str(e), -1
+    d = check_dir(store)
+    try:
+        r = run(argv, input=stdin, capture_output=True, text=True, timeout=CHECK_TIMEOUT_S, cwd=d)
+        out, err, rc = r.stdout or '', r.stderr or '', r.returncode
+    except subprocess.TimeoutExpired:
+        out, err, rc = '', tr('No answer within {CHECK_TIMEOUT_S} seconds', CHECK_TIMEOUT_S=CHECK_TIMEOUT_S), -1
+    except Exception as e:                       # cannot start at all
+        out, err, rc = '', str(e), -1
+    out, err = strip_ansi(out), strip_ansi(err)
     ms = int((time.time() - t0) * 1000)
     said = out
     if out.strip().startswith('{'):
@@ -464,8 +488,12 @@ def check(cfg, store, name, run=None):
         except Exception:
             pass
     ok = rc == 0 and 'OK' in said.upper()
-    note = (tr('Answered: ') + _tail(said, 40)) if ok else (_hint(name, _error_text(err, out)) or tr('exit code {rc}', rc=rc))
-    res = {'ok': ok, 'at': time.time(), 'ms': ms, 'note': note}
+    note = (tr('Answered: ') + _tail(said, 40)) if ok else \
+        (_hint(name, _error_text(err, out), err + out, d) or tr('exit code {rc}', rc=rc))
+    res = {'ok': ok, 'at': time.time(), 'ms': ms, 'note': note, 'dir': d}
+    raw = '\n'.join(x.strip() for x in (err, out) if x.strip())
+    if not ok and raw and raw != note:
+        res['detail'] = raw[-DETAIL_MAX:]
     cur = dict(store.kv_get(CHECK_KEY, {}) or {})
     cur[name] = res
     store.kv_set(CHECK_KEY, cur)

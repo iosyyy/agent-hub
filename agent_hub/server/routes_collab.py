@@ -196,7 +196,7 @@ def hooks_post(m, body):
             from ..hooks import log
             log(f'context failed: {type(ex).__name__}: {ex}')
     block = ''
-    if row.get('event') == 'Stop' and row.get('agent') in ('claude', 'codex') and not body.get('stop_active'):
+    if row.get('event') == 'Stop' and row.get('agent') in CL.STOP_AGENTS and not body.get('stop_active'):
         try:
             block = stop_nudge(st, row)
         except Exception as ex:

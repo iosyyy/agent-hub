@@ -70,3 +70,58 @@ class Check(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class CheckOutput(unittest.TestCase):
+    """Raw CLI output is cleaned (no ANSI escapes), a known failure says what to do, the long text is kept as detail,
+    and every try runs in the same folder."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = Store(os.path.join(self.tmp.name, 'hub.db'))
+        self.p = mock.patch.object(E, 'find_bin', return_value='/bin/gemini')
+        self.p.start()
+
+    def tearDown(self):
+        self.p.stop()
+        self.store.close()
+        self.tmp.cleanup()
+
+    def test_ansi_is_stripped_for_every_executor(self):
+        self.assertEqual(E.strip_ansi('\x1b[31mred\x1b[0m \x1b]0;title\x07done\x1b[2K'), 'red done')
+        fake = lambda argv, input=None, **kw: SimpleNamespace(returncode=1, stdout='', stderr='\x1b[31mmodel not found\x1b[0m\n')  # noqa: E731
+        with mock.patch.object(E, 'find_bin', return_value='/bin/codex'):
+            r = E.check({}, self.store, 'codex', run=fake)
+        self.assertEqual(r['note'], 'model not found')
+        self.assertNotIn('\x1b', json_dump(E.last_checks(self.store)))
+
+    def test_untrusted_folder_is_named_and_not_bypassed(self):
+        seen = {}
+        err = ('\x1b[31mGemini CLI is not running in a trusted directory. To proceed, either use `--skip-trust`, set the '
+               '`GEMINI_CLI_TRUST_WORKSPACE=true` environment variable, or trust this directory in interactive mode.\x1b[0m\n')
+
+        def fake(argv, input=None, cwd=None, env=None, **kw):
+            seen.setdefault('cwds', []).append(cwd)
+            seen['argv'], seen['env'] = argv, env
+            return SimpleNamespace(returncode=1, stdout='', stderr=err)
+        r = E.check({}, self.store, 'gemini', run=fake)
+        E.check({}, self.store, 'gemini', run=fake)
+        d = os.path.join(self.tmp.name, 'executor-check')
+        self.assertEqual(seen['cwds'], [d, d])                          # the same folder every time
+        self.assertEqual(r['note'], f'Folder not trusted: run gemini once in {d} and choose Trust')
+        self.assertEqual(r['dir'], d)
+        self.assertIn('--skip-trust', r['detail'])                       # the raw text stays available
+        self.assertNotIn('\x1b', r['detail'])
+        self.assertNotIn('--skip-trust', seen['argv'])
+        self.assertNotIn('GEMINI_CLI_TRUST_WORKSPACE', json_dump(seen['env'] or {}))
+
+    def test_detail_is_capped(self):
+        fake = lambda argv, input=None, **kw: SimpleNamespace(returncode=2, stdout='', stderr='x' * 5000 + '\nlast line')  # noqa: E731
+        r = E.check({}, self.store, 'gemini', run=fake)
+        self.assertEqual(len(r['detail']), E.DETAIL_MAX)
+        self.assertTrue(r['detail'].endswith('last line'))
+
+
+def json_dump(v):
+    import json
+    return json.dumps(v)

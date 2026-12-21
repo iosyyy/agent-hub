@@ -38,7 +38,11 @@ import {
   reduceAll,
 } from './stream';
 
-export const EXECUTOR_LABEL: Record<string, string> = { claude: 'Claude Code', codex: 'Codex' };
+export const EXECUTOR_LABEL: Record<string, string> = {
+  claude: 'Claude Code',
+  codex: 'Codex',
+  antigravity: 'Antigravity',
+};
 const TOOL_ICON: Record<string, string> = {
   Bash: 'terminal',
   Edit: 'edit_document',

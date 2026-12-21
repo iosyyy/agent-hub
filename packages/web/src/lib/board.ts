@@ -44,6 +44,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   claude_cli: 'CLI',
   cli: 'CLI',
   codex: 'Codex',
+  antigravity: 'Antigravity',
   get manual() {
     return t('Registered by hand');
   },
@@ -63,6 +64,9 @@ export const WS_KIND: Record<string, string> = {
     return t('CLI session');
   },
   codex: 'exec',
+  get antigravity() {
+    return t('Antigravity conversation');
+  },
   get manual() {
     return t('Registered by hand');
   },
@@ -177,7 +181,6 @@ export function agentMark(
   };
 }
 
-/** Vendor logos shipped in public/agents (Gemini has none yet: it shows its initials). */
 
 /** Sub-tasks of an issue on the board (its `children`, plus any issue naming it as parent): done / total. */
 export function subtaskCount(
@@ -210,6 +213,7 @@ export const WS_SOURCE_ZH: Record<string, string> = {
     return t('CLI');
   },
   codex: 'Codex',
+  antigravity: 'Antigravity',
   get run() {
     return t('Dispatch');
   },

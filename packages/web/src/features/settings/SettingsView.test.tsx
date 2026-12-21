@@ -265,4 +265,40 @@ describe('SettingsView · Executors', () => {
       ).toBe(true),
     );
   });
+  it('a failed try shows one line and keeps the raw output behind Details', async () => {
+    const raw =
+      'Gemini CLI is not running in a trusted directory. To proceed, either use --skip-trust ...';
+    stubApi({
+      'GET /api/v2/settings': {
+        ...settings,
+        executors: [
+          {
+            name: 'gemini',
+            label: 'Gemini CLI',
+            installed: true,
+            path: '/v/gemini',
+            version: '0.74.1',
+            last_check: {
+              ok: false,
+              at: Date.now() / 1000 - 60,
+              ms: 900,
+              note: 'Folder not trusted: run gemini once in /data/executor-check and choose Trust',
+              dir: '/data/executor-check',
+              detail: raw,
+            },
+          },
+        ],
+      },
+      'GET /api/v2/tags': { tags: [] },
+    });
+    renderUi(<SettingsView />);
+    const gem = (await screen.findByText('Gemini CLI')).closest('[data-executor]') as HTMLElement;
+    const line = gem.querySelector('.check-line') as HTMLElement;
+    expect(line).toHaveTextContent('Folder not trusted: run gemini once in /data/executor-check');
+    expect(line).not.toHaveTextContent('--skip-trust');
+    const details = gem.querySelector('details.check-detail') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(within(details).getByText('Details')).toBeInTheDocument();
+    expect(details.querySelector('pre')).toHaveTextContent(raw);
+  });
 });

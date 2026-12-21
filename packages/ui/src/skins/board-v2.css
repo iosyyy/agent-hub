@@ -638,3 +638,10 @@ html.lane-dragging,html.lane-dragging *{cursor:grabbing!important;user-select:no
 :root[data-skin='board-v2'] .card .meta .prog{flex:0 10 auto;min-width:0;overflow:hidden;white-space:nowrap}
 :root[data-skin='board-v2'] .card .meta .mt{flex:0 5 auto;min-width:0;overflow:hidden}
 :root[data-skin='board-v2'] .ic.ic-svg{display:inline-flex;align-items:center;justify-content:center;background:transparent;font-size:22px}
+/* Settings › Executors: the last try is one line; the raw output sits behind "Details" */
+:root[data-skin='board-v2'] .srow .tx .check-line{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+:root[data-skin='board-v2'] .srow .check-detail summary{cursor:pointer;font-size:12px;color:var(--ter,#999)}
+:root[data-skin='board-v2'] .srow .check-detail pre{margin:4px 0 0;max-height:160px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}
+/* A conversation followed read-only (Antigravity): a note where the composer would be */
+:root[data-skin='board-v2'] .livechat .readonly-note{padding:10px 14px;font-size:12px;color:var(--ter,#999)}
+:root[data-skin='board-v2'] .srow .tx:has(.check-line){min-width:0}

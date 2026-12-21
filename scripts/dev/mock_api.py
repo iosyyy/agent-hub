@@ -191,6 +191,34 @@ def mock_h1(b):
     b['wip'] = {}
 
 
+# A Google Antigravity (Gemini) conversation discovered on this machine, not filed yet (Unsorted): its card shows
+# the Gemini mark and the filter bar gets a Gemini chip (fictional data).
+AG_TASK = 'i_ag_cart'
+
+
+def mock_antigravity(b):
+    now = time.time()
+    tmpl = next(i for i in b['issues'] if i['id'] == 'i_hub12')
+    w = copy.deepcopy(tmpl['workspaces'][0])
+    w.update(id='w_ag_aaaaaaaa', source='antigravity', native_id='aaaaaaaa-1111-4111-8111-000000000001',
+             title='Cart totals in the checkout', model='gemini-test-pro', state='running', live=True,
+             state_guessed=False, state_source='record', progress=None, pages=[], prs=[], report='', needs='',
+             branch='feat/cart-totals', worktree='', cwd='~/code/agent-hub', open_url='', context=None,
+             last_at=now - 120)
+    w.pop('run', None)
+    w.pop('chat', None)
+    b['issues'].append(with_v3({
+        **{k: copy.deepcopy(v) for k, v in tmpl.items() if k not in ('workspaces', 'docs', 'runs')},
+        'id': AG_TASK, 'key': '', 'title': 'Cart totals in the checkout', 'type': 'task', 'project_id': None,
+        'repo': 'agent-hub', 'column': 'running', 'column_source': 'derived', 'needs': None, 'last_step': '',
+        'context': None, 'workspaces': [w], 'docs': [], 'runs': [], 'space': 'HUB', 'seq': 31, 'last_at': now - 120,
+        'tags': [], 'relations': [], 'children': [], 'parent_id': None, 'priority': None, 'approvals': [],
+        'run_requests': [], 'ci_red': False, 'claims': [],
+        'membership': {'source': 'inbox', 'evidence': 'no ticket, spawn link or shared branch / PR', 'locked': False}}))
+    b['agents'].append({'profile': 'gemini', 'label': 'Gemini', 'running': 1, 'cap': 0})
+    b['health'].append({'source': 'antigravity', 'ok': True, 'count': 1, 'note': 'Antigravity: 1 conversations'})
+
+
 # The task page's sample (design/issue-page.html): HUB-1 "Local agent dashboard" in "Agent Hub local workbench", worked on by
 # a dispatched Opus run that reports through hooks, with two finished sub-tasks (HUB-5 frontend, HUB-8 backend) and a merged PR.
 IP_TASKS = [
@@ -287,6 +315,7 @@ class Mock:
             with_v3(i)
         mock_h1(b)
         mock_issue_page(b)
+        mock_antigravity(b)
         self.uploads = {}
         self.b = b
         self.content_port = content_port

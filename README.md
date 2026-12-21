@@ -36,8 +36,8 @@ All screenshots use the bundled fictional data (`scripts/dev/mock_api.py`).
 
 ## Features
 
-- **Finds your sessions by itself** — Claude Code (Desktop and CLI) and Codex sessions show up without any setup.
-  Only whitelisted metadata fields are read from their records.
+- **Finds your sessions by itself** — Claude Code (Desktop and CLI), Codex and Google Antigravity (Gemini)
+  conversations show up without any setup. Only whitelisted metadata fields are read from their records.
 - **Groups them** into tasks and requirements by ticket key, spawn tree, branch or PR; the rest lands in _Unsorted_,
   where an AI can suggest a home for each task (you confirm every suggestion).
 - **A Jira-style board** with five columns (To do · Needs you · In progress · In review · Done), requirement lanes,
@@ -92,6 +92,8 @@ What is written where:
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
 | Claude Code | `~/.claude/settings.json`: SessionStart, UserPromptSubmit, PostToolUse, Stop, SubagentStop, Notification, SessionEnd                       | `claude mcp add -s user agent-hub -- python3 <hub> mcp` (Claude stores it in `~/.claude.json`) |
 | Codex       | `$CODEX_HOME/hooks.json` (default `~/.codex`): SessionStart, UserPromptSubmit, PermissionRequest, PostToolUse, Stop, Interrupt, SessionEnd | `[mcp_servers.agent-hub]` in `$CODEX_HOME/config.toml`                                         |
+| Antigravity | its own plugin `~/.gemini/config/plugins/agent-hub/hooks.json`: SessionStart, PreInvocation, PostToolUse, Stop                              | the plugin's `mcp_config.json`, unless an `agent-hub` server is already configured             |
+| Gemini CLI  | `~/.gemini/settings.json` (only when it exists): SessionStart, BeforeAgent, AfterTool, AfterAgent, Notification, SessionEnd                | `mcpServers.agent-hub` in the same file                                                        |
 
 - Every hook command ends in `2>/dev/null || true` and takes at most a few seconds, so a stopped or broken hub never
   blocks a turn; reports are spooled while the hub is down. Of a prompt only the first 200 characters and a hash are
@@ -103,6 +105,11 @@ What is written where:
   `get_task`, `claim_task`, `set_status`, `link_requirement`, `set_meta`, …). Dispatching runs, approvals and task edits
   still ask you.
 - Hooks need Codex ≥ 0.179 (`[features] hooks = true`, on by default); `agents check` warns when it is off.
+- **Antigravity and Gemini CLI** are not in the default set: add `--antigravity` and / or `--gemini`
+  (`bin/hub agents install --antigravity --dry-run` first). Restart Antigravity afterwards. If Antigravity's settings
+  migration copied Claude Code's hooks into a `claude-agent-hub` group, `agents check` points it out: it reports
+  Antigravity conversations as Claude ones and drops the hub's notes. `--replace-migrated` removes just that group
+  (with a backup). Antigravity conversations are followed read-only in the Chat tab; you continue them in the app.
 - Without MCP an agent can use the CLI: `hub claim --requirement "<title>"`, `hub status --text "<one line>"`,
   `hub meta --task HUB-1 --title "<title>" --category frontend --priority high`, `hub release --session <id>`.
 
@@ -152,8 +159,8 @@ session records ──► discovery ──► grouping ──► SQLite store �
                                    hooks / MCP ──► agents' own reports win over inference
 ```
 
-1. **Discovery** reads the session records of Claude Desktop, the Claude Code CLI and Codex, plus progress
-   directories, keeping only whitelisted fields.
+1. **Discovery** reads the session records of Claude Desktop, the Claude Code CLI, Codex and Antigravity, plus
+   progress directories, keeping only whitelisted fields.
 2. **Grouping** puts sessions into tasks and tasks into requirements (ticket key, spawn tree, shared branch or PR);
    hooks, MCP calls and your own moves override it.
 3. **The board** is served by a Python standard-library server with SQLite on `127.0.0.1:18800`; agent-written pages

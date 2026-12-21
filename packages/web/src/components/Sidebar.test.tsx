@@ -105,6 +105,23 @@ describe('board design B chrome', () => {
       expect(container.querySelector('.agent, .health, .side-foot')).toBeNull();
     });
   }
+  it('a Gemini chip (Antigravity conversations) shows the Gemini mark and filters its tasks', () => {
+    const gb = { ...b, agents: [...b.agents, { profile: 'gemini', label: 'Gemini', running: 1, cap: 0 }] };
+    const { container } = render(
+      <Wrap skin="board-v2">
+        <ShellContext.Provider value={shell(vi.fn())}>
+          <FilterBar issues={gb.issues} board={gb} grouping />
+        </ShellContext.Provider>
+      </Wrap>,
+    );
+    const av = [...container.querySelectorAll<HTMLButtonElement>('.agents .agav')].pop()!;
+    expect(av.textContent).toBe('Gemini');
+    expect(av.querySelector('svg.agent-logo')?.getAttribute('data-vendor')).toBe('gemini');
+    expect(av.querySelector('svg.agent-logo linearGradient')).not.toBeNull();
+    fireEvent.click(av);
+    expect(useUrlState.getState().agent).toBe('gemini');
+    fireEvent.click(av);
+  });
   it('board-v2 filter bar: agent avatars filter by tier; Repo and Group are pickers', () => {
     const pick = vi.fn();
     const { container } = render(

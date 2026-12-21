@@ -33,6 +33,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   desktop: 'Claude Desktop',
   'claude-cli': 'Claude Code CLI',
   codex: 'Codex',
+  antigravity: 'Antigravity',
 };
 
 type LiveState = { run: ConversationRun | null; turnAt: number | null; live: boolean };
@@ -186,6 +187,7 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
         comp.clear();
         qc.invalidateQueries({ queryKey: conversationKey(wid) });
       } else {
+        if (conv.executor === 'antigravity') return; // read-only: no composer is shown for it
         const r = await createChat({
           executor: conv.executor,
           wid,
@@ -230,7 +232,10 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
             'Running elsewhere: continues a copy',
           );
   return (
-    <aside className={cx('chat', 'inline', 'livechat', fs.full && 'chat-full')} aria-label={t('Chat pane')}>
+    <aside
+      className={cx('chat', 'inline', 'livechat', fs.full && 'chat-full')}
+      aria-label={t('Chat pane')}
+    >
       <div className="ch">
         <AgentBadge
           name={`${conv.model} ${conv.executor}`}
@@ -241,7 +246,7 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
           <b>{conv.title || t('Conversation')}</b>
           <span>
             {[SOURCE_LABEL[conv.source] ?? conv.source, EXECUTOR_LABEL[conv.executor], conv.model]
-              .filter(Boolean)
+              .filter((x, i, all) => !!x && all.indexOf(x) === i)
               .join(' · ')}
           </span>
         </div>
@@ -295,25 +300,31 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
         ) : null}
         <JumpToLatest show={!atBottom} onClick={toBottom} />
       </div>
-      <Composer
-        c={comp}
-        onSend={() => void send()}
-        canSend={!sending && !!comp.text.trim() && (isRun || !!conv.session_id)}
-        sendLabel={isRun && running && !freshNext ? t('Queue') : t('Send')}
-        placeholder={
-          running && isRun
-            ? t('Message… (sent after this turn, ⌘↵)')
-            : t('Message… (⌘↵ to send)')
-        }
-        hint={hint}
-        extra={
-          isRun && running ? (
-            <Button icon="stop" onClick={() => void stop()}>
-              {t('Stop')}
-            </Button>
-          ) : null
-        }
-      />
+      {conv.send === 'none' ? (
+        <div className="cfg readonly-note" role="note">
+          {t('Read-only here. Continue in Antigravity.')}
+        </div>
+      ) : (
+        <Composer
+          c={comp}
+          onSend={() => void send()}
+          canSend={!sending && !!comp.text.trim() && (isRun || !!conv.session_id)}
+          sendLabel={isRun && running && !freshNext ? t('Queue') : t('Send')}
+          placeholder={
+            running && isRun
+              ? t('Message… (sent after this turn, ⌘↵)')
+              : t('Message… (⌘↵ to send)')
+          }
+          hint={hint}
+          extra={
+            isRun && running ? (
+              <Button icon="stop" onClick={() => void stop()}>
+                {t('Stop')}
+              </Button>
+            ) : null
+          }
+        />
+      )}
     </aside>
   );
 }

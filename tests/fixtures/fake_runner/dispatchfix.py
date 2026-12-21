@@ -85,7 +85,8 @@ class Env:
         disp.update(dispatch or {})
         self.config = {'repos': rp, 'dispatch': disp,
                        'paths': {'desktop_sessions': os.path.join(tmp, 'none'), 'claude_projects': os.path.join(tmp, 'projects'),
-                                 'codex_sessions': os.path.join(tmp, 'none')},
+                                 'codex_sessions': os.path.join(tmp, 'none'),
+                                 'antigravity': os.path.join(tmp, 'none')},
                        'discovery': {'sources': {'desktop': False, 'codex': False, 'manual': False}},
                        '_claude_agents': []}
         self.write_config()

@@ -1881,6 +1881,46 @@ ZH: dict[str, str] = {
         '。',
     'The language can only be ':
         '语言只能是 ',
+    'Antigravity has no conversation list':
+        'Antigravity 没有对话列表',
+    'Antigravity conversation list unreadable ({v0})':
+        'Antigravity 对话列表读不了（{v0}）',
+    'Antigravity: {n_out} conversations':
+        'Antigravity：{n_out} 个对话',
+    ' ({skipped} rows without an id skipped)':
+        '（跳过 {skipped} 行没有 id 的记录）',
+    'Restart Antigravity to load the agent-hub plugin':
+        '重启 Antigravity 后 agent-hub 插件才生效',
+    'Antigravity already has an agent-hub MCP server ({other}); not adding a second one':
+        'Antigravity 已经配了 agent-hub MCP（{other}），不再加第二个',
+    "The migrated hook group {g} ({f}) still reports Antigravity as Claude and drops the hub's replies; add --replace-migrated to remove it":
+        '迁移来的 hook 组 {g}（{f}）把 Antigravity 当成 Claude 上报，还丢掉 hub 的回复；加 --replace-migrated 删掉它',
+    'No Gemini CLI settings ({f}); skipped':
+        '没有 Gemini CLI 设置（{f}），跳过',
+    '{f} is not a JSON object; not touching it':
+        '{f} 不是 JSON 对象，不敢改',
+    '# {path}: delete':
+        '# {path}: 删除',
+    'deleted ':
+        '已删除 ',
+    'Antigravity hooks':
+        'Antigravity hooks',
+    'not installed (hub agents install --antigravity)':
+        '未安装（hub agents install --antigravity）',
+    'configured ({other})':
+        '已配置（{other}）',
+    'Antigravity migrated hooks':
+        'Antigravity 迁移来的 hooks',
+    "{g} ({evs}) reports Antigravity as Claude and drops the hub's replies: hub agents install --antigravity --replace-migrated":
+        '{g}（{evs}）把 Antigravity 当成 Claude 上报并丢掉 hub 的回复：hub agents install --antigravity --replace-migrated',
+    'Gemini CLI hooks':
+        'Gemini CLI hooks',
+    'not installed (hub agents install --gemini)':
+        '未安装（hub agents install --gemini）',
+    "with --antigravity: remove the settings migration's claude-agent-hub hook group":
+        '配合 --antigravity：删掉设置迁移生成的 claude-agent-hub hook 组',
+    'Folder not trusted: run {name} once in {folder} and choose Trust':
+        '目录未受信任：在 {folder} 运行一次 {name} 并选择信任',
 }
 
 # agent_hub.i18n.punct: the Chinese punctuation between translated pieces.

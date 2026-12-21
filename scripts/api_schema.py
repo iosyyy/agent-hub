@@ -973,15 +973,16 @@ class Conversation(TypedDict):
 
     wid: str
     source: str
-    kind: Literal["run", "claude", "codex"]
+    kind: Literal["run", "claude", "codex", "antigravity"]
     available: bool
-    send: Literal["run", "resume", "fork"]
+    send: Literal["run", "resume", "fork", "none"]
+    """none: read-only here (Antigravity: the conversation goes on in its own app)."""
     live: bool
     state: Literal["running", "idle"]
     title: str
     issue_id: str
     session_id: str
-    executor: ChatExecutor
+    executor: ChatExecutor | Literal["antigravity"]
     model: str
     run: ConversationRun | None
 

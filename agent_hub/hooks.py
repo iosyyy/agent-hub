@@ -17,6 +17,20 @@ Payload fields verified 2026-12-20: Claude Code 2.1.336 (the hook inputs built i
 (the *.command.input JSON schemas built in its binary). Only Claude's Stop gets the end-of-turn ask (`block`): Codex
 0.179.0's stop.command.output also accepts {"decision": "block", "reason"}, but Codex is kept on the note for now
 (docs/design-h1.md § Open).
+
+Antigravity (`hub hook antigravity <event>`, a plugin hooks.json under ~/.gemini/config/plugins/agent-hub, written by
+`hub agents install --antigravity`) sends camelCase payloads: conversationId, transcriptPath (its sibling
+transcript_full.jsonl is the full transcript), cwd or workspacePaths[], hookEventName, lastUserInput and invocationNum
+(PreInvocation), continuationActive (Stop). Events, as seen in the app's own plugin hooks (2026-12):
+  antigravity  SessionStart idle · PreInvocation running (the first of a turn, invocationNum 0, counts as
+               UserPromptSubmit and may get the note) · PostToolUse running · Stop idle
+Its replies: a note is {"injectSteps": [{"systemMessage": {"systemMessage": text}}], "terminationBehavior": ""};
+Stop answers {"decision": "allow"} or {"decision": "continue", "reason"} (one more step); anything else {}.
+Gemini CLI (`hub hook gemini <event>`, ~/.gemini/settings.json; the hooks reference shipped with gemini-cli):
+  gemini       SessionStart idle · BeforeAgent running (= UserPromptSubmit) · AfterTool running · AfterAgent idle
+               (= Stop; {"decision": "deny", "reason"} sends the reason as a new prompt) · Notification ToolPermission
+               waiting · SessionEnd done
+Both always print a JSON object, as their hook runners expect.
 """
 from __future__ import annotations
 
@@ -41,10 +55,53 @@ CONTEXT_EVENTS = ('SessionStart', 'UserPromptSubmit')
 EVENTS = {
     'claude': ('SessionStart', 'UserPromptSubmit', 'PostToolUse', 'Stop', 'SubagentStop', 'Notification', 'SessionEnd'),
     'codex': ('SessionStart', 'UserPromptSubmit', 'PermissionRequest', 'PostToolUse', 'Stop', 'Interrupt', 'SessionEnd'),
+    'antigravity': ('SessionStart', 'PreInvocation', 'PostToolUse', 'Stop'),
+    'gemini': ('SessionStart', 'BeforeAgent', 'AfterTool', 'AfterAgent', 'Notification', 'SessionEnd'),
 }
+# native event -> the hub's event name (the rest of the hub speaks Claude Code's names)
+GEMINI_EVENT = {'BeforeAgent': 'UserPromptSubmit', 'AfterTool': 'PostToolUse', 'AfterAgent': 'Stop'}
 STATE = {'SessionStart': 'idle', 'UserPromptSubmit': 'running', 'PostToolUse': 'running', 'Stop': 'idle',
-         'Interrupt': 'idle', 'SessionEnd': 'done', 'PermissionRequest': 'waiting'}
-WAIT_NOTIFICATIONS = ('permission_prompt', 'elicitation_dialog')
+         'Interrupt': 'idle', 'SessionEnd': 'done', 'PermissionRequest': 'waiting', 'PreInvocation': 'running'}
+WAIT_NOTIFICATIONS = ('permission_prompt', 'elicitation_dialog', 'ToolPermission')
+
+
+def _full_transcript(path):
+    """Antigravity's transcriptPath names transcript.jsonl (fields cut short); transcript_full.jsonl beside it is whole."""
+    path = str(path or '')
+    if path:
+        full = os.path.join(os.path.dirname(path), 'transcript_full.jsonl')
+        if os.path.isfile(full):
+            return full
+    return path
+
+
+def normalize(agent, event, p):
+    """(hub event, payload in Claude Code's field names, native event) for an Antigravity / Gemini CLI payload; other
+    agents pass through."""
+    if not isinstance(p, dict):
+        return event, p, event
+    if agent == 'antigravity':
+        native = str(p.get('hookEventName') or event or '')
+        ws = p.get('workspacePaths') if isinstance(p.get('workspacePaths'), list) else []
+        q = {'session_id': p.get('conversationId') or p.get('session_id') or '',
+             'cwd': p.get('cwd') or (ws[0] if ws and isinstance(ws[0], str) else ''),
+             'transcript_path': _full_transcript(p.get('transcriptPath') or p.get('transcript_path')),
+             'model': p.get('model') if isinstance(p.get('model'), str) else ''}
+        ev = native
+        if native == 'PreInvocation':
+            first = p.get('invocationNum') in (None, 0, '0')
+            ev = 'UserPromptSubmit' if first else 'PreInvocation'
+            if first and isinstance(p.get('lastUserInput'), str):
+                q['prompt'] = p['lastUserInput']
+        elif native == 'Stop':
+            q['stop_hook_active'] = bool(p.get('continuationActive'))
+        q['hook_event_name'] = ev
+        return ev, q, native
+    if agent == 'gemini':
+        native = str(p.get('hook_event_name') or event or '')
+        ev = GEMINI_EVENT.get(native, native)
+        return ev, {**p, 'hook_event_name': ev}, native
+    return event, p, event
 
 
 def beat_of(agent, event, p, now=None):
@@ -163,16 +220,17 @@ def output(event, context):
 def run(agent, event, raw, port=None, data_dir=None, now=None):
     """One hook call without the process plumbing: returns what to print (maybe ''). Never raises."""
     if os.environ.get('AGENT_HUB_QUIET_RUN'):
-        return ''          # a run the hub itself started for its own chores (a logo): not a task on the board
+        return fallback(agent, event)   # a run the hub itself started for its own chores (a logo): not a task on the board
     try:
         p = json.loads(raw.decode('utf-8', 'replace') if isinstance(raw, bytes) else raw) if raw else {}
     except ValueError:
         log(f'{agent} {event}: stdin is not JSON', data_dir)
-        return ''
+        return fallback(agent, event)
+    event, p, native = normalize(agent, event, p)
     b = beat_of(agent, event, p, now)
     if b is None:
         log(f'{agent} {event}: no session_id', data_dir)
-        return ''
+        return fallback(agent, native)
     if port is None:
         from . import config
         port = config.get().app_port
@@ -186,22 +244,67 @@ def run(agent, event, raw, port=None, data_dir=None, now=None):
             log(f'{agent} {event}: spool failed: {type(e2).__name__}: {e2}', data_dir)
         if not isinstance(e, (OSError, urllib.error.URLError)) or getattr(e, 'code', None):
             log(f'{agent} {event}: hub replied {type(e).__name__}: {e}', data_dir)
-        return ''
-    if b['event'] == 'Stop' and agent in ('claude', 'codex') and (reply or {}).get('block'):
+        return fallback(agent, native)
+    block = (reply or {}).get('block') if b['event'] == 'Stop' else ''
+    context = (reply or {}).get('context') or ''
+    if agent == 'antigravity':
+        return output_antigravity(b['event'], context, block)
+    if agent == 'gemini':
+        return output_gemini(b['event'], native, context, block)
+    if block and agent in ('claude', 'codex'):
         # Codex 0.179's Stop output schema takes the same {decision: block, reason}
         # Claude Code's Stop hook: {"decision": "block", "reason"} makes the agent do one more step before finishing
-        return json.dumps({'decision': 'block', 'reason': reply['block']}, ensure_ascii=False)
-    return output(b['event'], (reply or {}).get('context') or '')
+        return json.dumps({'decision': 'block', 'reason': block}, ensure_ascii=False)
+    return output(b['event'], context)
+
+
+def fallback(agent, native):
+    """What to print when there is nothing to say: Antigravity and Gemini CLI parse stdout as JSON."""
+    if agent == 'antigravity':
+        return json.dumps({'decision': 'allow'}) if native == 'Stop' else '{}'
+    if agent == 'gemini':
+        return '{}'
+    return ''
+
+
+def output_antigravity(event, context, block):
+    if event == 'Stop':
+        if block:
+            return json.dumps({'decision': 'continue', 'reason': block}, ensure_ascii=False)
+        return json.dumps({'decision': 'allow'})
+    if context and event in CONTEXT_EVENTS:
+        return json.dumps({'injectSteps': [{'systemMessage': {'systemMessage': context}}], 'terminationBehavior': ''},
+                          ensure_ascii=False)
+    return '{}'
+
+
+def output_gemini(event, native, context, block):
+    if event == 'Stop' and block:
+        return json.dumps({'decision': 'deny', 'reason': block}, ensure_ascii=False)
+    if context and event in CONTEXT_EVENTS:
+        return json.dumps({'hookSpecificOutput': {'hookEventName': native, 'additionalContext': context}},
+                          ensure_ascii=False)
+    return '{}'
 
 
 def main(argv):
-    """hub hook <claude|codex> <event>. Exit code is always 0."""
-    timer = threading.Timer(BUDGET_S, lambda: os._exit(0))
+    """hub hook <claude|codex|antigravity|gemini> <event>. Exit code is always 0."""
+    agent = argv[0] if argv else 'claude'
+    event = argv[1] if len(argv) > 1 else ''
+
+    def out_of_time():
+        dflt = fallback(agent, event)
+        if dflt:
+            try:
+                os.write(1, (dflt + '\n').encode())
+            except OSError:
+                pass
+        os._exit(0)
+
+    timer = threading.Timer(BUDGET_S, out_of_time)
     timer.daemon = True
     timer.start()
     try:
-        agent = argv[0] if argv else 'claude'
-        event = argv[1] if len(argv) > 1 else ''
         raw = b''
         if not sys.stdin.isatty():
             raw = sys.stdin.buffer.read(MAX_IN)
@@ -212,4 +315,8 @@ def main(argv):
     except BaseException as e:      # noqa: BLE001 — a hook must never fail the agent
         if not isinstance(e, SystemExit):
             log(f'hook crashed: {type(e).__name__}: {e}')
+            dflt = fallback(agent, event)
+            if dflt:
+                sys.stdout.write(dflt + '\n')
+                sys.stdout.flush()
     os._exit(0)
