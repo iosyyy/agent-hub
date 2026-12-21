@@ -937,6 +937,8 @@ class ChatMessage(TypedDict):
     name: NotRequired[str]
     input_summary: NotRequired[str]
     summary: NotRequired[str]
+    images: NotRequired[list[str]]
+    """Images in the message (data URLs from the transcript: pasted, attached, or a tool's image result)."""
 
 
 class ChatReply(TypedDict):

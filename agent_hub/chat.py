@@ -53,6 +53,7 @@ from . import events
 from .discover import _util as U
 from .store import Store
 from .i18n import N_, punct, tr
+from . import chat_images as CI
 
 EXECUTORS = {'claude': 'claude-print', 'codex': 'codex-exec'}
 STATES = ('idle', 'running', 'closed', 'failed')
@@ -287,7 +288,7 @@ def read_claude_messages(sid, cfg, cwd=None, limit=1000):
                 if c.strip() and not c.lstrip().startswith(SKIP_USER):
                     out.append({'role': 'user', 'text': c, 'ts': ts})
                 continue
-            texts = []
+            texts, imgs = [], []
             for b in c if isinstance(c, list) else []:
                 if not isinstance(b, dict):
                     continue
@@ -295,15 +296,25 @@ def read_claude_messages(sid, cfg, cwd=None, limit=1000):
                     if not b['text'].lstrip().startswith(SKIP_USER):
                         texts.append(b['text'])
                 elif b.get('type') == 'image':
-                    texts.append(tr('[image]'))
+                    u = CI.block_image(b)
+                    if u:
+                        imgs.append(u)
+                    else:
+                        texts.append(tr('[image]'))
                 elif b.get('type') == 'tool_result':
                     e = {'role': 'tool_result', 'text': _short(_content_text(b.get('content'))), 'ts': ts,
                          'tool_use_id': b.get('tool_use_id')}
                     if b.get('is_error'):
                         e['is_error'] = True
+                    ims = CI.images_of(b.get('content'))
+                    if ims:
+                        e['images'] = ims
                     out.append(e)
-            if texts:
-                out.append({'role': 'user', 'text': ' '.join(texts), 'ts': ts})
+            if texts or imgs:
+                e = {'role': 'user', 'text': ' '.join(texts), 'ts': ts}
+                if imgs:
+                    e['images'] = imgs[:CI.MAX_PER_MESSAGE]
+                out.append(e)
         else:
             buf = []
             for b in c if isinstance(c, list) else []:
@@ -361,9 +372,10 @@ def read_codex_messages(tid, cfg, limit=1000):
         if ty == 'message' and p.get('role') in ('user', 'assistant'):
             text = '\n'.join(str(b.get('text') or '') for b in p.get('content') or []
                              if isinstance(b, dict) and b.get('type') in ('input_text', 'output_text', 'text')).strip()
-            if not text or (p['role'] == 'user' and text.startswith(SKIP_USER)):
+            imgs = CI.images_of(p.get('content'))
+            if (not text and not imgs) or (p['role'] == 'user' and text.startswith(SKIP_USER)):
                 continue
-            out.append({'role': p['role'], 'text': text, 'ts': ts})
+            out.append({'role': p['role'], 'text': text, 'ts': ts, **({'images': imgs} if imgs else {})})
         elif ty in ('function_call', 'custom_tool_call'):
             name = p.get('name') or tr('Tool')
             out.append({'role': 'tool', 'name': name, 'id': p.get('call_id'), 'ts': ts,
@@ -1122,9 +1134,10 @@ class ChatManager:
                 for b in D._content(j):
                     if b.get('type') == 'tool_result':
                         text = _content_text(b.get('content'))
+                        ims = CI.images_of(b.get('content'))
                         live.emit('tool_result', {'tool_use_id': b.get('tool_use_id'),
                                                   'is_error': bool(b.get('is_error')),
-                                                  'summary': _short(text)})
+                                                  'summary': _short(text), **({'images': ims} if ims else {})})
                         if b.get('is_error') and HOOK_DENY.search(text or '') and not live.hook_deny_said:
                             live.hook_deny_said = True
                             row = _row(st, live.cid)

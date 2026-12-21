@@ -961,6 +961,7 @@ export type ChatMessage = {
   name?: string;
   input_summary?: string;
   summary?: string;
+  images?: string[];
 };
 
 export type ChatReply = {

@@ -21,6 +21,7 @@ import os
 from . import chat as C
 from . import dispatch as D
 from .i18n import tr
+from . import chat_images as CI
 
 MAX_REPLAY = 8 << 20          # a longer file is replayed from its last 8 MB (whole lines)
 PER_LINE = 100
@@ -36,8 +37,9 @@ def _tool(b):
 
 
 def _tool_result(b):
+    ims = CI.images_of(b.get('content'))
     return ('tool_result', {'tool_use_id': b.get('tool_use_id'), 'is_error': bool(b.get('is_error')),
-                            'summary': _short(C._content_text(b.get('content')))})
+                            'summary': _short(C._content_text(b.get('content'))), **({'images': ims} if ims else {})})
 
 
 class Converter:
@@ -156,7 +158,7 @@ class Converter:
         if t == 'user':
             if isinstance(c, str):
                 return [('user', {'text': c})] if c.strip() and not c.lstrip().startswith(C.SKIP_USER) else []
-            texts = []
+            texts, imgs = [], []
             for b in c if isinstance(c, list) else []:
                 if not isinstance(b, dict):
                     continue
@@ -164,11 +166,15 @@ class Converter:
                     if not b['text'].lstrip().startswith(C.SKIP_USER):
                         texts.append(b['text'])
                 elif b.get('type') == 'image':
-                    texts.append(tr('[image]'))
+                    u = CI.block_image(b)
+                    if u:
+                        imgs.append(u)
+                    else:
+                        texts.append(tr('[image]'))
                 elif b.get('type') == 'tool_result':
                     out.append(_tool_result(b))
-            if texts:
-                out.append(('user', {'text': ' '.join(texts)}))
+            if texts or imgs:
+                out.append(('user', {'text': ' '.join(texts), **({'images': imgs[:CI.MAX_PER_MESSAGE]} if imgs else {})}))
             return out
         for b in c if isinstance(c, list) else []:
             if not isinstance(b, dict):
@@ -187,9 +193,12 @@ class Converter:
         if ty == 'message' and p.get('role') in ('user', 'assistant'):
             text = '\n'.join(str(b.get('text') or '') for b in p.get('content') or []
                              if isinstance(b, dict) and b.get('type') in ('input_text', 'output_text', 'text')).strip()
-            if not text or (p['role'] == 'user' and text.startswith(C.SKIP_USER)):
+            imgs = CI.images_of(p.get('content'))
+            if (not text and not imgs) or (p['role'] == 'user' and text.startswith(C.SKIP_USER)):
                 return []
-            return [('user', {'text': text})] if p['role'] == 'user' else [('delta', {'text': text, 'new': True})]
+            if p['role'] == 'user':
+                return [('user', {'text': text, **({'images': imgs} if imgs else {})})]
+            return [('delta', {'text': text, 'new': True})]
         if ty in ('function_call', 'custom_tool_call'):
             name = p.get('name') or tr('Tool')
             return [('tool', {'id': p.get('call_id'), 'name': name,
