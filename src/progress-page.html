@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UI 构建 · 实时进度</title>
+<title>UI build · live progress</title>
 <style>
 :root{--bg:#0b0b0c;--panel:#141416;--panel2:#1c1c1f;--line:#2a2a2e;--ink:#f4f4f5;--sec:#9a9ba3;--ter:#64656d;--ok:#28fcae;--bad:#ff5b5b;--run:#f5b84b}
 *{box-sizing:border-box;min-width:0}
@@ -66,31 +66,54 @@ dialog::backdrop{background:rgba(0,0,0,.8)}
 </head>
 <body>
 <header><div class="bar">
-  <h1 id="title">UI 构建 · 实时进度</h1>
-  <span class="pill"><span class="dot" id="dot"></span><span id="state">读取中</span></span>
-  <div class="stats"><span class="pill" id="cPass">通过 0</span><span class="pill" id="cFail">失败 0</span><span class="pill" id="cRun">进行中 0</span><span class="pill" id="upd">—</span></div>
+  <h1 id="title" data-t="UI build · live progress">UI build · live progress</h1>
+  <span class="pill"><span class="dot" id="dot"></span><span id="state" data-t="Loading">Loading</span></span>
+  <div class="stats"><span class="pill" id="cPass">Passed 0</span><span class="pill" id="cFail">Failed 0</span><span class="pill" id="cRun">Running 0</span><span class="pill" id="upd">—</span></div>
 </div></header>
 <main>
-  <section><h2>进度记录</h2><div class="log" id="log"><div class="empty">还没有进度</div></div></section>
+  <section><h2 data-t="Progress log">Progress log</h2><div class="log" id="log"><div class="empty" data-t="No progress yet">No progress yet</div></div></section>
   <div class="right" id="uiPanels">
-    <section><h2>实时页面（左：设计稿，右：正在构建的页面）</h2>
-      <div class="lstat" id="lstat">正在读取 live.json…</div>
+    <section><h2 data-t="Live pages (left: design, right: the page being built)">Live pages (left: design, right: the page being built)</h2>
+      <div class="lstat" id="lstat" data-t="Reading live.json…">Reading live.json…</div>
       <div class="tabs" id="tabs"></div>
-      <div class="live" id="live"><div class="empty">等待 config.json 提供页面地址</div></div>
+      <div class="live" id="live"><div class="empty" data-t="Waiting for config.json to give the page addresses">Waiting for config.json to give the page addresses</div></div>
     </section>
-    <section><h2>逐项截图对比</h2><div class="pairs" id="pairs"><div class="empty">还没有截图</div></div></section>
+    <section><h2 data-t="Screenshots side by side">Screenshots side by side</h2><div class="pairs" id="pairs"><div class="empty" data-t="No screenshots yet">No screenshots yet</div></div></section>
   </div>
   <div class="right" id="reportPanel" hidden>
-    <section><h2 id="reportTitle">报告</h2><div class="rep" id="report"><div class="empty">还没有 report.json</div></div></section>
+    <section><h2 id="reportTitle" data-t="Report">Report</h2><div class="rep" id="report"><div class="empty" data-t="No report.json yet">No report.json yet</div></div></section>
   </div>
 </main>
 <dialog id="zoom"><img id="zoomImg" alt=""></dialog>
 <script>
+// Language: <html data-lang> (the hub stamps config ui.lang on the page it serves), English by default.
+const LANG=document.documentElement.dataset.lang==='zh'?'zh':'en';
+const ZH={'UI build · live progress':'UI 构建 · 实时进度','Loading':'读取中','Passed {n}':'通过 {n}','Failed {n}':'失败 {n}','Running {n}':'进行中 {n}',
+  'Progress log':'进度记录','No progress yet':'还没有进度','Live pages (left: design, right: the page being built)':'实时页面（左：设计稿，右：正在构建的页面）',
+  'Reading live.json…':'正在读取 live.json…','Waiting for config.json to give the page addresses':'等待 config.json 提供页面地址',
+  'Screenshots side by side':'逐项截图对比','No screenshots yet':'还没有截图','Report':'报告','No report.json yet':'还没有 report.json',
+  ' · commit {c}':' · 提交 {c}',' (with uncommitted changes)':'（含未提交改动）',' · registered {t}':' · 登记于 {t}',
+  'the source is at {head}, the page is still the {built} build':'源码已到 {head}，页面还是 {built} 的构建',
+  'Live page <b>OK</b> · fixed address {url} → build {used}':'实时页面<b>正常</b> · 固定地址 {url} → 构建 {used}',
+  'The main build {up} is unreachable; showing the <b>fallback build</b> {used}':'主构建 {up} 连不上，正在显示<b>备用构建</b> {used}',
+  '<b>Live page not running</b>: {up} in live.json is unreachable (the process exited, or the port changed without updating live.json)':'<b>实时页面未运行</b>：live.json 登记的 {up} 连不上（进程退出或换了端口没更新 live.json）',
+  '<b>Live page stopped</b> (marked by the builder)':'<b>实时页面已停止</b>（构建者标记）',
+  '<b>No live.json</b>: once the builder starts its page it runs <code>hub.py live --dir &lt;progress dir&gt; --upstream http://127.0.0.1:&lt;port&gt;</code>':'<b>没有 live.json</b>：构建者启动页面后要运行 <code>hub.py live --dir &lt;进度目录&gt; --upstream http://127.0.0.1:&lt;端口&gt;</code>',
+  '<b>The fixed-address proxy is not running</b> ({url}): run <code>bin/hub ensure</code>':'<b>固定地址的代理没在跑</b>（{url}）：运行 <code>bin/hub ensure</code>',
+  'live.json has no fixed address: this directory is not registered with the hub yet (hub.py register)':'live.json 没有固定地址：这个目录还没登记到统筹页（hub.py register）',
+  'Live page not running':'实时页面未运行','No address':'没有地址','Open in a new window':'新窗口打开','Design':'设计稿','Actual page (live)':'实际页面（实时）',
+  'Actual page':'实际页面','Passed':'通过','Done':'完成','Failed':'失败','Warning':'注意','To do':'待做','Running':'进行中','Info':'信息','Skipped':'跳过',
+  'E2E test report':'E2E 测试报告','Backend report':'后端报告','No report.json yet (the builder updates it after every step)':'还没有 report.json（构建者每完成一步更新它）',
+  'Warnings {n}':'注意 {n}','Skipped {n}':'跳过 {n}','Report updated {t}':'报告更新于 {t}','Waiting to start':'等待开始','Refreshed {t}':'刷新于 {t}',
+  'Read failed; retrying shortly':'读取失败，稍后重试','Matches':'一致','Differs':'有差异'};
+const T=(en,v)=>{let s=LANG==='zh'&&ZH[en]!==undefined?ZH[en]:en;if(v)s=s.replace(/\{(\w+)\}/g,(m,k)=>k in v?String(v[k]):m);return s};
+document.documentElement.lang=LANG==='zh'?'zh-CN':'en';document.title=T('UI build · live progress');
+document.querySelectorAll('[data-t]').forEach(e=>{e.textContent=T(e.dataset.t)});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safe=u=>/^(https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/|https:\/\/claude\.ai\/)/.test(String(u||''))?u:'';
 let cfg=null,view=0,lastLive='',ls=null;
 const cls=s=>s==='PASS'||s==='DONE'?'ok':s==='FAIL'?'bad':'';
-const tm=t=>{if(!t)return '—';const d=new Date(typeof t==='number'?t*1000:t);return isNaN(d)?String(t):d.toLocaleString('zh-CN',{hour12:false})};
+const tm=t=>{if(!t)return '—';const d=new Date(typeof t==='number'?t*1000:t);return isNaN(d)?String(t):d.toLocaleString(LANG==='zh'?'zh-CN':'en',{hour12:false})};
 // Live build status. In the hub: /p/<id>/__live. Standalone: live.json + <fixed url>/__livehub/status.
 async function liveStatus(){
   try{const r=await fetch('__live?'+Date.now());if(r.ok&&/json/.test(r.headers.get('content-type')||''))return await r.json()}catch(e){}
@@ -103,16 +126,16 @@ async function liveStatus(){
 function resolveActual(u){if(!u)return '';if(u.startsWith('/')&&ls&&ls.url)return ls.url+u;return u}
 function renderStat(){
   const el=document.getElementById('lstat'),s=ls||{},j=s.live||{};
-  const build=j.commit?` · 提交 <code>${esc(String(j.commit).slice(0,9))}</code>${j.dirty?'（含未提交改动）':''}`:'';
-  const who=j.by?` · ${esc(j.by)}`:'',when=j.started_at?` · 登记于 ${esc(tm(j.started_at))}`:'';
-  const stale=s.stale?` · <code>源码已到 ${esc(s.stale.head)}，页面还是 ${esc(s.stale.built)} 的构建</code>`:'';
-  const M={up:['up',`实时页面<b>正常</b> · 固定地址 ${esc(s.url)} → 构建 ${esc(s.used||j.upstream)}${build}${who}${when}${stale}`],
-    fallback:['warn',`主构建 ${esc(j.upstream)} 连不上，正在显示<b>备用构建</b> ${esc(s.used)}${build}${stale}`],
-    down:['down',`<b>实时页面未运行</b>：live.json 登记的 ${esc(j.upstream||'—')} 连不上（进程退出或换了端口没更新 live.json）${build}`],
-    stopped:['down',`<b>实时页面已停止</b>（构建者标记）${build}`],
-    none:['down',`<b>没有 live.json</b>：构建者启动页面后要运行 <code>hub.py live --dir &lt;进度目录&gt; --upstream http://127.0.0.1:&lt;端口&gt;</code>`],
-    noproxy:['down',`<b>固定地址的代理没在跑</b>（${esc(s.url)}）：运行 <code>bin/hub ensure</code>`],
-    unknown:['warn',`live.json 没有固定地址：这个目录还没登记到统筹页（hub.py register）`]};
+  const build=j.commit?T(' · commit {c}',{c:`<code>${esc(String(j.commit).slice(0,9))}</code>`})+(j.dirty?T(' (with uncommitted changes)'):''):'';
+  const who=j.by?` · ${esc(j.by)}`:'',when=j.started_at?T(' · registered {t}',{t:esc(tm(j.started_at))}):'';
+  const stale=s.stale?` · <code>${T('the source is at {head}, the page is still the {built} build',{head:esc(s.stale.head),built:esc(s.stale.built)})}</code>`:'';
+  const M={up:['up',T('Live page <b>OK</b> · fixed address {url} → build {used}',{url:esc(s.url),used:esc(s.used||j.upstream)})+`${build}${who}${when}${stale}`],
+    fallback:['warn',T('The main build {up} is unreachable; showing the <b>fallback build</b> {used}',{up:esc(j.upstream),used:esc(s.used)})+`${build}${stale}`],
+    down:['down',T('<b>Live page not running</b>: {up} in live.json is unreachable (the process exited, or the port changed without updating live.json)',{up:esc(j.upstream||'—')})+build],
+    stopped:['down',T('<b>Live page stopped</b> (marked by the builder)')+build],
+    none:['down',T('<b>No live.json</b>: once the builder starts its page it runs <code>hub.py live --dir &lt;progress dir&gt; --upstream http://127.0.0.1:&lt;port&gt;</code>')],
+    noproxy:['down',T('<b>The fixed-address proxy is not running</b> ({url}): run <code>bin/hub ensure</code>',{url:esc(s.url)})],
+    unknown:['warn',T('live.json has no fixed address: this directory is not registered with the hub yet (hub.py register)')]};
   const [k,h]=M[s.state]||M.none;el.className='lstat '+k;el.innerHTML=`<span class="dot"></span><span>${h}</span>`;
 }
 function renderLive(){
@@ -124,47 +147,47 @@ function renderLive(){
   // re-mount the iframe when the build behind the fixed URL changes, so a restart shows up without a manual reload
   const key=JSON.stringify([v,act,dead,s.used,(s.live||{}).started_at]); if(key===lastLive)return; lastLive=key;
   const fr=(label,url,isLive)=>{const u=safe(url);
-    const body=isLive&&dead?`<div class="dead"><div><b>实时页面未运行</b>${esc(document.getElementById('lstat').textContent)}</div></div>`:u?`<iframe src="${esc(u)}" loading="lazy"></iframe>`:'<div class="empty">没有地址</div>';
-    return `<div class="frame"><div class="cap"><span>${esc(label)}</span>${u&&!(isLive&&dead)?`<a href="${esc(u)}" target="_blank" rel="noopener">新窗口打开</a>`:''}</div>${body}</div>`};
-  document.getElementById('live').innerHTML=fr('设计稿',v.design,false)+fr('实际页面（实时）',act,true);
+    const body=isLive&&dead?`<div class="dead"><div><b>${T('Live page not running')}</b>${esc(document.getElementById('lstat').textContent)}</div></div>`:u?`<iframe src="${esc(u)}" loading="lazy"></iframe>`:`<div class="empty">${T('No address')}</div>`;
+    return `<div class="frame"><div class="cap"><span>${esc(label)}</span>${u&&!(isLive&&dead)?`<a href="${esc(u)}" target="_blank" rel="noopener">${T('Open in a new window')}</a>`:''}</div>${body}</div>`};
+  document.getElementById('live').innerHTML=fr(T('Design'),v.design,false)+fr(T('Actual page (live)'),act,true);
 }
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;view=+b.dataset.i;lastLive='';renderLive()});
 document.getElementById('pairs').addEventListener('click',e=>{const img=e.target.closest('img');if(!img)return;document.getElementById('zoomImg').src=img.src;document.getElementById('zoom').showModal()});
 document.getElementById('zoom').addEventListener('click',()=>document.getElementById('zoom').close());
-const BADGE={PASS:'通过',DONE:'完成',FAIL:'失败',WARN:'注意',PENDING:'待做',RUNNING:'进行中',INFO:'信息',SKIP:'跳过'};
+const BADGE={PASS:'Passed',DONE:'Done',FAIL:'Failed',WARN:'Warning',PENDING:'To do',RUNNING:'Running',INFO:'Info',SKIP:'Skipped'};
 async function renderReport(kind){
   document.getElementById('uiPanels').hidden=true;document.getElementById('reportPanel').hidden=false;
-  document.getElementById('reportTitle').textContent=kind==='e2e'?'E2E 测试报告':'后端报告';
+  document.getElementById('reportTitle').textContent=kind==='e2e'?T('E2E test report'):T('Backend report');
   let r=null;try{const x=await fetch('report.json?'+Date.now());if(x.ok)r=await x.json()}catch(e){}
   const el=document.getElementById('report');
-  if(!r){el.innerHTML='<div class="empty">还没有 report.json（构建者每完成一步更新它）</div>';return}
+  if(!r){el.innerHTML=`<div class="empty">${T('No report.json yet (the builder updates it after every step)')}</div>`;return}
   const rows=(r.sections||[]).flatMap(s=>s.rows||[]);const c=st=>rows.filter(x=>x.status===st).length;
-  const counts=kind==='e2e'?`<div class="counts"><span class="pill">通过 ${c('PASS')}</span><span class="pill">失败 ${c('FAIL')}</span><span class="pill">注意 ${c('WARN')}</span><span class="pill">跳过 ${c('SKIP')}</span></div>`:'';
+  const counts=kind==='e2e'?`<div class="counts"><span class="pill">${T('Passed {n}',{n:c('PASS')})}</span><span class="pill">${T('Failed {n}',{n:c('FAIL')})}</span><span class="pill">${T('Warnings {n}',{n:c('WARN')})}</span><span class="pill">${T('Skipped {n}',{n:c('SKIP')})}</span></div>`:'';
   el.innerHTML=(r.summary?`<div class="sum">${esc(r.summary)}</div>`:'')+counts+
-    (r.sections||[]).map(s=>`<div><h3>${esc(s.title)}</h3><table>${(s.rows||[]).map(x=>`<tr><td class="st">${x.status?`<span class="b ${esc(x.status)}">${esc(BADGE[x.status]||x.status)}</span>`:''}</td><td class="k">${esc(x.name)}</td><td class="v">${esc(x.value||'')}${x.note?`<br>${esc(x.note)}`:''}</td></tr>`).join('')}</table></div>`).join('')+
+    (r.sections||[]).map(s=>`<div><h3>${esc(s.title)}</h3><table>${(s.rows||[]).map(x=>`<tr><td class="st">${x.status?`<span class="b ${esc(x.status)}">${esc(BADGE[x.status]?T(BADGE[x.status]):x.status)}</span>`:''}</td><td class="k">${esc(x.name)}</td><td class="v">${esc(x.value||'')}${x.note?`<br>${esc(x.note)}`:''}</td></tr>`).join('')}</table></div>`).join('')+
     ((r.links||[]).length?`<div class="links">${r.links.map(l=>safe(l.url)?`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`:'').join('')}</div>`:'')+
-    (r.updated?`<div class="t" style="color:var(--ter);font-size:12px">报告更新于 ${esc(r.updated)}</div>`:'');
+    (r.updated?`<div class="t" style="color:var(--ter);font-size:12px">${T('Report updated {t}',{t:esc(r.updated)})}</div>`:'');
 }
 async function tick(){
   try{
     const t=await (await fetch('progress.jsonl?'+Date.now())).text();
     const rows=t.trim()?t.trim().split('\n').map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(Boolean):[];
     const n=s=>rows.filter(r=>r.status===s).length;
-    document.getElementById('cPass').textContent='通过 '+(n('PASS')+n('DONE'));
-    document.getElementById('cFail').textContent='失败 '+n('FAIL');
-    document.getElementById('cRun').textContent='进行中 '+n('RUNNING');
+    document.getElementById('cPass').textContent=T('Passed {n}',{n:n('PASS')+n('DONE')});
+    document.getElementById('cFail').textContent=T('Failed {n}',{n:n('FAIL')});
+    document.getElementById('cRun').textContent=T('Running {n}',{n:n('RUNNING')});
     const last=rows[rows.length-1];
-    document.getElementById('state').textContent=last?`${last.step} · ${last.status}`:'等待开始';
+    document.getElementById('state').textContent=last?`${last.step} · ${last.status}`:T('Waiting to start');
     document.getElementById('dot').className='dot '+(last?cls(last.status):'');
-    document.getElementById('log').innerHTML=rows.length?rows.slice().reverse().map(r=>`<div class="e ${cls(r.status)}"><span class="m"></span><div><div class="s">${esc(r.step)} · ${esc(r.status)}</div><div class="t">${esc(r.ts)}</div><div class="x">${esc(r.text)}</div></div></div>`).join(''):'<div class="empty">还没有进度</div>';
+    document.getElementById('log').innerHTML=rows.length?rows.slice().reverse().map(r=>`<div class="e ${cls(r.status)}"><span class="m"></span><div><div class="s">${esc(r.step)} · ${esc(r.status)}</div><div class="t">${esc(r.ts)}</div><div class="x">${esc(r.text)}</div></div></div>`).join(''):`<div class="empty">${T('No progress yet')}</div>`;
     try{cfg=await (await fetch('config.json?'+Date.now())).json();if(cfg.title)document.getElementById('title').textContent=cfg.title}catch(e){}
     const kind=(cfg&&cfg.kind)||'ui';
-    if(kind!=='ui'){await renderReport(kind);document.getElementById('upd').textContent='刷新于 '+new Date().toLocaleTimeString();return}
+    if(kind!=='ui'){await renderReport(kind);document.getElementById('upd').textContent=T('Refreshed {t}',{t:new Date().toLocaleTimeString()});return}
     ls=await liveStatus();renderLive();
     const m=await (await fetch('shots/manifest.json?'+Date.now())).json();
-    document.getElementById('pairs').innerHTML=m.length?m.map(p=>{const ok=!p.diff||p.diff==='无';return `<div class="pair"><h3>${esc(p.title)}<span class="tag ${ok?'ok':'bad'}">${ok?'一致':'有差异'}</span></h3><div class="imgs"><figure><img src="shots/${encodeURIComponent(p.design)}?${Date.now()}" alt="设计稿"><figcaption>设计稿</figcaption></figure><figure><img src="shots/${encodeURIComponent(p.actual)}?${Date.now()}" alt="实际页面"><figcaption>实际页面</figcaption></figure></div>${ok?'':`<div class="diff">${esc(p.diff)}</div>`}</div>`}).join(''):'<div class="empty">还没有截图</div>';
-    document.getElementById('upd').textContent='刷新于 '+new Date().toLocaleTimeString();
-  }catch(e){document.getElementById('upd').textContent='读取失败，稍后重试'}
+    document.getElementById('pairs').innerHTML=m.length?m.map(p=>{const ok=!p.diff||['无','none','None','-'].includes(p.diff);return `<div class="pair"><h3>${esc(p.title)}<span class="tag ${ok?'ok':'bad'}">${ok?T('Matches'):T('Differs')}</span></h3><div class="imgs"><figure><img src="shots/${encodeURIComponent(p.design)}?${Date.now()}" alt="${T('Design')}"><figcaption>${T('Design')}</figcaption></figure><figure><img src="shots/${encodeURIComponent(p.actual)}?${Date.now()}" alt="${T('Actual page')}"><figcaption>${T('Actual page')}</figcaption></figure></div>${ok?'':`<div class="diff">${esc(p.diff)}</div>`}</div>`}).join(''):`<div class="empty">${T('No screenshots yet')}</div>`;
+    document.getElementById('upd').textContent=T('Refreshed {t}',{t:new Date().toLocaleTimeString()});
+  }catch(e){document.getElementById('upd').textContent=T('Read failed; retrying shortly')}
 }
 tick();setInterval(tick,5000);
 </script>
