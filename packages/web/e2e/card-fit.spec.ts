@@ -21,7 +21,7 @@ for (const skin of ['material3', 'board-v2'] as const) {
   }
 }
 
-// The green "在跑" dot is drawn on top of the vendor logo, not under it or clipped.
+// The green "running" dot is drawn on top of the vendor logo, not under it or clipped.
 for (const skin of ['material3', 'board-v2'] as const) {
   test(`live dot sits on top of the avatar · ${skin}`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

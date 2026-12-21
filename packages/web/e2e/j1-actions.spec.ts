@@ -44,22 +44,24 @@ for (const skin of SKINS) {
       const errors = await open(page, skin);
       await expect(page.locator('.card').first()).toBeVisible();
       await page.keyboard.press('c');
-      const title = `J1 派发测试 ${skin} ${Date.now()}`;
-      await field(page, skin, '标题').fill(title);
-      if (skin === 'material3') await page.locator('.who label', { hasText: '派给有空的档位' }).click();
-      else await page.locator('.opt', { hasText: '派给有空的档位' }).click();
-      await field(page, skin, '预算上限（美元，留空 = 不限）').fill('2');
-      await button(page, '创建并派发').click();
-      await expect(toast(page, /已创建/)).toBeVisible();
+      const title = `J1 dispatch test ${skin} ${Date.now()}`;
+      await field(page, skin, 'Title').fill(title);
+      if (skin === 'material3') await page.locator('.who label', { hasText: 'Dispatch to a free profile' }).click();
+      else await page.locator('.opt', { hasText: 'Dispatch to a free profile' }).click();
+      await field(page, skin, 'Budget cap (dollars; empty = no cap)').fill('2');
+      await button(page, 'Create and dispatch').click();
+      await expect(toast(page, /Created/)).toBeVisible();
       await expect(page.locator('.panel h2')).toHaveText(title);
-      const ws = page.locator('.panel .ws', { hasText: 'Agent Hub 派发' });
-      await expect(ws.locator('.runline')).toContainText(/运行中|排队中/);
-      await page.locator('.panel .btnrow').getByText('停止', { exact: true }).click();
-      await expect(toast(page, '已停止')).toBeVisible();
-      await expect(ws.locator('.runline')).toContainText('已停止');
+      const ws = page.locator('.panel .ws', { hasText: 'Agent Hub dispatch' });
+      await expect(ws.locator('.runline')).toContainText(/Running|Queued/);
+      await page.locator('.panel .btnrow').getByText('Stop', { exact: true }).click();
+      await expect(toast(page, 'Stopped')).toBeVisible();
+      await expect(ws.locator('.runline')).toContainText('Stopped');
       // run log of the stopped run
-      await ws.getByText(/运行日志/).click();
-      await expect(ws.locator('.runlog')).toContainText('你停止了这个执行');
+      await ws.getByText(/Run log/).click();
+      // the stop is logged as a system line (its text comes from the mock)
+      await expect(ws.locator('.runlog .ll.system').first()).toBeVisible();
+      await expect(ws.locator('.runlog')).not.toContainText('No output yet');
       expect(errors).toEqual([]);
     });
 
@@ -77,21 +79,21 @@ for (const skin of SKINS) {
       const row = page.locator('.panel .box.appr .ap', { hasText: tool });
       await expect(row).toBeVisible();
       await expect(row.locator('pre')).toHaveText('pnpm vitest run');
-      await row.locator('button, md-filled-tonal-button').filter({ hasText: /^\s*允许\s*$/ }).click();
-      await expect(toast(page, `已允许 ${tool}`)).toBeVisible();
+      await row.locator('button, md-filled-tonal-button').filter({ hasText: /^\s*Allow\s*$/ }).click();
+      await expect(toast(page, `Allowed ${tool}`)).toBeVisible();
       await expect(row).toHaveCount(0);
       expect(errors).toEqual([]);
     });
 
     test('drag a card to another column with the mouse (the copy follows the pointer, no toast); Shift+→ moves it on', async ({ page }) => {
-      const title = `J1 拖拽 ${skin} ${Date.now()}`;
+      const title = `J1 drag ${skin} ${Date.now()}`;
       const id = await newIssue(page, title);
       const errors = await open(page, skin);
       const card = page.locator(`.card[data-issue="${id}"]`);
       await expect(card).toBeVisible();
       // board design B: lanes per requirement; a card moves between the columns of its own lane
       const lane = page.locator('.lane', { has: card });
-      const target = lane.locator('.cell[aria-label="待 review"]');
+      const target = lane.locator('.cell[aria-label="In review"]');
       // the middle of the part of a cell the board shows (cells grow tall when the shared board fills up)
       const visibleMid = () =>
         target.evaluate((el) => {
@@ -139,19 +141,19 @@ for (const skin of SKINS) {
       }).toPass({ timeout: 5000 });
       await page.mouse.up();
       await expect(clone).toHaveCount(0);
-      await expect(lane.locator(`.cell[aria-label="待 review"] .card[data-issue="${id}"]`)).toBeVisible();
+      await expect(lane.locator(`.cell[aria-label="In review"] .card[data-issue="${id}"]`)).toBeVisible();
       await expect(page.locator('.toast')).toHaveCount(0); // no hint on drag start, no success toast after the drop
       await expect(page.locator('.panel')).toHaveCount(0); // the release did not open the card
       await page.locator(`.card[data-issue="${id}"]`).focus();
       await page.keyboard.press('Shift+ArrowRight');
-      await expect(lane.locator(`.cell[aria-label="已完成"] .card[data-issue="${id}"]`)).toBeVisible();
+      await expect(lane.locator(`.cell[aria-label="Done"] .card[data-issue="${id}"]`)).toBeVisible();
       await page.waitForTimeout(300);
       expect(await page.evaluate(() => (window as unknown as { __toasts: string[] }).__toasts)).toEqual([]);
       expect(errors).toEqual([]);
     });
 
     test('Escape during a drag puts the card back; a click without movement opens it', async ({ page }) => {
-      const id = await newIssue(page, `J1 拖拽取消 ${skin} ${Date.now()}`);
+      const id = await newIssue(page, `J1 drag cancel ${skin} ${Date.now()}`);
       const errors = await open(page, skin);
       const card = page.locator(`.card[data-issue="${id}"]`);
       await card.evaluate((el) => el.scrollIntoView({ block: 'center' }));
@@ -163,7 +165,7 @@ for (const skin of SKINS) {
       await page.keyboard.press('Escape');
       await expect(page.locator('.drag-clone')).toHaveCount(0);
       await page.mouse.up();
-      await expect(page.locator(`.cell[aria-label="待办"] .card[data-issue="${id}"]`)).toBeVisible();
+      await expect(page.locator(`.cell[aria-label="To do"] .card[data-issue="${id}"]`)).toBeVisible();
       await expect(page.locator('.panel')).toHaveCount(0);
       await page.locator(`.card[data-issue="${id}"] .t`).click();
       await expect(page.locator('.panel')).toBeVisible();
@@ -179,8 +181,8 @@ for (const skin of SKINS) {
       await pal.locator('input').fill('merge');
       const hit = pal.locator('.it', { hasText: 'Why h5 PR #3123 cannot merge' });
       await expect(hit).toBeVisible();
-      await expect(pal.locator('.it', { hasText: '新建任务："merge"' })).toBeVisible();
-      await expect(pal.locator('.it', { hasText: '打开 PR 与 CI' })).toBeVisible();
+      await expect(pal.locator('.it', { hasText: 'New task: "merge"' })).toBeVisible();
+      await expect(pal.locator('.it', { hasText: 'Open PRs & CI' })).toBeVisible();
       await hit.click();
       await expect(page).toHaveURL(/issue=i_local_0f0f0f0f/);
       await expect(pal).toHaveCount(0);
@@ -191,8 +193,8 @@ for (const skin of SKINS) {
       const errors = await open(page, skin);
       await expect(page.locator('.card').first()).toBeVisible();
       await page.keyboard.press('Shift+?');
-      await expect(page.getByText('键盘快捷键').first()).toBeVisible();
-      await expect(page.locator('.krow', { hasText: '命令面板 / 搜索' })).toBeVisible();
+      await expect(page.getByText('Keyboard shortcuts').first()).toBeVisible();
+      await expect(page.locator('.krow', { hasText: 'Command palette / search' })).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(page.locator('.krow')).toHaveCount(0);
       await page.keyboard.press('j');
@@ -214,28 +216,28 @@ for (const skin of SKINS) {
     });
 
     test('panel: priority, tag, relation, then list view sorts and filters by them', async ({ page }) => {
-      const title = `J1 元数据 ${skin} ${Date.now()}`;
+      const title = `J1 metadata ${skin} ${Date.now()}`;
       const id = await newIssue(page, title);
       const errors = await open(page, skin, '/', `&issue=${id}`);
       await expect(page.locator('.panel h2')).toHaveText(title);
-      await page.locator('.panel .row').filter({ hasText: '优先级' }).locator('.prio').click();
+      await page.locator('.panel .row').filter({ hasText: 'Priority' }).locator('.prio').click();
       await page.locator('.pal.pop .it').filter({ has: page.locator('.prio.urgent') }).click();
-      await expect(page.locator('.panel .row').filter({ hasText: '优先级' }).locator('.prio.urgent')).toBeVisible();
-      await page.locator('.panel .row').filter({ hasText: '标签' }).getByText('＋ 标签').click();
-      await page.locator('.pal.pop .it', { hasText: '设计稿' }).click();
+      await expect(page.locator('.panel .row').filter({ hasText: 'Priority' }).locator('.prio.urgent')).toBeVisible();
+      await page.locator('.panel .row').filter({ hasText: 'Tags' }).getByText('+ Tag').click();
+      await page.locator('.pal.pop .it', { hasText: 'Design' }).click();
       await page.keyboard.press('Escape');
-      await expect(page.locator('.panel .row').filter({ hasText: '标签' }).locator('.lbl', { hasText: '设计稿' })).toBeVisible();
-      await page.locator('.panel .row').filter({ hasText: '关联' }).getByText('＋ 关联').click();
-      await page.locator('.pal.pop input').fill('Catalog 卡片');
-      await page.locator('.pal.pop .it', { hasText: 'Catalog 卡片在 390px 宽时标题只剩一行' }).click();
-      await expect(toast(page, '已关联（相关）')).toBeVisible();
-      await expect(page.locator('.panel .rel', { hasText: 'Catalog 卡片在 390px' })).toBeVisible();
+      await expect(page.locator('.panel .row').filter({ hasText: 'Tags' }).locator('.lbl', { hasText: 'Design' })).toBeVisible();
+      await page.locator('.panel .row').filter({ hasText: 'Relations' }).getByText('+ Relation').click();
+      await page.locator('.pal.pop input').fill('Catalog card');
+      await page.locator('.pal.pop .it', { hasText: 'Catalog card title shrinks to one line at 390px' }).click();
+      await expect(toast(page, 'Related (Related)')).toBeVisible();
+      await expect(page.locator('.panel .rel', { hasText: 'Catalog card title shrinks to one line at 390px' })).toBeVisible();
       // list view: filter by the tag + priority from the URL, grouped by requirement
       await page.goto(`/list?skin=${skin}&prio=urgent&tag=t_design&group=project&sort=updated&dir=desc`);
       await expect(page.locator(`tr.lr[data-issue="${id}"]`)).toBeVisible();
       for (const p of await page.locator('tr.lr .c-prio .prio').all()) await expect(p).toHaveClass(/urgent/);
       await expect(page.locator('tr.lgh').first()).toBeVisible();
-      await page.locator('th', { hasText: '标题' }).locator('button').click();
+      await page.locator('th', { hasText: 'Title' }).locator('button').click();
       await expect(page).toHaveURL(/sort=title/);
       expect(errors).toEqual([]);
     });
@@ -247,7 +249,7 @@ for (const skin of SKINS) {
     await expect(page.locator('.panel h2')).toBeVisible();
     await page.locator('.panel h2').click();
     await page.keyboard.press('c');
-    const title = page.getByRole('textbox', { name: '标题', exact: true });
+    const title = page.getByRole('textbox', { name: 'Title', exact: true });
     await expect(title).toBeVisible();
     if (skin === 'board-v2') {
       await expect(title).toBeFocused();
@@ -255,15 +257,15 @@ for (const skin of SKINS) {
     }
     await page.keyboard.press('Escape');
     await expect(title).toHaveCount(0);
-    await expect(page.locator('.panel h2')).toHaveText('Agent Hub：P0 底座拆模块 + 安全底线');
+    await expect(page.locator('.panel h2')).toHaveText('Agent Hub: split the P0 core into modules + security baseline');
     await expect(page.locator('main#main')).not.toHaveAttribute('inert', '');
     expect(errors).toEqual([]);
   });
 
   test.describe(`J1 · ${skin} · touch`, () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    test('cards get a 移到… button that moves them without dragging', async ({ page }) => {
-      const title = `J1 触屏 ${skin} ${Date.now()}`;
+    test('cards get a Move to… button that moves them without dragging', async ({ page }) => {
+      const title = `J1 touch ${skin} ${Date.now()}`;
       const id = await newIssue(page, title);
       const errors = await open(page, skin);
       const card = page.locator(`.card[data-issue="${id}"]`);
@@ -271,8 +273,8 @@ for (const skin of SKINS) {
       const btn = card.locator('.cmove');
       await expect(btn).toBeVisible();
       await btn.click();
-      await page.locator('.pal.pop .it', { hasText: '待 review' }).click();
-      await expect(page.locator(`.cell[aria-label="待 review"] .card[data-issue="${id}"]`)).toHaveCount(1);
+      await page.locator('.pal.pop .it', { hasText: 'In review' }).click();
+      await expect(page.locator(`.cell[aria-label="In review"] .card[data-issue="${id}"]`)).toHaveCount(1);
       await expect(page.locator('.toast')).toHaveCount(0); // no success toast
       await expect(page.locator('.panel')).toHaveCount(0); // the button did not open the card
       expect(errors).toEqual([]);
@@ -283,7 +285,7 @@ for (const skin of SKINS) {
     test(`J1 pages · ${skin} · ${width}: no console errors, no horizontal overflow`, async ({ page }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       const errors = await open(page, skin, '/', '&issue=i_hub12');
-      await expect(page.locator('.panel .box', { hasText: '子任务 2' })).toBeVisible();
+      await expect(page.locator('.panel .box', { hasText: 'Subtasks 2' })).toBeVisible();
       for (const [path, ready] of [
         ['/list', 'table.lt'],
         ['/inbox', '.sug'],
