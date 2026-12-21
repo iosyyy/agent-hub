@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>实时进度 · 统筹</title>
+<title>Live progress · hub</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2322c98c'/%3E%3Crect x='7' y='8' width='4.5' height='16' rx='1.5' fill='%23fff'/%3E%3Crect x='13.75' y='8' width='4.5' height='11' rx='1.5' fill='%23fff' opacity='.8'/%3E%3Crect x='20.5' y='8' width='4.5' height='7' rx='1.5' fill='%23fff' opacity='.6'/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:dark;--bg:#0c0c0d;--panel:#141416;--panel2:#1b1b1e;--row:#121214;--rowh:#19191c;--line:#26262a;--line2:#34343a;--ink:#f1f1f2;--sec:#a1a1aa;--ter:#6b6b73;--ok:#22c98c;--bad:#ef5b5b;--run:#d9a441;--acc:#7c9cff;--fe:#7cc7ff;--be:#c99bff;--ai:#ffb86b;--shadow:0 1px 0 rgba(0,0,0,.25)}
@@ -136,37 +136,37 @@ table.prt{width:100%;border-collapse:collapse;background:var(--panel);border:1px
 </style>
 </head>
 <body>
-<nav class="rail" aria-label="导航">
-  <svg class="logo" viewBox="0 0 32 32" aria-label="实时进度 · 统筹" role="img">
+<nav class="rail" aria-label="Navigation">
+  <svg class="logo" viewBox="0 0 32 32" aria-label="Live progress · hub" role="img">
     <rect width="32" height="32" rx="8" fill="var(--ok)"/>
     <rect x="7" y="8" width="4.5" height="16" rx="1.5" fill="#fff"/>
     <rect x="13.75" y="8" width="4.5" height="11" rx="1.5" fill="#fff" opacity=".8"/>
     <rect x="20.5" y="8" width="4.5" height="7" rx="1.5" fill="#fff" opacity=".6"/>
     <circle cx="22.75" cy="21.5" r="2.6" fill="#fff"/>
   </svg>
-  <button class="rbtn" id="v-board" title="看板" aria-current="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="3" width="4" height="14" rx="1"/><rect x="8" y="3" width="4" height="9" rx="1"/><rect x="13.5" y="3" width="4" height="6" rx="1"/></svg><span class="n" id="nneed" hidden></span></button>
-  <button class="rbtn" id="v-prs" title="开着的 PR"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5" cy="4.5" r="2"/><circle cx="5" cy="15.5" r="2"/><circle cx="15" cy="15.5" r="2"/><path d="M5 6.5v7M15 13.5V8a3 3 0 0 0-3-3H9"/><path d="M10.5 3.2 9 5l1.5 1.8"/></svg></button>
+  <button class="rbtn" id="v-board" title="Board" aria-current="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="3" width="4" height="14" rx="1"/><rect x="8" y="3" width="4" height="9" rx="1"/><rect x="13.5" y="3" width="4" height="6" rx="1"/></svg><span class="n" id="nneed" hidden></span></button>
+  <button class="rbtn" id="v-prs" title="Open PRs"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5" cy="4.5" r="2"/><circle cx="5" cy="15.5" r="2"/><circle cx="15" cy="15.5" r="2"/><path d="M5 6.5v7M15 13.5V8a3 3 0 0 0-3-3H9"/><path d="M10.5 3.2 9 5l1.5 1.8"/></svg></button>
   <div class="sp"></div>
-  <button class="rbtn" id="dmtoggle" title="弹幕：开"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="4" width="15" height="10" rx="2"/><path d="M6 8h5M6 11h8"/></svg></button>
-  <button class="rbtn" id="theme" title="明暗：跟随系统"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/></svg></button>
+  <button class="rbtn" id="dmtoggle" title="Ticker: on"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="4" width="15" height="10" rx="2"/><path d="M6 8h5M6 11h8"/></svg></button>
+  <button class="rbtn" id="theme" title="Theme: system"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/></svg></button>
 </nav>
 <div class="main">
   <div class="top">
-    <h1>实时进度 · 统筹</h1>
-    <span class="crumb" id="crumb">看板</span>
-    <div class="seg" role="group" aria-label="范围"><button id="f-active" aria-pressed="true">活跃</button><button id="f-all" aria-pressed="false">全部</button></div>
-    <input class="search" id="q" type="search" placeholder="搜索需求、单号、对话、分支  ( / )" aria-label="搜索">
+    <h1>Live progress · hub</h1>
+    <span class="crumb" id="crumb">Board</span>
+    <div class="seg" role="group" aria-label="Scope"><button id="f-active" aria-pressed="true">Active</button><button id="f-all" aria-pressed="false">All</button></div>
+    <input class="search" id="q" type="search" placeholder="Search requirements, tickets, conversations, branches  ( / )" aria-label="Search">
     <span class="grow"></span>
     <span class="stat" id="stat"></span>
   </div>
-  <div class="dm" id="dm" aria-label="重大更新"><span class="hint" id="dmhint">进度页有突破、PR 合并、CI 失败、需要你处理时，会从这里飘过</span></div>
+  <div class="dm" id="dm" aria-label="Major updates"><span class="hint" id="dmhint">Breakthroughs on progress pages, merged PRs, failed CI and things that need you drift by here</span></div>
   <div class="body">
     <div class="board" id="board"></div>
     <div class="prview" id="prview" hidden></div>
-    <aside class="panel" id="panel" hidden aria-label="需求详情">
+    <aside class="panel" id="panel" hidden aria-label="Requirement details">
       <div class="ph"><span class="tk mono" id="ptk"></span><span class="ti" id="pti"></span>
-        <button class="ib" id="pfull" title="全屏"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
-        <button class="ib" id="pclose" title="关闭（Esc）"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
+        <button class="ib" id="pfull" title="Full screen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
+        <button class="ib" id="pclose" title="Close (Esc)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
       </div>
       <div class="tabs" id="ptabs" role="tablist"></div>
       <div class="pbody" id="pbody"></div>
@@ -178,18 +178,18 @@ table.prt{width:100%;border-collapse:collapse;background:var(--panel);border:1px
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function ago(t){if(!t)return '—';const s=Math.max(0,Date.now()/1000-t);if(s<60)return '刚刚';if(s<3600)return Math.round(s/60)+' 分钟前';if(s<86400)return Math.round(s/3600)+' 小时前';return Math.round(s/86400)+' 天前'}
-const ST={waiting:['run','等你处理'],blocked:['run','等你处理'],failed:['bad','失败'],running:['ok','运行中'],page:['acc','有进度页'],review_ready:['acc','可以 review'],completed:['','已完成'],idle:['','空闲'],archived:['','已归档']};
+function ago(t){if(!t)return '—';const s=Math.max(0,Date.now()/1000-t);if(s<60)return 'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';return Math.round(s/86400)+' d ago'}
+const ST={waiting:['run','Needs you'],blocked:['run','Needs you'],failed:['bad','Failed'],running:['ok','Running'],page:['acc','Has a progress page'],review_ready:['acc','Ready for review'],completed:['','Done'],idle:['','Idle'],archived:['','Archived']};
 const st=k=>ST[k]||['',k||'—'];
-const sideCls=s=>s==='前端'?'fe':s==='后端'?'be':s==='AI'?'ai':'';
+const sideCls=s=>s==='Frontend'?'fe':s==='Backend'?'be':s==='AI'?'ai':'';
 const open_=id=>'claude://claude.ai/epitaxy/'+encodeURIComponent(id);
 const repoShort=p=>(p.repo||'').split('/').pop().replace('acme-backend','backend').replace('acme-h5','h5');
-function ci(p){const c=p.ci;if(!c)return p.state==='LOADING'?'<span class="ci"><span class="sk">读取中…</span></span>':'';const a=[];
+function ci(p){const c=p.ci;if(!c)return p.state==='LOADING'?'<span class="ci"><span class="sk">Loading…</span></span>':'';const a=[];
   if(c.fail)a.push(`<span class="bad">✗${c.fail}</span>`);if(c.pending)a.push(`<span class="run">●${c.pending}</span>`);if(c.pass)a.push(`<span class="ok">✓${c.pass}</span>`);
-  if(!a.length)a.push(`<span class="sk">${c.skipped?'CI 跳过 '+c.skipped:'无检查'}</span>`);return `<span class="ci">${a.join(' ')}</span>`}
+  if(!a.length)a.push(`<span class="sk">${c.skipped?'CI skipped '+c.skipped:'no checks'}</span>`);return `<span class="ci">${a.join(' ')}</span>`}
 const ciDot=p=>{const c=p.ci||{};return c.fail?'bad':c.pending?'run':c.pass?'ok':''};
-function review(p){const m={APPROVED:'已批准',CHANGES_REQUESTED:'要求修改',REVIEW_REQUIRED:'待 review'};const ms={CLEAN:'可合并',BLOCKED:'被拦',DIRTY:'有冲突',BEHIND:'落后 main',UNSTABLE:'CI 不稳',DRAFT:'草稿'};
-  return [p.isDraft?'草稿':'',m[p.reviewDecision]||'',ms[p.mergeStateStatus]||''].filter(Boolean).join(' · ')||'—'}
+function review(p){const m={APPROVED:'Approved',CHANGES_REQUESTED:'Changes requested',REVIEW_REQUIRED:'In review'};const ms={CLEAN:'Mergeable',BLOCKED:'Blocked',DIRTY:'Conflicts',BEHIND:'Behind main',UNSTABLE:'CI unstable',DRAFT:'Draft'};
+  return [p.isDraft?'Draft':'',m[p.reviewDecision]||'',ms[p.mergeStateStatus]||''].filter(Boolean).join(' · ')||'—'}
 
 let S={requirements:[],prs:[]},view='board',scope='active',query='',cur=null,curTab=null;
 const openPRs=r=>r.prs.filter(p=>p.state==='OPEN');
@@ -201,11 +201,11 @@ function column(r){
   if(r.live)return 'run';
   return 'done';
 }
-const COLS=[['need','等你处理','var(--run)'],['run','进行中','var(--ok)'],['review','待 review','var(--acc)'],['done','已完成','var(--ter)']];
+const COLS=[['need','Needs you','var(--run)'],['run','In progress','var(--ok)'],['review','In review','var(--acc)'],['done','Done','var(--ter)']];
 function latestPage(r){return r.pages.filter(p=>!p.archived).sort((a,b)=>(b.mtime||0)-(a.mtime||0))[0]||r.pages[0]}
 function lineOf(r){const s=r.sessions[0]||{};
   if(r.needs.length)return {t:r.needs[0].needs||r.needs[0].title,need:true};
-  const p=latestPage(r);if(p&&p.last&&p.last.text&&(p.mtime||0)>=(s.last||0))return {t:`${p.last.step||''}：${p.last.text}`};
+  const p=latestPage(r);if(p&&p.last&&p.last.text&&(p.mtime||0)>=(s.last||0))return {t:`${p.last.step||''}: ${p.last.text}`};
   return {t:s.report||s.title||''}}
 function matches(r){if(!query)return true;const q=query.toLowerCase();
   return [r.title,...r.tickets,...r.sessions.map(x=>x.title+' '+(x.branch||'')),...r.pages.map(p=>p.title),...r.prs.map(p=>'#'+p.number+' '+(p.title||''))].join(' ').toLowerCase().includes(q)}
@@ -221,9 +221,9 @@ function cardHtml(r){const [k]=st(r.state),l=lineOf(r),p=latestPage(r),running=r
     ${l.t?`<div class="ln${l.need?' need':''}">${esc(l.t)}</div>`:''}
     <div class="ft">${r.sides.map(s=>`<span class="chip ${sideCls(s)}">${esc(s)}</span>`).join('')}${r.models.slice(0,2).map(m=>`<span class="chip model">${esc(m)}</span>`).join('')}
       ${openPRs(r).slice(0,3).map(pr=>`<a class="chip pr" href="${esc(pr.url)}" target="_blank" rel="noopener" title="${esc(pr.title||'')}"><span class="dot ${ciDot(pr)}"></span>${esc(repoShort(pr))}#${pr.number}</a>`).join('')}
-      ${r.kept?'<span class="chip keep">手动保留</span>':''}${r.manual?'<span class="chip">手动登记</span>':''}
-      ${r.sessions.length>1?`<span class="chip">${r.sessions.length} 个对话</span>`:''}</div>
-    ${p?`<div class="prog"><span>进度页${r.pages.length>1?' '+r.pages.length:''}</span>${progressBar(p)}<span>${esc((p.last||{}).status||'')}</span>${stale?`<span class="chip warn" title="进度页里写着未合并的 PR 实际已合并或关闭">过时 ${stale}</span>`:''}</div>`:''}
+      ${r.kept?'<span class="chip keep">Kept by hand</span>':''}${r.manual?'<span class="chip">Registered by hand</span>':''}
+      ${r.sessions.length>1?`<span class="chip">${r.sessions.length} conversations</span>`:''}</div>
+    ${p?`<div class="prog"><span>Progress page${r.pages.length>1?' '+r.pages.length:''}</span>${progressBar(p)}<span>${esc((p.last||{}).status||'')}</span>${stale?`<span class="chip warn" title="PRs the progress page calls unmerged were actually merged or closed">stale ${stale}</span>`:''}</div>`:''}
   </button>`}
 let showAllDone=false;
 function renderBoard(){const reqs=S.requirements.filter(matches);const by={need:[],run:[],review:[],done:[]};
@@ -232,35 +232,35 @@ function renderBoard(){const reqs=S.requirements.filter(matches);const by={need:
   $('#board').innerHTML=COLS.map(([id,lab,col])=>{let list=by[id];const n=list.length;
     if(id==='done'&&!showAllDone&&list.length>12)list=list.slice(0,12);
     return `<section class="col"><div class="colh"><span class="d" style="background:${col}"></span>${lab}<span class="c">${n}</span></div>
-      <div class="cards">${list.map(cardHtml).join('')||'<div class="empty">没有</div>'}${id==='done'&&n>list.length?`<button class="more" id="moredone">还有 ${n-list.length} 个 →</button>`:''}</div></section>`}).join('');
+      <div class="cards">${list.map(cardHtml).join('')||'<div class="empty">None</div>'}${id==='done'&&n>list.length?`<button class="more" id="moredone">${n-list.length} more →</button>`:''}</div></section>`}).join('');
   const nneed=by.need.length;$('#nneed').hidden=!nneed;$('#nneed').textContent=nneed;
-  $('#stat').innerHTML=`<b>${by.need.length}</b> 等你 · <b>${by.run.length}</b> 进行中 · <b>${S.prs.filter(p=>p.state==='OPEN').length}</b> 个 PR`}
+  $('#stat').innerHTML=`<b>${by.need.length}</b> need you · <b>${by.run.length}</b> in progress · <b>${S.prs.filter(p=>p.state==='OPEN').length}</b> PRs`}
 function renderPRs(){const prs=S.prs.filter(p=>p.state==='OPEN'&&(!query||(p.title+' '+p.number+' '+(p.owner||{}).title).toLowerCase().includes(query.toLowerCase())));
-  $('#prview').innerHTML=prs.length?`<table class="prt"><thead><tr><th>PR</th><th>对话 / 模型</th><th>CI</th><th>状态</th><th>更新</th></tr></thead><tbody>${prs.map(p=>`<tr>
+  $('#prview').innerHTML=prs.length?`<table class="prt"><thead><tr><th>PR</th><th>Conversation / model</th><th>CI</th><th>State</th><th>Updated</th></tr></thead><tbody>${prs.map(p=>`<tr>
     <td><a href="${esc(p.url)}" target="_blank" rel="noopener"><b class="mono">${esc(repoShort(p))}#${p.number}</b></a> ${esc(p.title||'')}<div class="note mono">${esc(p.headRefName||'')}</div></td>
     <td>${p.owner?`<a href="${open_(p.owner.id)}">${esc(p.owner.title)}</a> <span class="chip model">${esc(p.owner.model||'?')}</span>`:'—'}</td>
-    <td>${ci(p)}</td><td>${esc(review(p))}</td><td class="note">${esc((p.updatedAt||'').slice(0,16).replace('T',' '))}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">没有开着的 PR</div>'}
+    <td>${ci(p)}</td><td>${esc(review(p))}</td><td class="note">${esc((p.updatedAt||'').slice(0,16).replace('T',' '))}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No open PRs</div>'}
 
 // Right panel: overview + one tab per progress page. A progress page iframe is created fresh and removed on
 // close or tab switch: changing an iframe's src adds history entries, which made Back leave a blank view.
 const findReq=k=>S.requirements.find(r=>r.key===k);
 const reqOfPage=id=>S.requirements.find(r=>r.pages.some(p=>p.id===id));
 function overview(r){const [k,lab]=st(r.state);
-  return `<div class="sec"><div class="kv"><span class="chip"><span class="dot ${k}"></span>${lab}</span>${r.tickets.map(t=>`<span class="chip mono">${esc(t)}</span>`).join('')}${r.sides.map(s=>`<span class="chip ${sideCls(s)}">${esc(s)}</span>`).join('')}${r.models.map(m=>`<span class="chip model">${esc(m)}</span>`).join('')}<span class="chip">更新 ${ago(r.last)}</span></div></div>
-  ${r.needs.length?`<div class="sec"><h3>需要你处理</h3>${r.needs.map(n=>`<a class="needrow" href="${open_(n.id)}"><span><b>${esc(n.title)}</b>${n.needs?`<div class="note">${esc(n.needs)}</div>`:''}</span><span class="go">打开对话 →</span></a>`).join('')}</div>`:''}
-  ${r.prs.length?`<div class="sec"><h3>PR（${r.prs.length}）</h3>${r.prs.map(p=>`<a class="prr" href="${esc(p.url)}" target="_blank" rel="noopener"><span><b class="mono">${esc(repoShort(p))}#${p.number}</b> ${esc(p.title||'')}</span><span>${p.state==='OPEN'?ci(p):`<span class="note">${({MERGED:'已合并',CLOSED:'已关闭'})[p.state]||esc(p.state||'')}</span>`}</span><span class="m">${esc(p.headRefName||'')}</span><span class="m">${p.state==='OPEN'?esc(review(p)):''}</span></a>`).join('')}</div>`:''}
-  ${r.pages.length?`<div class="sec"><h3>进度页（${r.pages.length}）</h3>${r.pages.map(p=>{const l=p.last||{};const kk=l.status==='FAIL'?'bad':l.status==='DONE'||l.status==='PASS'?'ok':'run';
-    return `<div class="pgrow" data-page="${esc(p.id)}"><span class="dot ${p.archived?'':kk}"></span><span class="chip ${sideCls(p.side)}">${esc(p.side||'—')}</span><span class="n">${esc(p.title)}</span>${p.stale_prs?`<span class="chip warn">过时</span>`:''}<span class="m">${esc(l.step||'')} · ${ago(p.mtime)}</span></div>`}).join('')}</div>`:''}
-  <div class="sec"><h3>对话（${r.sessions.length}）</h3>${r.sessions.map(x=>{const [sk,sl]=st(x.state);
-    return `<div class="ss"><div class="h"><span class="dot ${x.state==='running'?'ok pulse':sk}"></span><span class="chip ${sideCls(x.side)}">${esc(x.side||'—')}</span><span class="n">${esc(x.title)}</span><span class="chip model">${esc(x.model||'?')}</span><span class="note">${sl}</span><a class="btn" href="${open_(x.id)}" style="margin-left:auto">在 Claude 里打开</a></div>
+  return `<div class="sec"><div class="kv"><span class="chip"><span class="dot ${k}"></span>${lab}</span>${r.tickets.map(t=>`<span class="chip mono">${esc(t)}</span>`).join('')}${r.sides.map(s=>`<span class="chip ${sideCls(s)}">${esc(s)}</span>`).join('')}${r.models.map(m=>`<span class="chip model">${esc(m)}</span>`).join('')}<span class="chip">Updated ${ago(r.last)}</span></div></div>
+  ${r.needs.length?`<div class="sec"><h3>Needs you</h3>${r.needs.map(n=>`<a class="needrow" href="${open_(n.id)}"><span><b>${esc(n.title)}</b>${n.needs?`<div class="note">${esc(n.needs)}</div>`:''}</span><span class="go">Open the conversation →</span></a>`).join('')}</div>`:''}
+  ${r.prs.length?`<div class="sec"><h3>PRs (${r.prs.length})</h3>${r.prs.map(p=>`<a class="prr" href="${esc(p.url)}" target="_blank" rel="noopener"><span><b class="mono">${esc(repoShort(p))}#${p.number}</b> ${esc(p.title||'')}</span><span>${p.state==='OPEN'?ci(p):`<span class="note">${({MERGED:'Merged',CLOSED:'Closed'})[p.state]||esc(p.state||'')}</span>`}</span><span class="m">${esc(p.headRefName||'')}</span><span class="m">${p.state==='OPEN'?esc(review(p)):''}</span></a>`).join('')}</div>`:''}
+  ${r.pages.length?`<div class="sec"><h3>Progress pages (${r.pages.length})</h3>${r.pages.map(p=>{const l=p.last||{};const kk=l.status==='FAIL'?'bad':l.status==='DONE'||l.status==='PASS'?'ok':'run';
+    return `<div class="pgrow" data-page="${esc(p.id)}"><span class="dot ${p.archived?'':kk}"></span><span class="chip ${sideCls(p.side)}">${esc(p.side||'—')}</span><span class="n">${esc(p.title)}</span>${p.stale_prs?`<span class="chip warn">stale</span>`:''}<span class="m">${esc(l.step||'')} · ${ago(p.mtime)}</span></div>`}).join('')}</div>`:''}
+  <div class="sec"><h3>Conversations (${r.sessions.length})</h3>${r.sessions.map(x=>{const [sk,sl]=st(x.state);
+    return `<div class="ss"><div class="h"><span class="dot ${x.state==='running'?'ok pulse':sk}"></span><span class="chip ${sideCls(x.side)}">${esc(x.side||'—')}</span><span class="n">${esc(x.title)}</span><span class="chip model">${esc(x.model||'?')}</span><span class="note">${sl}</span><a class="btn" href="${open_(x.id)}" style="margin-left:auto">Open in Claude</a></div>
       ${x.needs?`<div class="rp" style="color:var(--run)">${esc(x.needs)}</div>`:''}${x.report?`<div class="rp">${esc(x.report)}</div>`:''}
-      <div class="mt">${x.branch?`<span class="mono">${esc(x.branch)}</span>`:''}${x.prs.length?`<span>PR ${x.prs.map(p=>`<a href="${esc(p.url)}" target="_blank" rel="noopener">#${p.number}${p.state&&p.state!=='OPEN'?' '+(({MERGED:'已合并',CLOSED:'已关闭'})[p.state]||''):''}</a>`).join(' ')}</span>`:''}<span>更新 ${ago(x.last)}</span></div></div>`}).join('')||'<div class="note">没有对话</div>'}</div>`}
+      <div class="mt">${x.branch?`<span class="mono">${esc(x.branch)}</span>`:''}${x.prs.length?`<span>PR ${x.prs.map(p=>`<a href="${esc(p.url)}" target="_blank" rel="noopener">#${p.number}${p.state&&p.state!=='OPEN'?' '+(({MERGED:'Merged',CLOSED:'Closed'})[p.state]||''):''}</a>`).join(' ')}</span>`:''}<span>Updated ${ago(x.last)}</span></div></div>`}).join('')||'<div class="note">No conversations</div>'}</div>`}
 function staleNote(p){const old=(p.prrefs||[]).filter(x=>x.stale),idle=p.idle_h||0;
   if(!old.length&&idle<6)return '';
-  return `<div class="stale">${idle>=6?`<b>这个进度页 ${idle>=24?Math.round(idle/24)+' 天':Math.round(idle)+' 小时'}没更新了。</b>`:''}${old.length?` 里面写着未合并的 ${old.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join('、')} 实际已${old.some(x=>x.state==='CLOSED')?'合并或关闭':'合并'}。`:''}</div>`}
+  return `<div class="stale">${idle>=6?`<b>This progress page has not changed for ${idle>=24?Math.round(idle/24)+' days':Math.round(idle)+' hours'}.</b>`:''}${old.length?` It calls ${old.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join(', ')} unmerged, but they were actually ${old.some(x=>x.state==='CLOSED')?'merged or closed':'merged'}.`:''}</div>`}
 function renderPanel(){const r=findReq(cur);if(!r){closePanel(false);return}
   $('#panel').hidden=false;$('#ptk').textContent=r.tickets.join(' · ');$('#pti').textContent=r.title;
-  $('#ptabs').innerHTML=`<button class="tab" role="tab" data-tab="" aria-selected="${!curTab}"><span class="l">概览</span></button>`+r.pages.map(p=>{const l=p.last||{};const kk=l.status==='FAIL'?'bad':l.status==='DONE'||l.status==='PASS'?'ok':'run';
+  $('#ptabs').innerHTML=`<button class="tab" role="tab" data-tab="" aria-selected="${!curTab}"><span class="l">Overview</span></button>`+r.pages.map(p=>{const l=p.last||{};const kk=l.status==='FAIL'?'bad':l.status==='DONE'||l.status==='PASS'?'ok':'run';
     return `<button class="tab" role="tab" data-tab="${esc(p.id)}" aria-selected="${p.id===curTab}" title="${esc(p.title)}"><span class="dot ${p.archived?'':kk}"></span><span class="l">${esc(p.title)}</span></button>`}).join('');
   const b=$('#pbody');
   if(curTab){const p=r.pages.find(x=>x.id===curTab);if(!p){curTab=null;return renderPanel()}
@@ -275,7 +275,7 @@ function route(){let m=location.hash.match(/^#\/r\/([^/]+)(?:\/(.+))?$/);
   m=location.hash.match(/^#\/(.+)$/);if(m){const id=decodeURIComponent(m[1]),r=reqOfPage(id);if(r){go(r.key,id,true);return}}
   if(cur)closePanel(false)}
 function setView(v){view=v;$('#v-board').setAttribute('aria-current',v==='board');$('#v-prs').setAttribute('aria-current',v==='prs');
-  $('#board').hidden=v!=='board';$('#prview').hidden=v!=='prs';$('#crumb').textContent=v==='board'?'看板':'开着的 PR';if(v==='prs')renderPRs()}
+  $('#board').hidden=v!=='board';$('#prview').hidden=v!=='prs';$('#crumb').textContent=v==='board'?'Board':'Open PRs';if(v==='prs')renderPRs()}
 
 document.addEventListener('click',e=>{
   const tab=e.target.closest('[data-tab]');if(tab){go(cur,tab.dataset.shown||null,true);return}
@@ -295,16 +295,16 @@ addEventListener('keydown',e=>{
 addEventListener('popstate',route);addEventListener('hashchange',route);
 
 // Theme: follows the system until chosen; kept in this browser.
-const THEMES=['auto','light','dark'],TL={auto:'跟随系统',light:'浅色',dark:'深色'};
+const THEMES=['auto','light','dark'],TL={auto:'System',light:'Light',dark:'Dark'};
 let theme='auto';try{theme=localStorage.getItem('hub-theme')||'auto'}catch(e){}
-function applyTheme(){if(theme==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=theme;$('#theme').title='明暗：'+TL[theme]}
+function applyTheme(){if(theme==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=theme;$('#theme').title='Theme: '+TL[theme]}
 $('#theme').onclick=()=>{theme=THEMES[(THEMES.indexOf(theme)+1)%3];try{localStorage.setItem('hub-theme',theme)}catch(e){}applyTheme()};applyTheme();
 
 // Danmaku: only major updates, one requirement per capsule. Major = a progress page reaches a new
 // PASS / DONE / FAIL step, a PR is merged or its CI fails, a new PR opens, something needs you,
 // a requirement finishes. Nothing is replayed; on first load only the last 30 minutes count.
 let dm=null,dmOn=true,queue=[],prev=null;try{dmOn=localStorage.getItem('hub-dm')!=='0'}catch(e){}
-function dmApply(){$('#dm').hidden=!dmOn;$('#dmtoggle').title='弹幕：'+(dmOn?'开':'关');$('#dmtoggle').style.opacity=dmOn?1:.45;
+function dmApply(){$('#dm').hidden=!dmOn;$('#dmtoggle').title='Ticker: '+(dmOn?'on':'off');$('#dmtoggle').style.opacity=dmOn?1:.45;
   if(dmOn&&!dm&&window.Danmaku)dm=window.__hubDm=new Danmaku({container:$('#dm'),engine:'dom',speed:60});if(dm){dmOn?dm.show():dm.hide();dm.resize()}}
 $('#dmtoggle').onclick=()=>{dmOn=!dmOn;try{localStorage.setItem('hub-dm',dmOn?'1':'0')}catch(e){}dmApply()};
 addEventListener('resize',()=>dm&&dm.resize());
@@ -324,14 +324,14 @@ function snap(){const m={p:{},pr:{},s:{},r:{}};
     r.prs.forEach(p=>m.pr[p.url]={req:r.title,state:p.state,fail:(p.ci||{}).fail||0,n:repoShort(p)+'#'+p.number})});return m}
 const BIG=['PASS','DONE','FAIL'];
 function diff(){const c=snap(),now=Date.now()/1000;
-  if(!prev){Object.values(c.p).filter(p=>BIG.includes(p.status)&&now-(p.mtime||0)<1800).forEach(p=>say(p.req,`${p.step}：${p.text}`,p.status==='FAIL'?'bad':'ok'))}
-  else{for(const [id,p] of Object.entries(c.p)){const o=prev.p[id];if(o&&BIG.includes(p.status)&&(o.step!==p.step||o.status!==p.status))say(p.req,`${p.status==='FAIL'?'失败':'突破'} · ${p.step}：${p.text||''}`,p.status==='FAIL'?'bad':'ok')}
+  if(!prev){Object.values(c.p).filter(p=>BIG.includes(p.status)&&now-(p.mtime||0)<1800).forEach(p=>say(p.req,`${p.step}: ${p.text}`,p.status==='FAIL'?'bad':'ok'))}
+  else{for(const [id,p] of Object.entries(c.p)){const o=prev.p[id];if(o&&BIG.includes(p.status)&&(o.step!==p.step||o.status!==p.status))say(p.req,`${p.status==='FAIL'?'Failed':'Breakthrough'} · ${p.step}: ${p.text||''}`,p.status==='FAIL'?'bad':'ok')}
     for(const [u,p] of Object.entries(c.pr)){const o=prev.pr[u];
-      if(!o){if(p.state==='OPEN')say(p.req,`开了 PR ${p.n}`,'acc')}
-      else if(o.state!=='MERGED'&&p.state==='MERGED')say(p.req,`${p.n} 已合并`,'ok');
-      else if(p.fail>o.fail)say(p.req,`${p.n} CI 失败 ${p.fail} 项`,'bad')}
-    for(const [id,x] of Object.entries(c.s)){const o=prev.s[id];if(o&&o.state!==x.state&&['waiting','failed'].includes(x.state))say(x.req,x.state==='failed'?'对话失败':`等你处理${x.needs?'：'+x.needs:''}`,x.state==='failed'?'bad':'run')}
-    for(const [k,r] of Object.entries(c.r)){const o=prev.r[k];if(o&&o.col!=='done'&&r.col==='done')say(r.title,'完成','ok')}}
+      if(!o){if(p.state==='OPEN')say(p.req,`Opened PR ${p.n}`,'acc')}
+      else if(o.state!=='MERGED'&&p.state==='MERGED')say(p.req,`${p.n} merged`,'ok');
+      else if(p.fail>o.fail)say(p.req,`${p.n} CI: ${p.fail} failed`,'bad')}
+    for(const [id,x] of Object.entries(c.s)){const o=prev.s[id];if(o&&o.state!==x.state&&['waiting','failed'].includes(x.state))say(x.req,x.state==='failed'?'Conversation failed':`Needs you${x.needs?': '+x.needs:''}`,x.state==='failed'?'bad':'run')}
+    for(const [k,r] of Object.entries(c.r)){const o=prev.r[k];if(o&&o.col!=='done'&&r.col==='done')say(r.title,'Done','ok')}}
   prev=c}
 
 async function tick(){try{S=await (await fetch('/api/state',{cache:'no-store'})).json();
