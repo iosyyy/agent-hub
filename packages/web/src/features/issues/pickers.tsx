@@ -20,6 +20,7 @@ import {
 } from '@/lib/board';
 import { CATEGORIES, categoryOf } from '@/lib/hierarchy';
 import { useAction } from '@/lib/mutations';
+import { markUserMove } from '@/lib/user-moves';
 import { PrioChip, titleText } from '@/views/bits';
 
 import { CategoryIcon } from '../hierarchy/bits';
@@ -115,7 +116,7 @@ export function useIssuePickers(board: Board | undefined) {
           if (v === 'auto') return void act(() => patchIssue(i.id, { column: null }));
           const col = v as Issue['column'];
           void act(() => patchIssue(i.id, { column: col }), {
-            optimistic: (b) => withColumn(b, i.id, col),
+            optimistic: (b) => (markUserMove(i.id), withColumn(b, i.id, col)),
           });
         },
       });

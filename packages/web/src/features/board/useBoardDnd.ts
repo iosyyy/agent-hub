@@ -7,6 +7,7 @@ import { useShell } from '@/components/shell-context';
 import { patchIssue } from '@/lib/api';
 import { withColumn } from '@/lib/board';
 import { useAction } from '@/lib/mutations';
+import { markUserMove } from '@/lib/user-moves';
 
 import { DRAG_IDLE, dragReducer, dropTarget, type Hit, pointerDrag } from './dnd';
 
@@ -184,7 +185,7 @@ export function useBoardDnd(board: Board | undefined) {
             );
             if (to)
               void run(() => patchIssue(id, { column: to }), {
-                optimistic: (x) => withColumn(x, id, to),
+                optimistic: (x) => (markUserMove(id), withColumn(x, id, to)),
               });
           },
         },

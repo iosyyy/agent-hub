@@ -534,6 +534,15 @@ class Mock:
         self.tick()
         b = self.b
         seg = [urllib.parse.unquote(s) for s in path.split('/') if s][2:]  # after api/v2
+        if method == 'POST' and seg == ['_mock', 'move']:
+            # e2e only: a card changes column by itself, the way a session's state change moves it on the next poll
+            it = next((i for i in b['issues'] if i['id'] == body.get('id')), None)
+            if not it or body.get('column') not in ('todo', 'attention', 'running', 'review', 'done'):
+                raise ApiErr(400, 'id / column')
+            it['column'] = body['column']
+            it['column_source'] = 'manual'  # keep it there (derive() would put a task without sessions back in 待办)
+            it['last_at'] = time.time()
+            return {'ok': True}
         if method == 'GET' and len(seg) == 3 and seg[0] == 'workspaces' and seg[2] == 'conversation':
             conv = mock_live.conversation(b, seg[1])
             if not conv:

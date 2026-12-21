@@ -4,10 +4,11 @@ import { Chip, ChipSet, IconButton, Tabs, TextField, useSkin } from '@agent-hub/
 import type { PickerItem } from '@agent-hub/ui/components/Picker';
 import type { Board, Column, Issue } from '@shared/types';
 import { useRouter } from 'next/navigation';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, type RefObject, useRef, useState } from 'react';
 
 import { AgentLogo, hasAgentLogo } from '@/components/AgentLogo';
 import { useShell } from '@/components/shell-context';
+import { layoutKey, useCardFlip } from '@/features/board/flip';
 import { toggleLane, useFoldedLanes, useLaneOrder } from '@/features/board/lane-fold';
 import { useBoardDnd } from '@/features/board/useBoardDnd';
 import { useLaneDrag } from '@/features/board/useLaneDrag';
@@ -496,6 +497,12 @@ export function Columns({
 }: ColumnsProps) {
   const set = useUrlState((s) => s.setFilters);
   const dnd = useBoardDnd(board);
+  const boardRef = useRef<HTMLDivElement>(null);
+  useCardFlip(
+    boardRef,
+    layoutKey(board?.issues ?? [], lanes ? laneBy : ''),
+    `${lanes ? laneBy : ''}|${JSON.stringify(filters)}`,
+  );
   if (loading) {
     return (
       <div className="board">
@@ -531,10 +538,11 @@ export function Columns({
         onOpen={onOpen}
         dnd={dnd}
         by={laneBy}
+        boardRef={boardRef}
       />
     );
   return (
-    <div className="board" data-scroll="board">
+    <div className="board" data-scroll="board" ref={boardRef}>
       {COLS.map(([id, label]) => {
         let cards = issues.filter((i) => i.column === id);
         let hidden = 0;
@@ -608,6 +616,7 @@ function Lanes({
   onOpen,
   dnd,
   by,
+  boardRef,
 }: {
   board: Board;
   issues: Issue[];
@@ -616,6 +625,7 @@ function Lanes({
   onOpen: (id: string) => void;
   dnd: ReturnType<typeof useBoardDnd>;
   by: 'project' | 'parent';
+  boardRef: RefObject<HTMLDivElement | null>;
 }) {
   const m3 = useSkin() === 'material3';
   const set = useUrlState((s) => s.setFilters);
@@ -648,7 +658,7 @@ function Lanes({
       return n;
     });
   return (
-    <div className="board lanes" data-scroll="board">
+    <div className="board lanes" data-scroll="board" ref={boardRef}>
       <div className="lheads">
         {COLS.map(([id, label]) => (
           <div

@@ -35,6 +35,7 @@ import { t } from '@/i18n';
 
 import fixtureJson from '../fixtures/board-v2.json';
 import type { ApprovalX, DocDetail, RunRequest, UploadReply } from './types-extra';
+import { markUserMove } from './user-moves';
 
 export const BOARD_URL = '/api/v2/board';
 
@@ -219,8 +220,10 @@ const enc = encodeURIComponent;
 // ---- issues -----------------------------------------------------------------------------------------
 export const createIssue = (body: CreateIssueBody, fetchImpl?: Fetch) =>
   write<CreateIssueReply>('POST', '/api/v2/issues', body, fetchImpl);
-export const patchIssue = (id: string, body: PatchIssueBody, fetchImpl?: Fetch) =>
-  write<OkReply>('PATCH', `/api/v2/issues/${enc(id)}`, body, fetchImpl);
+export const patchIssue = (id: string, body: PatchIssueBody, fetchImpl?: Fetch) => {
+  markUserMove(id); // the user moved / edited it: the board does not animate its re-placement
+  return write<OkReply>('PATCH', `/api/v2/issues/${enc(id)}`, body, fetchImpl);
+};
 export type MetaBody = IssueMetaBody;
 export const patchIssueMeta = (id: string, body: MetaBody, fetchImpl?: Fetch) =>
   write<OkReply & { changed: string[] }>(

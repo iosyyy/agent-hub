@@ -30,6 +30,7 @@ import { stepFocus } from '@/lib/keyboard';
 import { useAction } from '@/lib/mutations';
 import { useBoard } from '@/lib/queries';
 import { carryQuery, useUrlState } from '@/lib/url-state';
+import { markUserMove } from '@/lib/user-moves';
 
 import { Bell } from './Bell';
 import { NewTaskDialog } from './NewTaskDialog';
@@ -178,7 +179,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const to = shiftColumn(i.column, dir);
     if (!to) return;
     void act(() => patchIssue(i.id, { column: to }), {
-      optimistic: (b) => withColumn(b, i.id, to),
+      optimistic: (b) => (markUserMove(i.id), withColumn(b, i.id, to)),
     }).then(() =>
       requestAnimationFrame(() =>
         document.querySelector<HTMLElement>(`#main [data-issue="${CSS.escape(i.id)}"]`)?.focus(),
