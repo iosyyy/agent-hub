@@ -67,7 +67,10 @@ imply green lint.
   text in `t('…')` and add its Chinese to `packages/web/src/i18n/zh.ts` (TypeScript rejects a key without an entry);
   module-level tables use getters or `lazyRows`. Python: `tr('…')` from `agent_hub/i18n.py` with the Chinese in
   `agent_hub/i18n_zh.py`. `src/i18n/i18n.test.ts` and `tests/test_i18n.py` fail on a missing entry or a Chinese literal
-  left in the code. Agent-written data is shown as it is. Code, comments, commits and docs are English.
+  left in the code. Agent-written data is shown as it is. Code, comments, commits, docs, tests, fixtures and mock
+  data are English; Chinese lives only in the locale files (`agent_hub/i18n_zh.py`, `agent_hub/locale_zh_matchers.py`
+  for Chinese words matched in agent / user text, `config/runner-prompt.zh.md`, `README.zh-CN.md`,
+  `packages/web/src/i18n/zh.ts`), enforced by `tests/test_no_chinese.py`.
 - Python: standard library only at runtime; ruff (line length 120, see `pyproject.toml`).
 
 ## Testing guidelines

@@ -1,6 +1,6 @@
 # API v3 — wave 3, vibe-kanban parity (2026-12-19)
 
-Extends docs/api-v2.md (same write rules: `X-Agent-Hub: 1`, Origin check, Chinese `error`, manual wins). Feature list
+Extends docs/api-v2.md (same write rules: `X-Agent-Hub: 1`, Origin check, `error` in the interface language, manual wins). Feature list
 and scope: docs/vibe-kanban-parity.md. `<wid>` is a board workspace id (`w_…`); it resolves to the workspace's git
 directory (hub-run worktree, or a Desktop / CLI / Codex session's cwd when it is a git checkout), so review and git
 actions work for every agent, not only hub runs.
@@ -305,7 +305,7 @@ and placement through hooks, and agents can see every board and claim work.
   CLI: `hub claim`, `hub status`, `hub release --session`, `hub claims` write the store directly (no hub needed);
   `--session` defaults to CLAUDE_CODE_HOST_SESSION_ID (local_…), CLAUDE_CODE_SESSION_ID, CODEX_THREAD_ID.
 - Context for the agent: on SessionStart / UserPromptSubmit, when the board knows the session (cached board, or a
-  rebuild waited for ≤ 1 s), the reply carries ≤ 5 Chinese lines: its task ID and space, that it has no requirement
+  rebuild waited for ≤ 1 s), the reply carries ≤ 5 lines: its task ID and space, that it has no requirement
   yet, the space's requirements, and to call `link_requirement` (or `hub claim`) and `set_status` at the end of each
   turn. Said once per state (`hook_beat.told`); when the requirement later changes, the next prompt is told the new
   one; a task filed from the start gets nothing.
@@ -347,7 +347,7 @@ and placement through hooks, and agents can see every board and claim work.
   line asking for the missing category / priority / tags with the space's most used tags; `told` remembers what was
   asked (`has:<issue>:<project>|m:category,tags`), so filling a field in says nothing new and only a new gap is asked.
 - Stop nudge (Claude Code only): once per session (`#stop` in `told`), when the task still lacks any of requirement /
-  category / priority / tags, the Stop hook answers `{"decision":"block","reason"}` with one short Chinese message
+  category / priority / tags, the Stop hook answers `{"decision":"block","reason"}` with one short message
   naming exactly those (link_requirement / set_meta, or `hub claim` / `hub meta`), ending "When done, your last message is still your
   answer to the user (repeat it as it was); do not mention these steps.". `stop_hook_active` prevents a loop. Codex gets the note only: its Stop output schema
   (Codex CLI 0.179.0, `stop.command.output`) does accept `decision: "block"` + `reason` and its input carries

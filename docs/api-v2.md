@@ -1,7 +1,7 @@
 # API v2 contract (phase 1)
 
 The contract between the server (A), discovery + store + grouping (B) and the web front end (C). All user-visible
-strings are Chinese.
+strings follow the interface language (config `ui.lang`, English by default).
 
 ## Ports
 - `127.0.0.1:18800` app: the board UI (`/`, `/web/*`), JSON API (`/api/*`). Host must be `127.0.0.1:18800` or

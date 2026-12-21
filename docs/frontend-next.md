@@ -61,7 +61,7 @@ composer, approvals, run requests, list view, ⌘K with actions, keyboard help, 
 `packages/web/src/features/board/actions.css` (scoped per skin; change the draft first).
 - Writes go through `lib/api.ts` (`write()` adds `X-Agent-Hub: 1`; approval and run-request decisions add
   `X-Agent-Hub-Token` from `<meta name="agent-hub-token">`, refused locally when the page has none) and
-  `lib/mutations.ts` (`useAction`: refuses on sample data, optional optimistic patch, Chinese toast, full board refetch).
+  `lib/mutations.ts` (`useAction`: refuses on sample data, optional optimistic patch, toast, full board refetch).
 - Dialogs, the pick-one popover (`@agent-hub/ui/components/Picker`), ⌘K (`cmdk`) and the `?` overlay live in
   `components/AppShell.tsx`; views open them through `useShell()`. Keyboard: `lib/keyboard.ts` (pure resolver) +
   `features/keyboard/useShortcuts.ts`. Drag and drop: `features/board/dnd.ts` (reducer) + `useBoardDnd.ts`.

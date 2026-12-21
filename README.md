@@ -29,7 +29,7 @@
 | ![The docs space: a page tree, a rendered doc and its links](.github/readme/docs.png)           | ![Settings with the language switch](.github/readme/settings.png)                                    |
 | **Docs space** — the PRDs, specs and reports your agents wrote                                  | **Settings** — skins, light / dark, language, agent profiles                                         |
 
-All screenshots use the bundled fictional data (`scripts/dev/mock_api.py --lang en`).
+All screenshots use the bundled fictional data (`scripts/dev/mock_api.py`).
 
 ## Features
 
@@ -195,8 +195,8 @@ pnpm --filter web build                         # static export to packages/web/
 cd packages/web && ./node_modules/.bin/playwright test   # e2e against the export and the mock API
 ```
 
-The Python tests and the component tests run in Chinese (`ui.lang = zh`, the language most of them were written in);
-`tests/test_i18n.py`, `packages/web/src/i18n/i18n.test.ts` and `e2e/lang.spec.ts` cover English and the switch.
+The tests run in English; `tests/test_i18n.py`, `packages/web/src/i18n/i18n.test.ts` and `e2e/lang.spec.ts` cover
+Chinese and the switch. `tests/test_no_chinese.py` keeps Chinese out of everything but the locale files.
 New UI text goes through `t('English text')` with its Chinese in `packages/web/src/i18n/zh.ts`; server text through
 `tr('English text')` with its Chinese in `agent_hub/i18n_zh.py`. More in [AGENTS.md](AGENTS.md).
 
