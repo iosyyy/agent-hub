@@ -368,8 +368,7 @@ def _make_progress_dir(base, title):
     c = W.cfg()
     from ..discover.progress import repo_of_path
     _, repo = repo_of_path(base, c)
-    from ..dispatch import FRONT_SIDES
-    kind = 'ui' if ((repo or {}).get('side') or '').lower() in FRONT_SIDES else 'backend'
+    kind = 'ui' if ((repo or {}).get('side') or '').lower() in ('前端', 'frontend', 'fe', 'web') else 'backend'
     d = os.path.join(base, '.live-progress')
     os.makedirs(d, exist_ok=True)
     from ..config import REPO_DIR

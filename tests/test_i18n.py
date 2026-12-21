@@ -33,6 +33,7 @@ DATA_LITERALS = {
     'doc_scan.py': 'generic doc titles',
     'health.py': 'quota words in CLI errors',
     'mcp_server.py': 'INSTRUCTIONS_ZH',
+    'server/routes_issues.py': 'old repo side values (前端)',
 }
 
 

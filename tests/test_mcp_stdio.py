@@ -298,7 +298,7 @@ class McpStdio(Env, unittest.TestCase):
         dead.rpc('initialize', {'protocolVersion': '2025-06-18'})
         text, res = dead.call('approve', {'tool_name': 'Bash', 'input': {}}, timeout=60)
         self.assertEqual(text['behavior'], 'deny')
-        self.assertIn('没法请求批准', text['message'])
+        self.assertIn('Cannot ask for approval', text['message'])
 
 
 class PrintConfig(unittest.TestCase):
