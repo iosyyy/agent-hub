@@ -17,6 +17,13 @@ for (const skin of ['material3', 'board-v2'] as const) {
         }),
       );
       expect(out).toEqual([]);
+      // The task key (HUB-1) is never cut to "H…"; the sub-task count and progress give way first.
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.card .meta .k')]
+          .filter((k) => k.scrollWidth > k.clientWidth + 1)
+          .map((k) => k.textContent),
+      );
+      expect(cut).toEqual([]);
     });
   }
 }

@@ -631,3 +631,8 @@ html.lane-dragging,html.lane-dragging *{cursor:grabbing!important;user-select:no
 [data-skin=material3] .top .langbtn{min-width:40px;height:40px;padding:0 10px;border:0;border-radius:20px;background:transparent;color:inherit;font:600 13px/1 inherit;cursor:pointer}
 [data-skin=material3] .top .langbtn:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
 [data-skin=material3] .top .langbtn:disabled{opacity:.5;cursor:default}
+/* Card footer on a narrow column: the task key (HUB-1) stays whole; the sub-task count and the progress give way first. */
+[data-skin=material3] .card .meta .k{flex:0 0 auto;overflow:visible}
+[data-skin=material3] .card .meta .subs{flex:0 100 auto;min-width:0;overflow:hidden}
+[data-skin=material3] .card .meta .prog{flex:0 10 auto;min-width:0;overflow:hidden;white-space:nowrap}
+[data-skin=material3] .card .meta .mt{flex:0 5 auto;min-width:0;overflow:hidden}
