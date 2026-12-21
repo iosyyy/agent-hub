@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent Hub 设计稿 · 看板操作（board-v2）</title>
-<meta name="claude:search" content="Agent Hub board-v2 皮肤的看板操作设计稿：优先级和标签、标签选择器、拖拽移列、任务侧栏的子任务 / 关联 / 执行操作和运行日志、审批（允许 / 拒绝 / 总是允许）、agent 派发申请、列表视图、带动作的 ⌘K、键盘快捷键、新建任务（优先级、标签、父任务、附图）。">
+<title>Agent Hub design · board actions (board-v2)</title>
+<meta name="claude:search" content="Board actions design for the Agent Hub board-v2 skin: priority and tags, tag picker, drag to another column, the task panel’s subtask / relation / run actions and run log, approvals (allow / deny / always allow), agent dispatch requests, list view, ⌘K with actions, keyboard shortcuts, new task (priority, tags, parent task, images).">
 <style>
 :root{color-scheme:dark;--bg:#1d2125;--col:#161a1d;--card:#22272b;--cardh:#282e33;--line:#2c333a;--line2:#3d454d;--ink:#dee4ea;--sec:#9fadbc;--ter:#738496;--blue:#579dff;--blueb:#1c2b41;--green:#4bce97;--red:#f87168;--yellow:#f5cd47;--purple:#9f8fef;--orange:#fea362;--teal:#6cc3e0;--shadow:0 1px 1px rgba(0,0,0,.35),0 0 1px rgba(0,0,0,.5)}
 :root[data-theme=light]{color-scheme:light;--bg:#ffffff;--col:#f7f8f9;--card:#ffffff;--cardh:#f7f8f9;--line:#dcdfe4;--line2:#c1c7d0;--ink:#172b4d;--sec:#44546f;--ter:#626f86;--blue:#0c66e4;--blueb:#e9f2ff;--green:#1f845a;--red:#c9372c;--yellow:#946f00;--purple:#6e5dc6;--orange:#c25100;--teal:#227d9b;--shadow:0 1px 1px rgba(9,30,66,.25),0 0 1px rgba(9,30,66,.31)}
@@ -224,7 +224,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   .prrow .m{font-size:12px;color:var(--ter)}
   .bell-tools{display:none;gap:8px;padding:0 14px 12px}
   @media(max-width:760px){#dmbtn,#themebtn{display:none}.bell-tools{display:flex}}
-  /* 已完成列：更早完成的入口（2026-12-19） */
+  /* Done column: the way to the ones done earlier (2026-12-19) */
   .more-done{margin:2px 0 4px;height:30px;border:1px dashed var(--line2);border-radius:6px;background:none;color:var(--ter);cursor:pointer;font-size:12.5px}
   .more-done:hover{color:var(--ink);border-color:var(--ter)}
   .card .fold{font-size:12px;color:var(--ter);margin-bottom:6px}
@@ -278,7 +278,7 @@ button.prio{cursor:pointer;font-family:inherit}
 .card.dragging{opacity:.45}
 .col.drop{box-shadow:inset 0 0 0 2px var(--blue);background:var(--blueb)}
 .col.drop .colh{color:var(--blue)}
-/* touch: no drag, so cards get a 移到… button that opens the column picker */
+/* touch: no drag, so cards get a Move to… button that opens the column picker */
 .cmove{display:none}
 @media(pointer:coarse){.card .cmove{display:inline-flex;align-items:center;height:28px;margin:6px 0 0 auto;padding:0 10px;border:1px solid var(--line2);border-radius:6px;background:none;color:var(--sec);font-size:12.5px;cursor:pointer}.card .meta .cmove{flex-basis:auto}}
 /* panel: rows, sub-issues, relations, workspace actions, run log, composer */
@@ -316,7 +316,7 @@ button.prio{cursor:pointer;font-family:inherit}
 .thumb{position:relative;width:56px;height:56px;border-radius:6px;border:1px solid var(--line);overflow:hidden;background:var(--col)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .thumb button{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:10px;line-height:18px;padding:0;cursor:pointer}
-.thumb.up::after{content:"上传中";position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;font-size:11px}
+.thumb.up::after{content:"Uploading";position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;font-size:11px}
 .imgbtn{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ter)}
 .f .imgbtn{margin-top:2px}
 /* pick-one popover (requirement / column / tags / priority / relation / move target) */
@@ -400,42 +400,42 @@ button.prio{cursor:pointer;font-family:inherit}
 </style>
 </head>
 <body>
-<div class="ds" role="toolbar" aria-label="设计稿切换（不是产品的一部分）">
-  <b>看板操作 · board-v2 · 切换屏幕：</b>
-  <button data-v="board" class="on">1 看板：优先级 / 标签 / 审批</button>
-  <button data-v="drag">2 拖拽移列</button>
-  <button data-v="tags">3 标签选择器</button>
-  <button data-v="panel">4 侧栏：子任务 / 关联 / 执行</button>
-  <button data-v="approve">5 审批</button>
-  <button data-v="runreq">6 派发申请</button>
-  <button data-v="list">7 列表</button>
-  <button data-v="pal">8 ⌘K + 动作</button>
-  <button data-v="keys">9 快捷键 ?</button>
-  <button data-v="new">10 新建任务</button>
-  <button id="themebtn">明 / 暗</button>
+<div class="ds" role="toolbar" aria-label="Design switcher (not part of the product)">
+  <b>Board actions · board-v2 · screens:</b>
+  <button data-v="board" class="on">1 Board: priority / tags / approvals</button>
+  <button data-v="drag">2 Drag to another column</button>
+  <button data-v="tags">3 Tag picker</button>
+  <button data-v="panel">4 Panel: subtasks / relations / runs</button>
+  <button data-v="approve">5 Approvals</button>
+  <button data-v="runreq">6 Dispatch request</button>
+  <button data-v="list">7 List</button>
+  <button data-v="pal">8 ⌘K + actions</button>
+  <button data-v="keys">9 Shortcuts ?</button>
+  <button data-v="new">10 New task</button>
+  <button id="themebtn">Light / dark</button>
 </div>
 <header class="top">
   <a class="brand plain"><span class="logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#22c98c"/><rect x="7" y="8" width="4.5" height="16" rx="1.5" fill="#fff"/><rect x="13.75" y="8" width="4.5" height="11" rx="1.5" fill="#fff" opacity=".8"/><rect x="20.5" y="8" width="4.5" height="7" rx="1.5" fill="#fff" opacity=".6"/><circle cx="22.75" cy="21.5" r="2.6" fill="#fff"/></svg></span>Agent Hub</a>
-  <button class="gsearch">⌕ <span>搜索需求、任务、对话原话、PR、分支</span><kbd>⌘K</kbd></button>
-  <button class="create">＋ 新建任务</button>
-  <button class="ibtn" title="通知">🔔<span class="b">3</span></button>
-  <button class="ibtn opt-ic" id="dmbtn" title="弹幕：开（点一下关）" aria-pressed="true"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2.5"/><path d="M6 8.2h5M8 11.8h6"/></svg></button>
-  <button class="ibtn opt-ic" title="明暗"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/></svg></button>
-  <button class="ibtn opt-ic" title="界面"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="3"/><rect x="3" y="11" width="6" height="6" rx="3"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg></button>
+  <button class="gsearch">⌕ <span>Search requirements, tasks, conversation text, PRs, branches</span><kbd>⌘K</kbd></button>
+  <button class="create">+ New task</button>
+  <button class="ibtn" title="Notifications">🔔<span class="b">3</span></button>
+  <button class="ibtn opt-ic" id="dmbtn" title="Banners: on (click to turn off)" aria-pressed="true"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2.5"/><path d="M6 8.2h5M8 11.8h6"/></svg></button>
+  <button class="ibtn opt-ic" title="Light / dark"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/></svg></button>
+  <button class="ibtn opt-ic" title="Skin"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="3"/><rect x="3" y="11" width="6" height="6" rx="3"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg></button>
 </header>
 <aside class="side">
-  <a class="nav on"><span class="ic" style="background:#579dff">全</span><span class="n">全部需求</span><span class="c">14</span></a>
-  <a class="nav"><span class="ic" style="background:#f5cd47;color:#111">✋</span><span class="n">等我处理</span><span class="c">3</span></a>
-  <a class="nav"><span class="ic" style="background:#738496">?</span><span class="n">未归类</span><span class="c">2</span></a>
-  <h4>需求（= 项目，近 14 天）<button class="h4add" title="新建需求" aria-label="新建需求">＋</button></h4>
-  <a class="nav"><span class="ic" style="background:#9f8fef">D</span><span class="n">ACME-1949 V3 上线</span><span class="c">6</span></a>
-  <a class="nav"><span class="ic" style="background:#4bce97">D</span><span class="n">ACME-1924 Welcome 与悬停卡</span><span class="c">2</span></a>
-  <a class="nav"><span class="ic" style="background:#fea362">S</span><span class="n">SHOP-033 EUR 价格变 USD</span><span class="c">1</span></a>
-  <a class="nav"><span class="ic" style="background:#6cc3e0">A</span><span class="n">Agent Hub 本地工作台</span><span class="pin">置顶</span><span class="c">3</span></a>
-  <h4>Agent 档位</h4>
-  <div class="agent"><span class="av" style="background:#d97757">O<i style="background:var(--green)"></i></span>Opus 5.5<span class="s" style="color:var(--green)">1 / 1 在跑</span></div>
-  <div class="agent"><span class="av" style="background:#b4a7f5">S<i style="background:var(--green)"></i></span>Sonnet 5.5<span class="s" style="color:var(--green)">1 / 1 在跑</span></div>
-  <div class="agent"><span class="av" style="background:#e2e2e2">C<i style="background:var(--ter)"></i></span>Codex gpt-6.3<span class="s">0 / 1 空闲</span></div>
+  <a class="nav on"><span class="ic" style="background:#579dff">All</span><span class="n">All requirements</span><span class="c">14</span></a>
+  <a class="nav"><span class="ic" style="background:#f5cd47;color:#111">✋</span><span class="n">Needs me</span><span class="c">3</span></a>
+  <a class="nav"><span class="ic" style="background:#738496">?</span><span class="n">Unsorted</span><span class="c">2</span></a>
+  <h4>Requirements (= project, last 14 days)<button class="h4add" title="New requirement" aria-label="New requirement">＋</button></h4>
+  <a class="nav"><span class="ic" style="background:#9f8fef">D</span><span class="n">ACME-1949 V3 release</span><span class="c">6</span></a>
+  <a class="nav"><span class="ic" style="background:#4bce97">D</span><span class="n">ACME-1924 Welcome and hover card</span><span class="c">2</span></a>
+  <a class="nav"><span class="ic" style="background:#fea362">S</span><span class="n">SHOP-033 EUR prices turn into USD</span><span class="c">1</span></a>
+  <a class="nav"><span class="ic" style="background:#6cc3e0">A</span><span class="n">Agent Hub local workspace</span><span class="pin">Pinned</span><span class="c">3</span></a>
+  <h4>Agent profiles</h4>
+  <div class="agent"><span class="av" style="background:#d97757">O<i style="background:var(--green)"></i></span>Opus 5.5<span class="s" style="color:var(--green)">1 / 1 running</span></div>
+  <div class="agent"><span class="av" style="background:#b4a7f5">S<i style="background:var(--green)"></i></span>Sonnet 5.5<span class="s" style="color:var(--green)">1 / 1 running</span></div>
+  <div class="agent"><span class="av" style="background:#e2e2e2">C<i style="background:var(--ter)"></i></span>Codex gpt-6.3<span class="s">0 / 1 idle</span></div>
 </aside>
 <main class="main" id="main"></main>
 <div id="ovl"></div>
@@ -444,160 +444,160 @@ button.prio{cursor:pointer;font-family:inherit}
 {
 const $=s=>document.querySelector(s);
 const AV={O:'#d97757',S:'#b4a7f5',C:'#e2e2e2'};
-const PJ={P1:['#9f8fef','ACME-1949 V3 上线'],P2:['#4bce97','ACME-1924 Welcome 与悬停卡'],P3:['#fea362','SHOP-033 EUR 价格变 USD'],P4:['#6cc3e0','Agent Hub 本地工作台'],P0:['#738496','未归类']};
+const PJ={P1:['#9f8fef','ACME-1949 V3 release'],P2:['#4bce97','ACME-1924 Welcome and hover card'],P3:['#fea362','SHOP-033 EUR prices turn into USD'],P4:['#6cc3e0','Agent Hub local workspace'],P0:['#738496','Unsorted']};
 const TY={bug:['#e2483d','!'],task:['#4688ec','✓'],story:['#63ba3c','▲']};
-const TG={fe:['前端','#579dff'],be:['后端','#4bce97'],ds:['设计稿','#9f8fef'],rel:['上线','#fea362'],rg:['回归','#f87168']};
-const PR={urgent:['⇈','紧急'],high:['↑','高'],medium:['＝','中'],low:['↓','低']};
+const TG={fe:['Frontend','#579dff'],be:['Backend','#4bce97'],ds:['Design','#9f8fef'],rel:['Release','#fea362'],rg:['Regression','#f87168']};
+const PR={urgent:['⇈','Urgent'],high:['↑','High'],medium:['＝','Medium'],low:['↓','Low']};
 const cards=[
- {c:'todo',t:'Catalog 卡片在 390px 宽时标题只剩一行',p:'P2',k:'HUB-14',ty:'bug',repo:'h5',pr_:'high',tg:['fe','rg']},
- {c:'todo',t:'报表页加载慢：DATA 目录接口加缓存，冷启动 9.8 秒降到 1 秒以内并补监控',p:'P1',k:'ACME-1532',ty:'task',repo:'backend',auto:'单号 ACME-1532',pr_:'medium',tg:['be']},
- {c:'need',t:'Why h5 PR #3123 cannot merge',p:'P1',k:'ACME-1949',ty:'task',a:'S',need:'把 #3123 重新加进 merge queue',repo:'h5',ctx:.38,src:'Desktop',live:1,pr_:'urgent',tg:['fe','rel'],appr:'Bash · pnpm vitest run src/features/merge-queue'},
- {c:'need',t:'acme-data 索引提交',p:'P0',k:'—',ty:'task',a:'C',need:'给 datalake 开写权限，或换账号提交',repo:'data',ctx:.71,src:'Codex',guess:1,pr_:'low'},
- {c:'run',t:'Agent Hub：P0 底座拆模块 + 安全底线',p:'P4',k:'HUB-12',ty:'story',a:'O',live:1,repo:'agent-hub',ctx:.55,last:'第二轮交叉质询：Sonnet 已交，等 Haiku',src:'Desktop',pr_:'high',tg:['ds']},
- {c:'run',t:'Assistant 汇率缺失时回退备用汇率源',p:'P1',k:'ACME-1949',ty:'story',a:'C',live:1,repo:'backend',ctx:.22,last:'本地验证：收敛到 4 小时窗口',src:'Codex',guess:1,pr_:'medium',tg:['be']},
- {c:'rev',t:'SHOP-033：EUR 订单进结算配置变成 USD',p:'P3',k:'SHOP-033',ty:'bug',a:'O',pr:['h5#3145','g'],repo:'h5',pr_:'high',tg:['fe']},
- {c:'rev',t:'Welcome / 悬停卡：Catalog 写死数据、Analysis 方案 B、未登录进 Shop Analysis',p:'P2',k:'ACME-1924',ty:'story',a:'O',pr:['h5#3144','g'],repo:'h5',lock:1,pr_:'medium',tg:['fe','ds']},
- {c:'rev',t:'后端合并与上线：#3150 Catalog 迁移改号',p:'P1',k:'ACME-1949',ty:'task',a:'S',pr:['backend#3150','r'],red:1,repo:'backend',pr_:'urgent',tg:['be','rel']},
- {c:'done',t:'帮我更新 Codex CLI 到 0.179',p:'P0',k:'—',ty:'task',a:'S',repo:'—',pr_:'low'},
- {c:'done',t:'后端 · 合并与上线（#3046 / #3077 / DATA #686）',p:'P1',k:'ACME-1949',ty:'task',a:'O',repo:'backend',tg:['rel']},
+ {c:'todo',t:'Catalog card title shrinks to one line at 390px',p:'P2',k:'HUB-14',ty:'bug',repo:'h5',pr_:'high',tg:['fe','rg']},
+ {c:'todo',t:'Slow report page: cache the DATA catalog API, cold start from 9.8 s to under 1 s, add monitoring',p:'P1',k:'ACME-1532',ty:'task',repo:'backend',auto:'ticket ACME-1532',pr_:'medium',tg:['be']},
+ {c:'need',t:'Why h5 PR #3123 cannot merge',p:'P1',k:'ACME-1949',ty:'task',a:'S',need:'Put #3123 back into the merge queue',repo:'h5',ctx:.38,src:'Desktop',live:1,pr_:'urgent',tg:['fe','rel'],appr:'Bash · pnpm vitest run src/features/merge-queue'},
+ {c:'need',t:'acme-data index commit',p:'P0',k:'—',ty:'task',a:'C',need:'Grant datalake write access, or commit with another account',repo:'data',ctx:.71,src:'Codex',guess:1,pr_:'low'},
+ {c:'run',t:'Agent Hub: split the P0 core into modules + security baseline',p:'P4',k:'HUB-12',ty:'story',a:'O',live:1,repo:'agent-hub',ctx:.55,last:'Round two cross-examination: Sonnet is in, waiting for Haiku',src:'Desktop',pr_:'high',tg:['ds']},
+ {c:'run',t:'Assistant falls back to a spare FX source when a rate is missing',p:'P1',k:'ACME-1949',ty:'story',a:'C',live:1,repo:'backend',ctx:.22,last:'Local check: narrowed to a 4-hour window',src:'Codex',guess:1,pr_:'medium',tg:['be']},
+ {c:'rev',t:'SHOP-033: EUR orders turn into USD in the checkout config',p:'P3',k:'SHOP-033',ty:'bug',a:'O',pr:['h5#3145','g'],repo:'h5',pr_:'high',tg:['fe']},
+ {c:'rev',t:'Welcome / hover card: hard-coded Catalog data, Analysis option B, signed-out users land on Shop Analysis',p:'P2',k:'ACME-1924',ty:'story',a:'O',pr:['h5#3144','g'],repo:'h5',lock:1,pr_:'medium',tg:['fe','ds']},
+ {c:'rev',t:'Backend merge and release: #3150 renumbers the Catalog migration',p:'P1',k:'ACME-1949',ty:'task',a:'S',pr:['backend#3150','r'],red:1,repo:'backend',pr_:'urgent',tg:['be','rel']},
+ {c:'done',t:'Update the Codex CLI to 0.179 for me',p:'P0',k:'—',ty:'task',a:'S',repo:'—',pr_:'low'},
+ {c:'done',t:'Backend · merge and release (#3046 / #3077 / DATA #686)',p:'P1',k:'ACME-1949',ty:'task',a:'O',repo:'backend',tg:['rel']},
 ];
-const COLS=[['todo','待办'],['need','等你处理'],['run','进行中'],['rev','待 review'],['done','已完成']];
+const COLS=[['todo','To do'],['need','Needs you'],['run','In progress'],['rev','In review'],['done','Done']];
 let view='board',sel=-1,drag=-1;
 const ctxc=v=>v>.8?'var(--red)':v>.6?'var(--yellow)':'var(--green)';
-const prio=(p,btn)=>p?`<${btn?'button':'span'} class="prio ${p}" title="优先级：${PR[p][1]}"><span class="pi">${PR[p][0]}</span>${PR[p][1]}</${btn?'button':'span'}>`:`<${btn?'button':'span'} class="prio none">未定</${btn?'button':'span'}>`;
+const prio=(p,btn)=>p?`<${btn?'button':'span'} class="prio ${p}" title="Priority: ${PR[p][1]}"><span class="pi">${PR[p][0]}</span>${PR[p][1]}</${btn?'button':'span'}>`:`<${btn?'button':'span'} class="prio none">Not set</${btn?'button':'span'}>`;
 const lbl=t=>`<span class="tag lbl"><i style="background:${TG[t][1]}"></i>${TG[t][0]}</span>`;
 function card(x,i){const [pc,pn]=PJ[x.p],[tc,tg]=TY[x.ty];
  return `<div class="card${i===sel?' sel':''}${i===drag?' dragging':''}" data-i="${i}" tabindex="0" draggable="true"><div class="t">${x.t}</div>
   ${x.need?`<div class="need">✋ ${x.need}</div>`:''}
-  ${x.appr?`<div class="need">✋ 等你批准：${x.appr}</div>`:''}
-  ${x.red?`<div class="need ci-red">✗ CI 失败 2 项</div>`:''}
+  ${x.appr?`<div class="need">✋ Waiting for your approval: ${x.appr}</div>`:''}
+  ${x.red?`<div class="need ci-red">✗ CI: 2 failed</div>`:''}
   ${x.last?`<div class="last">${x.last}</div>`:''}
-  ${x.ctx?`<div class="ctx">上下文<span class="b"><i style="width:${x.ctx*100}%;background:${ctxc(x.ctx)}"></i></span>${Math.round(x.ctx*100)}%</div>`:''}
+  ${x.ctx?`<div class="ctx">Context<span class="b"><i style="width:${x.ctx*100}%;background:${ctxc(x.ctx)}"></i></span>${Math.round(x.ctx*100)}%</div>`:''}
   <div class="proj${x.auto?' auto':''}"><i style="background:${pc}"></i><span>${pn}</span></div>
-  ${(x.auto||x.lock||x.guess||x.tg)?`<div class="tags">${(x.tg||[]).map(lbl).join('')}${x.auto?`<span class="tag">自动归入 · ${x.auto}</span>`:''}${x.lock?'<span class="tag lock">已手动固定</span>':''}${x.guess?`<span class="tag guess">${x.src} · 状态为推断</span>`:''}</div>`:''}
+  ${(x.auto||x.lock||x.guess||x.tg)?`<div class="tags">${(x.tg||[]).map(lbl).join('')}${x.auto?`<span class="tag">Auto-filed · ${x.auto}</span>`:''}${x.lock?'<span class="tag lock">Pinned by hand</span>':''}${x.guess?`<span class="tag guess">${x.src} · status inferred</span>`:''}</div>`:''}
   <div class="meta"><span class="ty" style="background:${tc}">${tg}</span><span class="k">${x.k}</span><span class="tag">${x.repo}</span>${x.pr_?prio(x.pr_):''}
-   <span class="r">${x.live?'<span class="live"><i></i>在跑</span>':''}${x.pr?`<span class="pr"><span class="dot" style="background:var(--${x.pr[1]==='g'?'green':'red'})"></span>${x.pr[0]}</span>`:''}
-   ${x.a?`<span class="av" style="background:${AV[x.a]}">${x.a}</span>`:'<span class="av" style="background:var(--line2);color:var(--ter)" title="未派发">－</span>'}</span><button class="cmove">移到…</button></div></div>`}
-const head=(tab)=>`<div class="head"><div class="crumb">需求 / 全部需求</div><div class="title"><h1>${tab==='list'?'列表':'看板'}</h1></div>
-  <div class="tabs"><a class="tab${tab==='board'?' on':''}">看板</a><a class="tab${tab==='list'?' on':''}">列表</a><a class="tab">PR 与 CI</a><span class="tab off">时间线</span></div></div>`;
-const bar=(pf)=>`<div class="bar"><input class="bsearch" placeholder="筛选看板（/）"><button class="facet on">全部仓库</button><button class="facet">h5</button><button class="facet">backend</button><button class="facet">data</button><button class="facet">agent-hub</button><button class="facet${pf?' on':''}">${pf?'优先级：高 ✕':'优先级 ▾'}</button><button class="facet">标签 ▾</button><span class="grow"></span><button class="facet">只看等我的</button><button class="facet">显示已归档</button></div>`;
-const dm=()=>`<div class="dm"><span class="cap"><b>SHOP-033</b> 突破 · 多币种测试 EUR / GBP / JPY 全过</span></div>`;
+   <span class="r">${x.live?'<span class="live"><i></i>running</span>':''}${x.pr?`<span class="pr"><span class="dot" style="background:var(--${x.pr[1]==='g'?'green':'red'})"></span>${x.pr[0]}</span>`:''}
+   ${x.a?`<span class="av" style="background:${AV[x.a]}">${x.a}</span>`:'<span class="av" style="background:var(--line2);color:var(--ter)" title="not dispatched">－</span>'}</span><button class="cmove">Move to…</button></div></div>`}
+const head=(tab)=>`<div class="head"><div class="crumb">Requirement / All requirements</div><div class="title"><h1>${tab==='list'?'List':'Board'}</h1></div>
+  <div class="tabs"><a class="tab${tab==='board'?' on':''}">Board</a><a class="tab${tab==='list'?' on':''}">List</a><a class="tab">PRs & CI</a><span class="tab off">Timeline</span></div></div>`;
+const bar=(pf)=>`<div class="bar"><input class="bsearch" placeholder="Filter the board (/)"><button class="facet on">All repos</button><button class="facet">h5</button><button class="facet">backend</button><button class="facet">data</button><button class="facet">agent-hub</button><button class="facet${pf?' on':''}">${pf?'Priority: High ✕':'Priority ▾'}</button><button class="facet">Tag ▾</button><span class="grow"></span><button class="facet">Only mine to handle</button><button class="facet">Show archived</button></div>`;
+const dm=()=>`<div class="dm"><span class="cap"><b>SHOP-033</b> Breakthrough · multi-currency tests pass for EUR / GBP / JPY</span></div>`;
 function columns(){return `<div class="board">${COLS.map(([id,l])=>{const list=cards.map((x,i)=>[x,i]).filter(([x])=>x.c===id);
-  return `<section class="col${drag>=0&&id==='rev'?' drop':''}"><div class="colh">${l} <b>${list.length}</b>${id==='todo'?'<button class="add" title="新建（C）">＋</button>':''}</div><div class="cards">${list.map(([x,i])=>card(x,i)).join('')}</div></section>`}).join('')}</div>`}
-const ws=(av,name,live,where,steps,extra='')=>`<div class="ws"><div class="h"><span class="av" style="background:${AV[av]}">${av}</span><b>${name}</b>${live?'<span class="live"><i></i>在跑</span>':''}</div>
+  return `<section class="col${drag>=0&&id==='rev'?' drop':''}"><div class="colh">${l} <b>${list.length}</b>${id==='todo'?'<button class="add" title="New (C)">＋</button>':''}</div><div class="cards">${list.map(([x,i])=>card(x,i)).join('')}</div></section>`}).join('')}</div>`}
+const ws=(av,name,live,where,steps,extra='')=>`<div class="ws"><div class="h"><span class="av" style="background:${AV[av]}">${av}</span><b>${name}</b>${live?'<span class="live"><i></i>running</span>':''}</div>
   ${where?`<div class="mono" style="font-size:12px;color:var(--ter)">${where}</div>`:''}${extra}${steps}</div>`;
-function panelHUB12(open){return `<aside class="panel"><div class="k"><span class="ty" style="background:#63ba3c">▲</span>HUB-12 · Agent Hub 本地工作台<span class="grow"></span><button class="ibtn" title="关闭 Esc">✕</button></div>
-  <h2>Agent Hub：P0 底座拆模块 + 安全底线</h2>
-  <div class="row"><span>状态</span><span>进行中 <button class="linkbtn">跟随自动 ▾</button></span></div>
-  <div class="row"><span>优先级</span><span>${prio('high',1)}</span></div>
-  <div class="row"><span>标签</span><span class="vals">${lbl('ds')}<button class="linkbtn">＋ 标签</button></span></div>
-  <div class="row"><span>需求</span><span>Agent Hub 本地工作台 <button class="linkbtn">改</button></span></div>
-  <div class="row"><span>父任务</span><span>无 <button class="linkbtn">设置</button></span></div>
-  <div class="row"><span>仓库</span><span>agent-hub</span></div>
+function panelHUB12(open){return `<aside class="panel"><div class="k"><span class="ty" style="background:#63ba3c">▲</span>HUB-12 · Agent Hub local workspace<span class="grow"></span><button class="ibtn" title="Close (Esc)">✕</button></div>
+  <h2>Agent Hub: split the P0 core into modules + security baseline</h2>
+  <div class="row"><span>Status</span><span>In progress <button class="linkbtn">Follow automatic ▾</button></span></div>
+  <div class="row"><span>Priority</span><span>${prio('high',1)}</span></div>
+  <div class="row"><span>Tags</span><span class="vals">${lbl('ds')}<button class="linkbtn">+ Tag</button></span></div>
+  <div class="row"><span>Requirement</span><span>Agent Hub local workspace <button class="linkbtn">Change</button></span></div>
+  <div class="row"><span>Parent task</span><span>None <button class="linkbtn">Settings</button></span></div>
+  <div class="row"><span>Repo</span><span>agent-hub</span></div>
   ${open==='tags'?'':''}
-  <div class="box"><h3>子任务 2<button class="linkbtn">＋ 子任务</button></h3>
-   <a class="sub"><span class="dot" style="background:var(--green)"></span><span class="st">Agent Hub 设计稿 v2：需求 = 项目</span><span class="tag">已完成</span></a>
-   <a class="sub"><span class="dot" style="background:var(--green)"></span><span class="st">统筹页自动发现 Desktop 对话和进度目录</span><span class="tag">已完成</span></a></div>
-  <div class="box"><h3>关联<button class="linkbtn">＋ 关联</button></h3>
-   <div class="rel"><span class="rt">被阻塞</span><a>后端合并与上线：#3150 Catalog 迁移改号</a><span class="tag">待 review</span><button class="x" title="去掉这条关联">✕</button></div>
-   <div class="rel"><span class="rt">相关</span><a>Catalog 卡片在 390px 宽时标题只剩一行</a><span class="tag">待办</span><button class="x" title="去掉这条关联">✕</button></div></div>
-  <div class="box"><h3>执行（Workspace）<button class="linkbtn">＋ 再派一个</button></h3>
-   ${ws('O','Opus 5.5 · Desktop 对话',1,'agent-hub/.claude/worktrees/hub-12 · hub/p0-base',
-     `<div class="ctx">上下文<span class="b"><i style="width:55%;background:var(--green)"></i></span>55% · 110k / 200k</div>
-     <div class="step"><span class="dot" style="background:var(--green)"></span>独立仓库建好，首个提交 1c1aa56</div>
-     <div class="step"><span class="dot" style="background:var(--green)"></span>三席第一轮交齐</div>
-     <div class="step"><span class="dot" style="background:var(--yellow)"></span>第二轮交叉质询 · 进行中</div>
-     <a class="link">打开完整进度页（截图对比、实时页面、报告）→</a>
-     <div class="wsact"><button class="btn sm">移到…</button></div>`)}
-   ${ws('O','Opus 5.5 · Agent Hub 派发',1,'agent-hub/.claude/worktrees/hub-hub-12-actions · hub/hub-12-actions',
-     `<div class="wtabs"><button class="on">概览</button></div>
-     <div class="runline"><b>运行中</b>· $0.84 / $3 · acceptEdits · 开始于 12-19 00:59</div>
-     <div class="step" style="color:var(--sec)">第 3 步：面板按钮接上写接口</div>
-     <div class="wsact"><button class="btn sm danger">停止</button><button class="btn sm">发消息</button><button class="btn sm">运行日志 ▴</button><button class="btn sm">移到…</button></div>
-     <div class="runlog"><div class="ll system"><b>系统</b>开始：claude-opus-5-5 · 权限 acceptEdits · 预算 $3</div><div class="ll text"><b>agent</b>先读任务说明和相关文件。</div><div class="ll tool"><b>工具</b>Read web/js/views/panel.js</div><div class="ll tool"><b>工具</b>Bash git status --short</div><div class="ll result"><b>结果</b>工作区干净，在 hub/hub-12-actions 上</div></div>`)}
-   ${ws('C','Codex gpt-6.3 · Agent Hub 派发',0,'',`<div class="runline"><b>排队中</b>· 预算 $3 · acceptEdits</div><div class="wsact"><button class="btn sm danger">停止</button></div>`)}
+  <div class="box"><h3>Subtasks 2<button class="linkbtn">+ Subtask</button></h3>
+   <a class="sub"><span class="dot" style="background:var(--green)"></span><span class="st">Agent Hub design v2: requirement = Project</span><span class="tag">Done</span></a>
+   <a class="sub"><span class="dot" style="background:var(--green)"></span><span class="st">The hub discovers Desktop conversations and progress dirs by itself</span><span class="tag">Done</span></a></div>
+  <div class="box"><h3>Link<button class="linkbtn">+ Relation</button></h3>
+   <div class="rel"><span class="rt">Blocked by</span><a>Backend merge and release: #3150 renumbers the Catalog migration</a><span class="tag">In review</span><button class="x" title="Remove this relation">✕</button></div>
+   <div class="rel"><span class="rt">Related</span><a>Catalog card title shrinks to one line at 390px</a><span class="tag">To do</span><button class="x" title="Remove this relation">✕</button></div></div>
+  <div class="box"><h3>Runs (workspaces)<button class="linkbtn">+ Dispatch another</button></h3>
+   ${ws('O','Opus 5.5 · Desktop conversation',1,'agent-hub/.claude/worktrees/hub-12 · hub/p0-base',
+     `<div class="ctx">Context<span class="b"><i style="width:55%;background:var(--green)"></i></span>55% · 110k / 200k</div>
+     <div class="step"><span class="dot" style="background:var(--green)"></span>Own repo created, first commit 1c1aa56</div>
+     <div class="step"><span class="dot" style="background:var(--green)"></span>round one is in from all three seats</div>
+     <div class="step"><span class="dot" style="background:var(--yellow)"></span>Round two cross-examination · running</div>
+     <a class="link">Open the full progress page (screenshot comparison, live page, reports) →</a>
+     <div class="wsact"><button class="btn sm">Move to…</button></div>`)}
+   ${ws('O','Opus 5.5 · Agent Hub dispatch',1,'agent-hub/.claude/worktrees/hub-hub-12-actions · hub/hub-12-actions',
+     `<div class="wtabs"><button class="on">Overview</button></div>
+     <div class="runline"><b>Running</b>· $0.84 / $3 · acceptEdits · started 12-19 00:59</div>
+     <div class="step" style="color:var(--sec)">Step 3: wire the panel buttons to the write API</div>
+     <div class="wsact"><button class="btn sm danger">Stop</button><button class="btn sm">Send a message</button><button class="btn sm">Run log ▴</button><button class="btn sm">Move to…</button></div>
+     <div class="runlog"><div class="ll system"><b>System</b>Start: claude-opus-5-5 · permissions acceptEdits · budget $3</div><div class="ll text"><b>agent</b>Reading the task description and the related files first.</div><div class="ll tool"><b>Tool</b>Read web/js/views/panel.js</div><div class="ll tool"><b>Tool</b>Bash git status --short</div><div class="ll result"><b>Result</b>Workspace clean, on hub/hub-12-actions</div></div>`)}
+   ${ws('C','Codex gpt-6.3 · Agent Hub dispatch',0,'',`<div class="runline"><b>Queued</b>· budget $3 · acceptEdits</div><div class="wsact"><button class="btn sm danger">Stop</button></div>`)}
   </div>
-  <div class="composer"><div class="to">发给：Opus 5.5 · hub/hub-12-actions（还在跑，要等它停下才能发）</div><textarea placeholder="接着说…（⌘↵ 发送，可粘贴图片）">登录页按钮再做一版，参考附图</textarea>
-   <div class="thumbs"><div class="thumb"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'%3E%3Crect width='56' height='56' fill='%23579dff'/%3E%3Crect x='10' y='14' width='36' height='8' rx='2' fill='%23fff'/%3E%3Crect x='10' y='28' width='24' height='14' rx='2' fill='%23fff' opacity='.6'/%3E%3C/svg%3E"><button title="去掉">✕</button></div></div>
-   <div class="act"><label class="imgbtn"><button class="btn sm">附图</button>可直接粘贴截图</label><span class="grow"></span><button class="btn sm">取消</button><button class="btn sm pri" disabled>发送</button></div></div>
-  <div class="box"><h3>PR</h3><div class="step" style="color:var(--ter)">还没有 PR</div></div>
-  <div class="box"><h3>文档与设计稿<button class="linkbtn">＋ 关联</button></h3><div class="step">设计稿 v2 · 需求 = 项目</div><div class="step">会议纪要 2026-12-18</div><div class="step">Agent Hub 第二期契约</div></div>
-  <div class="btnrow"><button class="btn pri">在 Claude 里打开</button><button class="btn">发消息给 agent</button><button class="btn">停止</button><button class="btn">归档</button></div>
-  <div class="hint" style="margin-top:10px">"发消息给 agent"只对 Agent Hub 自己派发的执行有效；Desktop 对话只能复制到剪贴板。</div></aside>`}
-function panelApprove(){return `<aside class="panel"><div class="k"><span class="ty" style="background:#4688ec">✓</span>ACME-1949 · ACME-1949 V3 上线<span class="grow"></span><button class="ibtn" title="关闭 Esc">✕</button></div>
+  <div class="composer"><div class="to">To: Opus 5.5 · hub/hub-12-actions (still running; sent once it stops)</div><textarea placeholder="Continue… (⌘↵ to send, images can be pasted)">Redo the login page button, see the attached image</textarea>
+   <div class="thumbs"><div class="thumb"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'%3E%3Crect width='56' height='56' fill='%23579dff'/%3E%3Crect x='10' y='14' width='36' height='8' rx='2' fill='%23fff'/%3E%3Crect x='10' y='28' width='24' height='14' rx='2' fill='%23fff' opacity='.6'/%3E%3C/svg%3E"><button title="Remove">✕</button></div></div>
+   <div class="act"><label class="imgbtn"><button class="btn sm">Attached images</button>Screenshots can be pasted</label><span class="grow"></span><button class="btn sm">Cancel</button><button class="btn sm pri" disabled>Send</button></div></div>
+  <div class="box"><h3>PR</h3><div class="step" style="color:var(--ter)">No PR yet</div></div>
+  <div class="box"><h3>Docs and designs<button class="linkbtn">+ Relation</button></h3><div class="step">Design v2 · requirement = Project</div><div class="step">Meeting notes 2026-12-18</div><div class="step">Agent Hub phase 2 contract</div></div>
+  <div class="btnrow"><button class="btn pri">Open in Claude</button><button class="btn">Message the agent</button><button class="btn">Stop</button><button class="btn">Archive</button></div>
+  <div class="hint" style="margin-top:10px">"Message the agent"works only for runs Agent Hub dispatched itself; a Desktop conversation can only be copied to the clipboard.</div></aside>`}
+function panelApprove(){return `<aside class="panel"><div class="k"><span class="ty" style="background:#4688ec">✓</span>ACME-1949 · ACME-1949 V3 release<span class="grow"></span><button class="ibtn" title="Close (Esc)">✕</button></div>
   <h2>Why h5 PR #3123 cannot merge</h2>
-  <div class="box appr"><h3>等你批准 1</h3>
-   <div class="ap"><div class="apt"><b>Bash</b><span class="tag">Sonnet 5.5 · hub/acme-1949-queue</span><span class="grow"></span><span style="font-size:12px;color:var(--ter)">3 分钟前</span></div>
+  <div class="box appr"><h3>Waiting for your approval 1</h3>
+   <div class="ap"><div class="apt"><b>Bash</b><span class="tag">Sonnet 5.5 · hub/acme-1949-queue</span><span class="grow"></span><span style="font-size:12px;color:var(--ter)">3 min ago</span></div>
     <pre>pnpm vitest run src/features/merge-queue</pre>
-    <div class="btnrow"><button class="btn sm pri">允许</button><button class="btn sm danger">拒绝</button><button class="linkbtn">本次运行总是允许 Bash</button></div></div></div>
-  <div class="row"><span>状态</span><span>等你处理 <button class="linkbtn">跟随自动 ▾</button></span></div>
-  <div class="row"><span>优先级</span><span>${prio('urgent',1)}</span></div>
-  <div class="row"><span>标签</span><span class="vals">${lbl('fe')}${lbl('rel')}<button class="linkbtn">＋ 标签</button></span></div>
-  <div class="row"><span>需求</span><span>ACME-1949 V3 上线 <button class="linkbtn">改</button></span></div>
-  <div class="row"><span>父任务</span><span>无 <button class="linkbtn">设置</button></span></div>
-  <div class="row"><span>仓库</span><span>h5</span></div>
-  <div class="row"><span>关联</span><span>无 <button class="linkbtn">＋ 子任务</button> <button class="linkbtn">＋ 关联</button></span></div>
-  <div class="box"><h3>执行（Workspace）<button class="linkbtn">＋ 再派一个</button></h3>
-   ${ws('S','Sonnet 5.5 · Desktop 对话',0,'fix/3123-corepack',`<div class="ctx">上下文<span class="b"><i style="width:38%;background:var(--green)"></i></span>38% · 76k / 200k</div><div class="step"><span class="dot" style="background:var(--green)"></span>第三次入队通过，合并 ae1431bfb</div><div class="step"><span class="dot" style="background:var(--red)"></span>corepack 下载 pnpm 超时</div><div class="step"><span class="dot" style="background:var(--line2)"></span>把 #3123 重新加进 merge queue</div><div class="wsact"><button class="btn sm">移到…</button></div>`)}
-   ${ws('S','Sonnet 5.5 · Agent Hub 派发',1,'h5/.claude/worktrees/hub-acme-1949-queue · hub/acme-1949-queue',`<div class="wtabs"><button class="on">概览</button></div><div class="runline"><b>运行中</b>· $0.31 / $2 · approve（逐个批准）</div><div class="step" style="color:var(--sec)">等你批准：Bash pnpm vitest run src/features/merge-queue</div><div class="wsact"><button class="btn sm danger">停止</button><button class="btn sm">发消息</button><button class="btn sm">运行日志 ▾</button><button class="btn sm">移到…</button></div>`)}
+    <div class="btnrow"><button class="btn sm pri">Allow</button><button class="btn sm danger">Deny</button><button class="linkbtn">Always allow Bash in this run</button></div></div></div>
+  <div class="row"><span>Status</span><span>Needs you <button class="linkbtn">Follow automatic ▾</button></span></div>
+  <div class="row"><span>Priority</span><span>${prio('urgent',1)}</span></div>
+  <div class="row"><span>Tags</span><span class="vals">${lbl('fe')}${lbl('rel')}<button class="linkbtn">+ Tag</button></span></div>
+  <div class="row"><span>Requirement</span><span>ACME-1949 V3 release <button class="linkbtn">Change</button></span></div>
+  <div class="row"><span>Parent task</span><span>None <button class="linkbtn">Settings</button></span></div>
+  <div class="row"><span>Repo</span><span>h5</span></div>
+  <div class="row"><span>Link</span><span>None <button class="linkbtn">+ Subtask</button> <button class="linkbtn">+ Relation</button></span></div>
+  <div class="box"><h3>Runs (workspaces)<button class="linkbtn">+ Dispatch another</button></h3>
+   ${ws('S','Sonnet 5.5 · Desktop conversation',0,'fix/3123-corepack',`<div class="ctx">Context<span class="b"><i style="width:38%;background:var(--green)"></i></span>38% · 76k / 200k</div><div class="step"><span class="dot" style="background:var(--green)"></span>Passed on the third queue attempt, merged ae1431bfb</div><div class="step"><span class="dot" style="background:var(--red)"></span>corepack timed out downloading pnpm</div><div class="step"><span class="dot" style="background:var(--line2)"></span>Put #3123 back into the merge queue</div><div class="wsact"><button class="btn sm">Move to…</button></div>`)}
+   ${ws('S','Sonnet 5.5 · Agent Hub dispatch',1,'h5/.claude/worktrees/hub-acme-1949-queue · hub/acme-1949-queue',`<div class="wtabs"><button class="on">Overview</button></div><div class="runline"><b>Running</b>· $0.31 / $2 · approve (one by one)</div><div class="step" style="color:var(--sec)">Waiting for your approval: Bash pnpm vitest run src/features/merge-queue</div><div class="wsact"><button class="btn sm danger">Stop</button><button class="btn sm">Send a message</button><button class="btn sm">Run log ▾</button><button class="btn sm">Move to…</button></div>`)}
   </div>
-  <div class="btnrow"><button class="btn pri">在 Claude 里打开</button><button class="btn">发消息给 agent</button><button class="btn">停止</button><button class="btn">归档</button></div></aside>`}
-function panelRunreq(){return `<aside class="panel"><div class="k"><span class="ty" style="background:#4688ec">✓</span>— · 未归类<span class="grow"></span><button class="ibtn" title="关闭 Esc">✕</button></div>
-  <h2>acme-data 索引提交</h2>
-  <div class="box appr"><h3>agent 申请派发 1</h3>
-   <div class="ap"><div class="apt"><b>Claude Opus 5.5</b><span class="tag">Codex · acme-data 申请</span><span class="grow"></span><span style="font-size:12px;color:var(--ter)">10 分钟前</span></div>
-    <pre>索引提交卡在写权限，派 Opus 换账号重提</pre>
-    <div class="two"><div class="f"><label>本单预算上限（美元）</label><input value="3"></div><div class="f"><label>权限模式</label><select><option>acceptEdits</option><option>approve</option></select></div></div>
-    <div class="btnrow"><button class="btn sm pri">批准派发</button><button class="btn sm danger">拒绝</button><span style="font-size:12px;color:var(--ter)">批准才会花钱；agent 自己不能派发</span></div></div></div>
-  <div class="row"><span>状态</span><span>等你处理（推断） <button class="linkbtn">跟随自动 ▾</button></span></div>
-  <div class="row"><span>优先级</span><span>${prio('low',1)}</span></div>
-  <div class="row"><span>标签</span><span class="vals"><button class="linkbtn">＋ 标签</button></span></div>
-  <div class="row"><span>需求</span><span>未归类 <button class="linkbtn">改</button></span></div>
-  <div class="row"><span>父任务</span><span>无 <button class="linkbtn">设置</button></span></div>
-  <div class="row"><span>仓库</span><span>data</span></div>
-  <div class="row"><span>关联</span><span>无 <button class="linkbtn">＋ 子任务</button> <button class="linkbtn">＋ 关联</button></span></div>
-  <div class="box"><h3>执行（Workspace）<button class="linkbtn">＋ 再派一个</button></h3>
-   ${ws('C','gpt-6.3-astra · exec',0,'feat/dwh-index',`<div class="step" style="color:var(--sec)">push rejected: datalake lacks write access</div><div class="wsact"><button class="btn sm">移到…</button></div>`)}</div>
-  <div class="btnrow"><button class="btn pri" disabled>在 Claude 里打开</button><button class="btn">发消息给 agent</button><button class="btn">停止</button><button class="btn">归档</button></div></aside>`}
-function listView(){const rows=[['todo','待办'],['need','等你处理'],['run','进行中'],['rev','待 review'],['done','已完成']];
+  <div class="btnrow"><button class="btn pri">Open in Claude</button><button class="btn">Message the agent</button><button class="btn">Stop</button><button class="btn">Archive</button></div></aside>`}
+function panelRunreq(){return `<aside class="panel"><div class="k"><span class="ty" style="background:#4688ec">✓</span>— · Unsorted<span class="grow"></span><button class="ibtn" title="Close (Esc)">✕</button></div>
+  <h2>acme-data index commit</h2>
+  <div class="box appr"><h3>Agent dispatch request 1</h3>
+   <div class="ap"><div class="apt"><b>Claude Opus 5.5</b><span class="tag">Codex · acme-data request</span><span class="grow"></span><span style="font-size:12px;color:var(--ter)">10 min ago</span></div>
+    <pre>The index commit is stuck on write access; Opus is redoing it with another account</pre>
+    <div class="two"><div class="f"><label>Budget cap for this task (dollars)</label><input value="3"></div><div class="f"><label>Permission mode</label><select><option>acceptEdits</option><option>approve</option></select></div></div>
+    <div class="btnrow"><button class="btn sm pri">Approve dispatch</button><button class="btn sm danger">Deny</button><span style="font-size:12px;color:var(--ter)">Money is spent only after you approve; agents cannot dispatch by themselves</span></div></div></div>
+  <div class="row"><span>Status</span><span>Needs you (inferred) <button class="linkbtn">Follow automatic ▾</button></span></div>
+  <div class="row"><span>Priority</span><span>${prio('low',1)}</span></div>
+  <div class="row"><span>Tags</span><span class="vals"><button class="linkbtn">+ Tag</button></span></div>
+  <div class="row"><span>Requirement</span><span>Unsorted <button class="linkbtn">Change</button></span></div>
+  <div class="row"><span>Parent task</span><span>None <button class="linkbtn">Settings</button></span></div>
+  <div class="row"><span>Repo</span><span>data</span></div>
+  <div class="row"><span>Link</span><span>None <button class="linkbtn">+ Subtask</button> <button class="linkbtn">+ Relation</button></span></div>
+  <div class="box"><h3>Runs (workspaces)<button class="linkbtn">+ Dispatch another</button></h3>
+   ${ws('C','gpt-6.3-astra · exec',0,'feat/dwh-index',`<div class="step" style="color:var(--sec)">push rejected: datalake lacks write access</div><div class="wsact"><button class="btn sm">Move to…</button></div>`)}</div>
+  <div class="btnrow"><button class="btn pri" disabled>Open in Claude</button><button class="btn">Message the agent</button><button class="btn">Stop</button><button class="btn">Archive</button></div></aside>`}
+function listView(){const rows=[['todo','To do'],['need','Needs you'],['run','In progress'],['rev','In review'],['done','Done']];
  const order={urgent:0,high:1,medium:2,low:3};
  return `${head('list')}${bar(1)}
- <div class="lbar"><span class="lab">分组</span><div class="seg2"><button class="on">按列</button><button>按需求</button><button>不分组</button></div><span class="lab" style="margin-left:8px">点表头排序 · 筛选和排序都记在地址栏里</span></div>
- <div class="page"><table class="lt"><thead><tr><th><button>单号</button></th><th><button>标题</button></th><th><button>优先级<span class="sd">▲</span></button></th><th>标签</th><th><button>需求</button></th><th><button>仓库</button></th><th>Agent</th><th><button>更新</button></th></tr></thead><tbody>
+ <div class="lbar"><span class="lab">Group</span><div class="seg2"><button class="on">By column</button><button>By requirement</button><button>No grouping</button></div><span class="lab" style="margin-left:8px">Click a header to sort · filters and sorting are kept in the address bar</span></div>
+ <div class="page"><table class="lt"><thead><tr><th><button>ticket</button></th><th><button>Title</button></th><th><button>Priority<span class="sd">▲</span></button></th><th>Tags</th><th><button>Requirement</button></th><th><button>Repo</button></th><th>Agent</th><th><button>Updated</button></th></tr></thead><tbody>
  ${rows.filter(([c])=>cards.some(x=>x.c===c&&x.pr_==='high')).map(([c,l])=>{const xs=cards.map((x,i)=>[x,i]).filter(([x])=>x.c===c&&x.pr_==='high').sort((a,b)=>(order[a[0].pr_]??9)-(order[b[0].pr_]??9));
-   return `<tr class="lgh"><td colspan="8">${l}<b>${xs.length}</b></td></tr>`+xs.map(([x,i])=>`<tr class="lr" tabindex="0"><td class="c-key"><span class="ty" style="background:${TY[x.ty][0]}">${TY[x.ty][1]}</span>${x.k}</td><td class="c-title"><span class="tt">${x.t}</span>${x.need?`<span class="nd">✋ ${x.need}</span>`:''}</td><td class="c-prio">${prio(x.pr_)}</td><td class="c-tags"><span class="vals">${(x.tg||[]).map(lbl).join('')}</span></td><td class="c-proj"><span class="proj${x.auto?' auto':''}"><i style="background:${PJ[x.p][0]}"></i><span>${PJ[x.p][1]}</span></span></td><td class="c-repo"><span class="tag">${x.repo}</span></td><td class="c-av">${x.a?`<span class="av" style="background:${AV[x.a]}">${x.a}</span>`:'<span class="av" style="background:var(--line2);color:var(--ter)">－</span>'}</td><td class="c-upd">${['刚刚','8 分钟前','13 小时前','2 小时前','1 小时前','3 小时前','1 天前'][i%7]}</td></tr>`).join('')}).join('')}
+   return `<tr class="lgh"><td colspan="8">${l}<b>${xs.length}</b></td></tr>`+xs.map(([x,i])=>`<tr class="lr" tabindex="0"><td class="c-key"><span class="ty" style="background:${TY[x.ty][0]}">${TY[x.ty][1]}</span>${x.k}</td><td class="c-title"><span class="tt">${x.t}</span>${x.need?`<span class="nd">✋ ${x.need}</span>`:''}</td><td class="c-prio">${prio(x.pr_)}</td><td class="c-tags"><span class="vals">${(x.tg||[]).map(lbl).join('')}</span></td><td class="c-proj"><span class="proj${x.auto?' auto':''}"><i style="background:${PJ[x.p][0]}"></i><span>${PJ[x.p][1]}</span></span></td><td class="c-repo"><span class="tag">${x.repo}</span></td><td class="c-av">${x.a?`<span class="av" style="background:${AV[x.a]}">${x.a}</span>`:'<span class="av" style="background:var(--line2);color:var(--ter)">－</span>'}</td><td class="c-upd">${['just now','8 min ago','13 h ago','2 h ago','1 h ago','3 h ago','1 day ago'][i%7]}</td></tr>`).join('')}).join('')}
  </tbody></table></div>`}
 function boardView(){return `${head('board')}${bar()}${dm()}<div class="body">${columns()}</div>`}
 function boardPanel(p){return `${head('board')}${bar()}${dm()}<div class="body">${columns()}${p}</div>`}
-const tagPop=`<div class="pal pop" style="top:236px;right:180px" role="dialog" aria-label="标签"><div class="pop-h">标签<span style="font-weight:400">可多选</span></div><input class="pop-q" value="" placeholder="筛选或输入新标签名" aria-label="筛选">
+const tagPop=`<div class="pal pop" style="top:236px;right:180px" role="dialog" aria-label="Tags"><div class="pop-h">Tags<span style="font-weight:400">multiple choice</span></div><input class="pop-q" value="" placeholder="Filter or type a new tag name" aria-label="Filter">
  <div class="pop-list"><div class="g">${Object.keys(TG).map(t=>`<button class="it${t==='ds'?' on':''}"><span class="ck${t==='ds'?' on':''}">✓</span><i class="swc" style="background:${TG[t][1]};border-radius:50%"></i><span class="itt">${TG[t][0]}</span><span class="s">${{fe:6,be:4,ds:3,rel:4,rg:1}[t]}</span></button>`).join('')}</div></div></div>`;
-const pal=`<div class="ov on"><div class="pal" role="dialog" aria-label="命令面板"><input value="merge" aria-label="搜索">
- <div class="g"><div class="gh">任务</div><div class="it on"><span class="ty" style="background:#4688ec">✓</span><span class="itt">Why h5 PR #3123 cannot <mark>merge</mark></span><span class="s">ACME-1949 · 等你处理</span></div>
-  <div class="it"><span class="ty" style="background:#4688ec">✓</span><span class="itt">后端合并与上线：#3150 Catalog 迁移改号</span><span class="s">re-add to the <mark>merge</mark> queue</span></div></div>
+const pal=`<div class="ov on"><div class="pal" role="dialog" aria-label="Command palette"><input value="merge" aria-label="Search">
+ <div class="g"><div class="gh">Tasks</div><div class="it on"><span class="ty" style="background:#4688ec">✓</span><span class="itt">Why h5 PR #3123 cannot <mark>merge</mark></span><span class="s">ACME-1949 · Needs you</span></div>
+  <div class="it"><span class="ty" style="background:#4688ec">✓</span><span class="itt">Backend merge and release: #3150 renumbers the Catalog migration</span><span class="s">re-add to the <mark>merge</mark> queue</span></div></div>
  <div class="g"><div class="gh">PR</div><div class="it"><span class="dot" style="background:var(--green)"></span><span class="itt">h5#3123 · fix: corepack in <mark>merge</mark> queue</span><span class="s">PR</span></div></div>
- <div class="g"><div class="gh">动作</div><div class="it">＋ 新建任务："merge"<span class="s"><kbd>C</kbd></span></div><div class="it">＋ 新建需求<span class="s"></span></div><div class="it">打开 PR 与 CI<span class="s"><kbd>G</kbd><kbd>P</kbd></span></div><div class="it">切换界面：Material 3（预览，不保存）<span class="s"></span></div><div class="it">切换明暗：跟随系统 → 浅色<span class="s"></span></div></div>
- <div class="foot"><span><kbd>↑↓</kbd> 选择</span><span><kbd>↵</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span><span style="margin-left:auto">搜标题、单号、分支、PR、文档</span></div></div></div>`;
+ <div class="g"><div class="gh">Action</div><div class="it">+ New task:"merge"<span class="s"><kbd>C</kbd></span></div><div class="it">+ New requirement<span class="s"></span></div><div class="it">Open PRs & CI<span class="s"><kbd>G</kbd><kbd>P</kbd></span></div><div class="it">Switch skin: Material 3 (preview, not saved)<span class="s"></span></div><div class="it">Theme: follow the system → light<span class="s"></span></div></div>
+ <div class="foot"><span><kbd>↑↓</kbd> select</span><span><kbd>↵</kbd> Open</span><span><kbd>Esc</kbd> Close</span><span style="margin-left:auto">Search titles, keys, branches, PRs, docs</span></div></div></div>`;
 const K=(a,...k)=>`<div class="krow"><span>${a}</span><span>${k.map(x=>`<kbd>${x}</kbd>`).join('')}</span></div>`;
-const keys=`<div class="ov on"><div class="dlg keys" role="dialog" aria-label="键盘快捷键"><h2>键盘快捷键</h2><div class="kg">
- <div><h3>全局</h3>${K('命令面板 / 搜索','⌘','K')}${K('筛选看板','/')}${K('新建任务','C')}${K('这份快捷键','?')}${K('关闭面板或弹窗','Esc')}</div>
- <div><h3>跳转（先按 G）</h3>${K('看板','G','B')}${K('列表','G','L')}${K('PR 与 CI','G','P')}${K('未归类','G','I')}</div>
- <div><h3>卡片</h3>${K('下一张 / 上一张','J','K')}${K('打开选中的卡片','↵')}${K('移到左边 / 右边一列','⇧','← / →')}</div>
- <div><h3>拖拽</h3>${K('把卡片拖到另一列 = 手动放到那一列','拖')}${K('放回自动：侧栏「跟随自动」','—')}</div></div>
- <div class="btnrow" style="justify-content:flex-end"><button class="btn">知道了</button></div></div></div>`;
-const newDlg=`<div class="ov on"><form class="dlg" role="dialog" aria-label="新建任务" onsubmit="return false"><h2>新建任务</h2>
-  <div class="f"><label>标题</label><input value="Catalog 卡片在 390px 宽时标题只剩一行"></div>
-  <div class="f"><label>任务说明（原样交给 agent）</label><textarea>按设计稿应两行省略。修完在进度页放 390 / 1024 两个宽度的截图对比。</textarea>
-   <div class="thumbs"><div class="thumb"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'%3E%3Crect width='56' height='56' fill='%239f8fef'/%3E%3Crect x='8' y='10' width='40' height='6' rx='2' fill='%23fff'/%3E%3Crect x='8' y='22' width='40' height='24' rx='3' fill='%23fff' opacity='.5'/%3E%3C/svg%3E"><button title="去掉">✕</button></div></div>
-   <label class="imgbtn"><button type="button" class="btn sm">附图</button>也可以直接粘贴截图（png / jpg / gif / webp，≤ 10 MB）</label></div>
-  <div class="two"><div class="f"><label>需求</label><select><option>ACME-1924 Welcome 与悬停卡</option><option>未归类</option><option>＋ 新建需求…</option></select></div>
-   <div class="f"><label>仓库</label><select><option>acme-h5</option><option>acme-backend</option></select></div></div>
-  <div class="two"><div class="f"><label>优先级</label><select><option>↑ 高</option><option>未定</option><option>⇈ 紧急</option><option>＝ 中</option><option>↓ 低</option></select></div>
-   <div class="f"><label>父任务</label><select><option>无</option><option>HUB-12 Agent Hub：P0 底座拆模块 + 安全底线</option></select></div></div>
-  <div class="f"><label>标签</label><div class="vals"><button type="button" class="facet on">前端</button><button type="button" class="facet on">回归</button><button type="button" class="facet">后端</button><button type="button" class="facet">设计稿</button><button type="button" class="facet">上线</button></div></div>
-  <div class="f"><label>谁来做</label><div class="opts"><div class="opt">只建任务，先不派<small>放进"待办"，之后再派或自己做</small></div><div class="opt on">派给有空的档位<small>现在是 Claude Sonnet 5.5（0 / 1 在跑）</small></div><div class="opt">Claude Opus 5.5<small>设计、跨仓库、难题</small></div><div class="opt">Codex gpt-6.3<small>并行切片、复核</small></div></div></div>
-  <div class="two"><div class="f"><label>本单预算上限（美元，必填）</label><input value="3"></div><div class="f"><label>权限模式</label><select><option>acceptEdits</option><option>approve（每个工具调用等你批准）</option><option>plan</option><option>default</option></select></div></div>
-  <div class="hint">派发后：从最新 origin/main 建 worktree，agent 在里面干活；同一仓库同时只跑一个写代码的任务；做完只开草稿 PR，<b>永不自动合并</b>。"有空的档位"= 该模型还有并发名额，不是往已有对话里塞任务。</div>
-  <div class="btnrow" style="justify-content:flex-end"><button class="btn">取消</button><button class="btn">只建任务</button><button class="btn pri">创建并派发</button></div></form></div>`;
+const keys=`<div class="ov on"><div class="dlg keys" role="dialog" aria-label="Keyboard shortcuts"><h2>Keyboard shortcuts</h2><div class="kg">
+ <div><h3>Global</h3>${K('Command palette / search','⌘','K')}${K('Filter the board','/')}${K('New task','C')}${K('This list of shortcuts','?')}${K('Close the panel or dialog','Esc')}</div>
+ <div><h3>Go to (press G first)</h3>${K('Board','G','B')}${K('List','G','L')}${K('PRs & CI','G','P')}${K('Unsorted','G','I')}</div>
+ <div><h3>Cards</h3>${K('Next / previous','J','K')}${K('Open the selected card','↵')}${K('Move one column left / right','⇧','← / →')}</div>
+ <div><h3>Drag and drop</h3>${K('Drag a card to another column = put it in that column by hand','drag')}${K('Back to automatic: “Follow automatic” in the side panel','—')}</div></div>
+ <div class="btnrow" style="justify-content:flex-end"><button class="btn">Got it</button></div></div></div>`;
+const newDlg=`<div class="ov on"><form class="dlg" role="dialog" aria-label="New task" onsubmit="return false"><h2>New task</h2>
+  <div class="f"><label>Title</label><input value="Catalog card title shrinks to one line at 390px"></div>
+  <div class="f"><label>Task description (handed to the agent as written)</label><textarea>The design wants two lines with an ellipsis. When fixed, put 390 / 1024 screenshots side by side on the progress page.</textarea>
+   <div class="thumbs"><div class="thumb"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'%3E%3Crect width='56' height='56' fill='%239f8fef'/%3E%3Crect x='8' y='10' width='40' height='6' rx='2' fill='%23fff'/%3E%3Crect x='8' y='22' width='40' height='24' rx='3' fill='%23fff' opacity='.5'/%3E%3C/svg%3E"><button title="Remove">✕</button></div></div>
+   <label class="imgbtn"><button type="button" class="btn sm">Attached images</button>You can also paste a screenshot (png / jpg / gif / webp, ≤ 10 MB)</label></div>
+  <div class="two"><div class="f"><label>Requirement</label><select><option>ACME-1924 Welcome and hover card</option><option>Unsorted</option><option>+ New requirement…</option></select></div>
+   <div class="f"><label>Repo</label><select><option>acme-h5</option><option>acme-backend</option></select></div></div>
+  <div class="two"><div class="f"><label>Priority</label><select><option>↑ High</option><option>Not set</option><option>⇈ Urgent</option><option>= Medium</option><option>↓ Low</option></select></div>
+   <div class="f"><label>Parent task</label><select><option>None</option><option>HUB-12 Agent Hub: split the P0 core into modules + security baseline</option></select></div></div>
+  <div class="f"><label>Tags</label><div class="vals"><button type="button" class="facet on">Frontend</button><button type="button" class="facet on">Regression</button><button type="button" class="facet">Backend</button><button type="button" class="facet">Design</button><button type="button" class="facet">Release</button></div></div>
+  <div class="f"><label>Who does it</label><div class="opts"><div class="opt">Create only, dispatch later<small>Goes to "To do", dispatch later or do it yourself</small></div><div class="opt on">Dispatch to a free profile<small>Now Claude Sonnet 5.5 (0 / 1 running)</small></div><div class="opt">Claude Opus 5.5<small>design, cross-repo work, hard problems</small></div><div class="opt">Codex gpt-6.3<small>parallel slices, second checks</small></div></div></div>
+  <div class="two"><div class="f"><label>Budget cap for this task (dollars, required)</label><input value="3"></div><div class="f"><label>Permission mode</label><select><option>acceptEdits</option><option>approve (each tool call waits for your approval)</option><option>plan</option><option>default</option></select></div></div>
+  <div class="hint">After dispatch: a worktree is cut from the latest origin/main and the agent works in it; one code-writing task per repo at a time; when done it only opens a draft PR,<b>never merges automatically</b>. "A free profile" = that model still has a free slot, not stuffing the task into an existing conversation.</div>
+  <div class="btnrow" style="justify-content:flex-end"><button class="btn">Cancel</button><button class="btn">Create only</button><button class="btn pri">Create and dispatch</button></div></form></div>`;
 const toast=t=>`<div class="toast">${t}</div>`;
 const V={
  board:()=>[boardView(),''],
@@ -611,7 +611,7 @@ const V={
  keys:()=>[boardView(),keys],
  new:()=>[boardView(),newDlg],
 };
-function render(){const [m,o]=V[view]();$('#main').innerHTML=m;$('#ovl').innerHTML=o;$('.toasts').innerHTML=view==='drag'?toast('拖到另一列松手 = 手动放到那一列；侧栏「跟随自动」可放回'):'';
+function render(){const [m,o]=V[view]();$('#main').innerHTML=m;$('#ovl').innerHTML=o;$('.toasts').innerHTML=view==='drag'?toast('Drop on another column = puts it in that column by hand; “Follow automatic” in the panel gives it back'):'';
  document.querySelectorAll('.ds [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===view))}
 document.addEventListener('click',e=>{
  const v=e.target.closest('[data-v]');if(v){view=v.dataset.v;render();return}
