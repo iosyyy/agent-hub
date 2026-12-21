@@ -1,104 +1,210 @@
-# Agent Hub
+<p align="center">
+  <img src=".github/readme/logo.svg" width="72" height="72" alt="Agent Hub logo">
+</p>
 
-Agent Hub is a local, single-user workspace for the coding agents running on your machine. It finds your Claude Code
-(Desktop and CLI) and Codex sessions by itself and shows them on a Jira-style board: requirements, the tasks under
-them, the sessions working on each task, their pull requests with CI and review state, per-task progress pages, and
-the docs and design drafts that belong to them. It runs on `http://127.0.0.1:18800/`. No accounts, no cloud, no
-telemetry.
+<h1 align="center">Agent Hub</h1>
 
-The backend is a Python standard-library server with SQLite; the front end is a Next.js static export with two
-interchangeable skins (Material 3 and board-v2). The UI text is Chinese.
+<p align="center">
+  A local board for the coding agents on your machine: every Claude Code and Codex session, grouped into tasks and
+  requirements, with their PRs, progress pages and docs — no accounts, no cloud.
+</p>
 
-## Features
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776ab.svg">
+  <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-339933.svg">
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000.svg">
+</p>
 
-- **Automatic discovery**: Claude Desktop, Claude Code CLI and Codex sessions appear without any registration
-  (`bin/hub register` covers agents it cannot see). Only whitelisted metadata fields are read.
-- **Grouping**: sessions are grouped into tasks and requirements by ticket key, spawn tree, PR or branch; the rest lands
-  in an inbox (未归类), where an AI can suggest a home for each task (you confirm).
-- **Spaces**: every repo becomes its own space (Jira-style project) with per-space task IDs; group several repos into
-  one space in the settings page or with the `spaces` key of the config file.
-- **Board, list, PRs, timeline**: five columns (todo / waiting for you / running / review / done), PR and CI state, a
-  timeline, ⌘K search and keyboard chords (`?` lists them).
-- **Dispatch and chat**: send a task to `claude -p` or `codex exec` in its own git worktree with a budget cap; follow
-  up, stop, review the diff, commit, push and open a draft PR (Agent Hub never merges). Chat with local Claude Code /
-  Codex in a side pane.
-- **Agents report their own work**: optional hooks and an MCP server let each session report its state, file itself
-  under a requirement and claim unassigned tasks.
-- **Progress pages and docs**: each task can keep a progress page (design vs. build screenshots, reports); Markdown
-  and HTML docs found on disk are browsable and linkable to requirements.
-- **Stays out of the way**: started on demand by a hook, exits after 10 idle minutes; `bin/hub doctor` explains what
-  is wrong.
+<p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
 
-## Requirements
-
-- macOS or Linux, Python ≥ 3.11 (standard library only at runtime)
-- Node ≥ 22 and pnpm ≥ 10 (to build the web app)
-- Optional: `gh` (PR and CI state), `git`, the Claude Code and / or Codex CLIs
-
-## Install
-
-```sh
-git clone <this repository> agent-hub && cd agent-hub
-pnpm install
-pnpm build                       # static export -> packages/web/out
-bin/hub install [--skin material3|board-v2]
-bin/hub ensure                   # start the hub if it is not running and print its URL
-```
-
-`bin/hub install` copies the checkout to `~/.local/share/agent-hub/<version>/` and points `current` at it;
-`bin/hub ensure` restarts an idle hub onto a new build. Settings live in `<data dir>/config.json` (data dir:
-`$AGENT_HUB_DATA`, default `~/.claude/live-hub`), which holds only your overrides of `config/defaults.json`.
-
-## Run in development
-
-```sh
-pnpm dev            # backend + next dev on free ports; prints both URLs
-pnpm dev --mock     # same, with the bundled sample board instead of this machine's sessions
-```
-
-`?skin=board-v2` previews the other skin without saving it; `?fixture=1` shows the bundled sample data. Development
-instances never use the installed ports (18800 / 18801).
-
-## Hooks and MCP (optional)
-
-Without hooks the board infers each session's state from the session files. With them, every Claude Code / Codex
-session reports its own state (running / waiting for you / finished), files its task under a requirement and can read
-the board and claim unassigned work.
-
-```sh
-bin/hub agents install --dry-run   # show the diff of every file it would change and the commands it would run
-bin/hub agents install             # Claude Code and Codex (--claude / --codex for one); backs up files first
-bin/hub agents check               # are hooks and MCP configured, and when did each agent last report
-bin/hub agents uninstall           # removes only the entries Agent Hub added
-```
-
-- **Hooks**: Claude Code entries go to `~/.claude/settings.json`, Codex entries to `~/.codex/hooks.json`. Each hook
-  call takes at most 2 seconds and always exits 0; when the hub is not running, reports are spooled and sent later. Of
-  a prompt only the first 200 characters and a hash are kept.
-- **MCP**: Claude Code via `claude mcp add -s user agent-hub -- python3 <hub> mcp`; Codex via `[mcp_servers.agent-hub]`
-  in `config.toml`. Tools include `board_overview`, `list_tasks`, `get_task`, `whoami`, `claim_task`, `release_task`,
-  `set_status`, `link_requirement`, `set_meta` and `list_unclaimed`.
-- **Without MCP**: `hub claim --requirement "<title>"`, `hub claim --issue HUB-1`, `hub status --text "<one line>"`,
-  `hub release --session <id>`, `hub meta --session <id> --category frontend --priority high`
-  (`--title "<标题>"` names a task created without a title; a title you typed is never replaced).
-
-Choices you make by hand on the board always win over what an agent reports.
+![The board: tasks grouped into requirement lanes across five columns](.github/readme/board.png)
 
 ## Screenshots
 
-_Screenshots will be added here._
+|                                                                                                 |                                                                                                      |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| ![A task on its own page: description, subtasks, activity and details](.github/readme/task.png) | ![The live chat of a dispatched run, full screen, with markdown and images](.github/readme/chat.png) |
+| **Task page** — description, subtasks, activity, agent, PRs                                     | **Live chat** — markdown, images, full screen, follow the run                                        |
+| ![The docs space: a page tree, a rendered doc and its links](.github/readme/docs.png)           | ![Settings with the language switch](.github/readme/settings.png)                                    |
+| **Docs space** — the PRDs, specs and reports your agents wrote                                  | **Settings** — skins, light / dark, language, agent profiles                                         |
 
-## Repository layout
+All screenshots use the bundled fictional data (`scripts/dev/mock_api.py --lang en`).
 
-`agent_hub/` Python backend · `bin/hub` CLI · `config/` defaults and the runner prompt · `packages/web/` Next.js app ·
-`packages/ui/` skin-aware components and tokens · `shared/types.ts` generated API types · `scripts/` dev, type and lint
-helpers · `design/` UI drafts · `web/` and `src/` the phase-1 page (served at `/classic/`) · `docs/` API contracts and
-design notes · `tests/` Python tests. Details and commands: [AGENTS.md](AGENTS.md).
+## Features
 
-## Contributing, security, releases
+- **Finds your sessions by itself** — Claude Code (Desktop and CLI) and Codex sessions show up without any setup.
+  Only whitelisted metadata fields are read from their records.
+- **Groups them** into tasks and requirements by ticket key, spawn tree, branch or PR; the rest lands in _Unsorted_,
+  where an AI can suggest a home for each task (you confirm every suggestion).
+- **A Jira-style board** with five columns (To do · Needs you · In progress · In review · Done), requirement lanes,
+  filters, a list view, PR & CI state, a timeline, ⌘K search and keyboard chords (`?` lists them). Cards that move by
+  themselves animate; your own moves do not.
+- **Spaces** — every repo becomes its own space with its own task IDs (`HUB-12`); group several repos into one space
+  in the settings page.
+- **Dispatch and chat** — send a task to `claude -p` or `codex exec` in its own git worktree with an optional budget
+  cap, follow its run live, message it, stop it, review the diff line by line, commit, push and open a _draft_ PR.
+  Agent Hub never merges. Chat with local Claude Code / Codex from a side pane; chats render markdown and images.
+- **Agents report their own work** — optional hooks and an MCP server let each session report its state, file
+  itself under a requirement, name its task and claim unassigned work.
+- **Progress pages and docs** — each task can keep a progress page (design vs. build screenshots, live page, test
+  reports); Markdown and HTML docs found on disk are browsable and linkable to tasks.
+- **English and Chinese** — English by default; switch in _Settings › Appearance › Language_. The CLI, the notes the
+  hub sends to agents and the MCP tool descriptions follow the same setting.
+- **Two skins** — Material 3 (default) and board-v2; light, dark or follow the system.
+- **Stays out of the way** — started on demand by a hook, exits after 10 idle minutes; `bin/hub doctor` explains what
+  is wrong. Everything stays on `127.0.0.1`.
 
-[CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [RELEASING.md](RELEASING.md) ·
-[CHANGELOG.md](CHANGELOG.md)
+## Quick start
+
+Requirements: macOS or Linux, Python ≥ 3.11 (standard library only at runtime), Node ≥ 22 and pnpm ≥ 10 to build the
+web app. Optional: `git`, `gh` (PR and CI state), the Claude Code and / or Codex CLIs.
+
+```sh
+git clone <repository-url> agent-hub && cd agent-hub
+pnpm install
+bin/hub install        # builds the web app, copies this checkout to ~/.local/share/agent-hub/<version>/
+bin/hub ensure         # starts the hub if it is not running and prints its URL
+```
+
+Open <http://127.0.0.1:18800>. `bin/hub install --skin board-v2` deploys the other skin; `bin/hub ensure` restarts an
+idle hub onto a new build after the next install.
+
+## Let your agents report in
+
+Without hooks the board infers each session's state from its files. With them, every Claude Code / Codex session
+reports its own state (running / waiting for you / finished), files its task under a requirement, gives an untitled
+task a short title, and can read the board and claim work.
+
+```sh
+bin/hub agents install --claude --codex --dry-run   # show the diff of every file and the commands, write nothing
+bin/hub agents install --claude --codex             # back up, then add hooks and the MCP server
+bin/hub agents check                                # configured? when did each agent last report?
+bin/hub agents uninstall                            # removes only the entries Agent Hub added
+```
+
+What is written where:
+
+| Agent       | Hooks                                                                                                                                      | MCP server                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Claude Code | `~/.claude/settings.json`: SessionStart, UserPromptSubmit, PostToolUse, Stop, SubagentStop, Notification, SessionEnd                       | `claude mcp add -s user agent-hub -- python3 <hub> mcp` (Claude stores it in `~/.claude.json`) |
+| Codex       | `$CODEX_HOME/hooks.json` (default `~/.codex`): SessionStart, UserPromptSubmit, PermissionRequest, PostToolUse, Stop, Interrupt, SessionEnd | `[mcp_servers.agent-hub]` in `$CODEX_HOME/config.toml`                                         |
+
+- Every hook command ends in `2>/dev/null || true` and takes at most a few seconds, so a stopped or broken hub never
+  blocks a turn; reports are spooled while the hub is down. Of a prompt only the first 200 characters and a hash are
+  kept. Files are backed up as `<file>.agent-hub-backup-<time>` before they are changed.
+- **Codex trust and approvals**: when Codex asks whether to trust a project folder, trust the folders you want your
+  agents to report from. Codex also asks before every MCP tool call that is not pre-approved;
+  `install` marks only the read-only tools and the agent's own reports as approved
+  (`[mcp_servers.agent-hub.tools.<tool>] approval_mode = "approve"` for `whoami`, `board_overview`, `list_tasks`,
+  `get_task`, `claim_task`, `set_status`, `link_requirement`, `set_meta`, …). Dispatching runs, approvals and task edits
+  still ask you.
+- Hooks need Codex ≥ 0.179 (`[features] hooks = true`, on by default); `agents check` warns when it is off.
+- Without MCP an agent can use the CLI: `hub claim --requirement "<title>"`, `hub status --text "<one line>"`,
+  `hub meta --task HUB-1 --title "<title>" --category frontend --priority high`, `hub release --session <id>`.
+
+Choices you make by hand on the board always win over what an agent reports.
+
+## Configuration
+
+Settings live in `~/.claude/live-hub/config.json` (the data dir; `$AGENT_HUB_DATA` moves it). The file holds only
+your overrides of [`config/defaults.json`](config/defaults.json); the settings page edits the common ones.
+
+```json
+{
+  "ui": { "lang": "en", "skin": "material3" },
+  "spaces": [{ "key": "SHOP", "name": "Shop", "color": "#579dff", "repos": ["~/code/shop-*"] }],
+  "ticket_prefixes": ["SHOP", "OPS"],
+  "repos": { "shop-web": { "short": "web", "github": "acme/shop-web", "side": "frontend" } },
+  "docs": { "roots": ["~/notes", "@progress", "@repos"] },
+  "dispatch": {
+    "budget_usd": 3,
+    "max_budget_usd": 20,
+    "caps": { "global": 2, "per_repo_writer": 1 }
+  }
+}
+```
+
+| Key                   | What it does                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `ui.lang`             | `"en"` (default) or `"zh"`: the interface, the CLI, notes sent to agents, MCP tool descriptions, the runner prompt |
+| `ui.skin`             | `"material3"` (default) or `"board-v2"`                                                                            |
+| `spaces`              | Groups repos into spaces (globs on the checkout path, first match wins); any other repo is its own space           |
+| `ticket_prefixes`     | Ticket keys (`SHOP-123`) in titles, branches or PRs that group sessions into one task                              |
+| `repos.<name>`        | Per-repo short name, GitHub slug, side (`frontend` / `backend`), path and workspace scripts                        |
+| `docs.roots`          | Directories searched in place for `.md` / `.html` / `.txt`; `@progress` and `@repos` are automatic                 |
+| `dispatch.budget_usd` | Default budget cap per run / chat in dollars (`null` = no cap); `max_budget_usd` is the ceiling                    |
+| `switches.*`          | Optional behaviour (notifications, sound, auto-dispatch), all off by default                                       |
+
+Fields that make the hub run a program or copy files (`editor`, `terminal_app`, repo scripts, `extra_args`,
+`mcp_config`) can only be changed in this file, never over the API.
+
+## How it works
+
+```
+session records ──► discovery ──► grouping ──► SQLite store ──► board API ──► web app
+(Claude Desktop,    (whitelisted   (ticket key,   (tasks, runs,    (127.0.0.1:   (static Next.js
+ CLI, Codex,         fields only)   spawn tree,    docs, claims)    18800)        export)
+ progress dirs)                     branch, PR)
+                                   hooks / MCP ──► agents' own reports win over inference
+```
+
+1. **Discovery** reads the session records of Claude Desktop, the Claude Code CLI and Codex, plus progress
+   directories, keeping only whitelisted fields.
+2. **Grouping** puts sessions into tasks and tasks into requirements (ticket key, spawn tree, shared branch or PR);
+   hooks, MCP calls and your own moves override it.
+3. **The board** is served by a Python standard-library server with SQLite on `127.0.0.1:18800`; agent-written pages
+   (progress pages, docs) are served read-only and sandboxed on `127.0.0.1:18801`.
+
+Your data stays on your machine: no accounts, no telemetry, no CDN (fonts and components are bundled).
+
+## Project layout
+
+| Path              | Contents                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------ |
+| `agent_hub/`      | Python backend: discovery, grouping, store, board, HTTP server, dispatch, MCP server, i18n |
+| `bin/hub`         | The CLI (`ensure`, `install`, `doctor`, `agents`, `claim`, `status`, …)                    |
+| `config/`         | `defaults.json` and the runner prompt (`runner-prompt.md`, `runner-prompt.zh.md`)          |
+| `packages/web/`   | The Next.js app (App Router, static export), with `src/i18n/` for the two languages        |
+| `packages/ui/`    | Skin-aware React components, skin CSS and Material 3 tokens                                |
+| `shared/types.ts` | API types generated from `scripts/api_schema.py` and `agent_hub/model.py`                  |
+| `scripts/`        | Dev server, type generation, lint helpers, the mock API (`scripts/dev/`)                   |
+| `design/`         | The approved UI drafts                                                                     |
+| `src/`, `web/`    | The phase-1 hub page and progress page template (`/classic/`)                              |
+| `docs/`           | API contracts and design notes                                                             |
+| `tests/`          | Python tests                                                                               |
+
+## Development and tests
+
+```sh
+pnpm install
+pnpm dev                 # backend + next dev on free ports (never 18800 / 18801)
+pnpm dev --mock          # the same with the bundled fictional data
+```
+
+Checks, from the repository root:
+
+```sh
+python3 -m unittest discover -s tests -t .      # Python
+node scripts/ruff.mjs check                     # ruff
+pnpm generate-types:check                       # shared/types.ts is up to date
+pnpm check                                      # tokens, tsc for web and ui, compileall
+pnpm -r --no-bail run lint                      # ESLint, --max-warnings 0
+pnpm --filter web test && pnpm --filter ui test # Vitest
+pnpm --filter web build                         # static export to packages/web/out
+cd packages/web && ./node_modules/.bin/playwright test   # e2e against the export and the mock API
+```
+
+The Python tests and the component tests run in Chinese (`ui.lang = zh`, the language most of them were written in);
+`tests/test_i18n.py`, `packages/web/src/i18n/i18n.test.ts` and `e2e/lang.spec.ts` cover English and the switch.
+New UI text goes through `t('English text')` with its Chinese in `packages/web/src/i18n/zh.ts`; server text through
+`tr('English text')` with its Chinese in `agent_hub/i18n_zh.py`. More in [AGENTS.md](AGENTS.md).
+
+## Contributing
+
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first; keep changes focused, add tests
+for new logic, and run the checks above. Security reports: [SECURITY.md](SECURITY.md). Releases:
+[RELEASING.md](RELEASING.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
