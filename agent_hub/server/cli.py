@@ -3,7 +3,7 @@
   hub ensure                      start the hub (app 18800 + content 18801) and the live proxy if not running;
                                   replaces an old hub found on the app port; prints the URL, never opens a browser
   hub serve                       run the hub in the foreground
-  hub register --id X --title T [--dir D] --session "<对话名>" --model "<模型>" [--session-id local_…] [--note "…"]
+  hub register --id X --title T [--dir D] --session "<conversation name>" --model "<model>" [--session-id local_…] [--note "…"]
   hub owner --id X [--session …] [--model …] [--session-id …]
   hub keep | archive | release | unarchive  (--id X | --session-id local_…)
   hub unregister --id X
@@ -24,7 +24,7 @@
   hub dispatch | runs | stop | message …   (agent_hub.dispatch_cli, phase 2 track E)
   hub hook <claude|codex> <event>   hook entry point (stdin = the hook JSON); never blocks, always exits 0
   hub claim [--session ID] (--issue HUB-1 | --requirement R | --new-requirement T) [--theme T] [--force]
-  hub status [--session ID] --text "<中文>" [--state running|waiting|done]  |  hub release --session ID  |  hub claims
+  hub status [--session ID] --text "<one line>" [--state running|waiting|done]  |  hub release --session ID  |  hub claims
   hub meta [--session ID | --task HUB-1] [--category C] [--priority P] [--tags "a,b"]   (agent picks; yours win)
   hub agents install|uninstall [--claude] [--codex] [--dry-run]  |  hub agents check
 

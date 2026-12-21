@@ -235,7 +235,6 @@ export const zh = {
   'Stopped with an error{v0}': '出错停下了{v0}',
   'Stopped': '已停止',
   'This turn is done': '这一轮做完了',
-  '{pending} messages queued; sent when this turn ends': '{pending} 条消息排队，这一轮结束后发出',
   'New session started; continuing in the same workspace': '已新开会话，在同一个工作区里接着做',
   'Queued: sent in this session when this turn ends': '已排队：这一轮结束后接着这个会话发出',
   'The next message starts a new session in this workspace (same run)': '下一条消息会在这个工作区新开一个会话（同一个运行）',
@@ -1260,4 +1259,6 @@ export const zh = {
   'Open {v0} full size': '查看大图：{v0}',
   'Latest': '最新',
   'Full screen': '全屏',
+  '1 message queued; sent when this turn ends': '1 条消息排队，这一轮结束后发出',
+  '{n} messages queued; sent when this turn ends': '{n} 条消息排队，这一轮结束后发出',
 } satisfies Record<string, string>;

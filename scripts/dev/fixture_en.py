@@ -150,7 +150,7 @@ PAIRS = [
     ('<th>谁</th><th>做什么</th>', '<th>Who</th><th>Does what</th>'), ('后端与看板', 'backend and board'), ('<td>评审</td>', '<td>review</td>'),
     ('文档空间放在侧栏「未归类」后面，见 ', 'The docs space goes after "Unsorted" in the sidebar, see '), ('后续步骤示例。', 'Example next step. '),
     ('>结论<', '>Conclusion<'), ('>分工<', '>Who does what<'), ('>待定<', '>Open<'), ('>下一步<', '>Next<'), ('>背景<', '>Background<'),
-    ('>做法<', '>Approach<'), ('>第一步<', '>Step one<'), ('>第二步<', '>Step two<'),
+    ('>做法<', '>Approach<'), ('背景', 'Background'), ('做法', 'Approach'), ('最后修改', 'last modified'), ('>第一步<', '>Step one<'), ('>第二步<', '>Step two<'),
     ("button('停止'", "button('Stop'"), ("button('发消息给 agent'", "button('Message the agent'"), ("button('归档'", "button('Archive'"),
     ("'找不到这个执行'", "'Run not found'"), ("'这个执行已经结束了'", "'This run already ended'"), ('"下一步实现"', '"next step"'),
     # single words

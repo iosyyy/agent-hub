@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
 import { AgentBadge } from '@/components/AgentLogo';
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 import { stopRun } from '@/lib/api';
 import { AV, profileLetter } from '@/lib/board';
 
@@ -84,7 +84,7 @@ export function statusLine(
   const time = running && start ? elapsed(now - start) : '';
   const cost = run ? costLine(run.cost_usd, run.budget_usd) : '';
   const pending = run?.pending
-    ? t('{pending} messages queued; sent when this turn ends', { pending: run.pending })
+    ? tn(run.pending, '1 message queued; sent when this turn ends', '{n} messages queued; sent when this turn ends')
     : '';
   return { doing, time, cost, pending };
 }
