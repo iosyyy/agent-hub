@@ -91,7 +91,8 @@ export function categoryOf(i: Pick<Issue, 'title' | 'repo' | 'category' | 'categ
   src: CategorySource;
 } {
   if (i.category) return { cat: i.category, src: i.category_source ?? 'default' };
-  const m = /^\s*[[【]\s*([^\]】]{1,20}?)\s*[\]】]/.exec(i.title || '');
+  // [prefix] or the full-width 【prefix】 agents write in Chinese titles
+  const m = /^\s*[[\u3010]\s*([^\]\u3011]{1,20}?)\s*[\]\u3011]/.exec(i.title || '');
   const tv = m ? PREFIX[m[1]!.toLowerCase().replace(/\s+/g, ' ')] : undefined;
   if (tv) return { cat: tv, src: 'title' };
   const side = repoSide(i.repo);
