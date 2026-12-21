@@ -47,7 +47,7 @@ function view(skin: 'board-v2' | 'material3' = 'board-v2') {
 const T = tree();
 const byId = (id: string) => T.groups.flatMap((g) => g.docs).find((d) => d.id === id)!;
 
-describe('文档 · 页面树', () => {
+describe('Docs · Page tree', () => {
   beforeEach(() => {
     localStorage.clear();
     pick.mockReset();
@@ -55,33 +55,33 @@ describe('文档 · 页面树', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('groups by space and requirement, 未归类 last, caps a large group with 再显示 N 个', async () => {
+  it('groups by space and requirement, Unsorted last, caps a large group with Show N more', async () => {
     stubApi({ 'GET /api/v2/docs': T });
     view();
     const shop = await screen.findByRole('region', { name: 'Shop' });
     const heads = within(shop)
       .getAllByRole('button', { expanded: true })
       .map((b) => b.textContent);
-    expect(heads).toEqual(['▾ACME-1949 V3 上线', '▾未归类']);
+    expect(heads).toEqual(['▾ACME-1949 V3 release', '▾Unsorted']);
     expect(within(shop).getAllByRole('link')).toHaveLength(2 + 30);
-    fireEvent.click(within(shop).getByRole('button', { name: '再显示 15 个' }));
+    fireEvent.click(within(shop).getByRole('button', { name: 'Show 15 more' }));
     expect(within(shop).getAllByRole('link')).toHaveLength(2 + 45);
-    expect(within(shop).queryByText(/再显示/)).toBeNull();
+    expect(within(shop).queryByText(/Show \d+ more/)).toBeNull();
     expect(screen.getByRole('region', { name: 'Agent Hub' })).toHaveTextContent('Docs space D1');
-    expect(screen.getByText('从左边选一篇文档')).toBeInTheDocument();
+    expect(screen.getByText('Pick a doc on the left')).toBeInTheDocument();
   });
 
   it('folds a requirement and remembers it in this browser', async () => {
     stubApi({ 'GET /api/v2/docs': T });
     const r = view();
-    const head = await screen.findByRole('button', { name: /V3 上线/ });
+    const head = await screen.findByRole('button', { name: /V3 release/ });
     fireEvent.click(head);
     expect(head).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Catalog PRD')).toBeNull();
     expect(JSON.parse(localStorage.getItem(DOC_GROUPS_KEY)!)).toEqual(['p:p_ACME-1949']);
     r.unmount();
     view();
-    expect(await screen.findByRole('button', { name: /V3 上线/ })).toHaveAttribute(
+    expect(await screen.findByRole('button', { name: /V3 release/ })).toHaveAttribute(
       'aria-expanded',
       'false',
     );
@@ -91,27 +91,27 @@ describe('文档 · 页面树', () => {
     localStorage.setItem(DOC_GROUPS_KEY, '["p:p_ACME-1949"]');
     stubApi({ 'GET /api/v2/docs': T });
     view();
-    const box = await screen.findByRole('textbox', { name: '筛选页面' });
+    const box = await screen.findByRole('textbox', { name: 'Filter pages' });
     fireEvent.change(box, { target: { value: 'design review' } });
     expect(window.location.search).toBe('?q=design+review');
     expect(await screen.findByText('V3 design review')).toBeInTheDocument();
     expect(screen.queryByText('Catalog PRD')).toBeNull();
     fireEvent.change(box, { target: { value: 'zzz' } });
-    expect(screen.getByText('没有标题或路径含「zzz」的文档')).toBeInTheDocument();
+    expect(screen.getByText('No doc has "zzz" in its title or path')).toBeInTheDocument();
   });
 
   it('shows the scan note, and an error with retry when the tree does not load', async () => {
     const api = stubApi({});
     view();
-    expect(await screen.findByRole('alert')).toHaveTextContent('读不到文档');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cannot read the docs');
     api.fn.mockImplementation(
       async () =>
         new Response(JSON.stringify({ ...T, scan: { ...T.scan, scanning: true } }), {
           status: 200,
         }),
     );
-    fireEvent.click(screen.getByRole('button', { name: '重试' }));
-    expect(await screen.findByText(/正在收录文档…/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText(/Scanning docs…/)).toBeInTheDocument();
   });
 
   it('selecting a doc puts ?doc= in the URL', async () => {
@@ -123,11 +123,11 @@ describe('文档 · 页面树', () => {
       await screen.findByRole('heading', { name: 'Catalog PRD', level: 2 }),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Catalog PRD/ })).toHaveClass('on');
-    expect(screen.getByText('文档 / ACME-1949 V3 上线 / PRD')).toBeInTheDocument();
+    expect(screen.getByText('Docs / ACME-1949 V3 release / PRD')).toBeInTheDocument();
   });
 });
 
-describe('文档 · 阅读区', () => {
+describe('Docs · Reader', () => {
   beforeEach(() => go('?doc=f_meet_hub'));
   afterEach(() => vi.unstubAllGlobals());
 
@@ -138,43 +138,43 @@ describe('文档 · 阅读区', () => {
     });
     const hub12 = api.board.issues.find((i) => i.id === 'i_hub12')!;
     view();
-    const reader = await screen.findByRole('article', { name: '会议纪要 · Agent Hub' });
-    expect(await within(reader).findByText('正文第一段')).toBeInTheDocument();
+    const reader = await screen.findByRole('article', { name: 'Meeting notes · Agent Hub' });
+    expect(await within(reader).findByText('First paragraph of the body')).toBeInTheDocument();
     expect(reader).toHaveTextContent('~/.claude/reports/f_meet_hub.md');
-    expect(reader).toHaveTextContent('Opus 5.5 · 对话「本地agent- dashboard」写的');
-    expect(reader).toHaveTextContent('需求 Agent Hub 本地工作台 · 被 2 个任务引用');
-    expect(within(reader).getByRole('link', { name: '打开原文件' })).toHaveAttribute(
+    expect(reader).toHaveTextContent('Opus 5.5 · written by the conversation "local agent- dashboard"');
+    expect(reader).toHaveTextContent('requirement Agent Hub local workspace · referenced by 2 tasks');
+    expect(within(reader).getByRole('link', { name: 'Open the original' })).toHaveAttribute(
       'href',
       'http://127.0.0.1:18983/d/f_meet_hub/',
     );
     expect(
       within(reader).getByLabelText('Opus 5.5').querySelector('svg.agent-logo'),
     ).toHaveAttribute('data-vendor', 'claude');
-    const rail = screen.getByRole('complementary', { name: '文档信息' });
-    expect(within(rail).getByRole('button', { name: '结论' })).toBeInTheDocument();
+    const rail = screen.getByRole('complementary', { name: 'Doc info' });
+    expect(within(rail).getByRole('button', { name: 'Conclusion' })).toBeInTheDocument();
     expect(rail).toHaveTextContent(
-      `${taskId(hub12) || 'i_hub12'}Agent Hub：P0 底座拆模块 + 安全底线`,
+      `${taskId(hub12) || 'i_hub12'}Agent Hub: split the P0 core into modules + security baseline`,
     );
-    expect(rail).toHaveTextContent('docs: 会议结论');
+    expect(rail).toHaveTextContent('docs: meeting conclusions');
     const scrolled = vi.fn();
     Element.prototype.scrollIntoView = scrolled;
-    fireEvent.click(within(rail).getByRole('button', { name: '分工' }));
+    fireEvent.click(within(rail).getByRole('button', { name: 'Split the work' }));
     expect(scrolled).toHaveBeenCalled();
-    expect(screen.getByText('文档 / Agent Hub 本地工作台 / 会议纪要')).toBeInTheDocument();
+    expect(screen.getByText('Docs / Agent Hub local workspace / Meeting notes')).toBeInTheDocument();
   });
 
-  it('全屏 grows the reader into a large box; Esc or 退出全屏 shrinks it back', async () => {
+  it('Full screen grows the reader into a large box; Esc or Exit full screen shrinks it back', async () => {
     stubApi({ 'GET /api/v2/docs': T, 'GET /api/v2/docs/f_meet_hub': detail(byId('f_meet_hub')) });
     view();
-    const reader = await screen.findByRole('article', { name: '会议纪要 · Agent Hub' });
-    fireEvent.click(within(reader).getByRole('button', { name: '⤢ 全屏' }));
+    const reader = await screen.findByRole('article', { name: 'Meeting notes · Agent Hub' });
+    fireEvent.click(within(reader).getByRole('button', { name: '⤢ Full screen' }));
     expect(reader).toHaveClass('full');
     expect(reader).toHaveAttribute('aria-modal', 'true');
     expect(document.querySelector('.dfull-backdrop')).not.toBeNull();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(reader).not.toHaveClass('full');
-    fireEvent.click(within(reader).getByRole('button', { name: '⤢ 全屏' }));
-    fireEvent.click(within(reader).getByRole('button', { name: '✕ 退出全屏' }));
+    fireEvent.click(within(reader).getByRole('button', { name: '⤢ Full screen' }));
+    fireEvent.click(within(reader).getByRole('button', { name: '✕ Exit full screen' }));
     expect(reader).not.toHaveClass('full');
     expect(document.querySelector('.dfull-backdrop')).toBeNull();
   });
@@ -192,10 +192,10 @@ describe('文档 · 阅读区', () => {
       if (!f) throw new Error('no frame yet');
       return f;
     });
-    expect(frame).toHaveAttribute('title', 'Material 3 设计稿');
+    expect(frame).toHaveAttribute('title', 'Material 3 design draft');
     expect(frame).toHaveAttribute('src', 'http://127.0.0.1:18983/d/f_design/');
     expect(frame).toHaveAttribute('sandbox', 'allow-scripts allow-popups');
-    fireEvent.click(screen.getByRole('button', { name: '标题' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Title' }));
     expect(document.querySelector('iframe')).toHaveAttribute(
       'src',
       'http://127.0.0.1:18983/d/f_design/#top',
@@ -207,25 +207,25 @@ describe('文档 · 阅读区', () => {
     stubApi({
       'GET /api/v2/docs': T,
       'GET /api/v2/docs/f_gone': () => {
-        throw Object.assign(new Error('找不到这篇文档'), { status: 404 });
+        throw Object.assign(new Error('Doc not found'), { status: 404 });
       },
     });
     view();
-    expect(await screen.findByText('找不到这篇文档')).toBeInTheDocument();
+    expect(await screen.findByText('Doc not found')).toBeInTheDocument();
   });
 
-  it('挂到需求… opens the requirement picker and posts the choice', async () => {
+  it('Link to a requirement… opens the requirement picker and posts the choice', async () => {
     const api = stubApi({
       'GET /api/v2/docs': T,
       'GET /api/v2/docs/f_meet_hub': detail(byId('f_meet_hub')),
       'POST /api/v2/docs/f_meet_hub/link': { ok: true },
     });
     view();
-    fireEvent.click(await screen.findByRole('button', { name: '挂到需求…' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Link to a requirement…' }));
     expect(pick).toHaveBeenCalledTimes(1);
     const req = pick.mock.calls[0]![0];
-    expect(req.title).toBe('挂到需求');
-    expect(req.groups[0].items.find((x: { sub?: string }) => x.sub === '当前').value).toBe(
+    expect(req.title).toBe('Link to a requirement');
+    expect(req.groups[0].items.find((x: { sub?: string }) => x.sub === 'current').value).toBe(
       'p:p_agent-hub',
     );
     await act(async () => req.onPick('p:p_ACME-1949'));
@@ -239,7 +239,7 @@ describe('文档 · 阅读区', () => {
 });
 
 describe('link choices', () => {
-  it('offers 放回自动归类 only after a manual move', () => {
+  it('offers Back to automatic only after a manual move', () => {
     const d = tree().groups[0]!.docs[0]!;
     expect(linkChoices(undefined, d)[1]!.items.map((x) => x.value)).toEqual(['inbox']);
     expect(
@@ -253,42 +253,42 @@ describe('link choices', () => {
   });
 });
 
-describe('文档 · 博客', () => {
+describe('Docs · Blog', () => {
   beforeEach(() => go('?tab=blog'));
   afterEach(() => vi.unstubAllGlobals());
 
-  it('lists posts newest first, expands a day, pages back with 更早, and 打开纪要 opens the doc', async () => {
+  it('lists posts newest first, expands a day, pages back with Earlier, and Open notes opens the doc', async () => {
     const api = stubApi({
       'GET /api/v2/docs': T,
       'GET /api/v2/blog': BLOG_1,
       'GET /api/v2/blog?before=2026-12-18': BLOG_2,
     });
     view('material3');
-    const day = await screen.findByRole('article', { name: '今天 agent 做了什么' });
-    expect(day).toHaveTextContent('12-20 周日 · 自动汇总');
-    expect(day).toHaveTextContent('写了 1 份文档 · 1 次等你处理');
-    expect(within(day).queryByText('看板方向 B 等你选')).toBeNull();
-    fireEvent.click(within(day).getByRole('button', { name: '展开' }));
-    expect(within(day).getByText('看板方向 B 等你选')).toBeInTheDocument();
+    const day = await screen.findByRole('article', { name: 'What the agents did today' });
+    expect(day).toHaveTextContent('12-20 Sun · summarised automatically');
+    expect(day).toHaveTextContent('Wrote 1 doc · needed you once');
+    expect(within(day).queryByText('Board direction B waits for your pick')).toBeNull();
+    fireEvent.click(within(day).getByRole('button', { name: 'Expand' }));
+    expect(within(day).getByText('Board direction B waits for your pick')).toBeInTheDocument();
     expect(within(day).getByRole('link', { name: /Docs space D1/ })).toHaveAttribute(
       'href',
       '/docs?doc=f_hub_spec',
     );
-    fireEvent.click(screen.getByRole('button', { name: '更早' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Older' }));
     expect(
-      await screen.findByRole('article', { name: '12 月 17 日 agent 做了什么' }),
+      await screen.findByRole('article', { name: 'What the agents did on Dec 17' }),
     ).toBeInTheDocument();
     expect(api.calls.some((c) => c.url === '/api/v2/blog?before=2026-12-18')).toBe(true);
-    expect(screen.getByText('没有更早的了')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('link', { name: '打开纪要' }));
+    expect(screen.getByText('Nothing older')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Open the notes' }));
     expect(window.location.search).toBe('?doc=f_meet_hub');
-    expect(screen.getByText('文档 / Agent Hub 本地工作台 / 会议纪要')).toBeInTheDocument();
+    expect(screen.getByText('Docs / Agent Hub local workspace / Meeting notes')).toBeInTheDocument();
   });
 
   it('shows the empty and error states', async () => {
     stubApi({ 'GET /api/v2/docs': T, 'GET /api/v2/blog': { posts: [], next_before: null } });
     view();
-    expect(await screen.findByText(/还没有可汇总的活动/)).toBeInTheDocument();
+    expect(await screen.findByText(/Nothing to summarise yet/)).toBeInTheDocument();
   });
 });
 

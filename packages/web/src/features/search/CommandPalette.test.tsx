@@ -26,12 +26,12 @@ describe('⌘K helpers', () => {
 
 describe('⌘K match line', () => {
   it('shows the whole sub line when the match is in it, the snippet otherwise, nothing when the title has it', () => {
-    const sub = 'acme-h5#3141 · MERGED · shop新需求prd';
-    expect(matchLine({ title: 'acme-h5#3141', sub, hit: '…RGED · shop新需求prd' }, 'shop')).toBe(
+    const sub = 'acme-h5#3141 · MERGED · shop new requirement prd';
+    expect(matchLine({ title: 'acme-h5#3141', sub, hit: '…RGED · shop new requirement prd' }, 'shop')).toBe(
       sub,
     );
     expect(
-      matchLine({ title: 'A task', sub: 'x · 进行中', hit: '…the shop word in the body…' }, 'shop'),
+      matchLine({ title: 'A task', sub: 'x · In progress', hit: '…the shop word in the body…' }, 'shop'),
     ).toBe('…the shop word in the body…');
     expect(matchLine({ title: 'SHOP-033 fix', sub, hit: 'SHOP-033 fix' }, 'shop')).toBeNull();
   });

@@ -21,7 +21,7 @@ export function eventTone(kind: string): '' | 'ok' | 'warn' {
   return '';
 }
 
-/** Local calendar day label: 今天 / 昨天 / M月D日 (with the year when it is not this year's). */
+/** Local calendar day label: Today / Yesterday / M/D (with the year when it is not this year's). */
 export function dayLabel(ts: number, now: number): string {
   const d = new Date(ts * 1000);
   const n = new Date(now * 1000);
@@ -52,18 +52,18 @@ const clock = (ts: number, now: number) => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
-/** Turn-by-turn churn: a session going 等你处理 -> 跑完了 -> 等你处理 … */
+/** Turn-by-turn churn: a session going Needs you -> Finished -> Needs you … */
 const CHURN = new Set(['needs_attention', 'run_done']);
 
 /** Fold runs of one task's events (newest first) into one row that keeps them: three or more back-to-back turn
- *  events (等你处理 / 跑完了), or two or more identical ones (the same text again, e.g. a repeated 等你批准). */
+ *  events (Needs you / Finished), or two or more identical ones (the same text again, e.g. a repeated Waiting for your approval). */
 export function foldChurn(items: BoardEvent[]): { e: BoardEvent; folded: BoardEvent[] }[] {
   const out: { e: BoardEvent; folded: BoardEvent[] }[] = [];
   let i = 0;
   while (i < items.length) {
     const head = items[i]!;
     let j = i + 1;
-    // a turn run first, so 等你处理 / 跑完了 of one task fold as one block even where two of them read the same
+    // a turn run first, so Needs you / Finished of one task fold as one block even where two of them read the same
     if (CHURN.has(head.kind))
       while (j < items.length && items[j]!.ref === head.ref && CHURN.has(items[j]!.kind)) j++;
     if (j - i < 3) {
@@ -118,7 +118,7 @@ function Row({ board, e, muted }: { board: Board; e: BoardEvent; muted: React.CS
   );
 }
 
-/** The board's 时间线 tab: every event of the shown issues, newest first, one block per day; a row opens its task. */
+/** The board's Timeline tab: every event of the shown issues, newest first, one block per day; a row opens its task. */
 export function BoardTimeline({ board, list }: { board: Board; list: Issue[] }) {
   const m3 = useSkin() === 'material3';
   const [open, setOpen] = useState<Set<number>>(() => new Set());

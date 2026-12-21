@@ -11,7 +11,7 @@
 /* Material Symbols, self-hosted from the material-symbols package (only downloaded when an icon is drawn). */
 @import 'material-symbols/outlined.css';
 
-/* A task created without a title (未命名 until its agent names it): muted in both skins. */
+/* A task created without a title (Untitled until its agent names it): muted in both skins. */
 .untitled {
   opacity: 0.55;
   font-style: italic;

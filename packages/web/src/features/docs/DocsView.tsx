@@ -14,14 +14,14 @@ import { BlogFeed } from './Blog';
 import { DocPane } from './DocReader';
 import { DocTree } from './DocTree';
 
-/** /docs — design D1: 页面 (tree + reader + rail on wide screens) and 博客 (D3's blog cards). URL: ?doc=, ?tab=blog, ?q=. */
+/** /docs — design D1: Pages (tree + reader + rail on wide screens) and Blog (D3's blog cards). URL: ?doc=, ?tab=blog, ?q=. */
 export function DocsView() {
   const m3 = useSkin() === 'material3';
   const { data } = useBoard();
   const board = data?.board;
   const s = useUrlState();
   const all = useDocsTree();
-  // the project switcher (?space=): only that space's requirements and 未归类 (the blog has no space yet)
+  // the project switcher (?space=): only that space's requirements and Unsorted (the blog has no space yet)
   const docs =
     all.data && s.space
       ? {

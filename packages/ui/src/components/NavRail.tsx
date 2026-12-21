@@ -35,7 +35,7 @@ export type NavItemProps = {
   pinned?: boolean;
   onClick?: (e: MouseEvent<HTMLElement>) => void;
   expanded?: boolean;
-  /** Colour of the count: 'warn' = yellow (design B's 等我处理). */
+  /** Colour of the count: 'warn' = yellow (design B's Waiting on me). */
   countTone?: 'warn';
 };
 

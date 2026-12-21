@@ -1,4 +1,4 @@
-// Board design B (docs/design-b.md § Lanes): one lane per requirement with cards in the filtered list, plus 未归类.
+// Board design B (docs/design-b.md § Lanes): one lane per requirement with cards in the filtered list, plus Unsorted.
 // Pure helpers, unit tested; the fold state lives in features/board/lane-fold.ts.
 import type { Board, Issue, Project } from '@shared/types';
 
@@ -7,33 +7,33 @@ import { t } from '@/i18n';
 import { isLive, needsMe, projectById, projectName, taskId } from './board';
 
 export const INBOX_LANE = 'inbox';
-/** 未归类's colour square (the design's #626f86). */
+/** Unsorted's colour square (the design's #626f86). */
 export const INBOX_COLOR = '#626f86';
 
 export type Lane = {
-  /** The requirement id, or INBOX_LANE for 未归类. */
+  /** The requirement id, or INBOX_LANE for Unsorted. */
   key: string;
   project?: Project;
   label: string;
   color: string;
   issues: Issue[];
-  /** Cards waiting on the user (等你处理 or CI red), the yellow "· M 个等你处理". */
+  /** Cards waiting on the user (Needs you or CI red), the yellow "· M need you". */
   waiting: number;
-  /** A card is in 进行中 or has a live agent. */
+  /** A card is in In progress or has a live agent. */
   running: boolean;
   /** Latest activity of any card in the lane. */
   lastAt: number;
   /** Parent lanes: the parent task the lane stands for. */
   parent?: Issue;
-  /** The lane header's count noun: "N 个任务" (requirement lanes) or "N 个子任务" (parent lanes). */
+  /** The lane header's count noun: "N tasks" (requirement lanes) or "N subtasks" (parent lanes). */
   unit?: string;
 };
 
 export const laneKeyOf = (i: Pick<Issue, 'project_id'>) => i.project_id || INBOX_LANE;
 
-/** Lanes for the filtered list in a fixed order (laneOrder). A requirement whose id is not on the board falls into 未归类. */
+/** Lanes for the filtered list in a fixed order (laneOrder). A requirement whose id is not on the board falls into Unsorted. */
 /** Fixed lane order by ID: requirement ID
- *  (space, then number: HUB-R2 before HUB-R10), lanes without one after them by key; 未归类 / 没有子任务 last. Activity
+ *  (space, then number: HUB-R2 before HUB-R10), lanes without one after them by key; Unsorted / No subtasks last. Activity
  *  and state never move a lane. */
 export function laneOrder(x: Lane, y: Lane): number {
   const last = (l: Lane) => Number(l.key === INBOX_LANE || l.key === NO_PARENT_LANE);
@@ -75,12 +75,12 @@ export function buildLanes(b: Board | undefined, list: Issue[]): Lane[] {
     .sort((x, y) => laneOrder(x, y));
 }
 
-/** Lane key of 没有子任务 when lanes are per parent task. */
+/** Lane key of No subtasks when lanes are per parent task. */
 export const NO_PARENT_LANE = 'parent:none';
 
 /** Jira's "Group: Subtask": one lane per parent task with sub-tasks in the filtered list (header: parent ID + title +
- *  "N 个子任务"; the parent itself is the header, not a card), every other task in a last lane 没有子任务. Lane order
- *  as buildLanes; 没有子任务 always last. */
+ *  "N subtasks"; the parent itself is the header, not a card), every other task in a last lane No subtasks. Lane order
+ *  as buildLanes; No subtasks always last. */
 export function buildParentLanes(b: Board | undefined, list: Issue[]): Lane[] {
   const onBoard = new Map((b?.issues ?? []).map((i) => [i.id, i]));
   const kids = new Map<string, Issue[]>();
@@ -138,7 +138,7 @@ export function toggleFolded(raw: string | null, key: string): string {
 }
 
 /** Lanes in the order the user dragged them (saved keys first, in that order), the rest after them in the fixed
- *  order they came in. 未归类 / 没有子任务 stay last unless the user moved them. */
+ *  order they came in. Unsorted / No subtasks stay last unless the user moved them. */
 export function applyLaneOrder<T extends { key: string }>(
   lanes: T[],
   saved: readonly string[],

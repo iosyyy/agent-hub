@@ -11,7 +11,7 @@ export type PickerItem = {
   label: string;
   /** Leading piece (swatch, priority chip, type icon). */
   icon?: ReactNode;
-  /** Muted text on the right ("当前", a count, a key). */
+  /** Muted text on the right ("current", a count, a key). */
   sub?: string;
   /** Shown with a check box (multi-select pickers). */
   checked?: boolean;
@@ -26,7 +26,7 @@ export type PickerProps = {
   /** The element the popover opens next to (below it, kept inside the window). */
   anchor: HTMLElement | null;
   title: string;
-  /** Text on the right of the title (e.g. "可多选"). */
+  /** Text on the right of the title (e.g. "multiple choice"). */
   note?: string;
   groups: PickerGroup[];
   onPick: (value: string, item: PickerItem) => void;
@@ -34,7 +34,7 @@ export type PickerProps = {
   /** Show the filter box (default true). */
   search?: boolean;
   placeholder?: string;
-  /** Rows shown for a typed query that matches nothing exactly (e.g. "＋ 新建标签「x」"). */
+  /** Rows shown for a typed query that matches nothing exactly (e.g. "+ New tag \"x\""). */
   extra?: (query: string) => PickerItem[];
   /** Keep the popover open after a pick (multi-select). */
   stayOpen?: boolean;

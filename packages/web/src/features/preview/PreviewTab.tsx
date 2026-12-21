@@ -81,7 +81,7 @@ export function checkPreview(
   return { src: u.href };
 }
 
-/** "dev 脚本：pnpm dev · 端口变量 FRONTEND_PORT" (what 启动 will run). */
+/** "dev script: pnpm dev · port variable FRONTEND_PORT" (what Start will run). */
 export function devHint(r: RepoSetting | undefined): string {
   if (!r) return t('Not started yet');
   if (!r.dev_script)
@@ -95,7 +95,7 @@ export function devHint(r: RepoSetting | undefined): string {
   });
 }
 
-/** 预览: start / stop the repo's dev script in this workspace and show it at desktop / tablet / phone width (§ I). */
+/** Preview: start / stop the repo's dev script in this workspace and show it at desktop / tablet / phone width (§ I). */
 export function PreviewTab({ workspaceId: wid }: WorkspaceTabProps) {
   const toast = useToast();
   const qc = useQueryClient();

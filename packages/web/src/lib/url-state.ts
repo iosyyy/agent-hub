@@ -104,7 +104,7 @@ export function toSearch(s: UrlState, base = ''): string {
   return qs ? `?${qs}` : '';
 }
 
-/** What a view-to-view switch (看板 / 列表 / PR / 时间线) carries along: the shared filters, the chat pane, the
+/** What a view-to-view switch (Board / List / PR / Timeline) carries along: the shared filters, the chat pane, the
  *  skin preview and fixture mode. The open task panel, the list's own grouping and sort and the board's own grouping
  *  (lanes) stay behind. */
 export function carryQuery(s: UrlState): string {
@@ -142,7 +142,7 @@ type Actions = {
   /** The right-hand chat pane: a chat id, 'new' for a new chat, '' to close. */
   setChat: (id: string) => void;
   setSkinPreview: (skin: string) => void;
-  /** /docs: the selected doc, the tab (页面 '' / 博客 'blog') and the tree filter (`q`). Selecting a doc or switching
+  /** /docs: the selected doc, the tab (Pages '' / Blog 'blog') and the tree filter (`q`). Selecting a doc or switching
    *  the tab is a history step (Back returns), typing in the filter replaces. */
   setDocs: (patch: Partial<Pick<UrlState, 'doc' | 'tab' | 'q'>>) => void;
   /** Re-read the URL (popstate, in-app navigation). */

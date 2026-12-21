@@ -27,8 +27,8 @@ for (const skin of SKINS) {
       // board design B: one shared row of five column heads, then lanes per requirement
       await expect(page.locator('.lheads .lh')).toHaveCount(5);
       await expect(page.locator('.lane').first()).toBeVisible();
-      await expect(page.locator('.panel h2')).toHaveText('Agent Hub：P0 底座拆模块 + 安全底线');
-      await expect(page.getByText('示例数据')).toHaveCount(0); // served by the mock API, not the bundled fixture
+      await expect(page.locator('.panel h2')).toHaveText('Agent Hub: split the P0 core into modules + security baseline');
+      await expect(page.getByText('Sample data')).toHaveCount(0); // served by the mock API, not the bundled fixture
       await page.waitForTimeout(300);
       await page.screenshot({ path: info.outputPath(`board-${skin}-${width}.png`) });
       if (width === 390) {
@@ -49,19 +49,19 @@ for (const skin of SKINS) {
     // Esc closes it
     await page.keyboard.press('Escape');
     await expect(page.locator('.panel')).toHaveCount(0);
-    // repo facet filters the board and is mirrored to the URL; 仓库 is a picker in both skins (design B, 2026-12-20)
+    // repo facet filters the board and is mirrored to the URL; Repo is a picker in both skins (design B, 2026-12-20)
     if (skin === 'material3') await page.waitForFunction(() => !!customElements.get('md-filter-chip'));
     await page.locator('#facet-repo').click();
     await page.locator('.pal.pop .it', { hasText: /^h5/ }).click();
     await expect(page).toHaveURL(/repo=h5/);
-    // the card shows the task's category in Jira's type slot (design H1): every h5 card is 前端
+    // the card shows the task's category in Jira's type slot (design H1): every h5 card is frontend
     const icons = page.locator('.card .meta .catic');
     expect(await icons.count()).toBe(await page.locator('.card').count());
     for (const s of await icons.all()) await expect(s).toHaveAttribute('data-cat', 'frontend');
     // old hash link
     await page.goto(`/?skin=${skin}#/p/p_ACME-1949`);
     await expect(page).toHaveURL(/\/project\?.*id=p_ACME-1949/);
-    await expect(page.locator('.rtitle h1')).toHaveText('ACME-1949 V3 上线');
+    await expect(page.locator('.rtitle h1')).toHaveText('ACME-1949 V3 release');
     expect(errors).toEqual([]);
   });
 }
@@ -73,7 +73,7 @@ for (const skin of SKINS) {
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.goto(`/timeline?skin=${skin}`);
-    await expect(page.locator('.title h1')).toHaveText('时间线');
+    await expect(page.locator('.title h1')).toHaveText('Timeline');
     const first = page.locator('[data-day] .tl > div a').first();
     await expect(first).toBeVisible();
     // newest first: the first day block is the latest one
@@ -86,7 +86,7 @@ for (const skin of SKINS) {
     // the tab is live, not a placeholder
     await page.goto(`/?skin=${skin}`);
     if (skin === 'material3') await page.waitForFunction(() => !!customElements.get('md-tabs') && !!customElements.get('md-primary-tab'));
-    const tab = skin === 'material3' ? page.locator('md-primary-tab', { hasText: '时间线' }) : page.locator('.tabs .tab', { hasText: '时间线' });
+    const tab = skin === 'material3' ? page.locator('md-primary-tab', { hasText: 'Timeline' }) : page.locator('.tabs .tab', { hasText: 'Timeline' });
     await tab.click();
     await expect(page).toHaveURL(/\/timeline/);
     expect(errors).toEqual([]);
@@ -111,10 +111,10 @@ for (const skin of SKINS) {
     await page.setViewportSize({ width: 1440, height: 900 });
     const errors = await openBoard(page, skin);
     if (skin === 'material3') await page.waitForFunction(() => !!customElements.get('md-filter-chip'));
-    // lanes per requirement by default, 未归类 among them, each with five cells
+    // lanes per requirement by default, Unsorted among them, each with five cells
     const lanes = page.locator('.lane');
     expect(await lanes.count()).toBeGreaterThan(1);
-    await expect(page.locator('.lane[data-lane="inbox"] .lhd .ln')).toHaveText('未归类');
+    await expect(page.locator('.lane[data-lane="inbox"] .lhd .ln')).toHaveText('Unsorted');
     await expect(lanes.first().locator('.lrow .cell')).toHaveCount(5);
     // every lane (folded ones too) and the shared heads span the same width, so the columns line up (on a wide screen
     // the heads and folded lanes used to stay at their minimum width while a lane with cards stretched)
@@ -126,7 +126,7 @@ for (const skin of SKINS) {
     });
     for (const w of xs.rows) expect(Math.abs(w - xs.heads), `lane rows as wide as the heads: ${JSON.stringify(xs)}`).toBeLessThanOrEqual(3);
     await page.setViewportSize({ width: 1440, height: 900 });
-    // fixed order (by requirement ID, 未归类 last) that a reload does not change (2026-12-20)
+    // fixed order (by requirement ID, Unsorted last) that a reload does not change (2026-12-20)
     const order = await lanes.evaluateAll((ls) => ls.map((l) => l.getAttribute('data-lane')));
     expect(order.at(-1)).toBe('inbox');
     await page.reload();
@@ -161,15 +161,15 @@ for (const skin of SKINS) {
     await expect(page.locator(`.lane[data-lane="${key}"] .lhd`)).toHaveAttribute('aria-expanded', 'false');
     await page.locator(`.lane[data-lane="${key}"] .lhd`).click();
     await expect(page.locator(`.lane[data-lane="${key}"] .lrow`)).toHaveCount(1);
-    // 分组 ▾ → 不分组: five columns, kept in the URL; back to 需求
+    // Group ▾ → No grouping: five columns, kept in the URL; back to Requirement
     if (skin === 'material3') await page.waitForFunction(() => !!customElements.get('md-filter-chip'));
     await page.locator('#facet-group').click();
-    await page.locator('.pal.pop .it', { hasText: '不分组' }).click();
+    await page.locator('.pal.pop .it', { hasText: 'No grouping' }).click();
     await expect(page).toHaveURL(/lanes=none/);
     await expect(page.locator('.col')).toHaveCount(5);
     await expect(page.locator('.lane')).toHaveCount(0);
     await page.locator('#facet-group').click();
-    await page.locator('.pal.pop .it', { hasText: '需求' }).click();
+    await page.locator('.pal.pop .it', { hasText: 'Requirement' }).click();
     await expect(page).not.toHaveURL(/lanes=/);
     await expect(page.locator('.lane').first()).toBeVisible();
     // agent filter (the logo pills, both skins): only that tier's tasks, mirrored to the URL
@@ -193,8 +193,8 @@ for (const skin of SKINS) {
     await expect(state).toBeVisible();
     await state.click();
     const pop = page.locator('.pal.pop');
-    await expect(pop).toContainText('数据源');
-    await expect(pop).toContainText('Agent 档位');
+    await expect(pop).toContainText('Data sources');
+    await expect(pop).toContainText('Agent profiles');
     await page.keyboard.press('Escape');
     // the search box opens ⌘K
     await page.locator('.side .s3-search').click();

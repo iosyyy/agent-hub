@@ -237,8 +237,8 @@ const SearchGlyph = (
   </svg>
 );
 
-/** The filter row (all mirrored to the URL). board-v2 (design B): filter box, agent avatars, 仓库 ▾, 优先级 ▾, 标签 ▾,
- *  [分组 ▾ on the board], then 只看等我的 and 显示已归档 on the right. material3: the same filters as M3 filter chips. */
+/** The filter row (all mirrored to the URL). board-v2 (design B): filter box, agent avatars, Repo ▾, Priority ▾, Tags ▾,
+ *  [Group ▾ on the board], then Only mine to handle and Show archived on the right. material3: the same filters as M3 filter chips. */
 export function FilterBar({
   issues,
   board,
@@ -463,7 +463,7 @@ function AddButton() {
   );
 }
 
-/** 已完成's "显示更早完成的 N 个" / "只看 24 小时内完成的" switch. */
+/** Done's "Show N done earlier" / "Only those done in the last 24 hours" switch. */
 function MoreDone({
   hidden,
   open,
@@ -587,7 +587,7 @@ export function Columns({
   );
 }
 
-/** A column's WIP limit (Jira column constraints, set in 设置): over it, the head turns red. */
+/** A column's WIP limit (Jira column constraints, set in Settings): over it, the head turns red. */
 const wipOver = (b: Board | undefined, col: Column, n: number) =>
   !!b?.wip?.[col] && n > b.wip[col]!;
 function Wip({ board, col, n }: { board: Board | undefined; col: Column; n: number }) {
@@ -630,7 +630,7 @@ function Lanes({
   const m3 = useSkin() === 'material3';
   const set = useUrlState((s) => s.setFilters);
   const folded = useFoldedLanes();
-  // 显示更早完成的 per lane (this page only); the URL's `older` still opens every lane at once.
+  // Show done earlier per lane (this page only); the URL's `older` still opens every lane at once.
   const [olderLanes, setOlderLanes] = useState<ReadonlySet<string>>(new Set());
   const saved = useLaneOrder();
   const lanes = applyLaneOrder(
@@ -698,7 +698,7 @@ function Lanes({
               {(() => {
                 // the project's own logo (trial, 2026-12-20): found in its repos by the server; none -> nothing
                 if (l.key === INBOX_LANE)
-                  // 未归类 has no project: the same inbox mark the sidebar uses
+                  // Unsorted has no project: the same inbox mark the sidebar uses
                   return (
                     <svg
                       className="llogo llinbox"

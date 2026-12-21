@@ -28,7 +28,7 @@ import { useShell } from './shell-context';
 import { SpaceSwitcher } from './SpaceSwitcher';
 
 const DAY = 86400;
-/** Requirement cards shown before "显示全部". */
+/** Requirement cards shown before "Show all". */
 const REQ_CARDS = 5;
 
 type HealthTone = 'ok' | 'warn' | 'bad';
@@ -40,7 +40,7 @@ const TONE_COLOR: Record<HealthTone, string> = {
   bad: 'var(--red)',
 };
 
-/** The data sources' state and the popover with every source and the Agent 档位 (an agent row opens 设置). */
+/** The data sources' state and the popover with every source and the agent profiles (an agent row opens Settings). */
 function useHealth(board: Board | undefined) {
   const { pick } = useShell();
   const router = useRouter();
@@ -89,7 +89,7 @@ function useHealth(board: Board | undefined) {
   return { tone, text, open, count: hs.length };
 }
 
-/** A requirement card's state, right of the agent logos: 等你处理 (yellow) / an open PR / 进行中 / the last PR / 已完成. */
+/** A requirement card's state, right of the agent logos: Needs you (yellow) / an open PR / In progress / the last PR / Done. */
 function reqStatus(issues: Issue[]): { text: string; warn?: boolean } {
   if (issues.some(needsMe)) return { text: t('Needs you'), warn: true };
   const prs = issues
@@ -252,9 +252,9 @@ const SearchGlyph = (
 
 /**
  * The sidebar, design S3 ("Splice" style, picked 2026-12-20; canvas SideS3.dc.html), the same structure in both
- * skins: the project switcher (P2) with ＋ 新建任务, a search box for ⌘K, 看板 / 等我处理 / 未归类 / 文档 / Worktree,
- * 置顶需求 as cards of the current space (pinned, then recent), the last 24 hours (events, data sources, an hourly
- * chart), and "你 · 本机 · Agent Hub <version>" with ⚙ 设置.
+ * skins: the project switcher (P2) with + New task, a search box for ⌘K, Board / Waiting on me / Unsorted / Docs / Worktree,
+ * pinned requirements as cards of the current space (pinned, then recent), the last 24 hours (events, data sources, an hourly
+ * chart), and "You · this machine · Agent Hub <version>" with ⚙ Settings.
  */
 export function Sidebar({
   board,
@@ -274,7 +274,7 @@ export function Sidebar({
   const docCounts = useDocCounts(!!space);
   const [all, setAll] = useState(false);
   const loaded = !!board;
-  // the project switcher's space ('' = 全部项目) scopes the counts and the requirements
+  // the project switcher's space ('' = All projects) scopes the counts and the requirements
   const live = (board?.issues ?? []).filter((i) => !i.archived && (!space || i.space === space));
   const now = board?.now ?? 0;
   const ps = (board?.projects ?? [])

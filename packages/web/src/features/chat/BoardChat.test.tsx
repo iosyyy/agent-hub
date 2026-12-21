@@ -50,11 +50,11 @@ describe('BoardChat', () => {
     });
     useUrlState.getState().setChat('new');
     const { container } = renderUi(<BoardChat />);
-    await screen.findByRole('radio', { name: /在 acme-h5 新开对话/ });
-    fireEvent.change(screen.getByLabelText('消息'), { target: { value: '你好' } });
-    fireEvent.click(screen.getByRole('button', { name: '开始对话' }));
+    await screen.findByRole('radio', { name: /New chat in acme-h5/ });
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Start chat' }));
     await waitFor(() => expect(useUrlState.getState().chat).toBe('c_9'));
     await waitFor(() => expect(container.querySelectorAll('.msg.u')).toHaveLength(1));
-    expect(container.querySelector('.msg.u')!.textContent).toContain('你好');
+    expect(container.querySelector('.msg.u')!.textContent).toContain('Hello');
   });
 });

@@ -42,7 +42,7 @@ const whereOf = (b: Board | undefined, i: Issue, a: ApprovalX) => {
   return w ? [w.model, w.branch].filter(Boolean).join(' · ') : a.run_id;
 };
 
-/** The card banner "✋ 等你批准：<tool> · <summary>"; the decision is made in the panel (a click opens it). */
+/** The card banner "✋ Waiting for your approval: <tool> · <summary>"; the decision is made in the panel (a click opens it). */
 export function CardApprovals({ board, issue }: { board: Board | undefined; issue: Issue }) {
   const m3 = useSkin() === 'material3';
   const aps = issueApprovals(board, issue);
@@ -61,7 +61,7 @@ export function CardApprovals({ board, issue }: { board: Board | undefined; issu
   );
 }
 
-/** Panel box "等你批准 n": every pending call with its input summary and allow / deny / always allow. */
+/** Panel box "Waiting for your approval n": every pending call with its input summary and allow / deny / always allow. */
 export function ApprovalBox({ board, issue }: { board: Board | undefined; issue: Issue }) {
   const aps = issueApprovals(board, issue);
   if (!aps.length) return null;
@@ -77,7 +77,7 @@ export function ApprovalBox({ board, issue }: { board: Board | undefined; issue:
   );
 }
 
-/** One pending call. 拒绝 first asks for an optional reason, which the agent receives as the deny message. */
+/** One pending call. Deny first asks for an optional reason, which the agent receives as the deny message. */
 function ApprovalRow({
   board,
   issue,
@@ -260,7 +260,7 @@ function RunRequestRow({ board, rq }: { board: Board | undefined; rq: RunRequest
   );
 }
 
-/** Panel box "agent 申请派发 n" (MCP start_run requests waiting for the user's click). */
+/** Panel box "Agent dispatch request n" (MCP start_run requests waiting for the user's click). */
 export function RunRequestBox({ board, issue }: { board: Board | undefined; issue: Issue }) {
   const rqs = issueRunRequests(issue);
   if (!rqs.length) return null;

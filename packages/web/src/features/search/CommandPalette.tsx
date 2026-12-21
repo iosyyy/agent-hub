@@ -207,7 +207,7 @@ export function CommandPalette({
       words: t('switch theme dark light'),
     },
   ];
-  const shownActions = actions; // the draft's five plus 新对话 (the chat pane, docs/api-v3.md § K)
+  const shownActions = actions; // the draft's five plus New chat (the chat pane, docs/api-v3.md § K)
   const byKind = KIND_ORDER.map((k) => ({ k, items: results.filter((r) => r.kind === k) })).filter(
     (g) => g.items.length,
   );

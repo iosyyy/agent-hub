@@ -41,19 +41,19 @@ describe('board lanes (design B)', () => {
     const heads = [...container.querySelectorAll('.lheads .lh')].map((h) =>
       h.textContent?.replace('＋', '').trim(),
     );
-    expect(heads).toEqual(['待办 2', '等你处理 2', '进行中 2', '待 review 3', '已完成 2']);
+    expect(heads).toEqual(['To do 2', 'Needs you 2', 'In progress 2', 'In review 3', 'Done 2']);
     expect(container.querySelectorAll('.col')).toHaveLength(0);
     const lanes = [...container.querySelectorAll<HTMLElement>('.lane')];
-    // fixed order by requirement ID, 未归类 last (2026-12-20)
+    // fixed order by requirement ID, Unsorted last (2026-12-20)
     expect(lanes.map((l) => l.dataset.lane)).toEqual(
       buildLanes(b, filterIssues(b, b.issues, EMPTY_FILTERS)).map((l) => l.key),
     );
     expect(lanes.at(-1)!.dataset.lane).toBe('inbox');
     const acme = lanes.find((l) => l.dataset.lane === 'p_ACME-1949')!;
     const first = acme.querySelector('.lhd')!;
-    expect(first.querySelector('.ln')).toHaveTextContent('ACME-1949 V3 上线');
-    expect(first.querySelector('.n')).toHaveTextContent('5 个任务');
-    expect(first.querySelector('.w')).toHaveTextContent('· 2 个等你处理');
+    expect(first.querySelector('.ln')).toHaveTextContent('ACME-1949 V3 release');
+    expect(first.querySelector('.n')).toHaveTextContent('5 tasks');
+    expect(first.querySelector('.w')).toHaveTextContent('· 2 waiting for you');
     expect(
       lanes.find((l) => l.dataset.lane === 'p_agent-hub')!.querySelector('.lhd .w'),
     ).toBeNull();
@@ -83,7 +83,7 @@ describe('board lanes (design B)', () => {
     expect(localStorage.getItem(LANES_KEY)).toBe('[]');
   });
 
-  it('显示更早完成的 N 个 opens one lane only', () => {
+  it('Show N done earlier opens one lane only', () => {
     const withArchived = { ...EMPTY_FILTERS, archived: true };
     const { container, getByText } = board(
       'board-v2',
@@ -92,11 +92,11 @@ describe('board lanes (design B)', () => {
     );
     const acme = container.querySelector('.lane[data-lane="p_ACME-1949"]')!;
     expect(acme.querySelector('.cell[data-col="done"] .card[data-issue="i_landing"]')).toBeNull();
-    fireEvent.click(getByText('显示更早完成的 1 个'));
+    fireEvent.click(getByText('Show 1 done earlier'));
     expect(
       acme.querySelector('.cell[data-col="done"] .card[data-issue="i_landing"]'),
     ).not.toBeNull();
-    expect(acme.querySelector('.more-done')).toHaveTextContent('只看 24 小时内完成的');
+    expect(acme.querySelector('.more-done')).toHaveTextContent('Only those done in the last 24 hours');
     expect(container.querySelectorAll('.more-done')).toHaveLength(1);
   });
 
@@ -114,7 +114,7 @@ describe('board lanes (design B)', () => {
     expect(container.querySelector('.lane .card .cring')).toBeNull(); // lanes on: no context ring
   });
 
-  it('ungrouped (不分组): five columns of design A cards', () => {
+  it('ungrouped (No grouping): five columns of design A cards', () => {
     const { container } = render(
       <Wrap skin="board-v2">
         <Columns
@@ -132,7 +132,7 @@ describe('board lanes (design B)', () => {
     expect(container.querySelector('.col .card .proj')).not.toBeNull();
   });
 
-  it('分组：子任务 (Jira "Group: Subtask"): a lane per parent with "N 个子任务", the rest in 没有子任务', () => {
+  it('Group: Subtask (Jira "Group: Subtask"): a lane per parent with "N subtasks", the rest in No subtasks', () => {
     const all = filterIssues(b, b.issues, { ...EMPTY_FILTERS, archived: true });
     const { container } = render(
       <Wrap skin="board-v2">
@@ -151,13 +151,13 @@ describe('board lanes (design B)', () => {
     const lanes = [...container.querySelectorAll<HTMLElement>('.lane')];
     expect(lanes.map((l) => l.dataset.lane)).toEqual(['parent:i_hub12', 'parent:none']);
     expect(lanes[0]!.querySelector('.lhd .ln')).toHaveTextContent(/^HUB-12 /);
-    expect(lanes[0]!.querySelector('.lhd .n')).toHaveTextContent('2 个子任务');
+    expect(lanes[0]!.querySelector('.lhd .n')).toHaveTextContent('2 subtasks');
     // a lane whose tasks are all done starts folded (2026-12-20): header only
     const hubDone = b.issues
       .filter((i) => i.parent_id === 'i_hub12')
       .every((i) => i.column === 'done');
     expect(lanes[0]!.querySelectorAll('.card')).toHaveLength(hubDone ? 0 : 2);
-    expect(lanes[1]!.querySelector('.lhd .ln')).toHaveTextContent('没有子任务');
+    expect(lanes[1]!.querySelector('.lhd .ln')).toHaveTextContent('No subtasks');
     expect(container.querySelector('.card[data-issue="i_hub12"]')).toBeNull(); // the parent is the lane header
   });
 });

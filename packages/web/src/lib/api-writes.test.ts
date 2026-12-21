@@ -83,19 +83,19 @@ describe('write', () => {
   });
 
   it('maps server errors, network failures and non-JSON replies to Chinese sentences', async () => {
-    const bad = vi.fn(async () => json({ ok: false, error: '没有这个标签：t_x' }, 404));
+    const bad = vi.fn(async () => json({ ok: false, error: 'No such tag: t_x' }, 404));
     await expect(
       write('POST', '/api/v2/x', {}, bad as unknown as typeof fetch),
-    ).rejects.toMatchObject({ message: '没有这个标签：t_x', status: 404 });
+    ).rejects.toMatchObject({ message: 'No such tag: t_x', status: 404 });
     const down = vi.fn(async () => {
       throw new TypeError('Failed to fetch');
     });
     await expect(
       write('POST', '/api/v2/x', {}, down as unknown as typeof fetch),
-    ).rejects.toMatchObject({ message: '连不上 Agent Hub 服务，没有保存', status: 0 });
+    ).rejects.toMatchObject({ message: 'Cannot reach the Agent Hub service; not saved', status: 0 });
     const html = vi.fn(async () => new Response('<html>', { status: 200 }));
     await expect(write('POST', '/api/v2/x', {}, html as unknown as typeof fetch)).rejects.toThrow(
-      '服务回的不是 JSON',
+      'The service did not answer with JSON',
     );
     const plain = vi.fn(async () => new Response('forbidden', { status: 403 }));
     await expect(
@@ -110,9 +110,9 @@ describe('read', () => {
     expect(await read('/api/v2/search?q=a', f as unknown as typeof fetch)).toEqual({ results: [] });
     const [, init] = f.mock.calls[0] as unknown as Call;
     expect(init.method).toBeUndefined();
-    const nf = vi.fn(async () => json({ ok: false, error: '找不到这个执行' }, 404));
+    const nf = vi.fn(async () => json({ ok: false, error: 'Run not found' }, 404));
     await expect(read('/api/v2/runs/r', nf as unknown as typeof fetch)).rejects.toMatchObject({
-      message: '找不到这个执行',
+      message: 'Run not found',
       status: 404,
     });
   });

@@ -26,7 +26,7 @@ function sample() {
   Object.assign(i, {
     space: 'HUB',
     seq: 1,
-    body: '把本机所有对话按需求归到一个 Jira 式看板。',
+    body: 'Group every conversation on this machine by requirement on a Jira-style board.',
     state_source: 'hook',
     category: 'frontend',
     category_source: 'agent',
@@ -93,92 +93,92 @@ describe('task page (design/issue-page.html)', () => {
       sample();
       useUrlState.setState({ id: 'HUB-1' }); // a task ID works as well as the issue id
       renderUi(<IssuePageView />, skin);
-      expect(screen.getByText('加载中…')).toBeInTheDocument();
+      expect(screen.getByText('Loading…')).toBeInTheDocument();
       const page = await screen.findByTestId('issuepage');
-      // crumb: 项目 / 需求 / 编号, then 回到看板面板 (the board with this task's panel) · ⋯
-      const crumb = within(page).getByRole('navigation', { name: '位置' });
-      expect(crumb).toHaveTextContent('Agent Hub / Agent Hub 本地工作台 / HUB-1');
+      // crumb: project / requirement / ID, then Back to the board panel (the board with this task's panel) · ⋯
+      const crumb = within(page).getByRole('navigation', { name: 'Location' });
+      expect(crumb).toHaveTextContent('Agent Hub / Agent Hub local workspace / HUB-1');
       expect(within(crumb).getByRole('link', { name: 'HUB-1' })).toHaveAttribute(
         'href',
         '/issue?id=i_hub12',
       );
-      expect(within(crumb).getByRole('link', { name: 'Agent Hub 本地工作台' })).toHaveAttribute(
+      expect(within(crumb).getByRole('link', { name: 'Agent Hub local workspace' })).toHaveAttribute(
         'href',
         '/project?id=p_agent-hub',
       );
-      expect(within(page).getByRole('link', { name: '⤡ 回到看板面板' })).toHaveAttribute(
+      expect(within(page).getByRole('link', { name: '⤡ Back to the board panel' })).toHaveAttribute(
         'href',
         '/?issue=i_hub12',
       );
       expect(page.querySelector('.iptitle h1')).toHaveTextContent(
-        'Agent Hub：P0 底座拆模块 + 安全底线',
+        'Agent Hub: split the P0 core into modules + security baseline',
       );
       expect([...page.querySelectorAll('.ipacts button')].map((x) => x.textContent)).toEqual([
-        '＋ 子任务',
-        '🔗 关联任务',
-        '▶ 派一个 agent',
+        '+ Subtask',
+        '🔗 Link a task',
+        '▶ Dispatch an agent',
       ]);
-      expect(within(page).getByRole('region', { name: '描述' })).toHaveTextContent(
-        '把本机所有对话按需求归到一个 Jira 式看板。',
+      expect(within(page).getByRole('region', { name: 'Description' })).toHaveTextContent(
+        'Group every conversation on this machine by requirement on a Jira-style board.',
       );
-      // 子任务: count, bar, one row per child with type, ID (to its own page), title, status, agent
-      const subs = within(page).getByRole('region', { name: '子任务' });
+      // Subtasks: count, bar, one row per child with type, ID (to its own page), title, status, agent
+      const subs = within(page).getByRole('region', { name: 'Subtasks' });
       const rows = [...subs.querySelectorAll('.iprow')];
       expect(rows.length).toBe(2);
-      expect(subs.querySelector('.ipcount')).toHaveTextContent(/^\d\/2 完成$/);
+      expect(subs.querySelector('.ipcount')).toHaveTextContent(/^\d\/2 done$/);
       expect(rows.map((r) => r.querySelector('.ipkey')!.getAttribute('href'))).toEqual(
         rows.map((r) => `/issue?id=${r.getAttribute('data-issue-row')}`),
       );
       expect(rows.every((r) => r.querySelector('.catchip') && r.querySelector('.stchip'))).toBe(
         true,
       );
-      // tabs: 对话 first selected (the handling run has a conversation); 进程 applies to a hub run
-      const tabs = within(page).getByRole('tablist', { name: '任务' });
+      // tabs: Conversation first selected (the handling run has a conversation); Processes applies to a hub run
+      const tabs = within(page).getByRole('tablist', { name: 'Task' });
       expect(
         within(tabs)
           .getAllByRole('tab')
           .map((t) => t.textContent),
-      ).toEqual(['活动', '对话', '改动', 'Git', '进程']);
-      expect(within(tabs).getByRole('tab', { name: '对话' })).toHaveAttribute(
+      ).toEqual(['Activity', 'Conversation', 'Changes', 'Git', 'Processes']);
+      expect(within(tabs).getByRole('tab', { name: 'Conversation' })).toHaveAttribute(
         'aria-selected',
         'true',
       );
-      expect(within(tabs).getByRole('tab', { name: '进程' })).toBeEnabled();
-      fireEvent.click(within(tabs).getByRole('tab', { name: '活动' }));
+      expect(within(tabs).getByRole('tab', { name: 'Processes' })).toBeEnabled();
+      fireEvent.click(within(tabs).getByRole('tab', { name: 'Activity' }));
       expect(
-        within(page).getByRole('tabpanel', { name: '活动' }).querySelector('.h1it'),
+        within(page).getByRole('tabpanel', { name: 'Activity' }).querySelector('.h1it'),
       ).not.toBeNull();
-      // right column: status chip + where the state came from, the 详情 rows, the footer
-      const side = within(page).getByRole('complementary', { name: '任务详情' });
-      expect(side.querySelector('.ipstat')).toHaveTextContent('进行中 ▾');
-      expect(side.querySelector('.ipsrc')).toHaveTextContent('hook 上报');
+      // right column: status chip + where the state came from, the Details rows, the footer
+      const side = within(page).getByRole('complementary', { name: 'Task details' });
+      expect(side.querySelector('.ipstat')).toHaveTextContent('In progress ▾');
+      expect(side.querySelector('.ipsrc')).toHaveTextContent('reported by hook');
       const row = (label: string) =>
         [...side.querySelectorAll('.ipf')].find((r) => r.firstElementChild?.textContent === label)!;
-      expect(row('负责 agent')).toHaveTextContent('Opus 5.5 · Agent Hub 派发');
-      expect(row('负责 agent').querySelector('.agent-logo')).toHaveAttribute(
+      expect(row('Agent')).toHaveTextContent('Opus 5.5 · Agent Hub dispatch');
+      expect(row('Agent').querySelector('.agent-logo')).toHaveAttribute(
         'data-vendor',
         'claude',
       );
-      expect(row('类型').querySelector('.catchip')).toHaveTextContent('前端');
-      expect(row('类型')).toHaveTextContent('由 agent 选');
-      expect(row('优先级').querySelector('.prio')).toHaveTextContent('高');
-      expect(row('优先级')).not.toHaveTextContent('由 agent 选');
-      expect(row('进度')).toHaveTextContent('90%');
-      expect(row('进度').querySelector('[role="progressbar"]')).toHaveAttribute(
+      expect(row('Type').querySelector('.catchip')).toHaveTextContent('Frontend');
+      expect(row('Type')).toHaveTextContent('chosen by the agent');
+      expect(row('Priority').querySelector('.prio')).toHaveTextContent('High');
+      expect(row('Priority')).not.toHaveTextContent('chosen by the agent');
+      expect(row('Progress')).toHaveTextContent('90%');
+      expect(row('Progress').querySelector('[role="progressbar"]')).toHaveAttribute(
         'aria-valuenow',
         '90',
       );
-      expect(row('估算')).toHaveTextContent('3 点');
-      expect(row('需求')).toHaveTextContent('Agent Hub 本地工作台');
-      expect(row('父任务')).toHaveTextContent('无');
-      expect(row('PR')).toHaveTextContent('#12 已合并');
+      expect(row('Estimate')).toHaveTextContent('3 pts');
+      expect(row('Requirement')).toHaveTextContent('Agent Hub local workspace');
+      expect(row('Parent task')).toHaveTextContent('None');
+      expect(row('PR')).toHaveTextContent('#12 Merged');
       expect(side.querySelector('.ipfoot')).toHaveTextContent(
-        /^创建于 \d\d-\d\d · 更新于 .+ · 由 hook 自动建$/,
+        /^Created \d\d-\d\d · Updated .+ · created automatically by a hook$/,
       );
     },
   );
 
-  it("the panel's editors work here: status, type, ⋯ and 负责 agent open their pickers", async () => {
+  it("the panel's editors work here: status, type, ⋯ and Assigned agent open their pickers", async () => {
     sample();
     const sh = shell();
     useUrlState.setState({ id: 'i_hub12' });
@@ -190,25 +190,25 @@ describe('task page (design/issue-page.html)', () => {
     const page = await screen.findByTestId('issuepage');
     const pick = sh.pick as ReturnType<typeof vi.fn>;
     fireEvent.click(page.querySelector('.ipstat')!);
-    expect(pick.mock.lastCall![0].title).toBe('放到哪一列');
-    fireEvent.click(within(page).getByRole('button', { name: '更多操作' }));
+    expect(pick.mock.lastCall![0].title).toBe('Which column');
+    fireEvent.click(within(page).getByRole('button', { name: 'More actions' }));
     expect(pick.mock.lastCall![0].groups[0].items.map((x: { label: string }) => x.label)).toEqual([
-      '在 Claude 里打开',
-      '停止 2 个执行',
-      '关联文档或设计稿…',
-      '归档',
+      'Open in Claude',
+      'Stop 2 runs',
+      'Link a doc or design…',
+      'Archive',
     ]);
     pick.mock.lastCall![0].onPick('doc');
     expect(sh.openDoc).toHaveBeenCalledWith({ issue_id: 'i_hub12' });
-    // three agents work on it: 负责 agent picks which one the tabs follow
+    // three agents work on it: Assigned agent picks which one the tabs follow
     fireEvent.click(page.querySelector('.ipagent')!);
     const req = pick.mock.lastCall![0];
-    expect(req.title).toBe('看哪个 agent 的对话和改动');
+    expect(req.title).toBe('Whose conversation and changes to show');
     expect(req.groups[0].items).toHaveLength(3);
     req.onPick('w_hub12');
-    expect(await within(page).findByText('Opus 5.5 · Desktop 对话')).toBeInTheDocument();
-    expect(within(page).getByRole('tab', { name: '进程' })).toBeDisabled(); // a Desktop session has no processes
-    fireEvent.click(within(page).getByRole('button', { name: '＋ 子任务' }));
+    expect(await within(page).findByText('Opus 5.5 · Desktop conversation')).toBeInTheDocument();
+    expect(within(page).getByRole('tab', { name: 'Processes' })).toBeDisabled(); // a Desktop session has no processes
+    fireEvent.click(within(page).getByRole('button', { name: '+ Subtask' }));
     expect(sh.openNew).toHaveBeenCalledWith({ parent_id: 'i_hub12', project_id: 'p_agent-hub' });
   });
 
@@ -216,20 +216,20 @@ describe('task page (design/issue-page.html)', () => {
     stubApi({});
     useUrlState.setState({ id: 'NOPE-9' });
     renderUi(<IssuePageView />);
-    expect(await screen.findByText('找不到这个任务')).toBeInTheDocument();
-    expect(screen.getByText(/「NOPE-9」可能已经被合并、归档或改了编号/)).toBeInTheDocument();
+    expect(await screen.findByText('Task not found')).toBeInTheDocument();
+    expect(screen.getByText(/"NOPE-9" may have been merged, archived or renumbered/)).toBeInTheDocument();
   });
 
   it.each(['board-v2', 'material3'] as const)(
-    'the side panel opens the page from 在新页面打开 next to ✕ (%s)',
+    'the side panel opens the page from Open in a new page next to ✕ (%s)',
     (skin) => {
       const { b, i } = sample();
       useUrlState.setState({ skin: 'board-v2' });
       const r = renderUi(<IssuePanel board={b} issue={i} onClose={() => {}} />, skin);
       const btn =
         skin === 'material3'
-          ? r.container.querySelector('[aria-label="在新页面打开"]')!
-          : screen.getByRole('button', { name: '在新页面打开' });
+          ? r.container.querySelector('[aria-label="Open in a new page"]')!
+          : screen.getByRole('button', { name: 'Open in a new page' });
       fireEvent.click(btn);
       expect(push).toHaveBeenCalledWith('/issue?id=i_hub12&skin=board-v2');
       // the crumb's task ID links to the page too (⌘ / Ctrl-click); a plain click keeps the panel

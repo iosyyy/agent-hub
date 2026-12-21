@@ -22,7 +22,7 @@ const ws = (x: Partial<Workspace>): Workspace => ({
 });
 
 describe('card meta row (Jira-like)', () => {
-  it('side from the repo: 前端 / 后端 by name or name part, else the repo, nothing without one', () => {
+  it('side from the repo: frontend / backend by name or name part, else the repo, nothing without one', () => {
     for (const r of ['h5', 'web', 'front', 'ui', 'app', 'next', 'acme/acme-h5', 'admin-web'])
       expect(repoSide(r)?.kind).toBe('front');
     for (const r of [
@@ -40,8 +40,8 @@ describe('card meta row (Jira-like)', () => {
       'pay-service',
     ])
       expect(repoSide(r)?.kind).toBe('back');
-    expect(repoSide('h5')?.label).toBe('前端 · h5');
-    expect(repoSide('acme/acme-backend')?.label).toBe('后端 · backend');
+    expect(repoSide('h5')?.label).toBe('Frontend · h5');
+    expect(repoSide('acme/acme-backend')?.label).toBe('Backend · backend');
     expect(repoSide('agent-hub')).toEqual({ kind: 'other', label: 'agent-hub' });
     expect(repoSide('')).toBeNull();
     expect(repoSide(null)).toBeNull();
@@ -85,17 +85,17 @@ describe('card meta row (Jira-like)', () => {
     });
     expect(agentMark('Qwen 3')).toEqual({ mark: 'Qw', color: '#a9abaf', vendor: null });
     expect(agentMark('')).toBeNull();
-    expect(agentLabel(ws({ model: 'Opus 5.5', source: 'desktop', title: '看板卡片' }))).toBe(
-      'Opus 5.5 · Desktop · 对话「看板卡片」',
+    expect(agentLabel(ws({ model: 'Opus 5.5', source: 'desktop', title: 'Board card' }))).toBe(
+      'Opus 5.5 · Desktop · Conversation "Board card"',
     );
     expect(agentLabel(ws({ model: 'Sonnet 5.5', source: 'claude-cli' }))).toBe(
-      'Sonnet 5.5 · 命令行',
+      'Sonnet 5.5 · CLI',
     );
     expect(agentLabel(ws({ model: 'Codex gpt-6.3', source: 'codex' }))).toBe(
       'Codex gpt-6.3 · Codex',
     );
-    expect(agentLabel(ws({ model: 'Opus 5.5', source: 'hub-run' }))).toBe('Opus 5.5 · 派发');
-    expect(agentLabel(ws({ model: 'Opus 5.5', source: 'chat' }))).toBe('Opus 5.5 · 看板聊天');
+    expect(agentLabel(ws({ model: 'Opus 5.5', source: 'hub-run' }))).toBe('Opus 5.5 · Dispatch');
+    expect(agentLabel(ws({ model: 'Opus 5.5', source: 'chat' }))).toBe('Opus 5.5 · Board chat');
   });
 
   it('sub-task count: done / total over the children on the board', () => {

@@ -42,7 +42,7 @@ function Actions({
   );
 }
 
-/** 新建需求 (sidebar ＋, ⌘K, inbox, "＋ 新建需求…" in pickers). */
+/** New requirement (sidebar +, ⌘K, inbox, "+ New requirement…" in pickers). */
 export function ProjectDialog({
   open,
   onClose,
@@ -103,7 +103,7 @@ export function ProjectDialog({
   );
 }
 
-/** ＋ 再派一个: another run for the same issue. */
+/** + Dispatch another: another run for the same issue. */
 export function DispatchDialog({
   open,
   onClose,
@@ -190,7 +190,7 @@ export function DispatchDialog({
   );
 }
 
-/** ＋ 关联文档 (issue) / ＋ 添加 (requirement): a local file path or pasted content, copied to the read-only port. */
+/** + Link a doc (issue) / + Add (requirement): a local file path or pasted content, copied to the read-only port. */
 export function DocDialog({
   open,
   onClose,

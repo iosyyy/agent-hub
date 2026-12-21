@@ -155,7 +155,7 @@ function Meeting({ p, onOpen }: { p: BlogMeeting; onOpen: Open }) {
   );
 }
 
-/** 博客 tab: one column of D3's blog cards, newest first, from GET /api/v2/blog; "更早" pages back. */
+/** Blog tab: one column of D3's blog cards, newest first, from GET /api/v2/blog; "Earlier" pages back. */
 export function BlogFeed({ types, onOpen }: { types: DocTypeInfo[] | undefined; onOpen: Open }) {
   const q = useBlog();
   const posts: BlogPost[] = q.data?.pages.flatMap((pg) => pg.posts) ?? [];

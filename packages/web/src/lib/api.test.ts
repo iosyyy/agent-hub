@@ -61,13 +61,13 @@ describe('fetchBoard', () => {
     await expect(
       fetchBoard({ firstLoad: false, fetchImpl: down as unknown as typeof fetch }),
     ).rejects.toMatchObject({ status: 0, unreachable: true });
-    const err = vi.fn(async () => json({ ok: false, error: '看板暂时读不出来' }, { status: 500 }));
+    const err = vi.fn(async () => json({ ok: false, error: 'The board cannot be read right now' }, { status: 500 }));
     const e = await fetchBoard({
       firstLoad: false,
       fetchImpl: err as unknown as typeof fetch,
     }).catch((x) => x);
     expect(e).toBeInstanceOf(ApiError);
-    expect(e.message).toBe('看板暂时读不出来');
+    expect(e.message).toBe('The board cannot be read right now');
     expect(e.status).toBe(500);
   });
 
@@ -75,7 +75,7 @@ describe('fetchBoard', () => {
     const bad = vi.fn(async () => new Response('<html>', { status: 200 }));
     await expect(
       fetchBoard({ firstLoad: false, fetchImpl: bad as unknown as typeof fetch }),
-    ).rejects.toThrow('看板数据格式不对');
+    ).rejects.toThrow('The board data has the wrong format');
   });
 });
 
@@ -91,10 +91,10 @@ describe('writes', () => {
   });
 
   it('surface the server error sentence', async () => {
-    const f = vi.fn(async () => json({ ok: false, error: '标题不能为空' }, { status: 400 }));
+    const f = vi.fn(async () => json({ ok: false, error: 'The title cannot be empty' }, { status: 400 }));
     await expect(
       createIssue({ title: '', then: 'todo' }, f as unknown as typeof fetch),
-    ).rejects.toMatchObject({ message: '标题不能为空', status: 400 });
+    ).rejects.toMatchObject({ message: 'The title cannot be empty', status: 400 });
   });
 });
 

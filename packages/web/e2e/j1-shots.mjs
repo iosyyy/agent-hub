@@ -80,15 +80,15 @@ const scrollToComposer = (p) =>
   });
 
 const SCREENS = {
-  board: { title: '看板：优先级 / 标签 / 审批', path: '/' },
+  board: { title: 'Board: priority / tags / approvals', path: '/' },
   drag: {
-    title: '拖拽移列',
+    title: 'Drag to another column',
     path: '/',
     act: async (p) => {
       // a real mouse drag, held mid-way: the copy follows the pointer, the card dims, the target cell lights up
       const card = p.locator('.card[data-issue="i_hub14"]');
       const lane = p.locator('.lane', { has: card });
-      const target = (await lane.count()) ? lane.locator('.cell[aria-label="待 review"]') : p.locator('.col[aria-label="待 review"]');
+      const target = (await lane.count()) ? lane.locator('.cell[aria-label="In review"]') : p.locator('.col[aria-label="In review"]');
       const from = await card.locator('.t').boundingBox();
       const to = await target.boundingBox();
       await p.mouse.move(from.x + 10, from.y + from.height / 2);
@@ -97,30 +97,30 @@ const SCREENS = {
     },
   },
   tags: {
-    title: '标签选择器',
+    title: 'Tag picker',
     path: '/?issue=i_hub12',
     act: async (p) => {
-      await p.locator('.panel .row').filter({ hasText: '标签' }).getByText('＋ 标签').click();
+      await p.locator('.panel .row').filter({ hasText: 'Tags' }).getByText('+ Tag').click();
       await p.locator('.pal.pop').waitFor();
     },
   },
   panel: {
-    title: '侧栏：子任务 / 关联 / 执行',
+    title: 'Panel: subtasks / relations / runs',
     path: '/?issue=i_hub12',
     act: async (p) => {
       const ws = p.locator('.panel .ws', { hasText: 'hub/hub-12-actions' });
-      await ws.getByText(/运行日志/).click();
+      await ws.getByText(/Run log/).click();
       await ws.locator('.runlog .ll').first().waitFor();
-      await ws.getByText('发消息', { exact: true }).click();
+      await ws.getByText('Send a message', { exact: true }).click();
       const box = p.locator('.composer');
-      await box.getByRole('textbox').fill('登录页按钮再做一版，参考附图');
+      await box.getByRole('textbox').fill('Redo the login page button, see the attached image');
       await box.locator('input[type=file]').setInputFiles({ name: 'login.png', mimeType: 'image/png', buffer: PNG });
       await box.locator('.thumb:not(.up)').waitFor();
       await p.locator('.panel').evaluate((e) => (e.scrollTop = 0));
     },
   },
   panel2: {
-    title: '侧栏下半：执行 / 运行日志 / 发消息',
+    title: 'Panel, lower half: runs / run log / message',
     path: '/?issue=i_hub12',
     act: async (p, skin) => {
       await SCREENS.panel.act(p, skin);
@@ -128,11 +128,11 @@ const SCREENS = {
     },
     designAct: (p) => scrollToComposer(p),
   },
-  approve: { title: '审批', path: '/?issue=i_local_0f0f0f0f' },
-  runreq: { title: '派发申请', path: '/?issue=i_codex_ckb' },
-  list: { title: '列表', path: '/list?prio=high&sort=priority' },
+  approve: { title: 'Approvals', path: '/?issue=i_local_0f0f0f0f' },
+  runreq: { title: 'Dispatch request', path: '/?issue=i_codex_ckb' },
+  list: { title: 'List', path: '/list?prio=high&sort=priority' },
   pal: {
-    title: '⌘K + 动作',
+    title: '⌘K + actions',
     path: '/',
     act: async (p) => {
       await p.keyboard.press('ControlOrMeta+k');
@@ -141,7 +141,7 @@ const SCREENS = {
     },
   },
   keys: {
-    title: '快捷键 ?',
+    title: 'Shortcuts ?',
     path: '/',
     act: async (p) => {
       await p.keyboard.press('Shift+?');
@@ -149,15 +149,15 @@ const SCREENS = {
     },
   },
   new: {
-    title: '新建任务',
+    title: 'New task',
     path: '/',
     act: async (p, skin) => {
       await p.keyboard.press('c');
-      await p.getByRole('textbox', { name: '标题', exact: true }).fill('Catalog 卡片在 390px 宽时标题只剩一行');
-      await p.getByRole('textbox', { name: '任务说明（原样交给 agent）', exact: true }).fill('按设计稿应两行省略。修完在进度页放 390 / 1024 两个宽度的截图对比。');
-      if (skin === 'material3') await p.locator('.who label', { hasText: '派给有空的档位' }).click();
-      else await p.locator('.opt', { hasText: '派给有空的档位' }).click();
-      await p.getByRole('textbox', { name: '预算上限（美元，留空 = 不限）', exact: true }).fill('3');
+      await p.getByRole('textbox', { name: 'Title', exact: true }).fill('Catalog card title shrinks to one line at 390px');
+      await p.getByRole('textbox', { name: 'Task description (handed to the agent as written)', exact: true }).fill('The design wants two lines with an ellipsis. When fixed, put 390 / 1024 screenshots side by side on the progress page.');
+      if (skin === 'material3') await p.locator('.who label', { hasText: 'Dispatch to a free profile' }).click();
+      else await p.locator('.opt', { hasText: 'Dispatch to a free profile' }).click();
+      await p.getByRole('textbox', { name: 'Budget cap (dollars; empty = no cap)', exact: true }).fill('3');
       await p.evaluate(() => {
         const v2 = document.querySelector('.dlg');
         if (v2) v2.scrollTop = 0;
@@ -218,7 +218,7 @@ try {
           if (errors.length) console.warn(`${which} ${skin} ${name} ${tag}: page errors`, errors);
           await ctx.close();
         }
-        rows.push({ title: `J1 路 · ${label} · ${sc.title} · ${w}${theme === 'light' ? ' · 浅色' : ''}`, design: `j1-${skin}-${name}-${tag}-design.png`, actual: `j1-${skin}-${name}-${tag}-actual.png`, diff: '' });
+        rows.push({ title: `J1 · ${label} · ${sc.title} · ${w}${theme === 'light' ? ' · light' : ''}`, design: `j1-${skin}-${name}-${tag}-design.png`, actual: `j1-${skin}-${name}-${tag}-actual.png`, diff: '' });
       }
     }
   }

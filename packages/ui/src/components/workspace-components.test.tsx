@@ -10,8 +10,8 @@ vi.mock('../lib/material', () => ({ useMaterial: (on: boolean) => on }));
 const inSkin = (skin: 'board-v2' | 'material3', ui: ReactNode) =>
   render(<SkinProvider serverSkin={skin}>{ui}</SkinProvider>);
 const items = [
-  { id: 'u', label: '统一', icon: 'view_agenda' },
-  { id: 's', label: '并排', icon: 'view_column' },
+  { id: 'u', label: 'Unified', icon: 'view_agenda' },
+  { id: 's', label: 'Split', icon: 'view_column' },
 ];
 
 describe('Segmented', () => {
@@ -19,11 +19,11 @@ describe('Segmented', () => {
     const onChange = vi.fn();
     const { container } = inSkin(
       'board-v2',
-      <Segmented items={items} value="u" onChange={onChange} label="显示方式" />,
+      <Segmented items={items} value="u" onChange={onChange} label="Display" />,
     );
     const seg = container.querySelector('.seg[role="group"]')!;
-    expect(seg).toHaveAttribute('aria-label', '显示方式');
-    expect(seg.querySelector('button.on')).toHaveTextContent('统一');
+    expect(seg).toHaveAttribute('aria-label', 'Display');
+    expect(seg.querySelector('button.on')).toHaveTextContent('Unified');
     expect(seg.querySelector('.sym')).toBeNull();
     fireEvent.click(seg.querySelectorAll('button')[1]!);
     expect(onChange).toHaveBeenCalledWith('s');
@@ -34,7 +34,7 @@ describe('Segmented', () => {
   it('material3: same markup, Material Symbol before the label, .sm when small', () => {
     const { container } = inSkin(
       'material3',
-      <Segmented items={items} value="s" onChange={() => {}} label="显示方式" small />,
+      <Segmented items={items} value="s" onChange={() => {}} label="Display" small />,
     );
     expect(container.querySelector('.seg.sm')).not.toBeNull();
     expect(container.querySelector('button.on .sym')).toHaveTextContent('view_column');
@@ -49,7 +49,7 @@ describe('LockedValue', () => {
     expect(v2.container.querySelector('input')).toBeNull();
     const m3 = inSkin(
       'material3',
-      <LockedValue value="Terminal" note="只能在 ~/x/config.json 里改" />,
+      <LockedValue value="Terminal" note="Can only be changed in ~/x/config.json" />,
     );
     expect(m3.container.querySelector('.lockv .sym')).toHaveTextContent('lock');
     expect(m3.container.querySelector('.lockv .why')).toHaveTextContent('~/x/config.json');

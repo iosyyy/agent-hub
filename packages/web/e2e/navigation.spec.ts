@@ -16,10 +16,10 @@ for (const skin of ['material3', 'board-v2'] as const) {
       page.evaluate(() => [(window as unknown as { __stay?: number }).__stay, (document.querySelector('#side') as unknown as { __node?: number }).__node]);
 
     for (const [name, path] of [
-      ['文档', '/docs'],
-      ['未归类', '/inbox'],
+      ['Docs', '/docs'],
+      ['Unsorted', '/inbox'],
       ['Worktree', '/worktrees'],
-      ['看板', '/'],
+      ['Board', '/'],
     ] as const) {
       await page.locator('#side .s3-nav').getByText(name, { exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`${path === '/' ? '/(\\?.*)?$' : path}`));
@@ -46,7 +46,7 @@ for (const skin of ['material3', 'board-v2'] as const) {
     await expect(page.locator('#side')).toBeHidden();
     await page.locator('.top .menu').first().click();
     await expect(page.locator('#side')).toBeVisible();
-    await page.locator('#side .s3-nav').getByText('看板', { exact: true }).click();
+    await page.locator('#side .s3-nav').getByText('Board', { exact: true }).click();
     await expect(page).toHaveURL(/\/(\?.*)?$/);
     await expect(page.locator('#side')).toBeVisible();
   });

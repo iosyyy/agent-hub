@@ -63,12 +63,12 @@ export function typeStyle(
     : { label: label || type || t('Docs'), bg: '#2e2f32', fg: '#cecfd2' };
 }
 
-/** Docs shown per tree group before "再显示 N 个"; each click shows up to MORE more (SHOP has ~500 in 未归类). */
+/** Docs shown per tree group before "Show N more"; each click shows up to MORE more (SHOP has ~500 in Unsorted). */
 export const GROUP_PAGE = 30;
 export const GROUP_MORE = 100;
 
 export type TreeGroup = {
-  /** Fold / "show more" key: `p:<project id>` for a requirement, `u:<space>` for a space's 未归类. */
+  /** Fold / "show more" key: `p:<project id>` for a requirement, `u:<space>` for a space's Unsorted. */
   key: string;
   project_id: string | null;
   title: string;
@@ -102,7 +102,7 @@ function matches(d: DocItem, q: string): boolean {
 
 /**
  * The tree in D1's order: per space (the server's `spaces` order), its requirements (server order), then the space's
- * 未归类 group last. `filter` keeps docs whose title, path, type or author contain every word; empty groups and spaces
+ * Unsorted group last. `filter` keeps docs whose title, path, type or author contain every word; empty groups and spaces
  * are dropped while filtering.
  */
 export function buildTree(tree: DocsTree | undefined, filter = ''): TreeSpace[] {
@@ -179,7 +179,7 @@ export function dateText(ts: number | null | undefined): string {
 }
 
 const week = () => [t('Sun'), t('Mon'), t('Tue'), t('Wed'), t('Thu'), t('Fri'), t('Sat')];
-/** A blog post's date line: "12-18 周四". `date` is the server's local YYYY-MM-DD. */
+/** A blog post's date line: "12-18 Thu". `date` is the server's local YYYY-MM-DD. */
 export function postDay(date: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!m) return date;

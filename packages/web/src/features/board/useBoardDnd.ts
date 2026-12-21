@@ -107,7 +107,7 @@ function makeClone(card: HTMLElement, rect: DOMRect): HTMLElement {
 }
 
 /**
- * Pointer drag between board columns (mouse and pen; touch keeps the 移到… picker). A press that travels 4 px lifts
+ * Pointer drag between board columns (mouse and pen; touch keeps the Move to… picker). A press that travels 4 px lifts
  * the card: a fixed clone moves with the pointer on every pointermove, the card dims in place, the cell under the
  * pointer (own lane only) is highlighted, and the release places the card there by hand (PATCH column, optimistic).
  * Escape or pointercancel put it back; a press without movement stays a click (opens the card). The board scrolls

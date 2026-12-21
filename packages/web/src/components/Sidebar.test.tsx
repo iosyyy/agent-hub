@@ -31,7 +31,7 @@ describe('board design B chrome', () => {
   });
 
   for (const skin of ['board-v2', 'material3'] as const) {
-    it(`${skin} sidebar (design S3): switcher + 新建, search, nav, requirement cards, 近 24 小时, you and 设置`, () => {
+    it(`${skin} sidebar (design S3): switcher + New, search, nav, requirement cards, Last 24 hours, you and Settings`, () => {
       const pick = vi.fn();
       const sh = shell(pick);
       const activity = Array.from({ length: 24 }, (_, h) => (h === 3 ? 5 : h === 12 ? 2 : 0));
@@ -47,18 +47,18 @@ describe('board design B chrome', () => {
         </Wrap>,
       );
       const side = container.querySelector('.side.s3')!;
-      // 1-2: the project switcher with 新建任务 beside it, then the search box that opens ⌘K
-      expect(side.querySelector('.s3-top #spacebtn')).toHaveTextContent('全部项目');
+      // 1-2: the project switcher with New task beside it, then the search box that opens ⌘K
+      expect(side.querySelector('.s3-top #spacebtn')).toHaveTextContent('All projects');
       expect(side.querySelector('.s3-top .s3-new')).not.toBeNull();
       fireEvent.click(side.querySelector('.s3-search')!);
       expect(sh.openPalette).toHaveBeenCalled();
       // 3: nav
       const navs = [...side.querySelectorAll('.s3-nav .nav')];
       expect(navs.map((n) => n.querySelector('.n')?.textContent)).toEqual([
-        '看板',
-        '等我处理',
-        '未归类',
-        '文档',
+        'Board',
+        'Needs me',
+        'Unsorted',
+        'Docs',
         'Worktree',
       ]);
       expect(navs[1]!.querySelector('.c.warn')).toHaveTextContent('3');
@@ -81,17 +81,17 @@ describe('board design B chrome', () => {
       ).not.toBeNull();
       expect(side.querySelector('.reqc img')).toBeNull();
       expect([...side.querySelectorAll('.reqc .rs.warn')].map((x) => x.textContent)).toContain(
-        '等你处理',
+        'Needs you',
       );
-      // 5: 近 24 小时: events, the data sources (the fixture's GitHub source is rate limited), 24 bars
-      expect(side.querySelector('.actl')).toHaveTextContent('7 次事件');
+      // 5: Last 24 hours: events, the data sources (the fixture's GitHub source is rate limited), 24 bars
+      expect(side.querySelector('.actl')).toHaveTextContent('7 events');
       const hst = side.querySelector('.hst')!;
       expect(hst).toHaveClass('warn');
       fireEvent.click(hst);
       const req = pick.mock.calls[0]![0];
       expect(req.groups.map((g: { label: string }) => g.label)).toEqual([
-        '数据源',
-        'Agent 档位（点一下去设置）',
+        'Data sources',
+        'Agent profiles (click to open settings)',
       ]);
       req.onPick('a:opus');
       expect(push).toHaveBeenCalledWith('/settings');
@@ -99,13 +99,13 @@ describe('board design B chrome', () => {
       expect(bars).toHaveLength(24);
       expect(bars.filter((x) => x.classList.contains('on'))).toHaveLength(2);
       expect((bars[3] as HTMLElement).style.height).toBe('40px');
-      // 6: you, this machine, the version, 设置
-      expect(side.querySelector('.me')).toHaveTextContent(`本机Agent Hub ${b.version}`);
+      // 6: you, this machine, the version, Settings
+      expect(side.querySelector('.me')).toHaveTextContent(`This machineAgent Hub ${b.version}`);
       expect(side.querySelector('.me .gear')).toHaveAttribute('href', '/settings');
       expect(container.querySelector('.agent, .health, .side-foot')).toBeNull();
     });
   }
-  it('board-v2 filter bar: agent avatars filter by tier; 仓库 and 分组 are pickers', () => {
+  it('board-v2 filter bar: agent avatars filter by tier; Repo and Group are pickers', () => {
     const pick = vi.fn();
     const { container } = render(
       <Wrap skin="board-v2">
@@ -138,10 +138,10 @@ describe('board design B chrome', () => {
     expect(window.location.search).toBe('?agent=codex');
     fireEvent.click(container.querySelectorAll<HTMLButtonElement>('.agents .agav')[2]!);
     expect(useUrlState.getState().agent).toBe('');
-    expect(container.querySelector('#facet-group')).toHaveTextContent('分组：需求 ▾');
+    expect(container.querySelector('#facet-group')).toHaveTextContent('Group: Requirement ▾');
     expect(container.querySelector('#facet-group')).toHaveClass('on');
     fireEvent.click(container.querySelector('#facet-repo')!);
-    expect(pick.mock.calls[0]![0].title).toBe('按仓库筛选');
+    expect(pick.mock.calls[0]![0].title).toBe('Filter by repo');
     pick.mock.calls[0]![0].onPick('h5');
     expect(useUrlState.getState().repo).toBe('h5');
     fireEvent.click(container.querySelector('#facet-group')!);
@@ -180,11 +180,11 @@ describe('project switcher (P2)', () => {
       ];
       const total = spaced.issues.filter((i) => !i.archived).length;
       expect(items.map((x) => x.textContent)).toEqual([
-        `全部项目${total}`,
+        `All projects${total}`,
         'SHShop27',
         'AGAgent Hub2',
       ]);
-      expect(items[0]!.querySelector('svg.spmk')).not.toBeNull(); // 全部项目 is a four-square grid now (2026-12-20)
+      expect(items[0]!.querySelector('svg.spmk')).not.toBeNull(); // All projects is a four-square grid now (2026-12-20)
       expect(items[0]).toHaveClass('on');
       fireEvent.click(items[2]!);
       expect(window.location.search).toBe('?space=HUB');
@@ -195,7 +195,7 @@ describe('project switcher (P2)', () => {
         String(spaced.issues.filter((i) => !i.archived && i.space === 'HUB').length),
       );
       expect([...container.querySelectorAll('.reqc .rn')].map((n) => n.textContent)).toEqual([
-        'Agent Hub 本地工作台',
+        'Agent Hub local workspace',
       ]);
     });
   }

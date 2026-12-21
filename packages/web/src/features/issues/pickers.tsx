@@ -154,7 +154,7 @@ export function useIssuePickers(board: Board | undefined) {
     [pick, act],
   );
 
-  /** 类型 (design H1): the user's pick always wins over the agent's; 跟随自动 hands it back to agent / AI / rules. */
+  /** Type (design H1): the user's pick always wins over the agent's; Follow automatic hands it back to agent / AI / rules. */
   const category = useCallback(
     (anchor: HTMLElement, i: Issue) => {
       const { cat, src } = categoryOf(i);

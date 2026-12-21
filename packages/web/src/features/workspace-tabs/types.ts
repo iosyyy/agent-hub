@@ -137,7 +137,7 @@ export type SettingsData = {
   locked?: Record<string, boolean>;
   switches: Record<string, boolean>;
   executors?: ExecutorInfo[];
-  /** The user's config file (<data>/config.json), for the "只能在 … 里改" notes. */
+  /** The user's config file (<data>/config.json), for the "can only be changed in …" notes. */
   config_path?: string;
   /** The deployed skin and the ones available (docs/api-v3.md § L); PATCH {ui: {skin}} saves it. */
   ui?: {

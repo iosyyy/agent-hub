@@ -29,13 +29,13 @@ describe('workspace http helpers', () => {
     const fetchMock = vi.fn(async (_u: string, init?: RequestInit) =>
       init?.method === 'DELETE'
         ? new Response('{"ok":true}')
-        : new Response('{"ok":false,"error":"这个分支还没有 PR"}', { status: 404 }),
+        : new Response('{"ok":false,"error":"This branch has no PR yet"}', { status: 404 }),
     );
     vi.stubGlobal('fetch', fetchMock);
     await del('/api/v2/workspaces/w_1?confirm=1', { confirm: 1 });
     expect(fetchMock.mock.calls[0]![1]).toMatchObject({ method: 'DELETE', body: '{"confirm":1}' });
     await expect(getJson('/api/v2/workspaces/w_1/git/pr/comments')).rejects.toMatchObject({
-      message: '这个分支还没有 PR',
+      message: 'This branch has no PR yet',
       status: 404,
     });
   });

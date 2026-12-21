@@ -19,19 +19,19 @@ describe('board-v2 skin renders the draft markup', () => {
     const { container } = inSkin(
       'board-v2',
       <>
-        <Button variant="primary">派发</Button>
-        <Button>停止</Button>
-        <Button variant="text">＋ 关联</Button>
+        <Button variant="primary">Dispatch</Button>
+        <Button>Stop</Button>
+        <Button variant="text">+ Link</Button>
       </>,
     );
-    expect(container.querySelector('button.btn.pri')).toHaveTextContent('派发');
-    expect(container.querySelector('button.btn:not(.pri)')).toHaveTextContent('停止');
-    expect(container.querySelector('button.link.linkbtn')).toHaveTextContent('＋ 关联');
+    expect(container.querySelector('button.btn.pri')).toHaveTextContent('Dispatch');
+    expect(container.querySelector('button.btn:not(.pri)')).toHaveTextContent('Stop');
+    expect(container.querySelector('button.link.linkbtn')).toHaveTextContent('+ Link');
     expect(container.querySelector('md-filled-button')).toBeNull();
   });
 
   it('a Button with href is a link', () => {
-    const { container } = inSkin('board-v2', <Button href="claude://x">在 Claude 里打开</Button>);
+    const { container } = inSkin('board-v2', <Button href="claude://x">Open in Claude</Button>);
     expect(container.querySelector('a.btn')).toHaveAttribute('href', 'claude://x');
   });
 
@@ -48,11 +48,11 @@ describe('board-v2 skin renders the draft markup', () => {
     const { container } = inSkin(
       'board-v2',
       <>
-        <Fab label="新建任务" />
-        <IconButton icon="notifications" glyph="🔔" label="通知" badge={3} />
+        <Fab label="New task" />
+        <IconButton icon="notifications" glyph="🔔" label="Notifications" badge={3} />
       </>,
     );
-    expect(container.querySelector('button.create')).toHaveTextContent('＋ 新建任务');
+    expect(container.querySelector('button.create')).toHaveTextContent('＋ New task');
     expect(container.querySelector('.ibtn .b')).toHaveTextContent('3');
   });
 
@@ -69,13 +69,13 @@ describe('board-v2 skin renders the draft markup', () => {
       <Tabs
         active="board"
         items={[
-          { id: 'board', label: '看板', href: '/' },
-          { id: 'timeline', label: '时间线', disabled: true },
+          { id: 'board', label: 'Board', href: '/' },
+          { id: 'timeline', label: 'Timeline', disabled: true },
         ]}
       />,
     );
-    expect(container.querySelector('a.tab.on')).toHaveTextContent('看板');
-    expect(container.querySelector('span.tab.off')).toHaveTextContent('时间线');
+    expect(container.querySelector('a.tab.on')).toHaveTextContent('Board');
+    expect(container.querySelector('span.tab.off')).toHaveTextContent('Timeline');
   });
 });
 
@@ -85,16 +85,16 @@ describe('material3 skin renders Material Web elements', () => {
       'material3',
       <>
         <Button variant="primary" icon="send">
-          派发
+          Dispatch
         </Button>
-        <Button>停止</Button>
-        <Button variant="text">取消</Button>
+        <Button>Stop</Button>
+        <Button variant="text">Cancel</Button>
       </>,
     );
-    expect(container.querySelector('md-filled-button')).toHaveTextContent('派发');
+    expect(container.querySelector('md-filled-button')).toHaveTextContent('Dispatch');
     expect(container.querySelector('md-filled-button .sym[slot="icon"]')).toHaveTextContent('send');
-    expect(container.querySelector('md-outlined-button')).toHaveTextContent('停止');
-    expect(container.querySelector('md-text-button')).toHaveTextContent('取消');
+    expect(container.querySelector('md-outlined-button')).toHaveTextContent('Stop');
+    expect(container.querySelector('md-text-button')).toHaveTextContent('Cancel');
     expect(container.querySelector('.btn')).toBeNull();
   });
 
@@ -113,11 +113,11 @@ describe('material3 skin renders Material Web elements', () => {
     const { container } = inSkin(
       'material3',
       <>
-        <Fab label="新建任务" />
-        <IconButton icon="notifications" label="通知" badge={3} />
+        <Fab label="New task" />
+        <IconButton icon="notifications" label="Notifications" badge={3} />
       </>,
     );
-    expect(container.querySelector('md-fab')?.getAttribute('label')).toBe('新建任务');
+    expect(container.querySelector('md-fab')?.getAttribute('label')).toBe('New task');
     expect(container.querySelector('md-icon-button md-icon')).toHaveTextContent('notifications');
     expect(container.querySelector('.badge-wrap .badge')).toHaveTextContent('3');
   });
@@ -125,7 +125,7 @@ describe('material3 skin renders Material Web elements', () => {
   it('Card keeps the shared .card markup and adds a ripple', () => {
     const { container } = inSkin(
       'material3',
-      <Card label="任务" selected>
+      <Card label="Tasks" selected>
         x
       </Card>,
     );

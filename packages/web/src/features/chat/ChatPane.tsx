@@ -276,7 +276,7 @@ export type ChatPaneProps = {
   onClose?: () => void;
 };
 
-/** The chat pane (docs/api-v3.md § K; design/v2-workspace.html 5 · design/board-m3.html 2 聊天栏). */
+/** The chat pane (docs/api-v3.md § K; design/v2-workspace.html 5 · design/board-m3.html 2 chat pane). */
 export function ChatPane({
   chatId: givenId = '',
   wid = '',
@@ -355,7 +355,7 @@ export function ChatPane({
       ? caps.default_budget_usd
       : null;
   const prev = useIssueChats(fresh ? iid : '');
-  // a new chat with no workspace behind it (⌘K / board "新对话") needs a repo to run in
+  // a new chat with no workspace behind it (⌘K / board "New chat") needs a repo to run in
   const repos = (caps?.repos ?? []).filter((r) => r.path);
   const needRepo = fresh && !wid && !workspace;
   const [repoPick, setRepo] = useState('');

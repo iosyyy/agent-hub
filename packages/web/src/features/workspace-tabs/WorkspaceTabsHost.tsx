@@ -9,7 +9,7 @@ import { useDiffFiles } from '../changes/queries';
 import { type WorkspaceTab, workspaceTabs } from './registry';
 import { useWorkspace } from './workspace';
 
-/** The tabs that apply to this workspace, with the changes count on 改动 once it is known. */
+/** The tabs that apply to this workspace, with the changes count on Changes once it is known. */
 export function useWorkspaceTabs(wid: string): { tabs: WorkspaceTab[]; items: TabItem[] } {
   const { workspace } = useWorkspace(wid);
   const tabs = workspace

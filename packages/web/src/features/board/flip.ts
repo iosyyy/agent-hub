@@ -1,4 +1,4 @@
-// Cards that change place by themselves (a refresh moves 进行中 → 已完成, a lane change, a new task, an archived one)
+// Cards that change place by themselves (a refresh moves In progress → Done, a lane change, a new task, an archived one)
 // animate instead of jumping: FLIP for moves (measure the old place, render in the new one, animate the transform
 // back to none), a fade / scale in for new cards and a fade out for removed ones. A move the user made — a drop, the
 // keyboard or the "Move to" menu — is marked and not animated, neither the optimistic move nor the refresh after it.

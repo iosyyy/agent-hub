@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>方向 B：A + 按需求泳道</title>
+<title>Direction B: A + lanes per requirement</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -16,37 +16,37 @@ a{color:#579dff}a:hover{color:#85b8ff}
 <div style="width: 1440px; height: 1000px; box-sizing: border-box; background: #1f1f21; color: #cecfd2; font-family: -apple-system, 'PingFang SC', 'Segoe UI', sans-serif; font-size: 14px; line-height: 20px; display: flex; flex-direction: column">
   <header style="height: 56px; flex: none; display: flex; align-items: center; gap: 16px; padding: 0 20px; border-bottom: 1px solid #2e2f32">
     <div style="display: flex; align-items: center; gap: 8px; font-weight: 650; color: #e6e7ea"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#4bce97"></rect><rect x="6" y="6" width="3" height="12" rx="1.5" fill="#1f1f21"></rect><rect x="11" y="6" width="3" height="8" rx="1.5" fill="#1f1f21"></rect><circle cx="17.5" cy="7.5" r="1.8" fill="#1f1f21"></circle></svg>Agent Hub</div>
-    <label style="flex: 1; max-width: 640px; margin: 0 auto; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid #3d3f43; border-radius: 6px; color: #8c8f97; font-size: 14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>搜索需求、任务、对话原话、PR、分支<span style="margin-left: auto; font-size: 11px; border: 1px solid #3d3f43; border-radius: 4px; padding: 0 5px">⌘K</span></label>
-    <button type="button" style="height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: #579dff; color: #1f1f21; font-weight: 600; font-size: 14px; line-height: 20px; font-family: inherit">＋ 新建任务</button>
+    <label style="flex: 1; max-width: 640px; margin: 0 auto; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid #3d3f43; border-radius: 6px; color: #8c8f97; font-size: 14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Search requirements, tasks, conversation text, PRs, branches<span style="margin-left: auto; font-size: 11px; border: 1px solid #3d3f43; border-radius: 4px; padding: 0 5px">⌘K</span></label>
+    <button type="button" style="height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: #579dff; color: #1f1f21; font-weight: 600; font-size: 14px; line-height: 20px; font-family: inherit">+ New task</button>
   </header>
   <div style="flex: 1; display: flex; min-height: 0">
-    <nav aria-label="导航" style="width: 240px; flex: none; border-right: 1px solid #2e2f32; padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; font-size: 14px">
-      <a href="#" style="display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 6px; background: #1c2b41; color: #85b8ff; text-decoration: none">全部需求<span>48</span></a>
-      <a href="#" style="display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 6px; color: #cecfd2; text-decoration: none">等我处理<span style="color: #f5cd47">3</span></a>
-      <a href="#" style="display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 6px; color: #cecfd2; text-decoration: none">未归类<span style="color: #a9abaf">41</span></a>
-      <div style="margin: 14px 10px 4px; font-size: 12px; font-weight: 500; color: #a9abaf">需求</div>
+    <nav aria-label="Navigation" style="width: 240px; flex: none; border-right: 1px solid #2e2f32; padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; font-size: 14px">
+      <a href="#" style="display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 6px; background: #1c2b41; color: #85b8ff; text-decoration: none">All requirements<span>48</span></a>
+      <a href="#" style="display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 6px; color: #cecfd2; text-decoration: none">Needs me<span style="color: #f5cd47">3</span></a>
+      <a href="#" style="display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 6px; color: #cecfd2; text-decoration: none">Unsorted<span style="color: #a9abaf">41</span></a>
+      <div style="margin: 14px 10px 4px; font-size: 12px; font-weight: 500; color: #a9abaf">Requirement</div>
       <sc-for list="{{projects}}" as="p" hint-placeholder-count="3">
         <a href="#" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; color: #cecfd2; text-decoration: none"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{p.color}}; flex: none"></span><span style="flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">{{p.name}}</span><span style="color: #a9abaf">{{p.n}}</span></a>
       </sc-for>
-      <div style="margin-top: auto; padding: 8px 10px; font-size: 12px; color: #a9abaf; display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #4bce97"></span>数据源正常 · 详情</div>
+      <div style="margin-top: auto; padding: 8px 10px; font-size: 12px; color: #a9abaf; display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #4bce97"></span>Data sources OK · details</div>
     </nav>
     <main style="flex: 1; min-width: 0; padding: 16px 24px 0; display: flex; flex-direction: column; gap: 14px">
-      <div style="font-size: 12px; color: #a9abaf">需求 / 全部需求</div>
-      <h1 style="margin: -6px 0 0; font-size: 20px; line-height: 24px; font-weight: 650; color: #e6e7ea">看板</h1>
-      <div role="tablist" aria-label="视图" style="display: flex; gap: 20px; border-bottom: 1px solid #2e2f32; font-size: 14px">
-        <span role="tab" aria-selected="true" style="padding: 0 0 8px; color: #85b8ff; border-bottom: 2px solid #85b8ff; display: flex; gap: 6px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"></rect><rect x="10" y="4" width="5" height="11" rx="1"></rect><rect x="17" y="4" width="4" height="7" rx="1"></rect></svg>看板</span>
-        <span role="tab" style="padding: 0 0 8px; display: flex; gap: 6px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>列表</span>
-        <span role="tab" style="padding: 0 0 8px; display: flex; gap: 6px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-4"></path></svg>PR 与 CI</span>
-        <span role="tab" style="padding: 0 0 8px; display: flex; gap: 6px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>时间线</span>
+      <div style="font-size: 12px; color: #a9abaf">Requirement / All requirements</div>
+      <h1 style="margin: -6px 0 0; font-size: 20px; line-height: 24px; font-weight: 650; color: #e6e7ea">Board</h1>
+      <div role="tablist" aria-label="View" style="display: flex; gap: 20px; border-bottom: 1px solid #2e2f32; font-size: 14px">
+        <span role="tab" aria-selected="true" style="padding: 0 0 8px; color: #85b8ff; border-bottom: 2px solid #85b8ff; display: flex; gap: 6px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"></rect><rect x="10" y="4" width="5" height="11" rx="1"></rect><rect x="17" y="4" width="4" height="7" rx="1"></rect></svg>Board</span>
+        <span role="tab" style="padding: 0 0 8px; display: flex; gap: 6px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>List</span>
+        <span role="tab" style="padding: 0 0 8px; display: flex; gap: 6px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-4"></path></svg>PRs & CI</span>
+        <span role="tab" style="padding: 0 0 8px; display: flex; gap: 6px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>Timeline</span>
       </div>
       <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-        <label style="width: 200px; height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid #3d3f43; border-radius: 6px; color: #8c8f97"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>筛选看板</label>
+        <label style="width: 200px; height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid #3d3f43; border-radius: 6px; color: #8c8f97"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Filter the board</label>
         <div style="display: flex"><span style="width: 28px; height: 28px; border-radius: 50%; background: #e2825f; color: #1f1f21; font-weight: 700; font-size: 12px; line-height: 28px; text-align: center; border: 2px solid #1f1f21">O</span><span style="width: 28px; height: 28px; border-radius: 50%; background: #b8acf6; color: #1f1f21; font-weight: 700; font-size: 12px; line-height: 28px; text-align: center; border: 2px solid #1f1f21; margin-left: -6px">S</span><span style="width: 28px; height: 28px; border-radius: 50%; background: #dcdfe4; color: #1f1f21; font-weight: 700; font-size: 12px; line-height: 28px; text-align: center; border: 2px solid #1f1f21; margin-left: -6px">C</span></div>
-        <button type="button" style="height: 32px; padding: 0 10px; border: 1px solid #3d3f43; border-radius: 6px; background: none; color: #cecfd2; font-size: 14px; font-family: inherit">仓库</button>
-        <button type="button" style="height: 32px; padding: 0 10px; border: 1px solid #3d3f43; border-radius: 6px; background: none; color: #cecfd2; font-size: 14px; font-family: inherit">优先级</button>
-        <button type="button" style="height: 32px; padding: 0 10px; border: 1px solid #3d3f43; border-radius: 6px; background: none; color: #cecfd2; font-size: 14px; font-family: inherit">标签</button>
-        <button type="button" style="height: 32px; padding: 0 10px; border: 1px solid #85b8ff; border-radius: 6px; background: #1c2b41; color: #85b8ff; font-size: 14px; font-family: inherit">分组：需求 ▾</button>
-        <button type="button" style="margin-left: auto; height: 32px; padding: 0 10px; border: 1px solid #3d3f43; border-radius: 6px; background: none; color: #cecfd2; font-size: 14px; font-family: inherit">只看等我的</button>
+        <button type="button" style="height: 32px; padding: 0 10px; border: 1px solid #3d3f43; border-radius: 6px; background: none; color: #cecfd2; font-size: 14px; font-family: inherit">Repo</button>
+        <button type="button" style="height: 32px; padding: 0 10px; border: 1px solid #3d3f43; border-radius: 6px; background: none; color: #cecfd2; font-size: 14px; font-family: inherit">Priority</button>
+        <button type="button" style="height: 32px; padding: 0 10px; border: 1px solid #3d3f43; border-radius: 6px; background: none; color: #cecfd2; font-size: 14px; font-family: inherit">Tags</button>
+        <button type="button" style="height: 32px; padding: 0 10px; border: 1px solid #85b8ff; border-radius: 6px; background: #1c2b41; color: #85b8ff; font-size: 14px; font-family: inherit">Group: Requirement ▾</button>
+        <button type="button" style="margin-left: auto; height: 32px; padding: 0 10px; border: 1px solid #3d3f43; border-radius: 6px; background: none; color: #cecfd2; font-size: 14px; font-family: inherit">Only mine to handle</button>
       </div>
       <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 0 2px">
         <sc-for list="{{heads}}" as="h" hint-placeholder-count="5"><div style="font-size: 12px; line-height: 16px; font-weight: 500; color: #a9abaf; padding: 0 6px">{{h.name}} {{h.n}}</div></sc-for>
@@ -54,7 +54,7 @@ a{color:#579dff}a:hover{color:#85b8ff}
       <div style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px">
         <sc-for list="{{lanes}}" as="l" hint-placeholder-count="3">
           <section style="display: flex; flex-direction: column; gap: 6px">
-            <button type="button" aria-expanded="{{l.open}}" style="align-self: flex-start; display: flex; align-items: center; gap: 8px; border: 0; background: none; color: #cecfd2; font-size: 13px; font-weight: 600; font-family: inherit; padding: 4px 2px"><span style="color: #a9abaf">{{l.arrow}}</span><span style="width: 10px; height: 10px; border-radius: 3px; background: {{l.color}}"></span>{{l.name}}<span style="font-weight: 500; color: #a9abaf">{{l.n}} 个任务</span><sc-if value="{{l.wait}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 500; color: #f5cd47">· {{l.wait}}</span></sc-if></button>
+            <button type="button" aria-expanded="{{l.open}}" style="align-self: flex-start; display: flex; align-items: center; gap: 8px; border: 0; background: none; color: #cecfd2; font-size: 13px; font-weight: 600; font-family: inherit; padding: 4px 2px"><span style="color: #a9abaf">{{l.arrow}}</span><span style="width: 10px; height: 10px; border-radius: 3px; background: {{l.color}}"></span>{{l.name}}<span style="font-weight: 500; color: #a9abaf">{{l.n}} tasks</span><sc-if value="{{l.wait}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 500; color: #f5cd47">· {{l.wait}}</span></sc-if></button>
             <sc-if value="{{l.cols}}" hint-placeholder-val="{{ true }}">
               <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; align-items: start">
                 <sc-for list="{{l.cols}}" as="c" hint-placeholder-count="5">
@@ -84,23 +84,23 @@ class Component extends DCLogic {
     const cols = (todo, wait, run, rev, done) => [todo, wait, run, rev, done].map((cards) => ({ cards }));
     return {
       projects: [
-        { name: 'SHOP-033：EUR 订单进结算配置变成 USD', n: 2, color: '#5fb3f9' },
-        { name: '请接手 Robin 的聊天、订阅 和售后优化', n: 4, color: '#7aa2f7' },
-        { name: 'LT-07 系统撤掉的退款单仍是 PENDING', n: 1, color: '#5fb3f9' },
+        { name: 'SHOP-033: EUR orders turn into USD in the checkout config', n: 2, color: '#5fb3f9' },
+        { name: 'Please take over Robin’s chat, subscription and after-sales optimisation', n: 4, color: '#7aa2f7' },
+        { name: 'LT-07 refunds cancelled by the system stay PENDING', n: 1, color: '#5fb3f9' },
       ],
-      heads: [{ name: '待办', n: 0 }, { name: '等你处理', n: 3 }, { name: '进行中', n: 1 }, { name: '待 review', n: 0 }, { name: '已完成', n: 10 }],
+      heads: [{ name: 'To do', n: 0 }, { name: 'Needs you', n: 3 }, { name: 'In progress', n: 1 }, { name: 'In review', n: 0 }, { name: 'Done', n: 10 }],
       lanes: [
-        { name: '未归类', color: '#626f86', n: 41, arrow: '▾', open: 'true', wait: '3 个等你处理', cols: cols([],
-          [{ title: 'shop新需求prd', needs: 're-add #3123 to the merge queue', meta: 'backend', ...S, live: true },
-           { title: 'datalake 的 Orders 总数改读计数表', needs: '开通 dev 对 acme/datalake 的写权限，或请 Tomin 用补丁代推', meta: 'backend', ...O, live: true },
-           { title: 'acme-data 索引提交', needs: '给这个账号开 datalake 写权限，或直接用 patch 开 PR', meta: 'backend', ...O, live: true }],
-          [{ title: '本地agent- dashboard', meta: 'backend', ...O, live: true }], [],
+        { name: 'Unsorted', color: '#626f86', n: 41, arrow: '▾', open: 'true', wait: '3 need you', cols: cols([],
+          [{ title: 'shop new requirement prd', needs: 're-add #3123 to the merge queue', meta: 'backend', ...S, live: true },
+           { title: 'datalake Orders total reads the counter table', needs: 'Grant dev write access to acme/datalake, or ask Tomin to push a patch', meta: 'backend', ...O, live: true },
+           { title: 'acme-data index commit', needs: 'Grant this account datalake write access, or open a PR from a patch', meta: 'backend', ...O, live: true }],
+          [{ title: 'Local agent dashboard', meta: 'backend', ...O, live: true }], [],
           [{ title: 'Codex · acme-backend', meta: 'backend', ...C }]) },
-        { name: 'SHOP-033：EUR 订单进结算配置变成 USD', color: '#5fb3f9', n: 2, arrow: '▾', open: 'true', cols: cols([], [], [], [],
-          [{ title: 'SHOP-033：EUR 订单进结算配置变成 USD', meta: 'backend', ...O },
+        { name: 'SHOP-033: EUR orders turn into USD in the checkout config', color: '#5fb3f9', n: 2, arrow: '▾', open: 'true', cols: cols([], [], [], [],
+          [{ title: 'SHOP-033: EUR orders turn into USD in the checkout config', meta: 'backend', ...O },
            { title: 'Codex · acme-h5-wt-shop-033', meta: 'h5', ...C }]) },
-        { name: '请接手 Robin 的聊天、订阅 和售后优化', color: '#7aa2f7', n: 4, arrow: '▸', open: 'false' },
-        { name: 'LT-07 系统撤掉的退款单仍是 PENDING', color: '#5fb3f9', n: 1, arrow: '▸', open: 'false' },
+        { name: 'Please take over Robin’s chat, subscription and after-sales optimisation', color: '#7aa2f7', n: 4, arrow: '▸', open: 'false' },
+        { name: 'LT-07 refunds cancelled by the system stay PENDING', color: '#5fb3f9', n: 1, arrow: '▸', open: 'false' },
       ],
     };
   }

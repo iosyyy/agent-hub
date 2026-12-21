@@ -103,7 +103,7 @@ button.stchip:hover {
   filter: brightness(1.15);
 }
 
-/* ---- status chips (artboard: 完成 / 进行中 / 待办) ---- */
+/* ---- status chips (artboard: Done / In progress / To do) ---- */
 :root .stchip.stchip {
   display: inline-block;
   padding: 2px 8px;
@@ -645,7 +645,7 @@ button.stchip:hover {
   overflow: hidden;
 }
 
-/* ---- 由 agent 选 (panel rows) ---- */
+/* ---- chosen by the agent (panel rows) ---- */
 .bytag {
   display: inline-block;
   margin-left: 6px;
@@ -674,7 +674,7 @@ button.stchip:hover {
   box-shadow: inset 0 2px 0 var(--red);
 }
 
-/* ---- 估算 in the panel ---- */
+/* ---- Estimate in the panel ---- */
 .est-in {
   width: 72px;
   background: var(--card);
@@ -707,7 +707,7 @@ button.stchip:hover {
   padding: 6px 0;
 }
 
-/* ---- 设置 › 列上限 ---- */
+/* ---- Settings › Column limits ---- */
 .wipgrid {
   display: flex;
   flex-wrap: wrap;

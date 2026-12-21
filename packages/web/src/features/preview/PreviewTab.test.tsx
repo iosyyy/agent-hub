@@ -35,7 +35,7 @@ describe('checkPreview', () => {
       expect(r.src, bad).toBe('');
       expect(r.why, bad).toBeTruthy();
     }
-    expect(checkPreview(dev('http://127.0.0.1:18800/x'), APP).why).toContain('和看板同源');
+    expect(checkPreview(dev('http://127.0.0.1:18800/x'), APP).why).toContain('same origin as the board');
   });
 });
 
@@ -48,13 +48,13 @@ describe('PreviewTab', () => {
       'GET /api/v2/repos/agent-hub': { name: 'agent-hub' },
     });
     const { container } = renderUi(<PreviewTab issueId="i" workspaceId="w_r_hub12a" />);
-    const frame = (await screen.findByTitle('dev 预览')) as HTMLIFrameElement;
+    const frame = (await screen.findByTitle('dev preview')) as HTMLIFrameElement;
     expect(frame).toHaveAttribute('src', 'http://127.0.0.1:18826/');
     expect(frame).toHaveAttribute(
       'sandbox',
       'allow-scripts allow-forms allow-popups allow-same-origin',
     );
-    fireEvent.click(screen.getByRole('button', { name: '手机 390' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Phone 390' }));
     expect(frame.style.width).toBe('390px');
     expect(container.querySelector('a.btn')).toHaveAttribute('href', 'http://127.0.0.1:18826/');
   });
@@ -65,7 +65,7 @@ describe('PreviewTab', () => {
       'GET /api/v2/repos/agent-hub': { name: 'agent-hub' },
     });
     const { container } = renderUi(<PreviewTab issueId="i" workspaceId="w_r_hub12a" />);
-    await screen.findByText(/不在这里显示/);
+    await screen.findByText(/not shown here/);
     expect(container.querySelector('iframe')).toBeNull();
     expect(container.querySelector('a.btn')).toBeNull();
   });

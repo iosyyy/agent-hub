@@ -25,22 +25,22 @@ describe('IssueCard', () => {
     expect(need).toHaveTextContent(waiting.needs!);
     expect(need.textContent).not.toContain('✋');
     expect(card.querySelector('.proj span')).toHaveTextContent('ACME-1949');
-    // the meta row like Jira: category icon first (design H1; repo h5 -> 前端), the task ID, priority, the agent's logo
+    // the meta row like Jira: category icon first (design H1; repo h5 -> frontend), the task ID, priority, the agent's logo
     const first = card.querySelector('.meta')!.firstElementChild!;
     expect(first).toHaveClass('catic');
     expect(first).toHaveAttribute('data-cat', 'frontend');
-    expect(first).toHaveAttribute('aria-label', '类型：前端（按仓库）');
+    expect(first).toHaveAttribute('aria-label', 'Type: Frontend (by repo)');
     expect(card.querySelector('.meta .k')).toHaveTextContent('ACME-1949');
     expect(card.querySelector('.meta .mt')).toBeNull(); // no open PR
     expect(card.querySelector('.meta .cring')).toHaveTextContent('38%');
     const av = card.querySelector('.meta .av')!;
     expect(av.querySelector('svg.agent-logo')).toHaveAttribute('data-vendor', 'claude');
-    expect(av).toHaveAttribute('title', 'Sonnet 5.5 · 派发'); // the live hub run, not the older Desktop chat
+    expect(av).toHaveAttribute('title', 'Sonnet 5.5 · Dispatch'); // the live hub run, not the older Desktop chat
     expect(card.querySelector('.meta .av .lv')).not.toBeNull(); // a live Sonnet conversation
-    // moved to the panel (design B): no last step, no 在跑 text, no 自动归入 / 固定 / 推断 tags, no bar
+    // moved to the panel (design B): no last step, no running text, no auto-filed / pinned / inferred tags, no bar
     expect(card.querySelector('.last')).toBeNull();
     expect(card.querySelector('.ctx')).toBeNull();
-    expect(card.textContent).not.toContain('在跑');
+    expect(card.textContent).not.toContain('running');
     expect(card.querySelector('md-ripple')).toBeNull();
     fireEvent.click(card);
     expect(onOpen).toHaveBeenCalledWith(waiting.id);
@@ -104,8 +104,8 @@ describe('IssueCard', () => {
     expect(meta.querySelector('.av .lv')).not.toBeNull();
     expect(card.querySelector('.cring')).not.toBeNull(); // ungrouped, waiting: the context ring
     expect([...card.querySelectorAll('.tags .lbl')].map((x) => x.textContent)).toEqual([
-      '前端',
-      '上线',
+      'Frontend',
+      'Release',
     ]);
     expect(card.querySelector('md-ripple')).not.toBeNull();
     // the old M3-only content is gone
@@ -122,11 +122,11 @@ describe('IssueCard', () => {
     );
     expect(container.querySelector('.meta .picon.urgent')).toHaveTextContent('⇈');
     expect([...container.querySelectorAll('.tags .lbl')].map((x) => x.textContent)).toEqual([
-      '前端',
-      '上线',
+      'Frontend',
+      'Release',
     ]);
-    expect(getByText(/等你批准：Bash/)).toBeInTheDocument();
-    fireEvent.click(getByText(/等你批准：Bash/));
+    expect(getByText(/Waiting for your approval: Bash/)).toBeInTheDocument();
+    fireEvent.click(getByText(/Waiting for your approval: Bash/));
     expect(onOpen).toHaveBeenCalledWith(waiting.id);
   });
 
@@ -175,7 +175,7 @@ describe('IssueCard', () => {
     expect(container.querySelector('.meta .catic')).toHaveAttribute('data-cat', 'backend');
     const pi = container.querySelector('.meta .picon')!;
     expect(pi).toHaveClass('none');
-    expect(pi).toHaveAttribute('title', '优先级：未定');
+    expect(pi).toHaveAttribute('title', 'Priority: not set');
     const codex = b.issues.find((i) => i.id === 'i_codex_ckb')!;
     const r2 = render(
       <Wrap skin="board-v2">
@@ -205,7 +205,7 @@ describe('IssueCard', () => {
     );
     const subs = container.querySelector('.meta .subs')!;
     expect(subs).toHaveTextContent('☰ 2/2');
-    expect(subs).toHaveAttribute('title', '子任务：2 个完成，共 2 个');
+    expect(subs).toHaveAttribute('title', 'Subtasks: 2 of 2 done');
     expect(subs.previousElementSibling).toHaveClass('k'); // right after the ID
     expect(container.querySelector('.par')).toBeNull();
     const onOpen = vi.fn();
@@ -223,7 +223,7 @@ describe('IssueCard', () => {
     expect(r2.container.querySelector('.subs')).toBeNull();
   });
 
-  it("Enter or a click on the card's 移到… button does not open the card", () => {
+  it("Enter or a click on the card's Move to… button does not open the card", () => {
     const onOpen = vi.fn();
     const { container } = render(
       <Wrap>
@@ -231,7 +231,7 @@ describe('IssueCard', () => {
       </Wrap>,
     );
     const btn = container.querySelector('.card .cmove') as HTMLButtonElement;
-    expect(btn).toHaveTextContent('移到…');
+    expect(btn).toHaveTextContent('Move to…');
     btn.focus();
     fireEvent.keyDown(btn, { key: 'Enter' });
     fireEvent.click(btn);

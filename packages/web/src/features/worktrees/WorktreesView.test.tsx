@@ -43,9 +43,9 @@ describe('worktrees helpers', () => {
         dry_run: false,
         would_remove: [],
         removed: [orphan],
-        kept: [{ ...orphan, note: '有没提交的改动' }],
+        kept: [{ ...orphan, note: 'has uncommitted changes' }],
       }),
-    ).toBe('删掉了 1 个孤儿 worktree；保留 1 个（有没提交的改动）。分支都保留。');
+    ).toBe('Deleted 1 orphan worktrees; kept 1 (has uncommitted changes). Branches are all kept.');
     vi.unstubAllGlobals();
   });
 });
@@ -66,10 +66,10 @@ describe('WorktreesView', () => {
     });
     const { container } = renderUi(<WorktreesView />);
     await screen.findByText('agent-hub/.claude/worktrees/hub-design-copy');
-    expect(container.querySelector('.title')).toHaveTextContent('2 个 · 共 496 MB1 个孤儿');
-    expect(container.querySelector('.wtr.orph')).toHaveTextContent('孤儿');
-    fireEvent.click(screen.getByRole('button', { name: '清理孤儿…' }));
-    const dlg = await screen.findByRole('dialog', { name: '清理孤儿 worktree · 预演' });
+    expect(container.querySelector('.title')).toHaveTextContent('Worktree2 · total 496 MB1 orphans');
+    expect(container.querySelector('.wtr.orph')).toHaveTextContent('orphan');
+    fireEvent.click(screen.getByRole('button', { name: 'Clean up orphans…' }));
+    const dlg = await screen.findByRole('dialog', { name: 'Clean up orphan worktrees · dry run' });
     expect(api.calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([
       { dry_run: true },
     ]);
@@ -77,8 +77,8 @@ describe('WorktreesView', () => {
       within(dlg).getByText('agent-hub/.claude/worktrees/hub-design-copy'),
     ).toBeInTheDocument();
     expect(dlg).toHaveTextContent('94 MB');
-    fireEvent.click(within(dlg).getByRole('button', { name: '确认删除 1 个' }));
-    await screen.findByText('删掉了 1 个孤儿 worktree。分支都保留。');
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Confirm deleting 1' }));
+    await screen.findByText('Deleted 1 orphan worktrees. Branches are all kept.');
     expect(api.calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([
       { dry_run: true },
       { dry_run: false },
@@ -100,20 +100,20 @@ describe('WorktreesView', () => {
     });
     renderUi(<WorktreesView />);
     await screen.findByText('agent-hub/.claude/worktrees/hub-hub-12-actions');
-    expect(screen.getAllByRole('button', { name: '终端' })[1]).toBeDisabled(); // orphan: no run to open
-    fireEvent.click(screen.getAllByRole('button', { name: '终端' })[0]!);
-    await screen.findByText('已打开 /d');
+    expect(screen.getAllByRole('button', { name: 'Terminal' })[1]).toBeDisabled(); // orphan: no run to open
+    fireEvent.click(screen.getAllByRole('button', { name: 'Terminal' })[0]!);
+    await screen.findByText('Opened /d');
     expect(api.calls.find((c) => c.url.endsWith('/open'))!.body).toEqual({ app: 'terminal' });
-    expect(screen.getByRole('link', { name: '打开' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute(
       'href',
       '/worktrees/view?wid=w_r_hub12a',
     );
-    fireEvent.click(screen.getByRole('button', { name: '删除' }));
-    const dlg = await screen.findByRole('dialog', { name: '删除这个工作区？' });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    const dlg = await screen.findByRole('dialog', { name: 'Delete this workspace?' });
     expect(api.calls.some((c) => c.method === 'DELETE')).toBe(false);
     fireEvent.click(within(dlg).getByRole('switch'));
-    fireEvent.click(within(dlg).getByRole('button', { name: '删除' }));
-    await screen.findByText('工作区已删除');
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Delete' }));
+    await screen.findByText('Workspace deleted');
     const d = api.calls.find((c) => c.method === 'DELETE')!;
     expect(d.url).toBe('/api/v2/workspaces/w_r_hub12a?confirm=1&force=1');
     expect(d.body).toEqual({ confirm: 1, force: 1 });

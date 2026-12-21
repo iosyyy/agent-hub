@@ -43,7 +43,7 @@ for (const skin of ['material3', 'board-v2'] as const) {
     await expect(card(mine)).toBeVisible();
     await watchFlips(page);
 
-    // moved elsewhere: shows up in 进行中 on the next poll, animated
+    // moved elsewhere: shows up in In progress on the next poll, animated
     const r = await page.request.post('/api/v2/_mock/move', {
       headers: { ...W, Origin: `http://127.0.0.1:${EN_PORT}` },
       data: { id: theirs, column: 'running' },

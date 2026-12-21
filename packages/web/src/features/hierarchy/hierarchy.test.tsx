@@ -16,22 +16,22 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@agent-hub/ui/lib/material', () => ({ useMaterial: (on: boolean) => on }));
 
-/** The fixture board turned into the artboard's sample: requirement HUB-R3 (theme 前端) with five tasks by category. */
+/** The fixture board turned into the artboard's sample: requirement HUB-R3 (theme Frontend) with five tasks by category. */
 function h1Board() {
   const api = stubApi({ 'PATCH /api/v2/issues/i_hub14/meta': { ok: true, changed: ['category'] } });
   const b = api.board;
   const p = b.projects.find((x) => x.id === 'p_agent-hub')!;
   Object.assign(p, {
-    theme: '前端',
+    theme: 'Frontend',
     rid: 'HUB-R3',
     space: 'HUB',
-    body: '照 Jira 做',
+    body: 'Do it like Jira',
     status: 'running',
     priority: 'medium',
     eta: { security: '2000-01-01' },
   });
   const other = b.projects.find((x) => x.id === 'p_ACME-1924')!;
-  Object.assign(other, { theme: '协作', space: 'HUB' });
+  Object.assign(other, { theme: 'Collaboration', space: 'HUB' });
   b.spaces = [
     { key: 'HUB', name: 'Agent Hub', color: '#6cc3e0', issue_count: 3, waiting: 0, running: 1 },
   ];
@@ -87,7 +87,7 @@ describe('design H1', () => {
       const first = container.querySelector('.meta')!.firstElementChild!;
       expect(first).toHaveClass('catic');
       expect(first).toHaveAttribute('data-cat', 'pm');
-      expect(first).toHaveAttribute('aria-label', '类型：产品 PM（由 agent 选）');
+      expect(first).toHaveAttribute('aria-label', 'Type: Product PM (chosen by the agent)');
     },
   );
 
@@ -95,19 +95,19 @@ describe('design H1', () => {
     const { b, mine } = h1Board();
     useUrlState.setState({ id: 'p_agent-hub' });
     renderUi(<ProjectView />);
-    expect(screen.getByText('加载中…')).toBeInTheDocument();
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
     const page = await screen.findByTestId('reqpage');
-    const tree = within(page).getByRole('navigation', { name: '主题和需求' });
-    expect(tree).toHaveTextContent('Agent Hub 的主题和需求');
+    const tree = within(page).getByRole('navigation', { name: 'Themes and requirements' });
+    expect(tree).toHaveTextContent('Agent Hub — themes and requirements');
     expect(within(tree).getByRole('link', { current: 'page' })).toHaveTextContent(
-      'Agent Hub 本地工作台',
+      'Agent Hub local workspace',
     );
-    expect(within(tree).getByRole('group', { name: '协作' })).toHaveTextContent('Welcome 与悬停卡');
-    expect(page.querySelector('.rcrumb')).toHaveTextContent('Agent Hub / 前端（主题） / HUB-R3');
-    expect(page.querySelector('.rdesc')).toHaveTextContent('照 Jira 做');
+    expect(within(tree).getByRole('group', { name: 'Collaboration' })).toHaveTextContent('Welcome and hover card');
+    expect(page.querySelector('.rcrumb')).toHaveTextContent('Agent Hub / Frontend (theme) / HUB-R3');
+    expect(page.querySelector('.rdesc')).toHaveTextContent('Do it like Jira');
     const rows = [...page.querySelectorAll('table.rtab tbody tr')];
     expect(rows).toHaveLength(mine.filter((i) => !i.archived).length);
-    // Jira's order: PM, 设计, 数据, 后端, 前端, 测试 …
+    // Jira's order: PM, Design, Data, Backend, Frontend, QA …
     const order = CATEGORIES.map((c) => c[1]);
     const shown = rows.map((r) => r.querySelector('.catchip')!.textContent!);
     expect(shown).toEqual([...shown].sort((a, z) => order.indexOf(a) - order.indexOf(z)));
@@ -115,18 +115,18 @@ describe('design H1', () => {
     expect(rows[0]!.querySelector('a.h1k')).toHaveTextContent(/^HUB-1\d$/);
     const done = mine.filter((i) => !i.archived && i.column === 'done').length;
     expect(page.querySelector('.rsec .h1r')).toHaveTextContent(
-      `${Math.round((done * 100) / rows.length)}% 完成 · 估算 ${mine.filter((i) => !i.archived).reduce((n, i) => n + (i.estimate ?? 0), 0)}`,
+      `${Math.round((done * 100) / rows.length)}% done · estimate ${mine.filter((i) => !i.archived).reduce((n, i) => n + (i.estimate ?? 0), 0)}`,
     );
     expect(page.querySelector('.rbar')).toHaveAttribute(
       'aria-label',
-      expect.stringMatching(/^完成 \d+ · 进行中 \d+ · 待办 \d+$/),
+      expect.stringMatching(/^Done \d+ · In progress \d+ · To do \d+$/),
     );
-    const side = within(page).getByRole('complementary', { name: '需求详情' });
-    expect(side.querySelector('.h1st')).toHaveTextContent('进行中');
-    expect(side.querySelector('.h1thchip')).toHaveTextContent('前端');
-    expect(side).toHaveTextContent('Agent Hub（HUB）');
-    expect(side).toHaveTextContent('你 · 本机');
-    expect(side.querySelector('.h1eta.h1over')).toHaveTextContent('已逾期');
+    const side = within(page).getByRole('complementary', { name: 'Requirement details' });
+    expect(side.querySelector('.h1st')).toHaveTextContent('In progress');
+    expect(side.querySelector('.h1thchip')).toHaveTextContent('Frontend');
+    expect(side).toHaveTextContent('Agent Hub (HUB)');
+    expect(side).toHaveTextContent('You · this machine');
+    expect(side.querySelector('.h1eta.h1over')).toHaveTextContent('Overdue');
     // the ID opens the task panel next to the page
     fireEvent.click(rows[0]!.querySelector('a.h1k')!);
     expect(useUrlState.getState().issue).toBe(rows[0]!.getAttribute('data-issue-row'));
@@ -134,7 +134,7 @@ describe('design H1', () => {
   });
 
   it.each(['board-v2', 'material3'] as const)(
-    "task panel (%s): 类型 / 优先级 / 标签 say 由 agent 选, the user's own pick says nothing",
+    "task panel (%s): Type / Priority / Tags say chosen by the agent, the user's own pick says nothing",
     (skin) => {
       const { b, mine } = h1Board();
       const i = mine[1]!;
@@ -144,14 +144,14 @@ describe('design H1', () => {
         [...container.querySelectorAll('.row')].find(
           (r) => r.firstElementChild?.textContent === label,
         )!;
-      expect(row('类型').querySelector('.catchip')).toHaveTextContent('PM');
-      expect(row('类型').querySelector('.bytag')).toHaveTextContent('由 agent 选');
-      expect(row('优先级').querySelector('.bytag')).toHaveTextContent('由 agent 选');
-      expect(row('标签').querySelector('.bytag')).toBeNull();
-      expect(row('估算')).toHaveTextContent('2 点');
+      expect(row('Type').querySelector('.catchip')).toHaveTextContent('PM');
+      expect(row('Type').querySelector('.bytag')).toHaveTextContent('chosen by the agent');
+      expect(row('Priority').querySelector('.bytag')).toHaveTextContent('chosen by the agent');
+      expect(row('Tags').querySelector('.bytag')).toBeNull();
+      expect(row('Estimate')).toHaveTextContent('2 pts');
       const r2 = renderUi(<PanelRows board={b} issue={mine[0]!} />, skin);
       const typeRow = [...r2.container.querySelectorAll('.row')].find(
-        (r) => r.firstElementChild?.textContent === '类型',
+        (r) => r.firstElementChild?.textContent === 'Type',
       )!;
       expect(typeRow.querySelector('.bytag')).toBeNull(); // category_source user
     },
@@ -161,13 +161,13 @@ describe('design H1', () => {
     const { b } = h1Board();
     useUrlState.setState({ id: 'p_nope' });
     const r = renderUi(<ProjectView />);
-    expect(await screen.findByText('找不到这个需求')).toBeInTheDocument();
+    expect(await screen.findByText('Requirement not found')).toBeInTheDocument();
     r.unmount();
-    b.projects.push({ ...b.projects[0]!, id: 'p_empty', title: '空需求', rid: 'HUB-R9', docs: [] });
+    b.projects.push({ ...b.projects[0]!, id: 'p_empty', title: 'Empty requirement', rid: 'HUB-R9', docs: [] });
     useUrlState.setState({ id: 'p_empty' });
     renderUi(<ProjectView />);
     const page = await screen.findByTestId('reqpage');
-    expect(page.querySelector('table.rtab .h1empty')).toHaveTextContent('还没有子任务');
-    expect(page.querySelector('.rsec .h1r')).toHaveTextContent('0% 完成');
+    expect(page.querySelector('table.rtab .h1empty')).toHaveTextContent('No subtasks yet');
+    expect(page.querySelector('.rsec .h1r')).toHaveTextContent('0% done');
   });
 });

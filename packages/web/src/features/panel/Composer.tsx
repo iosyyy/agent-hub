@@ -11,7 +11,7 @@ import { messageRun } from '@/lib/api';
 import { useAction } from '@/lib/mutations';
 
 /**
- * "发消息给 agent": continues a hub run's conversation in its worktree (POST /api/v2/runs/<id>/message, with images).
+ * "Message the agent": continues a hub run's conversation in its worktree (POST /api/v2/runs/<id>/message, with images).
  * A Desktop / CLI / Codex conversation cannot be written to, so there the text is copied to the clipboard instead.
  */
 export function Composer({ target, onClose }: { target: Workspace | null; onClose: () => void }) {

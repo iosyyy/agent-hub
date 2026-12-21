@@ -55,7 +55,7 @@ describe('RunFields', () => {
       </Wrap>,
     );
     expect(screen.getByTestId('free').textContent).not.toBe('opus');
-    expect(screen.getByText(/暂不可用：工作区花费额度用完了（10 分钟前）/)).toBeInTheDocument();
+    expect(screen.getByText(/Unavailable for now: The workspace spend cap is used up \(10 min ago\)/)).toBeInTheDocument();
   });
 });
 
@@ -68,9 +68,9 @@ describe('budget field', () => {
     expect(parseBudget('0')).toBe('bad');
     expect(parseBudget('-1')).toBe('bad');
     expect(parseBudget('lots')).toBe('bad');
-    expect(budgetPlaceholder(null)).toBe('不限');
-    expect(budgetPlaceholder(4)).toBe('留空用默认 $4');
-    expect(BUDGET_LABEL()).toBe('预算上限（美元，留空 = 不限）');
+    expect(budgetPlaceholder(null)).toBe('No cap');
+    expect(budgetPlaceholder(4)).toBe('Empty uses the default $4');
+    expect(BUDGET_LABEL()).toBe('Budget cap (dollars; empty = no cap)');
   });
 
   it('dispatches without budget_usd when the field is empty', () => {
@@ -93,6 +93,6 @@ describe('budget field', () => {
     );
     const got = JSON.parse(screen.getByTestId('body').textContent ?? '{}') as { body: object };
     expect(got.body).not.toHaveProperty('budget_usd');
-    expect(screen.getAllByText('预算上限（美元，留空 = 不限）').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Budget cap (dollars; empty = no cap)').length).toBeGreaterThan(0);
   });
 });

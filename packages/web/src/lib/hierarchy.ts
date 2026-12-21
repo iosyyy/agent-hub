@@ -1,9 +1,10 @@
-// Design H1 (docs/design-h1.md): 主题 → 需求 → 子任务 by category. Pure helpers for the requirement page, the card
+// Design H1 (docs/design-h1.md): theme → requirement → subtask by category. Pure helpers for the requirement page, the card
 // category icon and the panel; the server decides categories (agent_hub/categories.py), the web only falls back
 // for boards without them (the bundled fixture, an older hub).
 import type { Board, Category, CategorySource, Issue, Project } from '@shared/types';
 
 import { lazyRows, t } from '@/i18n';
+import { ZH_CATEGORY_PREFIX, ZH_THEME_NAMES } from '@/i18n/zh-data';
 
 import { issueById, projectName, repoSide, taskId } from './board';
 
@@ -52,59 +53,46 @@ export const CAT_SOURCE_LABEL: Record<CategorySource, string> = {
 const PREFIX: Record<string, Category> = {
   pm: 'pm',
   prd: 'pm',
-  产品: 'pm',
-  需求: 'pm',
   design: 'design',
   ui: 'design',
   ux: 'design',
-  设计: 'design',
   ml: 'data',
   data: 'data',
   ai: 'data',
-  数据: 'data',
   be: 'backend',
   backend: 'backend',
-  后端: 'backend',
   fe: 'frontend',
   frontend: 'frontend',
   web: 'frontend',
   h5: 'frontend',
-  前端: 'frontend',
   qa: 'qa',
   test: 'qa',
   e2e: 'qa',
-  测试: 'qa',
   ops: 'ops',
   deploy: 'ops',
-  运维: 'ops',
-  部署: 'ops',
   doc: 'docs',
   docs: 'docs',
-  文档: 'docs',
   research: 'research',
   spike: 'research',
-  调研: 'research',
   bug: 'bug',
   fix: 'bug',
-  修复: 'bug',
   refactor: 'refactor',
-  重构: 'refactor',
   sec: 'security',
   security: 'security',
-  安全: 'security',
   misc: 'misc',
   chore: 'misc',
-  杂项: 'misc',
+  ...ZH_CATEGORY_PREFIX,
 };
 
 /** The task's category and where it came from: the server's when the board has one, else the same fallback order
- *  (title prefix, repo side, 杂项). */
+ *  (title prefix, repo side, misc). */
 export function categoryOf(i: Pick<Issue, 'title' | 'repo' | 'category' | 'category_source'>): {
   cat: Category;
   src: CategorySource;
 } {
   if (i.category) return { cat: i.category, src: i.category_source ?? 'default' };
-  const m = /^\s*[[【]\s*([^\]】]{1,20}?)\s*[\]】]/.exec(i.title || '');
+  // [prefix] or the full-width 【prefix】 agents write in Chinese titles
+  const m = /^\s*[[\u3010]\s*([^\]\u3011]{1,20}?)\s*[\]\u3011]/.exec(i.title || '');
   const tv = m ? PREFIX[m[1]!.toLowerCase().replace(/\s+/g, ' ')] : undefined;
   if (tv) return { cat: tv, src: 'title' };
   const side = repoSide(i.repo);
@@ -129,18 +117,19 @@ const THEME_COLORS = [
 ];
 // the artboard's three, then the obvious ones; other names get a stable pick from the palette
 const KNOWN_THEME: Record<string, string> = {
-  前端: '#85b8ff',
-  协作: '#b8acf6',
-  数据: '#4bce97',
-  后端: '#7ee2b8',
-  设计: '#f797d2',
-  测试: '#f5cd47',
-  运维: '#fea362',
-  文档: '#9dd9ee',
+  Frontend: '#85b8ff',
+  Collaboration: '#b8acf6',
+  Data: '#4bce97',
+  Backend: '#7ee2b8',
+  Design: '#f797d2',
+  Testing: '#f5cd47',
+  Ops: '#fea362',
+  Docs: '#9dd9ee',
 };
 /** A theme's colour square: the artboard's colour for its themes, else a stable pick from the board-v2 palette. */
 export function themeColor(name: string): string {
-  if (KNOWN_THEME[name]) return KNOWN_THEME[name];
+  const known = KNOWN_THEME[ZH_THEME_NAMES[name] ?? name];
+  if (known) return known;
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
   return THEME_COLORS[h % THEME_COLORS.length]!;
@@ -148,7 +137,7 @@ export function themeColor(name: string): string {
 
 export type ThemeGroup = { theme: string; color: string; items: Project[] };
 /** Requirements of one space grouped by theme, themes in the board's requirement order (pinned, then most recent),
- *  未分主题 last; archived ones left out. */
+ *  No theme last; archived ones left out. */
 export function themeTree(b: Board | undefined, space: string | undefined): ThemeGroup[] {
   const ps = (b?.projects ?? []).filter(
     (p) => !p.archived && (!space || (p.space ?? '') === space),
@@ -164,7 +153,7 @@ export function themeTree(b: Board | undefined, space: string | undefined): Them
   return out;
 }
 
-/** 完成 / 进行中 / 待办 counts of a requirement's live tasks (attention and review count as 进行中). */
+/** Done / In progress / To do counts of a requirement's live tasks (attention and review count as In progress). */
 export function progressOf(list: Issue[]): {
   done: number;
   doing: number;
@@ -178,7 +167,7 @@ export function progressOf(list: Issue[]): {
   return { done, doing, todo, pct: live.length ? Math.round((done * 100) / live.length) : 0 };
 }
 
-/** The sum of 估算 over the tasks that have one; null when none has. */
+/** The sum of Estimate over the tasks that have one; null when none has. */
 export function estimateSum(list: Issue[]): number | null {
   const xs = list.map((i) => i.estimate).filter((x): x is number => typeof x === 'number');
   return xs.length ? xs.reduce((a, x) => a + x, 0) : null;
@@ -206,8 +195,8 @@ export type Activity = {
   count?: number;
 };
 
-/** Jira's Activity → History from what the board already has, newest first: board events (等你处理 / 跑完 / CI /
- *  可合并 / 突破), PRs opened or updated, agent claims and their status lines, each task's latest activity. */
+/** Jira's Activity → History from what the board already has, newest first: board events (Needs you / finished / CI /
+ *  mergeable / breakthrough), PRs opened or updated, agent claims and their status lines, each task's latest activity. */
 export function activityOf(b: Board | undefined, list: Issue[], limit = 30): Activity[] {
   const ids = new Set(list.map((i) => i.id));
   const out: Activity[] = [];
@@ -275,7 +264,7 @@ export function activityOf(b: Board | undefined, list: Issue[], limit = 30): Act
         issueId: i.id,
       });
   }
-  // Back-to-back repeats of the same line (an agent's turns: 跑完了 × 12) fold into one row with a count, like
+  // Back-to-back repeats of the same line (an agent's turns: Finished × 12) fold into one row with a count, like
   // the timeline does.
   const folded: Activity[] = [];
   for (const a of out.sort((x, z) => z.ts - x.ts)) {

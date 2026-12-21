@@ -22,7 +22,7 @@ type Props = {
   /** The doc as the tree has it: shown at once while the detail loads. */
   fromTree: DocItem | undefined;
   types: DocTypeInfo[] | undefined;
-  /** The space name, for a doc in 未归类. */
+  /** The space name, for a doc in Unsorted. */
   spaceName: string;
   onSelect: (id: string) => void;
   onOpenIssue: (id: string) => void;
@@ -44,7 +44,7 @@ const HOW: Record<string, string> = {
   },
 };
 
-/** The requirement picker behind 挂到需求…: requirements, 放到未归类, 放回自动归类 (only after a manual move). */
+/** The requirement picker behind Link to a requirement…: requirements, Move to Unsorted, Back to automatic (only after a manual move). */
 export function linkChoices(
   board: Board | undefined,
   doc: Pick<DocItem, 'project_id' | 'requirement'>,
@@ -79,7 +79,7 @@ export function linkBody(value: string) {
   return { project_id: value.replace(/^p:/, '') };
 }
 
-/** D1's reader (column colour, radius 12) and, on wide screens, its right rail (目录, 关联任务, 同一需求下的其它文档, 修改历史). */
+/** D1's reader (column colour, radius 12) and, on wide screens, its right rail (Contents, Linked tasks, Other docs in this requirement, History). */
 export function DocPane({
   id,
   board,
@@ -99,7 +99,7 @@ export function DocPane({
   const d: DocDetail | undefined = q.data;
   const doc = d?.doc ?? fromTree;
   const notFound = q.error instanceof ApiError && q.error.status === 404;
-  // 全屏: the same reader grows into a large box over the page; Esc or ✕ shrinks it back
+  // Full screen: the same reader grows into a large box over the page; Esc or ✕ shrinks it back
   // remembered per doc, so picking another doc leaves full screen without an effect
   const [fullId, setFullId] = useState('');
   const full = fullId === id;

@@ -26,7 +26,7 @@ export const PROC_LABEL: Record<string, string> = {
 };
 const LIVE = new Set(['running', 'starting']);
 
-/** "退出 0 · 38 秒" / "在跑 · 20 分钟" / "排队中". */
+/** "exit 0 · 38 s" / "running · 20 min" / "queued". */
 export function procMeta(p: ProcessInfo, now = Date.now() / 1000): string {
   if (LIVE.has(p.state))
     return t('Running · {v0}', { v0: duration(p.started_at, null, now) || t('just started') });
@@ -39,7 +39,7 @@ export function procMeta(p: ProcessInfo, now = Date.now() / 1000): string {
   return bits.join(' · ') || p.state;
 }
 
-/** 进程: the run's setup / agent / cleanup / dev processes and the selected one's log (docs/api-v3.md § I). */
+/** Processes: the run's setup / agent / cleanup / dev processes and the selected one's log (docs/api-v3.md § I). */
 export function ProcessesTab({ workspaceId: wid }: WorkspaceTabProps) {
   const { workspace } = useWorkspace(wid);
   const rid = workspace?.run?.id ?? '';

@@ -10,7 +10,7 @@ const reply = (roots: string[]) => ({
   roots: roots.map((value) => ({
     value,
     kind: value === '@progress' ? 'progress' : 'path',
-    label: value === '@progress' ? '已知的进度页目录' : value,
+    label: value === '@progress' ? 'Known progress page directories' : value,
     exists: value !== '~/gone',
     default: value !== '~/notes',
     dirs: [value],
@@ -20,7 +20,7 @@ const reply = (roots: string[]) => ({
   scan,
 });
 
-describe('设置 · 文档目录', () => {
+describe('Settings · Doc directories', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('lists the roots, adds a path and removes one through the docs-roots API', async () => {
@@ -37,14 +37,14 @@ describe('设置 · 文档目录', () => {
       },
     });
     renderUi(<DocsRoots />);
-    expect(await screen.findByText('已知的进度页目录')).toBeInTheDocument();
-    expect(screen.getByText('~/gone').closest('.srow')).toHaveTextContent('目录不存在');
+    expect(await screen.findByText('Known progress page directories')).toBeInTheDocument();
+    expect(screen.getByText('~/gone').closest('.srow')).toHaveTextContent('directory not found');
     expect(screen.getByText('~/.claude/reports').closest('.srow')).toHaveTextContent(
-      '目录 · 默认 · 2 篇文档',
+      'Directory · default · 2 docs',
     );
-    const add = screen.getByRole('button', { name: '添加目录' });
+    const add = screen.getByRole('button', { name: 'Add directory' });
     expect(add).toBeDisabled();
-    fireEvent.change(screen.getByRole('textbox', { name: '新文档目录' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'New doc directory' }), {
       target: { value: '~/notes' },
     });
     fireEvent.click(add);
@@ -54,7 +54,7 @@ describe('设置 · 文档目录', () => {
     expect(post.headers['X-Agent-Hub']).toBe('1');
     fireEvent.click(
       within(screen.getByText('~/gone').closest('.srow') as HTMLElement).getByRole('button', {
-        name: '移除',
+        name: 'Remove',
       }),
     );
     await vi.waitFor(() => expect(screen.queryByText('~/gone')).toBeNull());
@@ -65,14 +65,14 @@ describe('设置 · 文档目录', () => {
     stubApi({
       'GET /api/v2/settings/docs-roots': reply([]),
       'POST /api/v2/settings/docs-roots': () => {
-        throw Object.assign(new Error('目录要写绝对路径'), { status: 400 });
+        throw Object.assign(new Error('The directory must be an absolute path'), { status: 400 });
       },
     });
     renderUi(<DocsRoots />);
-    fireEvent.change(await screen.findByRole('textbox', { name: '新文档目录' }), {
+    fireEvent.change(await screen.findByRole('textbox', { name: 'New doc directory' }), {
       target: { value: 'notes' },
     });
-    fireEvent.click(screen.getByRole('button', { name: '添加目录' }));
-    expect(await screen.findByText('目录要写绝对路径')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add directory' }));
+    expect(await screen.findByText('The directory must be an absolute path')).toBeInTheDocument();
   });
 });

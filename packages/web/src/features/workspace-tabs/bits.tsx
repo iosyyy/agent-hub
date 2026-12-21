@@ -27,7 +27,7 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** The "复制给 Claude" dialog: a read-only text box and a copy button (for sessions the hub cannot message). */
+/** The "Copy to Claude" dialog: a read-only text box and a copy button (for sessions the hub cannot message). */
 export function CopyDialog({
   open,
   onClose,

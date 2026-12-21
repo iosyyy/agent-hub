@@ -291,7 +291,7 @@
 [data-skin=material3] .agav .agent-logo{background:#fff}
 [data-skin=material3] .agav i{display:inline-block;color:#1f1f21;font-style:normal;font-weight:700;font-size:10px;line-height:24px;text-align:center}
 [data-skin=material3] .agav.on{border-color:transparent;background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
-/* sidebar footer: Worktree, 设置, "● 数据源正常 · 详情" */
+/* sidebar footer: Worktree, Settings, "● Data sources OK · Details" */
 [data-skin=material3] .side-foot{margin-top:auto;padding-top:12px;display:flex;flex-direction:column}
 [data-skin=material3] .nav .c.warn{color:var(--md-sys-color-warning)}
 [data-skin=material3] .hline{display:flex;align-items:center;gap:8px;padding:8px 16px;font:var(--md-sys-typescale-label-medium-weight) var(--md-sys-typescale-label-medium-size)/var(--md-sys-typescale-label-medium-line-height) var(--md-ref-typeface-plain);color:var(--md-sys-color-on-surface-variant)}
@@ -333,7 +333,7 @@
 [data-skin=material3] :is(md-icon-button,md-filled-icon-button):where(:not(:defined))>md-icon{width:var(--md-icon-button-icon-size,24px);height:var(--md-icon-button-icon-size,24px)}
 [data-skin=material3] :is(md-icon-button,md-filled-icon-button):where(:not(:defined))>[slot=selected],[data-skin=material3] :is(md-icon-button,md-filled-icon-button)[selected]:where(:not(:defined))>:not([slot=selected]){display:none}
 [data-skin=material3] md-icon-button[selected]:where(:not(:defined))>[slot=selected]{display:inline-flex;color:var(--md-sys-color-primary)}
-/* the extended FAB (新建任务): 56 px, 16 px corners, tonal blue, icon then label */
+/* the extended FAB (New task): 56 px, 16 px corners, tonal blue, icon then label */
 [data-skin=material3] md-fab:where(:not(:defined)){display:inline-flex;align-items:center;gap:12px;height:56px;padding:0 20px 0 16px;border-radius:var(--md-sys-shape-corner-large);background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);box-shadow:var(--md-sys-elevation-level3);font:var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-ref-typeface-plain);white-space:nowrap;cursor:pointer}
 [data-skin=material3] md-fab:where(:not(:defined))::after{content:attr(label)}
 /* the board's filter field (outlined, 36 px pill, leading icon, placeholder) and other outlined fields */
@@ -450,7 +450,7 @@
   .drail .rh{display:flex;gap:8px;padding:3px 4px;font-size:12px;line-height:16px;color:var(--md-sys-color-on-surface-variant)}
   .drail .rd{flex:none;color:var(--md-sys-color-on-surface-variant)}
   @media(min-width:1440px){.drail{display:flex}}
-  /* 博客: D3's blog cards in one column */
+  /* Blog: D3's blog cards in one column */
   .blog{flex:1;min-width:0;overflow:auto;padding:14px 24px 24px}
   .blog-col{max-width:720px;display:flex;flex-direction:column;gap:8px}
   .post{background:var(--md-sys-color-surface-container-high);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
@@ -467,7 +467,7 @@
   .post .pa{flex:none;margin-left:auto;font-size:12px;color:var(--md-sys-color-on-surface-variant)}
   .post .rn{font-size:12px;color:var(--md-sys-color-on-surface-variant)}
   .blog .dbtn.older{align-self:flex-start;margin-top:4px}
-  /* settings: 文档目录 rows reuse the tag rows */
+  /* settings: Doc directories rows reuse the tag rows */
   .docroots .srow .tx b{overflow-wrap:anywhere}
   @media(max-width:760px){
     .docs-wrap{padding:12px 12px 0}
@@ -549,7 +549,7 @@
 [data-skin=material3] .gear{flex:none}
 [data-skin=material3] .gear.on{--md-icon-button-icon-color:var(--md-sys-color-primary)}
 /* Project switcher (design P2, picked 2026-12-20; canvas SpaceSwitcher.dc.html) in Material 3: the rail's top button
-   (a filled surface with the space's square, name and ⇅) opens an md-menu of 全部项目 + spaces; the current one uses
+   (a filled surface with the space's square, name and ⇅) opens an md-menu of All projects + spaces; the current one uses
    the selected (blue) container, waiting counts are yellow. */
 [data-skin=material3] md-menu.spmenu{--md-menu-container-color:var(--md-sys-color-surface-container);--md-menu-container-shape:var(--md-sys-shape-corner-small);min-width:232px}
 [data-skin=material3] md-menu.spmenu md-menu-item{--md-menu-item-one-line-container-height:40px;--md-menu-item-top-space:4px;--md-menu-item-bottom-space:4px;--md-menu-item-leading-space:12px;--md-menu-item-trailing-space:12px;--md-menu-item-label-text-size:var(--md-sys-typescale-body-medium-size);--md-menu-item-selected-container-color:var(--md-sys-color-secondary-container);--md-menu-item-selected-label-text-color:var(--md-sys-color-on-secondary-container)}
@@ -558,13 +558,13 @@
 [data-skin=material3] md-menu.spmenu .spw{color:var(--md-sys-color-warning)}
 [data-skin=material3] md-menu.spmenu .spn{color:var(--md-sys-color-on-surface-variant)}
 
-/* 文档全屏: the reader becomes a large box over the page */
+/* Doc full screen: the reader becomes a large box over the page */
 [data-skin=material3] .dfull-backdrop{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55)}
 [data-skin=material3] .dreader.full{position:fixed;inset:24px;z-index:61;margin:0;max-width:none;box-shadow:0 12px 40px rgba(0,0,0,.45)}
 [data-skin=material3] .dreader.full .dframe{flex:1;min-height:0}
 [data-skin=material3] .dreader.full .docbody{max-width:960px;width:100%;margin:0 auto}
 
-/* Jira-like keys and breadcrumb: the task ID is a link; the panel shows 项目 / 需求 / 父任务 / ID */
+/* Jira-like keys and breadcrumb: the task ID is a link; the panel shows project / requirement / parent task / ID */
 [data-skin=material3] .meta a.k{color:inherit;text-decoration:none}
 [data-skin=material3] .meta a.k:hover{color:var(--md-sys-color-primary);text-decoration:underline}
 [data-skin=material3] .pcrumb{display:flex;flex-wrap:wrap;align-items:center;min-width:0;font-size:12.5px;color:var(--md-sys-color-on-surface-variant)}

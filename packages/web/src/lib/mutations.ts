@@ -76,7 +76,7 @@ export async function runAction<T>(
   }
 }
 
-/** `const act = useAction(fixture); act(() => patchIssue(...), { ok: '已归档' })`. */
+/** `const act = useAction(fixture); act(() => patchIssue(...), { ok: 'Archived' })`. */
 export function useAction(fixture: boolean) {
   const qc = useQueryClient();
   const toast = useToast();

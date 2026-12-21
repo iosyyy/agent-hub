@@ -277,7 +277,7 @@ export function PrioIcon({
 }
 
 /** board-v2 card: the agent handling the task — its vendor's logo (Claude / OpenAI for Codex …) in a 24 px circle,
- *  else (no logo, or it failed to load) the two-letter mark (Op / So / Ha / Cx / Ge …); no workspace = 未派发.
+ *  else (no logo, or it failed to load) the two-letter mark (Op / So / Ha / Cx / Ge …); no workspace = not dispatched.
  *  The live dot stays; the tier (Opus vs Sonnet) is in the title. */
 export function AgentAvatar({ ws, live }: { ws: Workspace | undefined; live?: boolean }) {
   const dot = live ? <i className="lv" aria-label={t('running')} /> : null;
@@ -343,13 +343,13 @@ export function ReqChip({
   );
 }
 
-/** A task created without a title shows 未命名 (muted) until the agent that takes it names it. */
+/** A task created without a title shows Untitled (muted) until the agent that takes it names it. */
 export const UNTITLED = (): string => t('Untitled');
 
-/** The title as plain text (labels, tooltips, pickers): 未命名 when it is empty. */
+/** The title as plain text (labels, tooltips, pickers): Untitled when it is empty. */
 export const titleText = (tv: string | null | undefined) => (tv ?? '').trim() || UNTITLED();
 
-/** The title as an element: the muted 未命名 placeholder when it is empty. */
+/** The title as an element: the muted Untitled placeholder when it is empty. */
 export function IssueTitle({ title }: { title: string | null | undefined }) {
   const tv = (title ?? '').trim();
   return tv ? <>{tv}</> : <span className="untitled">{UNTITLED()}</span>;

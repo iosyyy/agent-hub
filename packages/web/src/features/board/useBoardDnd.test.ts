@@ -3,7 +3,7 @@ import { cellOf, edgeScroller, edgeSpeed } from './useBoardDnd';
 describe('board pointer drag: DOM helpers', () => {
   it('hit test: a lane cell or a column with data-col, its lane; column heads are not targets', () => {
     document.body.innerHTML = `
-      <div class="lheads"><div class="lh" data-col="todo"><span id="h">待办</span></div></div>
+      <div class="lheads"><div class="lh" data-col="todo"><span id="h">To do</span></div></div>
       <section class="lane" data-lane="p_1"><div class="lrow"><div class="cell" data-col="review"><div class="card"><span id="c">x</span></div></div></div></section>
       <section class="col" data-col="done"><div class="cards"><span id="d">y</span></div></section>`;
     expect(cellOf(document.getElementById('c'))).toEqual({ col: 'review', lane: 'p_1' });

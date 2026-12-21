@@ -220,7 +220,7 @@ function lnProps(l: DiffLine | null, onOpen: (a: Anchor) => void) {
   };
 }
 
-/** Lines drawn at most before the rest of a file's diff is folded behind 仍要显示. */
+/** Lines drawn at most before the rest of a file's diff is folded behind Show anyway. */
 export const FOLD_LINES = 2000;
 
 /** The first `limit` lines of the hunks (cut inside a hunk when needed) and how many were left out. */
@@ -454,7 +454,7 @@ function FileView({
   );
 }
 
-/** 改动: the workspace's diff against its target branch, line comments, and "发送评审" (docs/api-v3.md § G). */
+/** Changes: the workspace's diff against its target branch, line comments, and "Send review" (docs/api-v3.md § G). */
 export function ChangesTab({ workspaceId: wid }: WorkspaceTabProps) {
   const m3 = useSkin() === 'material3';
   const toast = useToast();

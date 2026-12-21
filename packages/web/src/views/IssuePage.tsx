@@ -47,7 +47,7 @@ const el = (e: MouseEvent<HTMLElement>) => e.currentTarget as HTMLElement;
 const isLiveRun = (w: Workspace) =>
   !!w.run && (w.run.state === 'running' || w.run.state === 'queued');
 
-/** The tabs under the sub-tasks (design: 活动 / 对话 / 改动 / Git / 进程); all but 活动 belong to one workspace. */
+/** The tabs under the sub-tasks (design: Activity / Conversation / Changes / Git / Processes); all but Activity belong to one workspace. */
 const TABS: { id: string; label: string; ws?: string }[] = [
   {
     id: 'activity',
@@ -148,7 +148,7 @@ export function IssuePageView() {
 }
 
 function IssuePage({ board, issue: i }: { board: Board; issue: Issue }) {
-  // The workspace the tabs follow: the one handling the task, until 负责 agent picks another.
+  // The workspace the tabs follow: the one handling the task, until Assigned agent picks another.
   const [wid, setWid] = useState<string | null>(null);
   const ws = i.workspaces.find((w) => w.id === wid) ?? handlingWorkspace(i);
   const avail = tabsOf(ws);
@@ -226,7 +226,7 @@ function IssuePage({ board, issue: i }: { board: Board; issue: Issue }) {
   );
 }
 
-/** 项目 / 需求 / 编号, each a link; on the right 回到看板面板 (the board with this task's panel) and ⋯. */
+/** Project / requirement / ID, each a link; on the right Back to the board panel (the board with this task's panel) and ⋯. */
 function Crumb({ board, issue: i }: { board: Board; issue: Issue }) {
   const s = useUrlState();
   const p = projectById(board, i.project_id);
@@ -282,7 +282,7 @@ function Crumb({ board, issue: i }: { board: Board; issue: Issue }) {
   );
 }
 
-/** ⋯: the panel's other actions (在 Claude 里打开, 停止, 关联文档, 归档). */
+/** ⋯: the panel's other actions (Open in Claude, Stop, Link a doc, Archive). */
 function More({ issue: i }: { issue: Issue }) {
   const { pick, openDoc, fixture } = useShell();
   const act = useAction(fixture);
@@ -342,7 +342,7 @@ function More({ issue: i }: { issue: Issue }) {
   );
 }
 
-/** ＋ 子任务 / 🔗 关联任务 / ▶ 派一个 agent. */
+/** + Subtask / 🔗 Link a task / ▶ Dispatch an agent. */
 function Actions({ board, issue: i }: { board: Board; issue: Issue }) {
   const { openNew, openDispatch } = useShell();
   const pk = useIssuePickers(board);
@@ -381,7 +381,7 @@ function Actions({ board, issue: i }: { board: Board; issue: Issue }) {
   );
 }
 
-/** 子任务: done count, the bar, one row per child (type, ID, title, status, agent) like the requirement page. */
+/** Subtasks: done count, the bar, one row per child (type, ID, title, status, agent) like the requirement page. */
 function SubTasks({ board, issue: i }: { board: Board; issue: Issue }) {
   const s = useUrlState();
   const pk = useIssuePickers(board);
@@ -451,7 +451,7 @@ function SubTasks({ board, issue: i }: { board: Board; issue: Issue }) {
   );
 }
 
-/** 关联任务, only when the task has links (the 🔗 button adds them). */
+/** Linked tasks, only when the task has links (the 🔗 button adds them). */
 function Relations({ board, issue: i }: { board: Board; issue: Issue }) {
   const s = useUrlState();
   const rels = (i.relations ?? []).map((r) => ({ r, x: issueById(board, r.issue_id) }));
@@ -505,7 +505,7 @@ const ST_TEXT: Record<string, string> = {
   },
 };
 
-/** Right 340 px: the status dropdown and where the state came from, the 详情 box, created / updated / by. */
+/** Right 340 px: the status dropdown and where the state came from, the Details box, created / updated / by. */
 function Side({
   board,
   issue: i,

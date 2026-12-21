@@ -52,11 +52,11 @@ export function parseBudget(raw: string): number | null | 'bad' {
 
 export const BUDGET_LABEL = (): string => t('Budget cap (dollars; empty = no cap)');
 
-/** The budget field's placeholder: "不限", or the configured default an empty field falls back to. */
+/** The budget field's placeholder: "No cap", or the configured default an empty field falls back to. */
 export const budgetPlaceholder = (def: number | null | undefined) =>
   typeof def === 'number' && def > 0 ? t('Empty uses the default ${def}', { def }) : t('No cap');
 
-/** "谁来做" + budget + permission mode, shared by 新建任务 and ＋ 再派一个. `todo` adds "只建任务，先不派". */
+/** "Who does it" + budget + permission mode, shared by New task and + Dispatch another. `todo` adds "Create only, dispatch later". */
 export function useRunFields(caps: Capabilities | undefined, opts: { todo: boolean }) {
   const [who, setWho] = useState<string>(opts.todo ? 'todo' : 'free');
   const [budget, setBudget] = useState('');

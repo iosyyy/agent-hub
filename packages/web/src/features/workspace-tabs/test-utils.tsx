@@ -32,7 +32,7 @@ export function stubApi(
       routes[`${method} ${path}`] ??
       (method === 'GET' && path === '/api/v2/board' ? board : undefined);
     if (hit === undefined)
-      return new Response(JSON.stringify({ ok: false, error: `测试里没有 ${method} ${url}` }), {
+      return new Response(JSON.stringify({ ok: false, error: `No stub in this test for ${method} ${url}` }), {
         status: 404,
       });
     let out: unknown;

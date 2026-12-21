@@ -37,24 +37,24 @@ describe('chat chrome', () => {
     const { rerender } = render(<List n={3} />);
     const msgs = screen.getByTestId('msgs');
     metrics(msgs, 1000, 400);
-    expect(screen.queryByRole('button', { name: /最新/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Latest/ })).toBeNull();
     act(() => {
       msgs.scrollTop = 100;
       fireEvent.scroll(msgs);
     });
-    const jump = screen.getByRole('button', { name: /最新/ });
+    const jump = screen.getByRole('button', { name: /Latest/ });
     rerender(<List n={4} />); // a new message while scrolled up: the position stays
     expect(msgs.scrollTop).toBe(100);
     fireEvent.click(jump);
     expect(msgs.scrollTop).toBe(1000);
-    expect(screen.queryByRole('button', { name: /最新/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Latest/ })).toBeNull();
     rerender(<List n={5} />); // back at the bottom: new messages are followed
     expect(msgs.scrollTop).toBe(1000);
   });
 
   it('full screen toggles with the header button and leaves with Esc, keeping the same list', () => {
     const { container } = render(<List n={2} />);
-    const fsButton = () => container.querySelector('[aria-label="全屏"], [aria-label="退出全屏（Esc）"]')!;
+    const fsButton = () => container.querySelector('[aria-label="Full screen"], [aria-label="Exit full screen (Esc)"]')!;
     const chat = screen.getByTestId('chat');
     const before = screen.getByTestId('msgs');
     fireEvent.click(fsButton());
@@ -64,7 +64,7 @@ describe('chat chrome', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(chat).not.toHaveClass('chat-full');
     fireEvent.click(fsButton());
-    expect(fsButton()).toHaveAttribute('aria-label', '退出全屏（Esc）');
+    expect(fsButton()).toHaveAttribute('aria-label', 'Exit full screen (Esc)');
     fireEvent.click(fsButton());
     expect(chat).not.toHaveClass('chat-full');
   });

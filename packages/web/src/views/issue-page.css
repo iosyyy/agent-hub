@@ -56,7 +56,7 @@
   }
 }
 
-/* crumb: 项目 / 需求 / 编号, and on the right ⤡ 回到看板面板 · ⋯ */
+/* crumb: project / requirement / ID, and on the right ⤡ Back to the board panel · ⋯ */
 .ipcrumb {
   display: flex;
   align-items: center;
@@ -137,7 +137,7 @@
   overflow-wrap: anywhere;
 }
 
-/* ＋ 子任务 / 🔗 关联任务 / ▶ 派一个 agent */
+/* + Subtask / 🔗 Link a task / ▶ Dispatch an agent */
 .ipacts {
   display: flex;
   flex-wrap: wrap;
@@ -264,7 +264,7 @@
   width: 22px;
   height: 22px;
 }
-/* status chips are buttons here: the skin's button colour must not win over the chip's (artboard: 完成 #4bce97) */
+/* status chips are buttons here: the skin's button colour must not win over the chip's (artboard: Done #4bce97) */
 :root .ipage .stchip[data-col='done'] {
   color: light-dark(#216e4e, #4bce97);
 }
@@ -295,7 +295,7 @@
   border-radius: 8px;
 }
 
-/* 活动 / 对话 / 改动 / Git / 进程 */
+/* Activity / Conversation / Changes / Git / Processes */
 .iptabs {
   display: flex;
   gap: 22px;
@@ -358,7 +358,7 @@
 :root .ipbody > :not(.chat):not(.rlist):not(.ipempty) {
   padding: 12px;
 }
-/* artboard: the live status (正在运行 Bash · 已跑 4 分 12 秒 · $0.84) sits under the last message, in yellow while it runs */
+/* artboard: the live status (Running Bash · 4 min 12 s so far · $0.84) sits under the last message, in yellow while it runs */
 :root .ipbody > .chat.livechat > .msgs {
   order: 1;
 }
@@ -415,7 +415,7 @@ html[data-skin='board-v2'] .ipbody > .chat > .composer .sendrow .ibtn.send {
   color: var(--bg);
 }
 
-/* right column: status chip + source chip, the 详情 box, the footer */
+/* right column: status chip + source chip, the Details box, the footer */
 .ipchips {
   display: flex;
   flex-wrap: wrap;
@@ -600,8 +600,8 @@ html[data-skin='board-v2'] .ipbody > .chat > .composer .inrow:focus-within {
   border-color: var(--blue);
 }
 
-/* 优先级 as the artboard's filled chip (↑ 高: yellow on dark yellow). The artboard shows 高 only; the other levels use
-   the same shape with the matching Jira colour pair (urgent red, medium blue, low grey), 未定 stays dashed. */
+/* Priority as the artboard's filled chip (↑ High: yellow on dark yellow). The artboard shows High only; the other levels use
+   the same shape with the matching Jira colour pair (urgent red, medium blue, low grey), Unset stays dashed. */
 :root .ipage .prio.prio {
   height: auto;
   padding: 2px 8px;
@@ -640,7 +640,7 @@ html[data-skin='board-v2'] .ipbody > .chat > .composer .inrow:focus-within {
   color: var(--ter);
   font-weight: 400;
 }
-/* 标签 as the artboard's grey chips (the tag's colour stays as a dot) */
+/* Tags as the artboard's grey chips (the tag's colour stays as a dot) */
 :root .ipage .ipf .tag.lbl {
   display: inline-flex;
   align-items: center;
@@ -654,7 +654,7 @@ html[data-skin='board-v2'] .ipbody > .chat > .composer .inrow:focus-within {
   font-weight: 600;
   line-height: 16.5px;
 }
-/* 估算 reads as a value (the artboard: "3 点"), not a link */
+/* Estimate reads as a value (the artboard: "3 pts"), not a link */
 :root .ipage button.est-btn.est-btn {
   color: var(--ink);
   font-size: inherit;
@@ -662,7 +662,7 @@ html[data-skin='board-v2'] .ipbody > .chat > .composer .inrow:focus-within {
 :root .ipage button.est-btn.est-btn:hover {
   color: var(--bluet);
 }
-/* the live status line: "正在运行 Bash · 1 分 06 秒 · 已花 $0.84" */
+/* the live status line: "Running Bash · 1 min 06 s · Spent $0.84" */
 :root .ipbody > .chat.livechat > .livestat .sep::before,
 :root .ipbody > .chat.livechat > .livestat .cost::before {
   content: '· ';

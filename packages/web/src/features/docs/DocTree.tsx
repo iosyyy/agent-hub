@@ -26,8 +26,8 @@ type Props = {
 
 /**
  * D1's page tree (300 px): the filter box, then per space its requirements (caret, colour square, name; folds,
- * remembered in this browser) with their docs (type chip + title; the selected one blue), 未归类 last in each space.
- * A group shows GROUP_PAGE docs and a "再显示 N 个" row; the selected doc is always shown.
+ * remembered in this browser) with their docs (type chip + title; the selected one blue), Unsorted last in each space.
+ * A group shows GROUP_PAGE docs and a "Show N more" row; the selected doc is always shown.
  */
 export function DocTree({
   tree,
@@ -44,7 +44,7 @@ export function DocTree({
   const spaces = useMemo(() => buildTree(tree, filter), [tree, filter]);
   const filtering = !!filter.trim();
   const scanning = !!tree?.scan.scanning;
-  // Bring the selected doc into view once the tree has it (a deep link, ⌘K, 打开纪要); not on every poll.
+  // Bring the selected doc into view once the tree has it (a deep link, ⌘K, Open notes); not on every poll.
   const asideRef = useRef<HTMLElement>(null);
   const loaded = !!tree;
   useEffect(() => {

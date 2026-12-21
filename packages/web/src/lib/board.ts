@@ -122,8 +122,8 @@ const BACK = new Set([
   'acme-data',
 ]);
 export type RepoSide = { kind: 'front' | 'back' | 'other'; label: string };
-/** 前端 / 后端 from the repo name (its short form or any dash/slash part of it), else the repo itself; null without a
- *  repo. `label` is the icon's title: "前端 · h5", "后端 · backend", or the repo name. */
+/** Frontend / backend from the repo name (its short form or any dash/slash part of it), else the repo itself; null without a
+ *  repo. `label` is the icon's title: "Frontend · h5", "Backend · backend", or the repo name. */
 export function repoSide(repo: string | null | undefined): RepoSide | null {
   const r = String(repo || '').trim();
   if (!r) return null;
@@ -224,7 +224,7 @@ export const WS_SOURCE_ZH: Record<string, string> = {
   },
 };
 
-/** "<model> · <source> · 对话「<title>」" for the card avatar (parts that are missing are left out). */
+/** "<model> · <source> · Conversation \"<title>\"" for the card avatar (parts that are missing are left out). */
 export function agentLabel(w: Pick<Workspace, 'model' | 'source' | 'title' | 'run'>): string {
   const model = w.model || w.run?.model || '';
   const src = w.source ? (WS_SOURCE_ZH[w.source] ?? w.source) : '';
@@ -313,7 +313,7 @@ export function issueByRef(
 /** A requirement the board grouped without a name of its own shows this until an agent or the user names it. */
 export const UNNAMED_REQ = (): string => t('Untitled requirement');
 
-/** True when the requirement has no name yet (projectName then answers 未命名需求). */
+/** True when the requirement has no name yet (projectName then answers Untitled requirement). */
 export const projectUnnamed = (p: Project | undefined) => !!p && !(p.title ?? '').trim();
 
 export const projectName = (p: Project | undefined) => {
@@ -338,7 +338,7 @@ export function issuePrs(i: Issue): Pr[] {
 export const needsMe = (i: Issue) => i.column === 'attention' || !!i.ci_red;
 export const isLive = (i: Issue) => i.workspaces.some((w) => w.live);
 
-/** Dashed project pill + "自动归入 · 依据" when a rule (not the user, not the issue's own key) put it there. */
+/** Dashed project pill + "Auto-filed · evidence" when a rule (not the user, not the issue's own key) put it there. */
 export function isAutoMember(b: Board | undefined, i: Issue): boolean {
   const m = i.membership;
   const p = projectById(b, i.project_id);
@@ -349,7 +349,7 @@ export function isAutoMember(b: Board | undefined, i: Issue): boolean {
 }
 
 /** `prio`: a Priority, 'none' (unset) or '' (all). `tag`: a tag id or ''. `agent`: an agent tier (profile, e.g. opus) or ''. */
-/** `space`: the project switcher (design P2, 2026-12-20): a space key (SHOP, HUB …); '' = 全部项目. */
+/** `space`: the project switcher (design P2, 2026-12-20): a space key (SHOP, HUB …); '' = All projects. */
 export type Filters = {
   repo: string;
   mine: boolean;
@@ -379,14 +379,14 @@ export const spaceByKey = (
   key: string | null | undefined,
 ): Space | undefined => (key ? (b?.spaces ?? []).find((x) => x.key === key) : undefined);
 
-/** The switcher's two-letter mark: "Shop" -> SO, "Labs" -> CR, "其他" -> 其他. */
+/** The switcher's two-letter mark: "Shop" -> SH, "Labs" -> LA; a name that does not start with a Latin letter or digit keeps its first two characters. */
 export function spaceMark(s: Pick<Space, 'key' | 'name'>): string {
   const n = (s.name || s.key || '').trim();
   const latin = n.replace(/[^A-Za-z0-9]/g, '');
   return /^[A-Za-z0-9]/.test(n) && latin ? latin.slice(0, 2).toUpperCase() : n.slice(0, 2);
 }
 
-/** The first crumb of the board's views: the chosen space's name, else 全部项目. */
+/** The first crumb of the board's views: the chosen space's name, else All projects. */
 export const spaceCrumb = (b: Board | undefined, key: string) =>
   spaceByKey(b, key)?.name ?? (key || t('All projects'));
 
@@ -438,7 +438,7 @@ export function repoFacets(list: Issue[]): Array<[string, number]> {
   return [...m.entries()];
 }
 
-/** 已完成 shows the last 24 hours (of the server clock) unless `older` is on. */
+/** Done shows the last 24 hours (of the server clock) unless `older` is on. */
 export function splitDone(
   cards: Issue[],
   now: number,
@@ -579,7 +579,7 @@ export function sortIssues(
 }
 
 export type Group = { key: string; label: string; color?: string; items: Issue[] };
-/** Groups in column order ('' = by column), by requirement (most issues first, 未归类 last), or one group. */
+/** Groups in column order ('' = by column), by requirement (most issues first, Unsorted last), or one group. */
 export function groupIssues(
   b: Board | undefined,
   list: Issue[],
@@ -606,7 +606,7 @@ export function groupIssues(
   })).filter((g) => g.items.length);
 }
 
-/** Where a session's state came from (docs/api-v3.md § M): shown next to 状态 in the panel. */
+/** Where a session's state came from (docs/api-v3.md § M): shown next to Status in the panel. */
 export const STATE_SOURCE_LABEL: Record<string, string> = {
   get hook() {
     return t('reported by hook');
@@ -620,7 +620,7 @@ export const STATE_SOURCE_LABEL: Record<string, string> = {
   },
 };
 
-/** One "由 agent 自己声明" line: who, what it holds, its own status, when. */
+/** One "Declared by the agent itself" line: who, what it holds, its own status, when. */
 export function claimText(c: Claim, now: number): string {
   const who = `${c.agent === 'codex' ? 'Codex' : c.agent === 'claude' ? 'Claude' : 'agent'}${c.title ? t('"{title}"', { title: c.title }) : ''}`;
   const what = [

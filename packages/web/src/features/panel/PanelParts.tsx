@@ -31,7 +31,7 @@ import { IssueTitle, PrioChip, TagChip, useToneColor } from '@/views/bits';
 import { CategoryChip } from '../hierarchy/bits';
 import { EstimateEdit } from '../hierarchy/EstimateEdit';
 
-/** "由 agent 选" after a value the task's agent picked itself (set_meta); other sources say where it came from. */
+/** "chosen by the agent" after a value the task's agent picked itself (set_meta); other sources say where it came from. */
 function BySource({ src }: { src: string | null | undefined }) {
   if (!src || src === 'user') return null;
   const tv = CAT_SOURCE_LABEL[src as keyof typeof CAT_SOURCE_LABEL] ?? src;
@@ -92,8 +92,8 @@ export function LinkAction({
 
 const el = (e: MouseEvent<HTMLElement>) => e.currentTarget as HTMLElement;
 
-/** 状态 (column control), 优先级, 标签, 需求, 父任务 rows of the panel, plus 最近一步. Board design B moved the card's
- *  自动归入 / 已手动固定 / 状态为推断 tags and the running card's last step here. */
+/** Status (column control), Priority, Tags, Requirement, Parent task rows of the panel, plus Latest step. Board design B moved the card's
+ *  auto-filed / pinned by hand / status inferred tags and the running card's last step here. */
 export function PanelRows({ board, issue: i }: { board: Board | undefined; issue: Issue }) {
   const pk = useIssuePickers(board);
   const p = projectById(board, i.project_id);
@@ -245,7 +245,7 @@ export function PanelRows({ board, issue: i }: { board: Board | undefined; issue
   );
 }
 
-/** 子任务 and 关联 boxes; when the issue has neither, one compact row with both "＋" actions. */
+/** Subtasks and Relations boxes; when the issue has neither, one compact row with both "＋" actions. */
 export function TreeAndRelations({ board, issue: i }: { board: Board | undefined; issue: Issue }) {
   const m3 = useSkin() === 'material3';
   const tone = useToneColor();
@@ -400,8 +400,8 @@ function RunLog({ runId }: { runId: string }) {
 }
 
 /**
- * Under each workspace: tabs (概览 + whatever the workspace UI registers), the run line, and the actions
- * (停止 / 发消息 / 运行日志 for hub runs, 移到… for every conversation).
+ * Under each workspace: tabs (Overview + whatever the workspace UI registers), the run line, and the actions
+ * (Stop / Message / Run log for hub runs, Move to… for every conversation).
  */
 export function WorkspaceExtras({
   board,

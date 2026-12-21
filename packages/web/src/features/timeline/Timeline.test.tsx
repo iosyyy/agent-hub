@@ -16,11 +16,11 @@ const ev = (id: number, ts: number, kind = 'run_done') => ({
 describe('timeline', () => {
   const now = at(2026, 12, 20, 15);
 
-  it('labels days 今天 / 昨天 / date, with the year only when it differs', () => {
-    expect(dayLabel(at(2026, 12, 20, 1), now)).toBe('今天');
-    expect(dayLabel(at(2026, 12, 19, 23), now)).toBe('昨天');
-    expect(dayLabel(at(2026, 12, 3), now)).toBe('12月3日');
-    expect(dayLabel(at(2025, 12, 3), now)).toBe('2025年12月3日');
+  it('labels days Today / Yesterday / date, with the year only when it differs', () => {
+    expect(dayLabel(at(2026, 12, 20, 1), now)).toBe('Today');
+    expect(dayLabel(at(2026, 12, 19, 23), now)).toBe('Yesterday');
+    expect(dayLabel(at(2026, 12, 3), now)).toBe('12/3');
+    expect(dayLabel(at(2025, 12, 3), now)).toBe('12/3, 2025');
   });
 
   it('groups newest first, one block per day', () => {
@@ -33,7 +33,7 @@ describe('timeline', () => {
       ],
       now,
     );
-    expect(g.map((x) => x.day)).toEqual(['今天', '昨天', '12月18日']);
+    expect(g.map((x) => x.day)).toEqual(['Today', 'Yesterday', '12/18']);
     expect(g[0]?.items.map((e) => e.id)).toEqual([3, 2]);
   });
 
@@ -60,11 +60,11 @@ describe('timeline', () => {
     const t = at(2026, 12, 20, 9);
     const a = (id: number, text: string, kind = 'attention') => ({ ...ev(id, t - id, kind), text });
     const rows = foldChurn([
-      a(1, '等你批准 · Bash ls'),
-      a(2, '等你批准 · Bash ls'),
-      a(3, '等你批准 · Bash ls'),
-      a(4, '等你批准 · Bash rm'),
-      a(5, '突破', 'major'),
+      a(1, 'Waiting for your approval · Bash ls'),
+      a(2, 'Waiting for your approval · Bash ls'),
+      a(3, 'Waiting for your approval · Bash ls'),
+      a(4, 'Waiting for your approval · Bash rm'),
+      a(5, 'Breakthrough', 'major'),
     ]);
     expect(rows.map((r) => [r.e.id, r.folded.map((x) => x.id)])).toEqual([
       [1, [2, 3]],
@@ -77,10 +77,10 @@ describe('timeline', () => {
     const t = at(2026, 12, 20, 9);
     const a = (id: number, kind: string, text: string) => ({ ...ev(id, t - id, kind), text });
     const rows = foldChurn([
-      a(1, 'run_done', '跑完了 · A'),
-      a(2, 'run_done', '跑完了 · A'),
-      a(3, 'needs_attention', '等你处理 · A'),
-      a(4, 'run_done', '跑完了 · A'),
+      a(1, 'run_done', 'Finished · A'),
+      a(2, 'run_done', 'Finished · A'),
+      a(3, 'needs_attention', 'Needs you · A'),
+      a(4, 'run_done', 'Finished · A'),
     ]);
     expect(rows.map((r) => [r.e.id, r.folded.map((x) => x.id)])).toEqual([[1, [2, 3, 4]]]);
   });

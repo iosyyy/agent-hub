@@ -146,7 +146,7 @@ export function Thumbs({ images }: { images: ReturnType<typeof useImages> }) {
   );
 }
 
-/** "附图" (a hidden file input) with a hint next to it. */
+/** "Attach images" (a hidden file input) with a hint next to it. */
 export function AttachButton({
   images,
   hint,
@@ -187,7 +187,7 @@ export function AttachButton({
   );
 }
 
-/** Thumbnails, then the "附图" button. */
+/** Thumbnails, then the "Attach images" button. */
 export function ImageStrip({
   images,
   hint = t('You can also paste a screenshot (png / jpg / gif / webp, ≤ 10 MB)'),

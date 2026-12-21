@@ -16,13 +16,13 @@ export type DocTarget = { issue_id?: string; project_id?: string; title?: string
 /** Actions the page frame offers to the views (dialogs, pickers and overlays live in the shell). */
 export type Shell = {
   openNew: (prefill?: NewPrefill) => void;
-  /** 新建需求; `then` gets the new requirement id (e.g. to put a task in it). */
+  /** New requirement; `then` gets the new requirement id (e.g. to put a task in it). */
   openProject: (then?: (projectId: string) => void, prefill?: string) => void;
   openPalette: () => void;
   openHelp: () => void;
-  /** ＋ 再派一个 */
+  /** + Dispatch another */
   openDispatch: (issueId: string) => void;
-  /** ＋ 关联文档 / ＋ 添加 */
+  /** + Link a doc / + Add */
   openDoc: (target: DocTarget) => void;
   /** Opens the pick-one popover next to `anchor`. */
   pick: (r: PickRequest) => void;
