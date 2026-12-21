@@ -85,7 +85,7 @@ export function IssuePageView() {
   const i = issueByRef(board, id);
   if (isPending || !board)
     return (
-      <div className="ipage" data-testid="issuepage">
+      <div className="ipage">
         <div className="ipmain">
           <div className="iptitle">
             <h1>加载中…</h1>
@@ -95,7 +95,7 @@ export function IssuePageView() {
     );
   if (!i)
     return (
-      <div className="ipage" data-testid="issuepage">
+      <div className="ipage">
         <div className="ipmain">
           <div className="iptitle">
             <h1>找不到这个任务</h1>
