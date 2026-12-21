@@ -175,7 +175,10 @@ class ReviewFixes(unittest.TestCase):
         for t in ts:
             t.join()
         self.assertEqual(len(calls), 1)
-        self.assertEqual(sorted(results), ['ok', '这个派发申请已经在处理'])
+        # Only one run starts; the loser sees either "in progress" or "already handled", depending on
+        # whether it arrived while the winner was still starting the run or after it had finished.
+        self.assertEqual(sorted(results)[0], 'ok')
+        self.assertIn(sorted(results)[1], ('这个派发申请已经在处理', '这个派发申请已经处理过了'))
         self.assertEqual(A.get_request(self.st, rq['id'])['state'], 'approved')
 
     def test_failed_start_goes_back_to_pending(self):
