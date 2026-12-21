@@ -172,7 +172,7 @@ def build_argv(name, binary, model='', prompt='', session=None, resume=False, ad
     if not ex or 'start' not in ex:
         raise ExecutorError(tr('No command template for {name}', name=name))
     if resume and not session:
-        raise ExecutorError(tr('No session id; cannot continue'), 409)
+        raise ExecutorError(tr("No session id; can't continue"), 409)
     tpl = list(ex['resume_start'] if resume and ex.get('resume_start') else ex['start'])
     positional = bool(ex.get('positional_prompt'))
     if positional:

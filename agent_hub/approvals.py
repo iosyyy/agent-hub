@@ -260,7 +260,7 @@ def reply(a, inp):
         return {'behavior': 'deny', 'message': tr('The user denied {tool}', tool=tool) + (punct('colon') + why if why else '')}
     if state == 'expired':
         return {'behavior': 'deny', 'message': tr('{v0}; denied {tool}', v0=a.get('message') or tr('nobody approved in time'), tool=tool)}
-    return {'behavior': 'deny', 'message': tr('No approval came; denied {tool}', tool=tool)}
+    return {'behavior': 'deny', 'message': tr('Approval timed out; denied {tool}', tool=tool)}
 
 
 def reply_text(a, inp):

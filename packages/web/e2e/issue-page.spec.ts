@@ -38,7 +38,7 @@ for (const skin of SKINS) {
     await expect(page.locator('.panel')).toHaveCount(0);
     // left: crumb project / requirement / ID, title, actions, Description, Subtasks, tabs
     await expect(pg.getByRole('navigation', { name: 'Location' })).toHaveText('Agent Hub / Agent Hub local workspace / HUB-1');
-    await expect(pg.locator('.ipnav')).toHaveText('⤡ Back to the board panel · ⋯');
+    await expect(pg.locator('.ipnav')).toHaveText('⤡ Board panel · ⋯');
     await expect(pg.locator('.iptitle h1')).toHaveText('Local agent dashboard');
     await expect(pg.locator('.ipacts button')).toHaveText(['+ Subtask', '🔗 Link a task', '▶ Dispatch']);
     await expect(pg.getByRole('region', { name: 'Description' })).toContainText('agents report their state, progress and category through hooks and MCP');
@@ -64,7 +64,7 @@ for (const skin of SKINS) {
     await expect(row('Requirement')).toContainText('Agent Hub local workspace');
     await expect(row('Parent task')).toContainText('None');
     await expect(row('PR')).toContainText('#12 Merged');
-    await expect(side.locator('.ipfoot')).toHaveText(/^Created \d\d-\d\d · Updated .+ · created automatically by a hook$/);
+    await expect(side.locator('.ipfoot')).toHaveText(/^Created \d\d-\d\d · Updated .+ · created by a hook$/);
     // the artboard's sizes
     const box = async (sel: string) => (await pg.locator(sel).first().boundingBox())!;
     expect(Math.round((await box('.ipside')).width)).toBe(340);

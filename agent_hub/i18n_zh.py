@@ -1,10 +1,10 @@
 """Chinese text for every English message passed to agent_hub.i18n.tr(); keys are the English text."""
 
 ZH: dict[str, str] = {
-    'hooks is not an object; not touching it':
-        'hooks 不是对象，不敢改',
+    "hooks isn't an object; left as is":
+        'hooks 不是对象，未修改',
     '# {path}: nothing to change':
-        '# {path}: 不用改',
+        '# {path}：无需修改',
     '(now)':
         '（现在）',
     '(after)':
@@ -20,31 +20,31 @@ ZH: dict[str, str] = {
     'ran ':
         '已跑 ',
     ' (was not there)':
-        '（本来就没有）',
+        '（原本不存在）',
     ': already there':
-        '：已经有了',
+        '：已存在',
     'failed ':
         '失败 ',
     'failed {v0}: {v1}':
         '失败 {v0}：{v1}',
     'Claude hooks':
-        'Claude 钩子',
+        'Claude hook',
     'not installed (hub agents install --claude)':
-        '没装（hub agents install --claude）',
+        '未安装（hub agents install --claude）',
     'configured':
         '已配置',
     'not configured':
-        '没配置',
+        '未配置',
     'cannot check (no claude command found)':
-        '查不了（找不到 claude 命令）',
+        '无法检查（找不到 claude 命令）',
     'Codex hooks':
-        'Codex 钩子',
+        'Codex hook',
     'not installed (hub agents install --codex)':
-        '没装（hub agents install --codex）',
+        '未安装（hub agents install --codex）',
     '{label} last report':
         '{label} 最近上报',
     'no hook received in the last 24 hours':
-        '24 小时内没有收到钩子',
+        '24 小时内没收到 hook',
     '{mins} minutes ago; {v1} conversations in 24 hours (last event {evs})':
         '{mins} 分钟前；24 小时内 {v1} 个对话（最后事件 {evs}）',
     'hub program path (default: the installed ~/.local/share/agent-hub/current/bin/hub)':
@@ -52,15 +52,15 @@ ZH: dict[str, str] = {
     'python3 path (default: the current interpreter)':
         'python3 路径（默认当前解释器）',
     '# dry run: nothing written':
-        '# 演练：什么都没写',
+        '# 预演：未写入任何文件',
     'nobody approved within {v0} minutes':
-        '等了 {v0} 分钟没人批准',
+        '{v0} 分钟内无人批准',
     'nobody approved within {v0} seconds':
-        '等了 {v0} 秒没人批准',
+        '{v0} 秒内无人批准',
     'tool_name is missing':
         '缺少 tool_name',
     'this run is set to always allow':
-        '本次运行已设为总是允许',
+        '本次执行已设为总是允许',
     'Waiting for your approval · {tool} {v1}':
         '等你批准 · {tool} {v1}',
     'decision can only be allow or deny':
@@ -70,11 +70,11 @@ ZH: dict[str, str] = {
     'No such approval request: {aid}':
         '没有这个批准请求：{aid}',
     'This request was already handled ({v0})':
-        '这个请求已经处理过了（{v0}）',
+        '这个请求已处理（{v0}）',
     'This request was already handled':
-        '这个请求已经处理过了',
+        '这个请求已处理',
     'pending':
-        '等待中',
+        '待处理',
     'allowed':
         '已允许',
     'denied':
@@ -87,8 +87,8 @@ ZH: dict[str, str] = {
         '用户拒绝了 {tool}',
     '{v0}; denied {tool}':
         '{v0}，已拒绝 {tool}',
-    'No approval came; denied {tool}':
-        '没等到批准，已拒绝 {tool}',
+    'Approval timed out; denied {tool}':
+        '等待批准超时，已拒绝 {tool}',
     'budget_usd must be a number (dollars)':
         'budget_usd 要填数字（美元）',
     'budget_usd must be between 0 and {mx:g} dollars':
@@ -106,25 +106,25 @@ ZH: dict[str, str] = {
     'No such dispatch request: {rqid}':
         '没有这个派发申请：{rqid}',
     'This dispatch request was already handled':
-        '这个派发申请已经处理过了',
+        '这个派发申请已处理',
     'This dispatch request is already being handled':
-        '这个派发申请已经在处理',
+        '这个派发申请正在处理',
     'Needs you · {title}':
         '等你处理 · {title}',
     'Finished · {title}':
-        '跑完了 · {title}',
+        '已完成 · {title}',
     'Failed · {title}':
         '失败 · {title}',
-    'CI went red · {label}':
-        'CI 变红 · {label}',
+    'CI failed · {label}':
+        'CI 失败 · {label}',
     'Ready to merge · {label}':
-        '可以合并 · {label}',
+        '待合并 · {label}',
     'Breakthrough · {v0}':
         '突破 · {v0}',
-    'gh cannot read PR state ({fails})':
-        'gh 读不到 PR 状态（{fails} 个）',
+    "gh couldn't read PR state ({fails})":
+        'gh 读取 PR 状态失败（{fails} 个）',
     'not read yet':
-        '还没读',
+        '尚未读取',
     '{v0} s ago':
         '{v0} 秒前',
     '{v0} min ago':
@@ -132,9 +132,9 @@ ZH: dict[str, str] = {
     'PR state {when}':
         'PR 状态 {when}',
     ', {fails} failed to read':
-        '，{fails} 个读失败',
+        '，{fails} 个读取失败',
     'created by hand':
-        '手动新建',
+        '手动创建',
     'pinned by hand':
         '手动置顶',
     'filed by hand':
@@ -147,8 +147,8 @@ ZH: dict[str, str] = {
         '等你批准派发：{v0} · ',
     'One-off Codex runs · {n_fold}':
         'Codex 一次性运行 · {n_fold} 个',
-    'No branch, and the conversation that started it cannot be found':
-        '没有分支，也查不到是哪个对话发起的',
+    'No branch, and its source conversation is unknown':
+        '没有分支，也找不到发起它的对话',
     'Unsorted':
         '未归类',
     'Design':
@@ -168,7 +168,7 @@ ZH: dict[str, str] = {
     'Research':
         '调研',
     'Bug fix':
-        '修 bug',
+        '修复',
     'Refactor':
         '重构',
     'Security':
@@ -209,8 +209,8 @@ ZH: dict[str, str] = {
         '不允许 bypassPermissions（跳过所有权限检查）',
     'Unsupported permission mode: {mode} (choose from {v1})':
         '不支持的权限模式：{mode}（可选 {v1}）',
-    'Codex does not support approving one by one':
-        'Codex 不支持“逐个批准”模式',
+    "Codex can't approve one by one":
+        'Codex 不支持逐个批准',
     'The budget must be a number (dollars)':
         '预算要填数字（美元）',
     'fork can only be true / false':
@@ -244,7 +244,7 @@ ZH: dict[str, str] = {
     "This directory is not a configured repo, a workspace or a conversation's directory: {d}":
         '这个目录不是已配置的仓库、工作区或某个对话的目录：{d}',
     "This workspace's directory is gone":
-        '这个工作区的目录不在了',
+        '这个工作区的目录已不存在',
     'No such workspace: {wid}':
         '没有这个工作区：{wid}',
     'This Desktop conversation has no Claude session to continue: {local_id}':
@@ -253,64 +253,64 @@ ZH: dict[str, str] = {
         'images 要是路径列表（最多 {MAX_IMAGES} 张）',
     'An image path must be text':
         '图片路径必须是文字',
-    'Upload images to the board first (only files in the uploads directory are accepted)':
-        '图片要先上传到看板（只认 uploads 目录里的文件）',
+    'Upload images to the board first':
+        '请先把图片上传到看板',
     'Only png / jpg / gif / webp images are supported':
         '只支持 png / jpg / gif / webp 图片',
     'Image is gone: {v0}':
-        '图片不在了：{v0}',
-    'Image too large (10 MB each at most)':
-        '图片太大（单张上限 10 MB）',
-    'Images too large in total (20 MB per message at most)':
-        '图片合计太大（一条消息上限 20 MB）',
+        '图片已不存在：{v0}',
+    'Image too large (10 MB max)':
+        '图片太大（单张最多 10 MB）',
+    'Images too large (20 MB per message max)':
+        '图片合计太大（每条消息最多 20 MB）',
     'Message':
         '消息',
-    'It is still answering; wait for it to finish or press Stop first':
-        '它还在回答，等它说完或先点停止',
+    'Still answering. Wait, or press Stop first':
+        '还在回答，请等待或先停止',
     'claude command not found':
         '找不到 claude 命令',
     'codex command not found':
         '找不到 codex 命令',
-    'This codex version cannot continue a conversation (no exec resume)':
-        '这个版本的 codex 不支持接着聊（没有 exec resume）',
+    "This codex can't continue a conversation (no exec resume)":
+        '这个版本的 codex 不能接着对话（没有 exec resume）',
     'The budget is used up (${v0:.2f} / ${v1:g}); start a new conversation':
-        '预算已经用完（${v0:.2f} / ${v1:g}），请开个新对话',
-    'The process just closed; send it again':
-        '进程刚好关了，请再发一次',
-    'The process did not take the message; this turn was not sent':
-        '进程收不到消息，这一轮没发出去',
+        '预算已用完（${v0:.2f} / ${v1:g}），请新开对话',
+    'The process just closed. Send again':
+        '进程刚关闭，请重新发送',
+    "The process didn't take the message; not sent":
+        '进程未收到消息，这一轮没有发出',
     'Approving one by one is not installed yet (agent_hub.approvals)':
         '“逐个批准”模式还没装上（agent_hub.approvals）',
     'Could not make the MCP config for approval mode: {v0}: {v1}':
         '批准模式的 MCP 配置生成失败：{v0}: {v1}',
     'The MCP config for approval mode was not made':
         '批准模式的 MCP 配置没生成出来',
-    'This conversation has no session id; cannot open it':
-        '这个对话没有会话 id，没法打开',
+    "This conversation has no session id; can't open it":
+        '这个对话没有会话 id，无法打开',
     'Directory is gone: {v0}':
-        '目录不在了：{v0}',
-    'Could not start: {v0}: {v1}':
+        '目录已不存在：{v0}',
+    "Couldn't start: {v0}: {v1}":
         '启动失败：{v0}: {v1}',
     '{v0} error: ':
         '{v0} 报错：',
     '{v0} exited unexpectedly (exit code {rc})':
-        '{v0} 进程意外退出（退出码 {rc}）',
+        '{v0} 意外退出（退出码 {rc}）',
     'The budget ran out; this turn was stopped':
-        '预算用完了，这轮被停下',
+        '预算用完，这一轮已停止',
     'This turn failed ({v0})':
-        '这一轮出错了（{v0}）',
+        '这一轮失败（{v0}）',
     'Command':
         '命令',
     'Search':
         '搜索',
     'Edit files':
-        '改文件',
+        '编辑文件',
     'exit code {code} · {out}':
         '退出码 {code} · {out}',
     'Error: ':
-        '出错：',
-    'declared by the agent itself':
-        '由 agent 自己声明',
+        '错误：',
+    'declared by the agent':
+        '由 agent 声明',
     'The heartbeat has no session':
         '心跳缺少 session',
     'No task given':
@@ -368,7 +368,7 @@ ZH: dict[str, str] = {
     'Running':
         '进行中',
     'In review':
-        '待 review',
+        '待评审',
     'Done':
         '已完成',
     'No title yet: after taking it, first give it a short title with set_meta':
@@ -382,7 +382,7 @@ ZH: dict[str, str] = {
     'exit code {code} · {summary}':
         '退出码 {code} · {summary}',
     'This workspace has no conversation to follow':
-        '这个工作区没有可以跟着看的对话',
+        '这个工作区没有可跟随的对话',
     '{name} read error: {v1}':
         '{name} 读取出错：{v1}',
     'Progress page read error: {v0}':
@@ -454,17 +454,17 @@ ZH: dict[str, str] = {
     'Attached image: {p}':
         '附图：{p}',
     "The parent task's branch {base_ref} is gone":
-        '父任务的分支 {base_ref} 不在了',
-    'Could not create the worktree: {v0}':
-        '建 worktree 失败：{v0}',
+        '父任务的分支 {base_ref} 已不存在',
+    "Couldn't create the worktree: {v0}":
+        '创建 worktree 失败：{v0}',
     "Starting from the parent task's branch {base_ref}":
         '从父任务的分支 {base_ref} 开始',
     'No default branch on origin (none of main / master / dev)':
         '找不到 origin 的默认分支（main / master / dev 都没有）',
-    'Could not fetch origin/{default}; using the local origin/{default}':
-        '拉取 origin/{default} 失败，用本地已有的 origin/{default}',
-    'Cannot get {base}':
-        '取不到 {base}',
+    "Couldn't fetch origin/{default}; using the local copy":
+        '拉取 origin/{default} 失败，改用本地副本',
+    "Couldn't get {base}":
+        '无法获取 {base}',
     'no cap':
         '不限',
     '\nThis task has no title yet. After reading the description, first give it a short title (at most 20 characters) and write it back with the MCP tool set_meta (task={ref}, title=<title>; without MCP run {hub} meta --task {ref} --title "<title>"), then start the work.':
@@ -484,9 +484,9 @@ ZH: dict[str, str] = {
     '{v0} · {v1}':
         '{v0} · {v1}',
     'Tool error: ':
-        '工具出错：',
+        '工具错误：',
     'error ':
-        '出错 ',
+        '错误 ',
     'done':
         '完成',
     'cost ${cost:.2f}':
@@ -504,7 +504,7 @@ ZH: dict[str, str] = {
     ' (exit code {v0})':
         '（退出码 {v0}）',
     'Edit files · ':
-        '改文件 · ',
+        '编辑文件 · ',
     'Search · ':
         '搜索 · ',
     'Finished: done, {v0} input tokens, {v1} output tokens':
@@ -512,11 +512,11 @@ ZH: dict[str, str] = {
     'Failed · {v0}: {error}':
         '失败 · {v0}：{error}',
     'Copied {v0} from the main checkout':
-        '从主仓库复制了 {v0}',
+        '已从主仓库复制 {v0}',
     '{v0} not in the main checkout; not copied':
-        '主仓库里没有 {v0}，没复制',
+        '主仓库里没有 {v0}，未复制',
     'Not copied: ':
-        '没复制：',
+        '未复制：',
     '\n\nThis run spans several repos, each with its own worktree:\n':
         '\n\n这次涉及多个仓库，各自的 worktree：\n',
     '- {v0}: {v1} (branch {v2})':
@@ -526,13 +526,13 @@ ZH: dict[str, str] = {
     ' command':
         ' 命令',
     'Preparing · ':
-        '准备 · ',
+        '正在准备 · ',
     'Preparation failed: {v0}: {v1}':
         '准备失败：{v0}: {v1}',
     'Running the setup script · ':
-        '运行准备脚本（setup）· ',
-    'The worktree is gone; cannot continue':
-        'worktree 不在了，没法接着做',
+        '运行准备脚本 · ',
+    "The worktree is gone; can't continue":
+        'worktree 已不存在，无法继续',
     'New session · turn {turn} · you said: {prompt}':
         '新会话 · 第 {turn} 轮 · 你说：{prompt}',
     'Turn {turn} · you said: {prompt}':
@@ -540,19 +540,19 @@ ZH: dict[str, str] = {
     'Dispatch · {v0} · budget {v1} · permissions {v2}':
         '派发 · {v0} · 预算 {v1} · 权限 {v2}',
     'Started · {v0} ({v1})':
-        '开始跑 · {v0}（{v1}）',
+        '已开始 · {v0}（{v1}）',
     'exit code {v0}':
         '退出码 {v0}',
     'process lost (server restarted?)':
-        '进程丢了（服务重启？）',
+        '进程丢失（服务可能重启过）',
     'stopped':
-        '被停止',
+        '已停止',
     'timed out ({limit:g} s)':
         '超时（{limit:g} 秒）',
     'Setup script failed ({v0}, {why})':
         '准备脚本失败（{v0}，{why}）',
-    'The process exited without leaving a result':
-        '进程退出了，没有留下结果',
+    'The process exited with no result':
+        '进程退出，没有结果',
     'The budget ran out (${cost:.2f} / {v1})':
         '预算用完了（${cost:.2f} / {v1}）',
     'Agent error: {v0}':
@@ -568,9 +568,9 @@ ZH: dict[str, str] = {
     'Needs you · {v0}: {v1}':
         '等你处理 · {v0}：{v1}',
     'Finished · {v0}':
-        '跑完了 · {v0}',
+        '已完成 · {v0}',
     'The process was gone when the server restarted':
-        '服务重启时进程已不在',
+        '服务重启时进程已不存在',
     'Start interrupted (server restarted)':
         '启动被打断（服务重启）',
     'No claude / codex command found':
@@ -597,30 +597,30 @@ ZH: dict[str, str] = {
         '{v0} 不支持多仓库（没有 add-dir 参数）',
     'Task not found':
         '找不到这个任务',
-    'This task has no repo; choose one':
-        '这个任务没有指定仓库，请选一个仓库',
+    'This task has no repo. Choose one':
+        '这个任务没有仓库，请选一个',
     'Profile {profile} has disallowed extra arguments: {message}':
         '档位 {profile} 的额外参数不合规：{message}',
     'Dispatched to this task':
         '派发到这个任务',
     'Run not found':
-        '找不到这个运行',
+        '找不到这次执行',
     'stopped by hand':
         '手动停止',
     'Queued · sent when this turn ends: ':
-        '排队 · 这一轮结束后接着发：',
-    'The queued message was not sent: {message}':
-        '排队的消息没发出去：{message}',
-    'It is still running; wait until it stops to send a message':
-        '它还在跑，等它停下再发消息',
+        '已排队 · 本轮结束后发送：',
+    "The queued message wasn't sent: {message}":
+        '排队的消息发送失败：{message}',
+    'Still running. Send when it stops':
+        '还在运行，停下后再发消息',
     'This workspace was deleted':
-        '这个工作区已经删除了',
-    'No Codex session id; cannot continue':
-        '没拿到 Codex 的会话 id，没法接着聊',
-    'No session id; cannot continue':
-        '没拿到会话 id，没法接着聊',
+        '这个工作区已删除',
+    "No Codex session id; can't continue":
+        '没有 Codex 会话 id，无法继续',
+    "No session id; can't continue":
+        '没有会话 id，无法继续',
     'The budget is used up (${v0:.2f} / ${v1:g}); dispatch again with a new budget':
-        '预算已经用完（${v0:.2f} / ${v1:g}），请重新派发并给新预算',
+        '预算已用完（${v0:.2f} / ${v1:g}），请用新预算重新派发',
     'The message cannot be empty':
         '消息不能为空',
     'moved back to Unsorted by hand':
@@ -644,17 +644,17 @@ ZH: dict[str, str] = {
     'added to Agent Hub':
         '加进 Agent Hub',
     'No such doc':
-        '没有这个文档',
+        '没有这篇文档',
     'This file is not in a docs directory':
         '这个文件不在文档目录里',
     'The file is gone':
-        '文件已经不在了',
+        '文件已不存在',
     'Only files in the docs directories can be viewed':
         '只能看文档目录里的文件',
     'No such file':
         '没有这个文件',
-    'Cannot read this file':
-        '读不了这个文件',
+    "Couldn't read this file":
+        '文件读取失败',
     'What the agents did today':
         '今天 agent 做了什么',
     'What the agents did yesterday':
@@ -675,8 +675,8 @@ ZH: dict[str, str] = {
         '要给一个目录',
     'Only @progress and @repos are known':
         '只认识 @progress 和 @repos',
-    'Write the directory as an absolute path':
-        '目录要写绝对路径',
+    'Use an absolute path':
+        '目录须为绝对路径',
     'Directory not found':
         '找不到这个目录',
     'The root or the whole home directory cannot be a docs directory':
@@ -686,7 +686,7 @@ ZH: dict[str, str] = {
     'That entry is not in the list':
         '列表里没有这一项',
     'Known progress page directories':
-        '已知的进度页目录',
+        '已知进度页目录',
     'docs/ and design/ of the repos agents worked in':
         'agent 工作过的仓库里的 docs/ 和 design/',
     'Meeting notes':
@@ -785,8 +785,8 @@ ZH: dict[str, str] = {
         'git 超时：{what}',
     'git {what} failed: {v1}':
         'git {what} 失败：{v1}',
-    'gh (GitHub CLI) is not installed on this computer, so PRs cannot be handled':
-        '这台电脑没装 gh（GitHub CLI），没法操作 PR',
+    'GitHub CLI (gh) is not installed':
+        '未安装 GitHub CLI (gh)',
     'gh did not answer in time':
         'gh 超时没有回应',
     'gh failed to start: {e}':
@@ -831,34 +831,34 @@ ZH: dict[str, str] = {
         'git commit 超时（可能是提交钩子太慢）',
     'Commit failed: {v0}':
         '提交失败：{v0}',
-    'Not on any branch (detached HEAD); cannot push':
-        '当前不在任何分支上（detached HEAD），没法推送',
+    "Not on a branch (detached HEAD); can't push":
+        '不在任何分支上 (detached HEAD)，无法推送',
     'This repo has no origin remote':
         '这个仓库没有 origin 远端',
-    'You are on the target branch {branch}; not pushing to it directly — create your own branch first':
-        '当前就在目标分支 {branch} 上，不直接推送；请先建自己的分支',
+    'On the target branch {branch}; create a branch before pushing':
+        '当前在目标分支 {branch} 上，请先建分支再推送',
     'git push timed out':
         'git push 超时',
-    'The remote branch has commits that are not here, so the push was refused (the board never force-pushes); rebase, then push':
-        '远端分支上有本地没有的提交，被拒绝了（看板不会强推）；先 rebase 再推',
+    'The remote has new commits. Rebase, then push':
+        '远端有新提交，请先 rebase 再推送',
     'Push failed: {v0}':
         '推送失败：{v0}',
     'A rebase is already unfinished; resolve the conflicts or abort it first':
         '已经有一个 rebase 没结束，先解决冲突或放弃',
     'There are uncommitted changes; commit them before rebasing':
         '有没提交的改动，先提交再 rebase',
-    'Not on any branch (detached HEAD); cannot rebase':
-        '当前不在任何分支上（detached HEAD），没法 rebase',
-    'Could not fetch origin/{base_name}; using the local version: {v1}':
-        '拉取 origin/{base_name} 失败，用本地已有的版本：{v1}',
+    "Not on a branch (detached HEAD); can't rebase":
+        '不在任何分支上 (detached HEAD)，无法 rebase',
+    "Couldn't fetch origin/{base_name}; using the local copy: {v1}":
+        '拉取 origin/{base_name} 失败，改用本地副本：{v1}',
     'git rebase timed out; check whether the workspace stopped in the middle of a rebase':
         'git rebase 超时；请看一下工作区是否停在 rebase 中间',
-    'Rebasing onto {base_ref} hit conflicts in {n_cs} files and stopped in the middle: let an agent resolve them, or abort the rebase':
-        'rebase 到 {base_ref} 时有 {n_cs} 个文件冲突，rebase 停在中间：可以让 agent 解决，或放弃 rebase',
+    'Rebase onto {base_ref} stopped on {n_cs} conflicting files. Let an agent resolve them, or abort':
+        'rebase 到 {base_ref} 时 {n_cs} 个文件冲突，已暂停。可让 agent 解决或放弃',
     'Rebase failed: {v0}':
         'rebase 失败：{v0}',
     'No rebase in progress':
-        '现在没有进行中的 rebase',
+        '没有进行中的 rebase',
     'Could not abort the rebase: {v0}':
         '放弃 rebase 失败：{v0}',
     'gh could not create the PR: {v0}':
@@ -955,12 +955,12 @@ ZH: dict[str, str] = {
         '等你批准：{v0}',
     'You are sorting the "Unsorted" tasks of a local agent workspace. Each task is one or a few AI coding conversations; a requirement is a group of related tasks.\nJudge only from the titles, sources, repos, branches, directory names and times given below; do not make anything up.\n\nGive each unsorted task one suggestion (action):\n- project: it clearly belongs to an existing requirement; give its project_id (only ids listed below)\n- new: it fits no existing requirement but deserves one of its own; give a short new_title (at most 8 words)\n- archive: a one-off small thing, a test, small talk, or an exploration that no longer matters\n- keep: not sure; leave it\nreason: one sentence of evidence, at most 20 words. When unsure, use keep; fewer suggestions are better.\nGive every task (including the "tasks without a category" below) a category (kind of work), one of: {menu}.\nFor the "tasks without a category" give only the category; action is always keep.\n\nExisting requirements (JSON):\n{projects}\n\nUnsorted tasks (JSON):\n{items}\n\nTasks without a category (JSON):\n{categorize}\n':
         '你在整理一个本地 agent 工作台的「未归类」任务。每个任务是一个或几个 AI 编程对话；需求是一组相关任务。\n只根据下面给的标题、来源、仓库、分支、目录名和时间判断，不要编造。\n\n对每个未归类任务给一个建议（action）：\n- project：明显属于某个已有需求，给出 project_id（只能用下面列出的 id）\n- new：和已有需求都不相关，但值得单独成一个需求，给出简短中文 new_title（不超过 20 个字）\n- archive：一次性的小事、测试、闲聊、已经没有意义的探索\n- keep：拿不准，先放着\nreason 用中文写一句依据，不超过 30 个字。拿不准就用 keep，宁可少给建议。\n每个任务（包括下面「还没定类别的任务」）都给一个 category（工作类别），只能是：{menu}。\n「还没定类别的任务」只要 category，action 一律写 keep。\n\n已有需求（JSON）：\n{projects}\n\n未归类任务（JSON）：\n{items}\n\n还没定类别的任务（JSON）：\n{categorize}\n',
-    'The AI is sorting; wait for it to finish':
-        'AI 正在分类，等它跑完',
+    'AI sorting in progress; please wait':
+        'AI 正在分类，请稍候',
     'No unsorted or uncategorised tasks':
         '没有未归类或没定类别的任务',
-    'No claude command found; cannot sort':
-        '没找到 claude 命令，分不了类',
+    "claude not found; can't sort":
+        '找不到 claude 命令，无法分类',
     'The AI started sorting {n_items} tasks':
         'AI 开始分类 {n_items} 个任务',
     'No result':
@@ -1016,7 +1016,7 @@ ZH: dict[str, str] = {
     "live: {bad} is the hub's or the live proxy's own port and cannot be a build address (it would expose the hub's API to the live page)":
         'live: {bad} 是统筹页或实时代理自己的端口，不能当构建地址（会把统筹页的接口暴露给实时页面）',
     'Live page stopped (stopped by the builder)':
-        '实时页面已停止（构建者主动停止）',
+        '实时页面已停止（由构建者停止）',
     ', commit {v0}{v1}':
         '，提交 {v0}{v1}',
     'Live page registered at {v0}{extra}; fixed address {v2}':
@@ -1034,11 +1034,11 @@ ZH: dict[str, str] = {
     'the live page does not work':
         '实时页面不可用',
     'Agent Hub answered {code}':
-        'Agent Hub 回复 {code}',
+        'Agent Hub 返回 {code}',
     'Cannot reach Agent Hub (127.0.0.1:{port}): {v1}':
         '连不上 Agent Hub（127.0.0.1:{port}）：{v1}',
     "Agent Hub's answer is not JSON":
-        'Agent Hub 的回复不是 JSON',
+        'Agent Hub 返回的不是 JSON',
     'Which task am I on':
         '我属于哪个任务',
     'Returns which task and run the caller (this conversation / this run) belongs to on the board, and its progress directory.':
@@ -1196,9 +1196,9 @@ ZH: dict[str, str] = {
     'More: ':
         '补充：',
     'The dev server exited (exit code {v0})':
-        'dev 服务器退出了（退出码 {v0}）',
+        'dev 服务器已退出（退出码 {v0}）',
     'Spec':
-        '说明',
+        '规格',
     'Report':
         '报告',
     'Note':
@@ -1208,7 +1208,7 @@ ZH: dict[str, str] = {
     'old number {hid}':
         '旧编号 {hid}',
     'Server error: {v0}':
-        '服务器出错：{v0}',
+        '服务错误：{v0}',
     'Forbidden: the Host is not on the allow list':
         '禁止访问：Host 不在白名单内',
     'Write refused: the X-Agent-Hub: 1 header is missing':
@@ -1234,13 +1234,13 @@ ZH: dict[str, str] = {
     'Forbidden':
         '禁止访问',
     'Not found':
-        '没有这个地址',
+        '找不到',
     'Method not supported':
         '不支持的方法',
     'Error':
         '错误',
-    'Internal server error; details in hub.log':
-        '服务内部出错，详情在 hub.log',
+    'Internal error; see hub.log':
+        '服务内部错误，详见 hub.log',
     'A new build {v0} is installed, but tasks or conversations are running; the next ensure switches once they finish':
         '已装了新构建 {v0}，但有任务或对话在跑，等它们结束后下次 ensure 再换',
     'the old hub page':
@@ -1274,27 +1274,27 @@ ZH: dict[str, str] = {
     'content port':
         '内容端口',
     '{port} is not running (hub ensure starts it)':
-        '{port} 没有在跑（hub ensure 启动）',
+        '{port} 未运行（hub ensure 可启动）',
     '{port} runs the old hub page (hub ensure replaces it)':
         '{port} 上是旧版统筹页（hub ensure 会替换）',
     'the version on the board port differs from this copy':
         '看板端口上的版本和本副本不同',
     '{port} running':
-        '{port} 在跑',
+        '{port} 运行中',
     'live proxy':
         '实时代理',
     'not running (hub ensure starts it)':
-        '没有在跑（hub ensure 启动）',
+        '未运行（hub ensure 可启动）',
     'entries':
         '登记项',
     '{n_items}, {v1} with a fixed live port':
         '{n_items} 个，{v1} 个有固定实时端口',
     'missing dir':
-        '缺目录',
+        '目录缺失',
     'Desktop sessions':
         'Desktop 会话',
     'not found':
-        '找不到',
+        '未找到',
     '{t} not found':
         '找不到 {t}',
     'Note: ':
@@ -1319,10 +1319,10 @@ ZH: dict[str, str] = {
         '下次 hub ensure 会换到新构建',
     'executor {ex}':
         '执行器 {ex}',
-    'not installed (this profile cannot be dispatched)':
-        '没装（这一档派不出去）',
-    '{ex} profile unavailable for now ({mins} minutes ago): {v2}; it comes back after the next success or after 6 hours':
-        '{ex} 档暂不可用（{mins} 分钟前）：{v2}；下次成功或 6 小时后自动恢复',
+    "not installed (profile can't dispatch)":
+        '未安装（这个档位无法派发）',
+    '{ex} profile unavailable ({mins} min ago): {v2}; back after 6 h or the next success':
+        '{ex} 档位暂不可用（{mins} 分钟前）：{v2}；6 小时后或下次成功后恢复',
     'No packages/web; the classic page was installed':
         '没有 packages/web，装的是经典页面',
     'pnpm not found; skipped the front-end build and installed the classic page (install pnpm, then rerun hub install)':
@@ -1352,7 +1352,7 @@ ZH: dict[str, str] = {
     'Which conversation is this? Give --session or --task':
         '不知道是哪个对话：请给 --session 或 --task',
     'Released':
-        '已放开',
+        '已释放认领',
     'This conversation has not declared a task or requirement':
         '这个对话没有声明过任务或需求',
     'issue new: needs --title':
@@ -1369,8 +1369,8 @@ ZH: dict[str, str] = {
         ' 已归档',
     'move: write --session as <source>:<conversation id>, e.g. desktop:local_… or claude-cli:<uuid>':
         'move: --session 要写成 <来源>:<对话 id>，例如 desktop:local_… 或 claude-cli:<uuid>',
-    'Back to automatic grouping':
-        '已放回自动归类',
+    'Grouping set to auto':
+        '已改为自动归类',
     'Moved to {target}':
         '已移到 {target}',
     'doc add: needs --title and --kind':
@@ -1384,19 +1384,19 @@ ZH: dict[str, str] = {
     'Stored as links to the original files (hard and symbolic links, not copied)':
         '存的是原文件的链接（硬链接和软链接都有，没有复制）',
     'Attached to {v0}':
-        '已挂到 {v0}',
+        '已关联到 {v0}',
     'Not attached to a task (attach with --issue / --project / --session, or later with hub doc link)':
-        '没有挂到任务（用 --issue / --project / --session 挂上，或之后 hub doc link）',
+        '未关联任务（用 --issue / --project / --session 关联，或之后用 hub doc link）',
     'doc link: needs --id':
         'doc link: 需要 --id',
     'Detached from ':
-        '已取下 ',
+        '已取消关联 ',
     'Attached to ':
-        '已挂到 ',
+        '已关联到 ',
     'No docs yet (hub doc add …)':
         '还没有文档（hub doc add …）',
     'The dispatch module is not installed':
-        '派发模块还没装上',
+        '派发模块未安装',
     "This endpoint is only for Agent Hub's hooks / MCP / command line (the {CALLER_HEADER} header is missing)":
         '这个接口只给 Agent Hub 的 hook / MCP / 命令行用（缺少请求头 {CALLER_HEADER}）',
     'session (which conversation) is missing':
@@ -1456,21 +1456,21 @@ ZH: dict[str, str] = {
     'path is missing (a directory, or @progress / @repos)':
         '缺少 path（目录，或 @progress / @repos）',
     'By your rules, PRs are not merged':
-        '按你的规矩不合并 PR',
-    'The last send has not finished; do not click again':
-        '上一次发送还没完成，别重复点',
+        '按规则不合并 PR',
+    'Still sending':
+        '还在发送中',
     'This workspace has no recorded directory; git operations are not possible':
         '这个工作区没有记录目录，没法做 git 操作',
-    'The dispatch module is not installed; cannot send the message to this run':
-        '派发模块还没装上，没法把消息发给这次运行',
-    'Could not send to the run: {v0}':
-        '发给运行出错：{v0}',
+    "The dispatch module is not installed; can't message this run":
+        '派发模块未安装，无法给这次执行发消息',
+    "Couldn't send to the run: {v0}":
+        '发送到执行失败：{v0}',
     '{key} must be text':
         '{key} 必须是文字',
     '{key} is too long (at most {MAX_EXTRA} characters)':
         '{key} 太长（上限 {MAX_EXTRA} 字）',
-    'The board does not merge; merge on GitHub':
-        '看板不做合并，请到 GitHub 上合并',
+    "The board doesn't merge. Merge on GitHub":
+        '看板不合并 PR，请在 GitHub 上合并',
     'This branch has no PR yet':
         '这个分支还没有 PR',
     'No unsent review comments':
@@ -1497,10 +1497,8 @@ ZH: dict[str, str] = {
         '{key} 太长（上限 {max_len} 字）',
     'The board only creates draft PRs (draft: true)':
         '看板只建草稿 PR（draft: true）',
-    'gh (GitHub CLI) is not installed on this computer, so no PR can be created':
-        '这台电脑没装 gh（GitHub CLI），没法建 PR',
-    'Not on any branch (detached HEAD); cannot create a PR':
-        '当前不在任何分支上（detached HEAD），没法建 PR',
+    "Not on a branch (detached HEAD); can't create a PR":
+        '不在任何分支上 (detached HEAD)，无法创建 PR',
     'This branch already has a PR: {v0}':
         '这个分支已经有 PR：{v0}',
     'This branch has no open PR':
@@ -1524,7 +1522,7 @@ ZH: dict[str, str] = {
     'major can only be true / false':
         'major 只能是 true / false',
     'No such run: {v0}':
-        '没有这个运行：{v0}',
+        '没有这次执行：{v0}',
     'The board cannot find you (not a known run, conversation or workspace); cannot write progress':
         '看板上找不到你（不是已知的运行、对话或工作区），没法写进度',
     'This conversation has no working directory; cannot write progress':
@@ -1564,7 +1562,7 @@ ZH: dict[str, str] = {
     '{key} must be a number from 0 to 1000':
         '{key} 必须是 0 到 1000 之间的数字',
     'Unknown repo: {v}':
-        '不认识的仓库：{v}',
+        '未知仓库：{v}',
     'description':
         '描述',
     'repo':
@@ -1574,7 +1572,7 @@ ZH: dict[str, str] = {
     'The task was created ({iid}), but the dispatch failed: {v1}':
         '任务已建好（{iid}），但派发失败：{v1}',
     'The folded card is gone (its runs were all handled)':
-        '折叠卡已经不在了（里面的运行都处理过了）',
+        '折叠卡已不存在（其中的执行都已处理）',
     'A folded card can only be archived or filed under a requirement as a whole; cannot change ':
         '折叠卡只能整组归档或整组放进需求，不能改 ',
     'column can only be ':
@@ -1638,7 +1636,7 @@ ZH: dict[str, str] = {
     'Profile {name} must be an object':
         '档位 {name} 要是一个对象',
     'Profile {name} has an unknown field: {k}':
-        '档位 {name} 里不认识的字段：{k}',
+        '档位 {name} 有未知字段：{k}',
     'Profile {name} has an unknown agent: {v1} (choose from {v2})':
         '档位 {name} 的 agent 不认识：{v1}（可选 {v2}）',
     'Profile {name}: {k} must be text of at most {n} characters':
@@ -1656,7 +1654,7 @@ ZH: dict[str, str] = {
     'A column limit must be an integer from 1 to 999, or empty':
         '列上限要是 1 到 999 的整数，或留空',
     'Unknown setting: {k}':
-        '不认识的设置：{k}',
+        '未知设置：{k}',
     'Keep at least one agent profile':
         '至少要留一个 agent 档位',
     '{k} of profile {n}':
@@ -1670,7 +1668,7 @@ ZH: dict[str, str] = {
     "Give the terminal app's name, like Terminal or iTerm":
         '终端 App 要填名字，比如 Terminal 或 iTerm',
     'ui can only change skin, wip (column limits) and lang':
-        'ui 只能改 skin 和 wip（列上限）',
+        'ui 只能改 skin、wip（列上限）和 lang',
     'The skin can only be ':
         '界面只能是 ',
     'switches must be an object':
@@ -1770,7 +1768,7 @@ ZH: dict[str, str] = {
     'only paths relative to the repo':
         '只能写仓库里的相对路径',
     'Unknown workspace: {wid}':
-        '不认识的工作区：{wid}',
+        '未知工作区：{wid}',
     'Workspace not found':
         '找不到这个工作区',
     'This workspace has no local directory':
@@ -1786,21 +1784,21 @@ ZH: dict[str, str] = {
     'dev_port_env cannot be {port_env} (a reserved variable); pick another one in config.json':
         'dev_port_env 不能用 {port_env}（系统保留的变量），请在 config.json 里换一个',
     'The dev server is already running':
-        'dev 服务器已经在跑了',
-    'The dev server did not start: ':
-        'dev 服务器没起来：',
+        'dev 服务器已在运行',
+    "The dev server didn't start: ":
+        'dev 服务器未能启动：',
     'The dev server exited (exit code {v0}): ':
-        'dev 服务器退出了（退出码 {v0}）：',
+        'dev 服务器已退出（退出码 {v0}）：',
     'no port opened within {limit:g} s; stopped':
         '{limit:g} 秒内没有监听端口，已停止',
     'The dev server did not listen on port {v1} within {limit:g} s':
         'dev 服务器 {limit:g} 秒内没有监听端口 {v1}',
     'Could not register the live preview: {v0}: {e}':
         '登记实时预览失败：{v0}: {e}',
-    'The live proxy did not start: {v0}: {e}':
-        '实时代理没起来：{v0}: {e}',
-    'No editor set and no JetBrains idea command found (Settings → Editor)':
-        '没设置编辑器，也没找到 JetBrains 的 idea 命令（设置 → 编辑器）',
+    "The live proxy didn't start: {v0}: {e}":
+        '实时代理未能启动：{v0}: {e}',
+    'No editor set and idea not found (Settings → Editor)':
+        '未设置编辑器，也没找到 idea（设置 → 编辑器）',
     'Cannot open: {v0}: {e}':
         '打不开：{v0}: {e}',
     'Cannot open (exit code {returncode}): {v1}':
@@ -1818,25 +1816,25 @@ ZH: dict[str, str] = {
     'No worktree':
         '没有 worktree',
     'The worktree is gone':
-        'worktree 已经不在了',
+        'worktree 已不存在',
     'Deleting needs confirmation (confirm=1)':
         '删除要确认（confirm=1）',
     'deleted':
         '删除',
     'The main checkout directory is gone':
-        '主仓库目录不在了',
+        '主仓库目录已不存在',
     'The worktree was not deleted (uncommitted changes? add force=1 to force): {v0}':
-        'worktree 没删掉（有未提交的改动？加 force=1 强制）：{v0}',
+        'worktree 未删除（可能有未提交的改动，加 force=1 强制）：{v0}',
     'Branch {branch} is not merged into {v1} yet; kept (force=1 deletes it)':
-        '分支 {branch} 还没合进 {v1}，保留（force=1 才删）',
+        '分支 {branch} 尚未合入 {v1}，已保留（force=1 可删除）',
     'Budget used up; this turn was stopped':
-        '预算用完了，这一轮被停下',
+        '预算用完，这一轮已停止',
     'Complete':
         '完成',
     'Waiting on you':
-        '等你',
+        '等你处理',
     'Active':
-        '在跑',
+        '运行中',
     'To merge':
         '待合并',
     'Design draft':
@@ -1848,7 +1846,7 @@ ZH: dict[str, str] = {
     'Stopped':
         '已停止',
     'nobody approved in time':
-        '等太久没人批准',
+        '等待批准超时',
     'none':
         '无',
     'tool':
@@ -1858,9 +1856,9 @@ ZH: dict[str, str] = {
     '(directory not registered with the hub)':
         '（目录未登记到统筹页）',
     'framing blocked ':
-        '嵌入被拦 ',
+        '嵌入被拦截 ',
     'not attached to a task':
-        '未挂到任务',
+        '未关联任务',
     'board':
         '看板',
     '(empty)':
@@ -1870,7 +1868,7 @@ ZH: dict[str, str] = {
     'request cancelled':
         '请求已取消',
     'created by an agent':
-        '由 agent 新建',
+        '由 agent 创建',
     'unknown':
         '未知',
     '{k} ({label})':

@@ -66,7 +66,7 @@ class Stub(types.ModuleType):
             import time
             time.sleep(self.delay)
         if run_id == 'r_busy':
-            e = RuntimeError('It is still running; wait until it stops to send a message')
+            e = RuntimeError('Still running. Send when it stops')
             e.status = 409
             raise e
         self.calls.append((run_id, text))

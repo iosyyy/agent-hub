@@ -76,7 +76,7 @@ def merge_hooks(doc, agent, events, py, hub, sync=None, async_others=False):
     doc = json.loads(json.dumps(doc or {}))
     hooks = doc.setdefault('hooks', {})
     if not isinstance(hooks, dict):
-        raise ValueError(tr('hooks is not an object; not touching it'))
+        raise ValueError(tr("hooks isn't an object; left as is"))
     for ev in events:
         groups = [g for g in (hooks.get(ev) or []) if not _only_ours(g)]
         for g in groups:

@@ -283,7 +283,7 @@ def diff_events(store, prev, cur, recs_by_key, issue_of, now):
                 continue        # a PR whose state was not read last time (or now) cannot have changed
             label = url.rsplit('/', 3)[-3] + '#' + url.rsplit('/', 1)[-1] if url.count('/') >= 6 else url
             if p['state'] == 'OPEN' and p['fail'] > 0 and not o.get('fail'):
-                n += bool(store.add_event('ci_red', ref, tr('CI went red · {label}', label=label), dedupe=f'ci|{url}|{now:.0f}', ts=now))
+                n += bool(store.add_event('ci_red', ref, tr('CI failed · {label}', label=label), dedupe=f'ci|{url}|{now:.0f}', ts=now))
             if p['ready'] and not o.get('ready'):
                 n += bool(store.add_event('pr_ready', ref, tr('Ready to merge · {label}', label=label), dedupe=f'ready|{url}|{now:.0f}', ts=now))
         old_m = set(old.get('majors') or [])
@@ -328,7 +328,7 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
                                          known=known, now=now)
     infos = {u: i for u, i in infos.items() if i}
     if fails and not infos:
-        health.append(SourceHealth('github', False, len(urls), tr('gh cannot read PR state ({fails})', fails=fails)))
+        health.append(SourceHealth('github', False, len(urls), tr("gh couldn't read PR state ({fails})", fails=fails)))
     elif urls:
         age = max(0, now - last_fetch) if last_fetch else None
         when = tr('not read yet') if age is None else (tr('{v0} s ago', v0=int(age)) if age < 60 else tr('{v0} min ago', v0=int(age // 60)))
@@ -836,7 +836,7 @@ def collapse_codex_oneoffs(issues, keep_ws=30):
     card = {'id': ONEOFF_ID, 'key': '', 'title': tr('One-off Codex runs · {n_fold}', n_fold=len(fold)), 'type': 'task',
             'project_id': None, 'repo': '', 'column': 'done', 'column_source': 'derived', 'needs': '',
             'ci_red': False, 'last_step': fold[0]['title'], 'context': None,
-            'membership': {'source': 'inbox', 'evidence': tr('No branch, and the conversation that started it cannot be found'), 'locked': False},
+            'membership': {'source': 'inbox', 'evidence': tr('No branch, and its source conversation is unknown'), 'locked': False},
             'derived_from': '', 'state_guessed': True, 'workspaces': wss[:keep_ws], 'docs': [], 'runs': [],
             'created_by': 'auto', 'body': '',
             'archived': all(i['archived'] for i in fold), 'kept': False,

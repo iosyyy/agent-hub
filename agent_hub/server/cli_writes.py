@@ -128,7 +128,7 @@ def cmd_move(argv):
         _die(tr('move: write --session as <source>:<conversation id>, e.g. desktop:local_… or claude-cli:<uuid>'))
     target = None if a.to == 'release' else a.to
     _run(W.move_session, {'session': key, 'target': target})
-    print(tr('Back to automatic grouping') if target is None else tr('Moved to {target}', target=target))
+    print(tr('Grouping set to auto') if target is None else tr('Moved to {target}', target=target))
     return 0
 
 

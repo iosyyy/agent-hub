@@ -165,7 +165,7 @@ class RecoveryTest(Base):
             live.wait()
             D.tick()
             self.assertEqual(get('r_live')['state'], 'failed')
-            self.assertEqual(get('r_live')['error'], 'The process exited without leaving a result')
+            self.assertEqual(get('r_live')['error'], 'The process exited with no result')
         finally:
             if live.poll() is None:
                 live.kill()

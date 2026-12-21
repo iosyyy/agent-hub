@@ -25,7 +25,7 @@ WS = r'(w_[^/]+)'
 NEVER_MERGE_MSG = N_('By your rules, PRs are not merged')
 TARGET_KEY = 'git_target:'
 MAX_EXTRA = 5000
-SEND_BUSY = N_('The last send has not finished; do not click again')
+SEND_BUSY = N_('Still sending')
 
 
 def _send_lock(wid):
@@ -121,7 +121,7 @@ def handles(fn):
 def _send_to_run(run_id, text):
     disp = B.dispatch_module()
     if disp is None or not hasattr(disp, 'message'):
-        raise WriteError(501, tr('The dispatch module is not installed; cannot send the message to this run'))
+        raise WriteError(501, tr("The dispatch module is not installed; can't message this run"))
     try:
         return disp.message(run_id, text)
     except WriteError:
@@ -135,7 +135,7 @@ def _send_to_run(run_id, text):
             raise WriteError(400, msg)
         if isinstance(e, LookupError):
             raise WriteError(404, msg)
-        raise WriteError(500, tr('Could not send to the run: {v0}', v0=msg))
+        raise WriteError(500, tr("Couldn't send to the run: {v0}", v0=msg))
 
 
 def _deliver(ctx, text):
@@ -166,7 +166,7 @@ def get_git(m, q):
     st['workspace'] = ctx['wid']
     if ctx['ws'].get('repo'):
         st['repo'] = ctx['ws']['repo']
-    st['merge_blocked'] = tr(NEVER_MERGE_MSG) if _never_merge() else tr('The board does not merge; merge on GitHub')
+    st['merge_blocked'] = tr(NEVER_MERGE_MSG) if _never_merge() else tr("The board doesn't merge. Merge on GitHub")
     return st
 
 
@@ -336,12 +336,12 @@ def git_pr_create(m, body):
     ctx = _ctx(m.group(1))
     d = ctx['dir']
     if not G.gh_bin():
-        raise WriteError(501, tr('gh (GitHub CLI) is not installed on this computer, so no PR can be created'))
+        raise WriteError(501, tr('GitHub CLI (gh) is not installed'))
     base, ref = _base(ctx)
     with G.busy(d):                 # check existing PR -> push -> gh pr create, one at a time per directory
         branch = G.current_branch(d)
         if not branch:
-            raise WriteError(400, tr('Not on any branch (detached HEAD); cannot create a PR'))
+            raise WriteError(400, tr("Not on a branch (detached HEAD); can't create a PR"))
         existing = G.pr_for_branch(d, branch, ttl=0)
         if existing and existing.get('state') == 'OPEN':
             raise WriteError(409, tr('This branch already has a PR: {v0}', v0=existing.get('url')))
@@ -371,7 +371,7 @@ def git_pr_update(m, body):
 def git_merge(m, body):
     if _never_merge():
         raise WriteError(403, tr(NEVER_MERGE_MSG))
-    raise WriteError(501, tr('The board does not merge; merge on GitHub'))
+    raise WriteError(501, tr("The board doesn't merge. Merge on GitHub"))
 
 
 # ---------------------------------------------------------------- uploads

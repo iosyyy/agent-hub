@@ -239,7 +239,7 @@ class Base(BaseHTTPRequestHandler):
         except Exception:                  # never drop the connection silently: log and answer 500
             log_exception(f'GET {path}')
             try:
-                self.fail(500, tr('Internal server error; details in hub.log'))
+                self.fail(500, tr('Internal error; see hub.log'))
             except Exception:
                 pass
 

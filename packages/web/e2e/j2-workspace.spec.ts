@@ -108,7 +108,7 @@ for (const skin of SKINS) {
         : page.getByRole('dialog', { name: 'Send review comments' });
     await expect(dialog).toBeVisible();
     await btn(page, skin, 'Send to the agent').first().click();
-    await expect(page.locator('.toast').last()).toContainText(/Sent to the agent \(\d+ comments\)/);
+    await expect(page.locator('.toast').last()).toContainText(/Sent \d+ comments to the agent/);
     await expect(
       page.locator('.cmt', { hasText: `${skin}: add a test here` }).locator('.who'),
     ).toContainText('sent');
@@ -239,12 +239,12 @@ test('worktrees: clean-up shows a dry run first; cancel keeps everything, confir
         ? page.locator('md-dialog[open]')
         : page.getByRole('dialog', { name: 'Clean up orphan worktrees · dry run' });
     await expect(dlg.locator('.dry .it')).toHaveCount(2);
-    await expect(dlg).toContainText('Dry run: these');
+    await expect(dlg).toContainText('Dry run: 2 will be deleted');
     if (skin === 'board-v2') {
       await btn(page, skin, 'Cancel').last().click();
       await expect(page.locator('.wtr.orph')).toHaveCount(2);
     } else {
-      await btn(page, skin, 'Confirm deleting 2').first().click();
+      await btn(page, skin, 'Delete 2').first().click();
       await expect(page.locator('.toast').last()).toContainText('Deleted 2 orphan worktrees');
       await expect(page.locator('.wtr.orph')).toHaveCount(0);
     }

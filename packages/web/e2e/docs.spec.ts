@@ -32,7 +32,7 @@ for (const skin of SKINS) {
     const reader = page.locator('.dreader');
     await expect(reader.locator('h2.dt')).toHaveText('Meeting notes · Agent Hub (local agent workspace) · 2026-12-18');
     await expect(reader.locator('.dpath')).toHaveText('~/.claude/reports/2026-12-18-meeting-agent-hub.md');
-    await expect(reader.locator('.dby')).toContainText('Opus 5.5 · written by the conversation "Local agent dashboard"');
+    await expect(reader.locator('.dby')).toContainText('Opus 5.5 · by "Local agent dashboard"');
     await expect(reader.locator('.docbody table')).toBeVisible();
     await expect(page.locator('.crumb')).toHaveText('Docs / Agent Hub local workspace / Meeting notes');
     const rail = page.locator('.drail');

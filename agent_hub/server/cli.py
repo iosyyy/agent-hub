@@ -332,14 +332,14 @@ def _doctor_extras(cfg, rows):
                 ver = (r.stdout or r.stderr).strip().splitlines()[0][:40] if (r.stdout or r.stderr).strip() else ''
             except Exception:
                 ver = ''
-        rows.append((tr('executor {ex}', ex=ex), f'{p} {ver}'.strip() if p else tr('not installed (this profile cannot be dispatched)')))
+        rows.append((tr('executor {ex}', ex=ex), f'{p} {ver}'.strip() if p else tr("not installed (profile can't dispatch)")))
     try:
         from .. import health
         from ..store import Store
         st = Store(os.path.join(cfg.data_dir, 'hub.db'))
         for ex, b in health.blocked(st).items():
             mins = int((time.time() - b['at']) / 60)
-            warn.append(tr('{ex} profile unavailable for now ({mins} minutes ago): {v2}; it comes back after the next success or after 6 hours', ex=ex, mins=mins, v2=b["reason"][:80]))
+            warn.append(tr('{ex} profile unavailable ({mins} min ago): {v2}; back after 6 h or the next success', ex=ex, mins=mins, v2=b["reason"][:80]))
     except Exception:
         pass
     hw = hook_warning(os.path.expanduser('~/.claude'))

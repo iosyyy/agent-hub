@@ -21,6 +21,8 @@ ALLOWED = {
     'packages/web/src/i18n/zh.ts',      # the web app's Chinese dictionary
     'packages/web/src/i18n/zh-data.ts', # Chinese words agents write in data (title prefixes, theme names)
     'tests/test_i18n.py',               # covers the Chinese side
+    'docs/copy-style.md',               # the copy rules and glossary, in both languages
+    'docs/copy-changes.md',             # before / after table of the copy, in both languages
 }
 SKIPPED_PREFIXES = ()
 

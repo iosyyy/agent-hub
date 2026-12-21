@@ -412,7 +412,7 @@ def content(did, rel, cfg, store):
         try:
             raw = _read(f)
         except OSError:
-            return ('error', 404, tr('Cannot read this file'))
+            return ('error', 404, tr("Couldn't read this file"))
         title = row.get('title') if f == path else os.path.basename(f)
         if fmt == 'md':
             body = D.md_to_html(_drop_title(S.md_body(raw), title))
@@ -631,7 +631,7 @@ def roots_add(cfg, value):
     else:
         p = os.path.expanduser(value)
         if not os.path.isabs(p):
-            raise ValueError(tr('Write the directory as an absolute path'))
+            raise ValueError(tr('Use an absolute path'))
         real = os.path.realpath(p)
         if not os.path.isdir(real):
             raise ValueError(tr('Directory not found'))

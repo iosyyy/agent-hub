@@ -567,7 +567,7 @@ def dev_start(wid, cfg=None, board=None):
         p = spawn(store, 'dev', script_argv(conf['dev_script']), d, log, env=env,
                   run_id=ws['run']['id'] if ws.get('run') else None, wid=wid, port=port, meta={'repo': ws['repo']})
     if p['state'] != 'running':
-        raise WorkspaceError(tr('The dev server did not start: ') + ' / '.join(R.log_tail(log, 2)), 500)
+        raise WorkspaceError(tr("The dev server didn't start: ") + ' / '.join(R.log_tail(log, 2)), 500)
     ctx = {'ws': ws, 'dir': d, 'conf': conf, 'port': port}
     wait = float(S.ws_conf(cfg).get('dev_start_wait_s') or 20)
     host = _wait_port(p, port, wait)
@@ -644,7 +644,7 @@ def _dev_ready(store, p, ctx, host):
     try:
         _ensure_proxy()
     except Exception as e:
-        _log(p, tr('The live proxy did not start: {v0}: {e}', v0=type(e).__name__, e=e))
+        _log(p, tr("The live proxy didn't start: {v0}: {e}", v0=type(e).__name__, e=e))
     R.proc_update(store, p['id'], only_state='running',
                   note=json.dumps({'repo': ws['repo'], 'ready': True, 'host': host, 'preview_url': preview},
                                   ensure_ascii=False))
@@ -669,7 +669,7 @@ def open_argv(cfg, app, d):
     if app == 'editor':
         ed = S.resolve_editor(cfg)
         if not ed:
-            raise WorkspaceError(tr('No editor set and no JetBrains idea command found (Settings → Editor)'))
+            raise WorkspaceError(tr('No editor set and idea not found (Settings → Editor)'))
         return [ed['value'], d] if ed['kind'] == 'command' else [_open_bin(), '-a', ed['value'], d]
     if app == 'terminal':
         return [_open_bin(), '-a', S.ws_conf(cfg).get('terminal_app') or 'Terminal', d]

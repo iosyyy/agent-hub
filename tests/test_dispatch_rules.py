@@ -112,13 +112,13 @@ class WorktreeTest(Base):
         X.git('remote', 'set-url', 'origin', os.path.join(self.tmp.name, 'gone.git'), cwd=self.env.repo)
         wt, _, base, note = D.prepare_worktree(self.env.repo, 'off')
         self.assertEqual(base, 'origin/main')
-        self.assertIn('Could not fetch origin/main', note)
+        self.assertIn("Couldn't fetch origin/main", note)
 
     def test_worktree_error_fails_the_run(self):
         X.git('branch', 'hub/dup', cwd=self.env.repo)
         with self.assertRaises(D.DispatchError) as cm:
             D.prepare_worktree(self.env.repo, 'dup')
-        self.assertIn('Could not create the worktree', cm.exception.message)
+        self.assertIn("Couldn't create the worktree", cm.exception.message)
 
 
 class RepoPathTest(Base):

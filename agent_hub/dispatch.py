@@ -428,7 +428,7 @@ def prepare_worktree(repo, slug, fetch_timeout=90, wt=None, base_ref=None):
         r = _git(['worktree', 'add', '--no-track', '-b', branch, wt, base_ref], repo, timeout=120)
         if r.returncode != 0:
             last = (r.stderr or r.stdout or '').strip().splitlines()[-1:] or ['']
-            raise DispatchError(tr('Could not create the worktree: {v0}', v0=last[0][:200]))
+            raise DispatchError(tr("Couldn't create the worktree: {v0}", v0=last[0][:200]))
         return wt, branch, base_ref, tr("Starting from the parent task's branch {base_ref}", base_ref=base_ref)
     if _git(['remote', 'get-url', 'origin'], repo).returncode == 0:
         default = _default_branch(repo)
@@ -439,10 +439,10 @@ def prepare_worktree(repo, slug, fetch_timeout=90, wt=None, base_ref=None):
             raise DispatchError(tr('No default branch on origin (none of main / master / dev)'))
         f = _git(['fetch', 'origin', default], repo, timeout=fetch_timeout)
         if f.returncode != 0:
-            note = tr('Could not fetch origin/{default}; using the local origin/{default}', default=default)
+            note = tr("Couldn't fetch origin/{default}; using the local copy", default=default)
         base = f'origin/{default}'
         if _git(['rev-parse', '--verify', '--quiet', f'refs/remotes/{base}'], repo).returncode != 0:
-            raise DispatchError(tr('Cannot get {base}', base=base))
+            raise DispatchError(tr("Couldn't get {base}", base=base))
     else:
         base = next((b for b in ('main', 'master', 'dev')
                      if _git(['rev-parse', '--verify', '--quiet', f'refs/heads/{b}'], repo).returncode == 0), None)
@@ -453,7 +453,7 @@ def prepare_worktree(repo, slug, fetch_timeout=90, wt=None, base_ref=None):
     r = _git(['worktree', 'add', '--no-track', '-b', branch, wt, base], repo, timeout=120)
     if r.returncode != 0:
         last = (r.stderr or r.stdout or '').strip().splitlines()[-1:] or ['']
-        raise DispatchError(tr('Could not create the worktree: {v0}', v0=last[0][:200]))
+        raise DispatchError(tr("Couldn't create the worktree: {v0}", v0=last[0][:200]))
     return wt, branch, base, note
 
 
@@ -1037,7 +1037,7 @@ def _start_agent(store, cfg, run):
                 prompt = fh.read()
         else:
             if not run.get('worktree') or not os.path.isdir(run['worktree']):
-                raise DispatchError(tr('The worktree is gone; cannot continue'))
+                raise DispatchError(tr("The worktree is gone; can't continue"))
             prompt = run.get('message') or ''
             pfile = os.path.join(rd, f"prompt-{turn}.md")
             with open(pfile, 'w', encoding='utf-8') as fh:
@@ -1069,7 +1069,7 @@ def _start_agent(store, cfg, run):
     except DispatchError as e:
         return _fail(store, run, e.message)
     except Exception as e:
-        return _fail(store, run, tr('Could not start: {v0}: {v1}', v0=type(e).__name__, v1=str(e)[:160]))
+        return _fail(store, run, tr("Couldn't start: {v0}: {v1}", v0=type(e).__name__, v1=str(e)[:160]))
     _procs[run['id']] = p
     now = time.time()
     sess = [dict(x) for x in (run.get('sessions') or []) if isinstance(x, dict)]
@@ -1129,7 +1129,7 @@ def _check_setup(store, cfg, run):
 
 
 def _finish(store, cfg, run, rc, lost=None):
-    lost = lost or tr('The process exited without leaving a result')
+    lost = lost or tr('The process exited with no result')
     sc = scan_run(run)
     res = sc.result
     turn_cost = float(res.get('total_cost_usd') or 0) if isinstance(res, dict) else 0.0
@@ -1447,7 +1447,7 @@ def start(issue_id, profile, budget_usd=None, permission_mode=None, repo=None, n
         raise DispatchError(tr('Task not found'), 404)
     names = list(repos) if repos else [repo or issue.get('repo')]
     if not names[0]:
-        raise DispatchError(tr('This task has no repo; choose one'))
+        raise DispatchError(tr('This task has no repo. Choose one'))
     entries = [_repo_entry(cfg, store, n) for n in names]
     if len({e['repo'] for e in entries}) != len(entries):
         raise DispatchError(tr('repos has a repo twice'))
@@ -1533,24 +1533,24 @@ def _send_pending(store, cfg, run):
         _next_turn(run['id'], text, cfg, fresh=False, images=imgs or None, kick=False)
     except DispatchError as e:
         if run.get('run_dir') and os.path.isdir(run['run_dir']):
-            _hub_line(run['run_dir'], tr('The queued message was not sent: {message}', message=e.message))
+            _hub_line(run['run_dir'], tr("The queued message wasn't sent: {message}", message=e.message))
 
 
 def _continue_checks(cfg, run, fresh):
     if run['state'] in R.ACTIVE:
-        raise DispatchError(tr('It is still running; wait until it stops to send a message'), 409)
+        raise DispatchError(tr('Still running. Send when it stops'), 409)
     if run.get('deleted_at'):
         raise DispatchError(tr('This workspace was deleted'), 409)
     if run['runner'] == 'codex-exec' and not fresh:
         b = runner_bin(cfg, 'codex-exec')
         if not b or not codex_features(b)['resume']:
-            raise DispatchError(tr('This codex version cannot continue a conversation (no exec resume)'), 501)
+            raise DispatchError(tr("This codex can't continue a conversation (no exec resume)"), 501)
         if not run.get('session_id'):
-            raise DispatchError(tr('No Codex session id; cannot continue'), 409)
+            raise DispatchError(tr("No Codex session id; can't continue"), 409)
     elif not fresh and not run.get('session_id'):
-        raise DispatchError(tr('No session id; cannot continue'), 409)
+        raise DispatchError(tr("No session id; can't continue"), 409)
     if not run.get('worktree') or not os.path.isdir(run['worktree']):
-        raise DispatchError(tr('The worktree is gone; cannot continue'), 409)
+        raise DispatchError(tr("The worktree is gone; can't continue"), 409)
     if (run['runner'] == 'claude-print' and has_budget(run.get('budget_usd'))
             and float(run.get('cost_usd') or 0) >= float(run['budget_usd'])):
         raise DispatchError(tr('The budget is used up (${v0:.2f} / ${v1:g}); dispatch again with a new budget', v0=float(run.get('cost_usd') or 0), v1=float(run.get('budget_usd') or 0)), 409)
@@ -1594,7 +1594,7 @@ def _next_turn(run_id, text, cfg, fresh, images=None, kick=True):
                   turn=int(run.get('turn') or 1) + 1, message=text, needs='', error=None, exit_code=None,
                   ended_at=None, pid=None, pgid=None, phase='agent', **extra)
     if not ok:
-        raise DispatchError(tr('It is still running; wait until it stops to send a message'), 409)
+        raise DispatchError(tr('Still running. Send when it stops'), 409)
     if kick:
         ensure_scheduler(given)
         tick(cfg)

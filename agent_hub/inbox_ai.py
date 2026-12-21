@@ -137,12 +137,12 @@ def start(store, board, cfg, binary, run=subprocess.run):
     with _lock:
         cur = state(store)
         if cur.get('state') == 'running' and time.time() - float(cur.get('at') or 0) < STALE_RUNNING_S:
-            return False, tr('The AI is sorting; wait for it to finish')
+            return False, tr('AI sorting in progress; please wait')
         items, projects = inputs(board)
         if not items:
             return False, tr('No unsorted or uncategorised tasks')
         if not binary:
-            return False, tr('No claude command found; cannot sort')
+            return False, tr("claude not found; can't sort")
         store.kv_set(KEY, {**cur, 'state': 'running', 'at': time.time(), 'error': '', 'count': len(items)})
     t = threading.Thread(target=_run, args=(store, items, projects, cfg, binary, run), daemon=True)
     t.start()

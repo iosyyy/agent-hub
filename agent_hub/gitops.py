@@ -128,7 +128,7 @@ def gh_bin():
 def gh(d, *args, timeout=GH_TIMEOUT, input=None):
     b = gh_bin()
     if not b:
-        raise GitOpError(501, tr('gh (GitHub CLI) is not installed on this computer, so PRs cannot be handled'))
+        raise GitOpError(501, tr('GitHub CLI (gh) is not installed'))
     try:
         return _run([b, *args], cwd=d, timeout=timeout, input=input)
     except subprocess.TimeoutExpired:
@@ -619,11 +619,11 @@ def push(d, base=None):
     with busy(d):
         branch = current_branch(d)
         if not branch:
-            raise GitOpError(400, tr('Not on any branch (detached HEAD); cannot push'))
+            raise GitOpError(400, tr("Not on a branch (detached HEAD); can't push"))
         if not has_remote(d):
             raise GitOpError(400, tr('This repo has no origin remote'))
         if base and branch == _norm_base(base):
-            raise GitOpError(400, tr('You are on the target branch {branch}; not pushing to it directly — create your own branch first', branch=branch))
+            raise GitOpError(400, tr('On the target branch {branch}; create a branch before pushing', branch=branch))
         if rebase_in_progress(d):
             raise GitOpError(409, tr('A rebase is not finished; resolve the conflicts or abort the rebase first'))
         r = git(d, 'push', '--porcelain', '-u', 'origin', f'refs/heads/{branch}:refs/heads/{branch}', timeout=NET_TIMEOUT)
@@ -641,7 +641,7 @@ def _push_error(r):
     refs = [ln.split('\t')[-1].strip() for ln in out.splitlines() if ln.startswith('!')]
     text = ' '.join(refs) + '\n' + err
     if '[remote rejected]' not in text and ('[rejected]' in text or 'non-fast-forward' in text or 'fetch first' in text):
-        return GitOpError(409, tr('The remote branch has commits that are not here, so the push was refused (the board never force-pushes); rebase, then push'))
+        return GitOpError(409, tr('The remote has new commits. Rebase, then push'))
     remote = [ln[len('remote:'):].strip() for ln in err.splitlines() if ln.startswith('remote:') and ln[7:].strip()]
     detail = punct('semi').join(dict.fromkeys(remote + refs)) or _last_err(r)
     return GitOpError(502, tr('Push failed: {v0}', v0=detail[:600]))
@@ -654,12 +654,12 @@ def rebase(d, base_name, base_ref):
         if any(x['status'] != '??' for x in dirty(d)):
             raise GitOpError(409, tr('There are uncommitted changes; commit them before rebasing'))
         if not current_branch(d):
-            raise GitOpError(400, tr('Not on any branch (detached HEAD); cannot rebase'))
+            raise GitOpError(400, tr("Not on a branch (detached HEAD); can't rebase"))
         note = ''
         if base_ref.startswith('origin/') and has_remote(d):
             f = git(d, 'fetch', '--quiet', 'origin', base_name, timeout=NET_TIMEOUT)
             if not _ok(f):
-                note = tr('Could not fetch origin/{base_name}; using the local version: {v1}', base_name=base_name, v1=_last_err(f, 120))
+                note = tr("Couldn't fetch origin/{base_name}; using the local copy: {v1}", base_name=base_name, v1=_last_err(f, 120))
         r = git(d, 'rebase', base_ref, timeout=WRITE_TIMEOUT)
     if getattr(r, 'timed_out', False):
         raise GitOpError(504, tr('git rebase timed out; check whether the workspace stopped in the middle of a rebase'))
@@ -668,7 +668,7 @@ def rebase(d, base_name, base_ref):
     if rebase_in_progress(d):
         cs = conflicts(d)
         return {'ok': False, 'conflicts': cs, 'onto': base_ref, 'note': note,
-                'error': tr('Rebasing onto {base_ref} hit conflicts in {n_cs} files and stopped in the middle: let an agent resolve them, or abort the rebase', base_ref=base_ref, n_cs=len(cs))}
+                'error': tr('Rebase onto {base_ref} stopped on {n_cs} conflicting files. Let an agent resolve them, or abort', base_ref=base_ref, n_cs=len(cs))}
     raise GitOpError(500, tr('Rebase failed: {v0}', v0=_last_err(r)))
 
 

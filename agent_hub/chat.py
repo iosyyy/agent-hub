@@ -604,7 +604,7 @@ class ChatManager:
         if mode not in MODES:
             raise ChatError(400, tr('Unsupported permission mode: {mode} (choose from {v1})', mode=mode, v1=" / ".join(MODES)))
         if mode == 'approve' and executor == 'codex':
-            raise ChatError(400, tr('Codex does not support approving one by one'))
+            raise ChatError(400, tr("Codex can't approve one by one"))
         try:
             if budget_usd is not None and (isinstance(budget_usd, bool) or not isinstance(budget_usd, (int, float))):
                 raise ChatError(400, tr('The budget must be a number (dollars)'))
@@ -793,7 +793,7 @@ class ChatManager:
                 raise ChatError(400, tr('An image path must be text'))
             rp = os.path.realpath(os.path.expanduser(p))
             if not rp.startswith(root + os.sep):
-                raise ChatError(400, tr('Upload images to the board first (only files in the uploads directory are accepted)'))
+                raise ChatError(400, tr('Upload images to the board first'))
             ext = os.path.splitext(rp)[1].lower()
             if ext not in IMAGE_TYPES:
                 raise ChatError(400, tr('Only png / jpg / gif / webp images are supported'))
@@ -801,10 +801,10 @@ class ChatManager:
                 raise ChatError(400, tr('Image is gone: {v0}', v0=os.path.basename(rp)))
             size = os.path.getsize(rp)
             if size > MAX_IMAGE:
-                raise ChatError(400, tr('Image too large (10 MB each at most)'))
+                raise ChatError(400, tr('Image too large (10 MB max)'))
             total += size
             if total > MAX_IMAGES_BYTES:
-                raise ChatError(400, tr('Images too large in total (20 MB per message at most)'))
+                raise ChatError(400, tr('Images too large (20 MB per message max)'))
             out.append(rp)
         return out
 
@@ -832,7 +832,7 @@ class ChatManager:
         row = self._need(st, cid)
         live = self._live(cid)
         if live.running:
-            raise ChatError(409, tr('It is still answering; wait for it to finish or press Stop first'))
+            raise ChatError(409, tr('Still answering. Wait, or press Stop first'))
         if row['executor'] == 'claude':
             payload = self.claude_line(text, imgs)
             binary = D.runner_bin(cfg, 'claude-print')
@@ -847,19 +847,19 @@ class ChatManager:
             if not binary:
                 raise ChatError(501, tr('codex command not found'))
             if row.get('session_id') and not D.codex_features(binary)['resume']:
-                raise ChatError(501, tr('This codex version cannot continue a conversation (no exec resume)'))
+                raise ChatError(501, tr("This codex can't continue a conversation (no exec resume)"))
             mcp = None
         with live.lock:
             row = _row(st, cid)
             if live.running:
-                raise ChatError(409, tr('It is still answering; wait for it to finish or press Stop first'))
+                raise ChatError(409, tr('Still answering. Wait, or press Stop first'))
             if (row['executor'] == 'claude' and D.has_budget(row.get('budget_usd'))
                     and float(row.get('cost_usd') or 0) >= float(row['budget_usd'])):
                 raise ChatError(409, tr('The budget is used up (${v0:.2f} / ${v1:g}); start a new conversation', v0=float(row.get('cost_usd') or 0), v1=float(row.get('budget_usd') or 0)))
             if row['executor'] == 'claude':
                 if not _alive(live.proc):
                     if row.get('permission_mode') == 'approve' and mcp is None:
-                        raise ChatError(409, tr('The process just closed; send it again'))
+                        raise ChatError(409, tr('The process just closed. Send again'))
                     self._spawn_claude(live, row, cfg, st, binary, mcp)
             else:
                 self._spawn_codex(live, row, cfg, st, binary, imgs)
@@ -891,7 +891,7 @@ class ChatManager:
                     p.stdin.close()
         except (BrokenPipeError, OSError, ValueError):
             _stop_proc(p, grace=1, close_stdin=False)
-            raise ChatError(500, tr('The process did not take the message; this turn was not sent'))
+            raise ChatError(500, tr("The process didn't take the message; not sent"))
 
     def _approve_config(self, row, cfg):
         try:
@@ -941,7 +941,7 @@ class ChatManager:
         elif sid:
             argv += ['--session-id', sid]
         else:
-            raise ChatError(409, tr('This conversation has no session id; cannot open it'))
+            raise ChatError(409, tr("This conversation has no session id; can't open it"))
         env = D._child_env()
         if mode == 'approve':
             argv += ['--permission-prompt-tool', 'mcp__agent_hub__approve',
@@ -963,7 +963,7 @@ class ChatManager:
                 return subprocess.Popen(argv, cwd=row['dir'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=ferr, start_new_session=True, env=env, close_fds=True)
             except OSError as e:
-                raise ChatError(500, tr('Could not start: {v0}: {v1}', v0=type(e).__name__, v1=str(e)[:160]))
+                raise ChatError(500, tr("Couldn't start: {v0}: {v1}", v0=type(e).__name__, v1=str(e)[:160]))
 
     def _spawn_claude(self, live, row, cfg, st, binary, mcp=None):
         argv, env = self.claude_argv(row, cfg, binary, mcp)

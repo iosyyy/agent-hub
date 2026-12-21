@@ -105,12 +105,12 @@ class Run(unittest.TestCase):
                                    stderr='')
         self.store.kv_set(inbox_ai.KEY, {'state': 'running', 'at': time.time()})
         ok, msg = inbox_ai.start(self.store, board(), {}, '/bin/claude', run=fake)
-        self.assertEqual((ok, msg), (False, 'The AI is sorting; wait for it to finish'))
+        self.assertEqual((ok, msg), (False, 'AI sorting in progress; please wait'))
         self.store.kv_set(inbox_ai.KEY, {})
         self.assertTrue(inbox_ai.start(self.store, board(), {}, '/bin/claude', run=fake)[0])
         s = self.wait()
         self.assertEqual((s['state'], s['error']), ('failed', 'spend cap reached'))
-        self.assertEqual(inbox_ai.start(self.store, board(), {}, None, run=fake), (False, 'No claude command found; cannot sort'))
+        self.assertEqual(inbox_ai.start(self.store, board(), {}, None, run=fake), (False, "claude not found; can't sort"))
 
 
 if __name__ == '__main__':

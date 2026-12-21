@@ -52,7 +52,7 @@ class Send(RouteCase):
         self.add('w_busy')
         st, j = self.req('POST', '/api/v2/workspaces/w_busy/review/send', {})
         self.assertEqual(st, 409)
-        self.assertIn('still running', j['error'])
+        self.assertIn('Still running', j['error'])
         self.assertFalse(self.req('GET', '/api/v2/workspaces/w_busy/comments')[1]['comments'][0]['sent'])
 
     def test_double_click_sends_once(self):

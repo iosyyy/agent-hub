@@ -29,7 +29,7 @@ STATES = ('running', 'waiting', 'idle', 'done')
 MAX_TEXT = 300
 MAX_TITLE = 120
 PREFIXES = ('desktop:', 'claude-cli:', 'codex:', 'hub-run:', 'session:')
-CLAIM_EVIDENCE = N_('declared by the agent itself')
+CLAIM_EVIDENCE = N_('declared by the agent')
 
 
 class ClaimConflict(Exception):
