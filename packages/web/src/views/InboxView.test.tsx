@@ -10,12 +10,12 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@agent-hub/ui/lib/material', () => ({ useMaterial: (on: boolean) => on }));
 
-describe('未归类 · AI', () => {
+describe('Unsorted · AI', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('shows the AI pass, its new / archive suggestions, and confirms the ones that need no dialog in one click', async () => {
     const api = stubApi({
-      'POST /api/v2/inbox/classify': { ok: true, started: true, message: 'AI 开始分类 2 个任务' },
+      'POST /api/v2/inbox/classify': { ok: true, started: true, message: 'AI started sorting 2 tasks' },
       'POST /api/v2/inbox/accept': { ok: true },
     });
     const b = api.board;
@@ -28,24 +28,24 @@ describe('未归类 · AI', () => {
       {
         issue_id: a!.id,
         project_id: pid,
-        evidence: 'AI：同一分支',
+        evidence: 'AI: same branch',
         source: 'ai',
         action: 'project',
       },
       {
         issue_id: c!.id,
         project_id: '',
-        evidence: 'AI：一次性测试',
+        evidence: 'AI: One-off test',
         source: 'ai',
         action: 'archive',
       },
       {
         issue_id: d!.id,
         project_id: '',
-        evidence: 'AI：独立的新事',
+        evidence: 'AI: a separate new thing',
         source: 'ai',
         action: 'new',
-        new_title: '桌面整理',
+        new_title: 'Desktop cleanup',
       },
     ];
     b.inbox_ai = {
@@ -58,13 +58,13 @@ describe('未归类 · AI', () => {
     };
     renderUi(<InboxView />);
     expect(
-      await screen.findByText(/上次 AI 分类 .* · 看了 9 个 · 给出 3 条建议 · 花费 \$0\.16/),
+      await screen.findByText(/Last AI sorting .* · looked at 9 · 3 suggestions · cost \$0\.16/),
     ).toBeInTheDocument();
-    expect(screen.getByText('一次性测试', { exact: false })).toBeInTheDocument();
-    const row = screen.getByText('桌面整理').closest('.sug') as HTMLElement;
-    expect(within(row).getByText(/建议新建需求/)).toBeInTheDocument();
-    expect(row).not.toHaveTextContent('一起放进去'); // only one task suggests this name
-    fireEvent.click(screen.getByRole('button', { name: '确认全部 AI 建议（2）' }));
+    expect(screen.getByText('One-off test', { exact: false })).toBeInTheDocument();
+    const row = screen.getByText('Desktop cleanup').closest('.sug') as HTMLElement;
+    expect(within(row).getByText(/Suggested new requirement/)).toBeInTheDocument();
+    expect(row).not.toHaveTextContent('Put them in together'); // only one task suggests this name
+    fireEvent.click(screen.getByRole('button', { name: 'Accept all AI suggestions (2)' }));
     await vi.waitFor(() => {
       const writes = api.calls
         .filter((x) => x.method !== 'GET')
@@ -76,7 +76,7 @@ describe('未归类 · AI', () => {
         ]),
       );
     });
-    fireEvent.click(screen.getByRole('button', { name: '让 AI 分类' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Let the AI sort' }));
     await vi.waitFor(() =>
       expect(api.calls.some((x) => x.method === 'POST' && x.url.includes('/inbox/classify'))).toBe(
         true,

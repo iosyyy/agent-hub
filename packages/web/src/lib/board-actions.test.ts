@@ -28,7 +28,7 @@ describe('priority / tag filters', () => {
     ).toBe(true);
   });
   it('the text filter also matches tag names', () => {
-    expect(filterIssues(b, b.issues, { ...EMPTY_FILTERS, q: '回归' }).map((i) => i.id)).toEqual([
+    expect(filterIssues(b, b.issues, { ...EMPTY_FILTERS, q: 'Regression' }).map((i) => i.id)).toEqual([
       'i_hub14',
     ]);
   });
@@ -46,7 +46,7 @@ describe('sort and group', () => {
     expect(s[0]!.column).toBe('todo');
     expect(s[0]!.id).toBe('i_hub14'); // high before medium
   });
-  it('groups by column (non-empty, board order) and by requirement (未归类 last)', () => {
+  it('groups by column (non-empty, board order) and by requirement (Unsorted last)', () => {
     expect(groupIssues(b, b.issues, '').map((g) => g.key)).toEqual([
       'todo',
       'attention',
@@ -55,7 +55,7 @@ describe('sort and group', () => {
       'done',
     ]);
     const byP = groupIssues(b, b.issues, 'project');
-    expect(byP.at(-1)!.label).toBe('未归类');
+    expect(byP.at(-1)!.label).toBe('Unsorted');
     expect(byP.reduce((n, g) => n + g.items.length, 0)).toBe(b.issues.length);
     expect(groupIssues(b, b.issues, 'none')).toHaveLength(1);
   });

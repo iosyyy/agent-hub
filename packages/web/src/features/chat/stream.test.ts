@@ -18,12 +18,12 @@ const ev = (event: string, data: Record<string, unknown> = {}, id?: number): Str
 
 describe('fromHistory', () => {
   const msgs: ChatMessage[] = [
-    { role: 'user', text: '拆 store' },
-    { role: 'assistant', text: '先看调用方。' },
+    { role: 'user', text: 'Split store' },
+    { role: 'assistant', text: 'Look at the callers first.' },
     { role: 'tool', text: 'Bash · rg -n store', name: 'Bash' },
     { role: 'tool_result', text: 'agent_hub/board.py:12' },
-    { role: 'user', text: '接着' },
-    { role: 'assistant', text: '半截回答' },
+    { role: 'user', text: 'Go on' },
+    { role: 'assistant', text: 'Half an answer' },
   ];
 
   it('turns transcript rows into items and attaches a tool result to its call', () => {
@@ -68,18 +68,18 @@ describe('reduce', () => {
 
   it('coalesces deltas into one streaming assistant message, closed by a tool call', () => {
     let v = reduceAll(live(), [
-      ev('delta', { text: '先看' }, 1),
-      ev('delta', { text: '调用方' }, 2),
+      ev('delta', { text: 'Look at ' }, 1),
+      ev('delta', { text: 'the callers first' }, 2),
     ]);
-    expect(v.items).toEqual([{ kind: 'assistant', text: '先看调用方', streaming: true }]);
+    expect(v.items).toEqual([{ kind: 'assistant', text: 'Look at the callers first', streaming: true }]);
     v = reduce(v, ev('tool', { id: 't1', name: 'Bash', input_summary: 'rg store' }, 3));
     v = reduce(
       v,
       ev('tool_result', { tool_use_id: 't1', summary: 'board.py:12', is_error: false }, 4),
     );
-    v = reduce(v, ev('delta', { text: '好了' }, 5));
+    v = reduce(v, ev('delta', { text: 'Done' }, 5));
     expect(v.items).toEqual([
-      { kind: 'assistant', text: '先看调用方', streaming: false },
+      { kind: 'assistant', text: 'Look at the callers first', streaming: false },
       {
         kind: 'tool',
         id: 't1',
@@ -88,7 +88,7 @@ describe('reduce', () => {
         result: 'board.py:12',
         isError: false,
       },
-      { kind: 'assistant', text: '好了', streaming: true },
+      { kind: 'assistant', text: 'Done', streaming: true },
     ]);
   });
 
@@ -118,11 +118,11 @@ describe('reduce', () => {
   it('errors show the server message ({message}) and stop the streaming text', () => {
     const v = reduceAll(live(), [
       ev('delta', { text: 'x' }),
-      ev('error', { message: '预算用完了，这轮被停下' }),
+      ev('error', { message: 'Budget used up; this turn was stopped' }),
     ]);
     expect(v.items).toEqual([
       { kind: 'assistant', text: 'x', streaming: false },
-      { kind: 'error', text: '预算用完了，这轮被停下' },
+      { kind: 'error', text: 'Budget used up; this turn was stopped' },
     ]);
   });
 
@@ -158,8 +158,8 @@ describe('reduce', () => {
       ev('result', { cost_usd: 0.1 }, 8),
     ]);
     expect(v.items).toHaveLength(2);
-    v = reduceAll(v, [ev('state', { state: 'running' }, 9), ev('delta', { text: '新的' }, 10)]);
-    expect(v.items[2]).toEqual({ kind: 'assistant', text: '新的', streaming: true });
+    v = reduceAll(v, [ev('state', { state: 'running' }, 9), ev('delta', { text: 'New one' }, 10)]);
+    expect(v.items[2]).toEqual({ kind: 'assistant', text: 'New one', streaming: true });
   });
 });
 
@@ -168,13 +168,13 @@ describe('two assistant messages in one turn', () => {
     let v = initialView([], 'idle', null);
     v = reduceAll(v, [
       ev('state', { state: 'running' }, 1),
-      ev('delta', { text: '第一', new: true }, 2),
-      ev('delta', { text: '段' }, 3),
-      ev('delta', { text: '第二段', new: true }, 4),
+      ev('delta', { text: 'First ', new: true }, 2),
+      ev('delta', { text: 'paragraph' }, 3),
+      ev('delta', { text: 'Second paragraph', new: true }, 4),
     ]);
     expect(v.items).toEqual([
-      { kind: 'assistant', text: '第一段', streaming: false },
-      { kind: 'assistant', text: '第二段', streaming: true },
+      { kind: 'assistant', text: 'First paragraph', streaming: false },
+      { kind: 'assistant', text: 'Second paragraph', streaming: true },
     ]);
   });
 });
@@ -243,8 +243,8 @@ describe('ChatStream', () => {
     const es = FakeSource.all[0]!;
     expect(es.url).toBe('/api/v2/chats/c_1/stream');
     es.emit('state', { state: 'running' });
-    es.emit('delta', { text: '先' }, '1');
-    es.emit('delta', { text: '看' }, '2');
+    es.emit('delta', { text: 'First' }, '1');
+    es.emit('delta', { text: 'Look' }, '2');
     expect(got).toHaveLength(0);
     flush();
     expect(got).toHaveLength(1);
@@ -291,11 +291,11 @@ describe('ChatStream', () => {
     const es = FakeSource.all[0]!;
     es.emit('delta', { text: 'a' }, '1');
     es.nativeError();
-    es.emit('error', { message: '预算用完了' }, '2');
+    es.emit('error', { message: 'Budget used up' }, '2');
     flush();
     expect(got.flat().map((e) => `${e.event}:${String(e.data.text ?? e.data.message)}`)).toEqual([
       'delta:a',
-      'error:预算用完了',
+      'error:Budget used up',
     ]);
     expect(statuses).toContain('reconnecting');
   });
@@ -305,7 +305,7 @@ describe('ChatStream', () => {
     s.start();
     const es = FakeSource.all[0]!;
     es.open();
-    es.emit('error', { message: 'codex 报错：spend cap' }, '3');
+    es.emit('error', { message: 'codex error: spend cap' }, '3');
     flush();
     expect(got.flat().map((e) => e.event)).toEqual(['error']);
     expect(statuses).toEqual(['open']);
@@ -328,17 +328,17 @@ describe('live conversation events', () => {
   it('user and note events add their own items and end the streaming text', () => {
     let v = initialView([], 'running', null);
     v = reduceAll(v, [
-      { event: 'note', data: { text: '派发 · Opus' } },
-      { event: 'delta', data: { text: '先看看', new: true } },
-      { event: 'user', data: { text: '再改一下' } },
-      { event: 'delta', data: { text: '好', new: true } },
+      { event: 'note', data: { text: 'Dispatch · Opus' } },
+      { event: 'delta', data: { text: 'Take a look first', new: true } },
+      { event: 'user', data: { text: 'One more change' } },
+      { event: 'delta', data: { text: 'OK', new: true } },
       { event: 'note', data: { text: '' } },
     ]);
     expect(v.items).toEqual([
-      { kind: 'note', text: '派发 · Opus' },
-      { kind: 'assistant', text: '先看看', streaming: false },
-      { kind: 'user', text: '再改一下' },
-      { kind: 'assistant', text: '好', streaming: false },
+      { kind: 'note', text: 'Dispatch · Opus' },
+      { kind: 'assistant', text: 'Take a look first', streaming: false },
+      { kind: 'user', text: 'One more change' },
+      { kind: 'assistant', text: 'OK', streaming: false },
     ]);
   });
 });

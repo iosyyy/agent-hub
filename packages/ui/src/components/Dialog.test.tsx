@@ -9,13 +9,13 @@ function App({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <SkinProvider serverSkin="board-v2">
       <header id="top">
-        <button id="opener">新建任务</button>
+        <button id="opener">New task</button>
       </header>
       <main id="main">
-        <a href="#x">看板</a>
+        <a href="#x">Board</a>
       </main>
-      <Dialog open={open} onClose={onClose} title="新建任务" actions={<button id="last">创建</button>}>
-        <label htmlFor="t">标题</label>
+      <Dialog open={open} onClose={onClose} title="New task" actions={<button id="last">Create</button>}>
+        <label htmlFor="t">Title</label>
         <input id="t" />
         <textarea id="b" />
       </Dialog>

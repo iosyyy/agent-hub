@@ -28,13 +28,13 @@ export function item(
     author: {
       name: 'Opus 5.5',
       model: 'Opus 5.5',
-      session_title: '本地agent- dashboard',
+      session_title: 'local agent- dashboard',
       session_id: 's1',
       source: 'desktop',
       at: 1797600000,
     },
     project_id,
-    requirement: { how: project_id ? 'ticket' : null, evidence: project_id ? '单号' : '' },
+    requirement: { how: project_id ? 'ticket' : null, evidence: project_id ? 'Key' : '' },
     ref_count: 2,
     space,
     ...extra,
@@ -44,7 +44,7 @@ export function item(
 /** Two spaces: SHOP (one requirement + 45 unsorted reports) and HUB (one requirement + one unsorted spec). */
 export function tree(): DocsTree {
   const many = Array.from({ length: 45 }, (_, n) =>
-    item(`f_rep_${String(n + 1).padStart(2, '0')}`, `报告 ${n + 1}`, 'report', null, 'SHOP'),
+    item(`f_rep_${String(n + 1).padStart(2, '0')}`, `Report ${n + 1}`, 'report', null, 'SHOP'),
   );
   return {
     scan: { at: 1797600000, took_s: 0.2, docs: 50, error: '', scanning: false },
@@ -58,7 +58,7 @@ export function tree(): DocsTree {
       {
         project_id: 'p_ACME-1949',
         key: 'ACME-1949',
-        title: 'V3 上线',
+        title: 'V3 release',
         color: '#9f8fef',
         count: 2,
         space: 'SHOP',
@@ -70,19 +70,19 @@ export function tree(): DocsTree {
       {
         project_id: 'p_agent-hub',
         key: '',
-        title: 'Agent Hub 本地工作台',
+        title: 'Agent Hub local workspace',
         color: '#6cc3e0',
         count: 2,
         space: 'HUB',
         docs: [
-          item('f_meet_hub', '会议纪要 · Agent Hub', 'meeting', 'p_agent-hub', 'HUB'),
-          item('f_design', 'Material 3 设计稿', 'design', 'p_agent-hub', 'HUB', { format: 'html' }),
+          item('f_meet_hub', 'Meeting notes · Agent Hub', 'meeting', 'p_agent-hub', 'HUB'),
+          item('f_design', 'Material 3 design draft', 'design', 'p_agent-hub', 'HUB', { format: 'html' }),
         ],
       },
       {
         project_id: null,
         key: '',
-        title: '未归类',
+        title: 'Unsorted',
         color: '',
         count: 1,
         space: 'HUB',
@@ -91,7 +91,7 @@ export function tree(): DocsTree {
       {
         project_id: null,
         key: '',
-        title: '未归类',
+        title: 'Unsorted',
         color: '',
         count: 45,
         space: 'SHOP',
@@ -107,19 +107,19 @@ export function detail(doc: DocItem, extra: Partial<DocDetail> = {}): DocDetail 
     body_html:
       doc.format === 'html'
         ? null
-        : '<h2 id="sec-1">结论</h2><p>正文第一段</p><h2 id="sec-2">分工</h2><p>谁做什么</p>',
+        : '<h2 id="sec-1">Conclusion</h2><p>First paragraph of the body</p><h2 id="sec-2">Split the work</h2><p>who does what</p>',
     frame_url: doc.url,
     toc:
       doc.format === 'html'
-        ? [{ level: 1, text: '标题', anchor: 'top' }]
+        ? [{ level: 1, text: 'Title', anchor: 'top' }]
         : [
-            { level: 2, text: '结论', anchor: 'sec-1' },
-            { level: 2, text: '分工', anchor: 'sec-2' },
+            { level: 2, text: 'Conclusion', anchor: 'sec-1' },
+            { level: 2, text: 'Split the work', anchor: 'sec-2' },
           ],
     linked_issues: [
       {
         id: 'i_hub12',
-        title: 'Agent Hub：P0 底座拆模块 + 安全底线',
+        title: 'Agent Hub: split the P0 core into modules + security baseline',
         column: 'progress',
         project_id: 'p_agent-hub',
         how: 'linked',
@@ -127,7 +127,7 @@ export function detail(doc: DocItem, extra: Partial<DocDetail> = {}): DocDetail 
     ],
     siblings: [],
     history: [
-      { kind: 'git', at: 1797600000, sha: 'a1b2c3d4e5f6', who: 'dev', text: 'docs: 会议结论' },
+      { kind: 'git', at: 1797600000, sha: 'a1b2c3d4e5f6', who: 'dev', text: 'docs: meeting conclusions' },
     ],
     copies: [],
     links: [],
@@ -143,15 +143,15 @@ export const BLOG_1: BlogReply = {
       id: 'day:2026-12-20',
       date: '2026-12-20',
       ts: 1797696000,
-      title: '今天 agent 做了什么',
-      summary: '写了 1 份文档 · 1 次等你处理',
+      title: 'What the agents did today',
+      summary: 'Wrote 1 doc · needed you once',
       counts: { docs: 1, prs_opened: 0, prs_merged: 0, attention: 1 },
       docs: [
         {
           id: 'f_hub_spec',
           title: 'Docs space D1',
           type: 'spec',
-          type_label: '规格',
+          type_label: 'Spec',
           author: 'Opus 5.5',
           session_title: 'x',
           ts: 1797700000,
@@ -161,26 +161,26 @@ export const BLOG_1: BlogReply = {
       ],
       prs_opened: [],
       prs_merged: [],
-      attention: [{ id: 1, text: '看板方向 B 等你选', ref: 'i_hub12', ts: 1797700000 }],
+      attention: [{ id: 1, text: 'Board direction B waits for your pick', ref: 'i_hub12', ts: 1797700000 }],
     },
     {
       kind: 'meeting',
       id: 'meeting:f_meet_hub',
       date: '2026-12-18',
       ts: 1797600000,
-      title: '会议纪要 · Agent Hub',
+      title: 'Meeting notes · Agent Hub',
       doc_id: 'f_meet_hub',
       url: '',
       author: {
         name: 'Opus 5.5',
         model: 'Opus 5.5',
-        session_title: '本地agent- dashboard',
+        session_title: 'local agent- dashboard',
         session_id: 's1',
         source: 'desktop',
         at: 1797600000,
       },
       project_id: 'p_agent-hub',
-      excerpt: '做成独立项目',
+      excerpt: 'Make it a project of its own',
     },
   ],
   next_before: '2026-12-18',
@@ -193,8 +193,8 @@ export const BLOG_2: BlogReply = {
       id: 'day:2026-12-17',
       date: '2026-12-17',
       ts: 1797436800,
-      title: '12 月 17 日 agent 做了什么',
-      summary: '合并 1 个 PR',
+      title: 'What the agents did on Dec 17',
+      summary: 'Merged 1 PR',
       counts: { docs: 0, prs_opened: 0, prs_merged: 1, attention: 0 },
       docs: [],
       prs_opened: [],

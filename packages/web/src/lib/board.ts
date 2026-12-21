@@ -379,7 +379,7 @@ export const spaceByKey = (
   key: string | null | undefined,
 ): Space | undefined => (key ? (b?.spaces ?? []).find((x) => x.key === key) : undefined);
 
-/** The switcher's two-letter mark: "Shop" -> SO, "Labs" -> CR, "其他" -> 其他. */
+/** The switcher's two-letter mark: "Shop" -> SH, "Labs" -> LA; a name that does not start with a Latin letter or digit keeps its first two characters. */
 export function spaceMark(s: Pick<Space, 'key' | 'name'>): string {
   const n = (s.name || s.key || '').trim();
   const latin = n.replace(/[^A-Za-z0-9]/g, '');

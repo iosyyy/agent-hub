@@ -7,7 +7,7 @@ vi.mock('@agent-hub/ui/lib/material', () => ({ useMaterial: (on: boolean) => on 
 
 function Harness() {
   const c = useComposer();
-  return <Composer c={c} onSend={vi.fn()} canSend={false} sendLabel="发送" placeholder="接着说…" />;
+  return <Composer c={c} onSend={vi.fn()} canSend={false} sendLabel="Send" placeholder="Go on…" />;
 }
 
 describe('Composer', () => {
@@ -18,7 +18,7 @@ describe('Composer', () => {
       const row = container.querySelector('.composer .inrow')!;
       expect(row).not.toBeNull();
       const buttons = [...row.querySelectorAll('.sendrow > *')];
-      expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['添加图片', '发送']);
+      expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Add an image', 'Send']);
       // the same kind of control, so the same size in both skins
       if (skin === 'material3')
         expect(buttons.map((b) => b.tagName.toLowerCase())).toEqual([

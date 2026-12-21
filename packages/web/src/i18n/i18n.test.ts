@@ -1,5 +1,6 @@
 // The dictionary and the language switch: every Chinese entry keeps its key's placeholders and is used by the code,
-// no Chinese literal is left in src/ outside the dictionary (tests and fixtures excepted), English is the default.
+// no Chinese is left anywhere in the web and ui packages or the design mockups outside the zh dictionaries (src/i18n/zh*.ts),
+// English is the default.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
@@ -93,8 +94,35 @@ describe('dictionary', () => {
   });
 });
 
+describe('no Chinese outside the dictionaries', () => {
+  const ROOT = join(SRC, '..', '..', '..');
+  const DIRS = ['packages/web/src', 'packages/web/e2e', 'packages/web/scripts', 'packages/ui/src', 'packages/ui/scripts', 'design'];
+  const TEXT = /\.(ts|tsx|mts|mjs|cjs|js|json|css|html|md)$/;
+  const isDictionary = (rel: string) => /^packages\/web\/src\/i18n\/zh[\w-]*\.ts$/.test(rel);
+
+  it('has no Chinese character in code, comments, tests, e2e specs, fixtures, styles or mockups', () => {
+    const left: string[] = [];
+    for (const dir of DIRS) {
+      let list: string[];
+      try {
+        list = files(join(ROOT, dir));
+      } catch {
+        continue; // a directory this checkout does not have
+      }
+      for (const p of list) {
+        const rel = relative(ROOT, p).split('\\').join('/');
+        if (!TEXT.test(p) || isDictionary(rel) || /\/(node_modules|test-results|out|\.next)\//.test(rel)) continue;
+        readFileSync(p, 'utf8')
+          .split('\n')
+          .forEach((line, n) => HAN.test(line) && left.push(`${rel}:${n + 1}`));
+      }
+    }
+    expect(left).toEqual([]);
+  });
+});
+
 describe('language', () => {
-  afterEach(() => setLang('zh', false)); // the other suites run in Chinese (vitest.setup.ts)
+  afterEach(() => setLang('en', false)); // the other suites run in English (vitest.setup.ts)
 
   it('is English by default and switches to Chinese', () => {
     setLang('en', false);
@@ -102,7 +130,7 @@ describe('language', () => {
     expect(t('Doc not found')).toBe('Doc not found');
     expect(t('Open {v0}', { v0: 'HUB-1' })).toBe('Open HUB-1');
     setLang('zh', false);
-    expect(t('Open {v0}', { v0: 'HUB-1' })).toBe('打开 HUB-1');
+    expect(t('Open {v0}', { v0: 'HUB-1' })).toBe(zh['Open {v0}'].replace('{v0}', 'HUB-1'));
     expect(document.documentElement.lang).toBe('zh-CN');
     expect(document.documentElement.dataset.lang).toBe('zh');
   });
@@ -119,7 +147,7 @@ describe('language', () => {
     setLang('en', false);
     expect(tn(1, '{n} links' as MsgKey, '{n} links' as MsgKey)).toBe('1 links');
     setLang('zh', false);
-    expect(tn(3, '{n} links' as MsgKey, '{n} links' as MsgKey)).toBe('3 条');
+    expect(tn(3, '{n} links' as MsgKey, '{n} links' as MsgKey)).toBe(zh['{n} links'].replace('{n}', '3'));
   });
 
   it('module-level tables follow the language (lazyRows)', () => {
@@ -128,6 +156,6 @@ describe('language', () => {
     expect(rows[0]![1]).toBe('To do');
     setLang('zh', false);
     const [id, label] = rows[0]!;
-    expect([id, label]).toEqual(['todo', '待办']);
+    expect([id, label]).toEqual(['todo', zh['To do']]);
   });
 });

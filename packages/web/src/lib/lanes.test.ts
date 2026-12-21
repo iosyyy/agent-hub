@@ -14,20 +14,20 @@ const b = fixtureBoard();
 const live = filterIssues(b, b.issues, EMPTY_FILTERS);
 
 describe('board lanes (design B)', () => {
-  it('one lane per requirement with cards in the filtered list, plus 未归类', () => {
+  it('one lane per requirement with cards in the filtered list, plus Unsorted', () => {
     const lanes = buildLanes(b, live);
     expect(lanes.map((l) => l.key).sort()).toEqual(
       ['inbox', 'p_ACME-1924', 'p_ACME-1949', 'p_SHOP-033', 'p_agent-hub'].sort(),
     );
     expect(lanes.reduce((n, l) => n + l.issues.length, 0)).toBe(live.length);
     const inbox = lanes.find((l) => l.key === INBOX_LANE)!;
-    expect(inbox).toMatchObject({ label: '未归类', color: INBOX_COLOR, waiting: 1 });
+    expect(inbox).toMatchObject({ label: 'Unsorted', color: INBOX_COLOR, waiting: 1 });
     const acme = lanes.find((l) => l.key === 'p_ACME-1949')!;
-    expect(acme.label).toBe('ACME-1949 V3 上线');
-    expect(acme.waiting).toBe(2); // 等你处理 + CI red
+    expect(acme.label).toBe('ACME-1949 V3 release');
+    expect(acme.waiting).toBe(2); // Needs you + CI red
   });
 
-  it('orders lanes by requirement ID, 未归类 last, whatever their state or activity', () => {
+  it('orders lanes by requirement ID, Unsorted last, whatever their state or activity', () => {
     const keys = buildLanes(b, live).map((l) => l.key);
     expect(keys.at(-1)).toBe('inbox');
     const calm = live.filter((i) => i.column !== 'attention' && !i.ci_red);
@@ -44,7 +44,7 @@ describe('board lanes (design B)', () => {
     expect(buildLanes(b, [])).toEqual([]);
   });
 
-  it('a requirement missing from the board falls into 未归类', () => {
+  it('a requirement missing from the board falls into Unsorted', () => {
     const lost = { ...live[0]!, project_id: 'p_gone' };
     expect(buildLanes(b, [lost]).map((l) => l.key)).toEqual([INBOX_LANE]);
   });
@@ -63,26 +63,26 @@ describe('board lanes (design B)', () => {
 });
 
 describe('lanes per parent task (Jira "Group: Subtask")', () => {
-  it('one lane per parent with its sub-tasks (header ID + title, N 个子任务), the rest in 没有子任务 last', () => {
+  it('one lane per parent with its sub-tasks (header ID + title, N subtasks), the rest in No subtasks last', () => {
     const all = filterIssues(b, b.issues, { ...EMPTY_FILTERS, archived: true }); // the fixture's sub-tasks are archived
     const lanes = buildParentLanes(b, all);
     const hub = lanes.find((l) => l.key === 'parent:i_hub12')!;
     expect(hub.label).toBe(`HUB-12 ${b.issues.find((i) => i.id === 'i_hub12')!.title}`);
-    expect(hub.unit).toBe('个子任务');
+    expect(hub.unit).toBe(' subtasks');
     expect(hub.issues.map((i) => i.id).sort()).toEqual(['i_hub_design', 'i_hub_disc']);
     const last = lanes[lanes.length - 1]!;
     expect(last.key).toBe(NO_PARENT_LANE);
-    expect(last.label).toBe('没有子任务');
-    // the parent is the lane header, not a card; every other task is in 没有子任务
+    expect(last.label).toBe('No subtasks');
+    // the parent is the lane header, not a card; every other task is in No subtasks
     expect(last.issues.some((i) => i.id === 'i_hub12')).toBe(false);
     expect(last.issues.length + hub.issues.length).toBe(all.length - 1);
   });
 
-  it('no parents in the list: a single 没有子任务 lane', () => {
+  it('no parents in the list: a single No subtasks lane', () => {
     const lanes = buildParentLanes(b, live); // archived sub-tasks are filtered out, so i_hub12 has none in the list
     expect(lanes.map((l) => l.key)).toEqual([NO_PARENT_LANE]);
     expect(lanes[0]!.issues).toHaveLength(live.length);
-    expect(lanes[0]!.unit).toBe('个任务');
+    expect(lanes[0]!.unit).toBe(' tasks');
   });
 });
 

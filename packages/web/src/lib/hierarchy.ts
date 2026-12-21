@@ -1,9 +1,10 @@
-// Design H1 (docs/design-h1.md): 主题 → 需求 → 子任务 by category. Pure helpers for the requirement page, the card
+// Design H1 (docs/design-h1.md): theme → requirement → subtask by category. Pure helpers for the requirement page, the card
 // category icon and the panel; the server decides categories (agent_hub/categories.py), the web only falls back
 // for boards without them (the bundled fixture, an older hub).
 import type { Board, Category, CategorySource, Issue, Project } from '@shared/types';
 
 import { lazyRows, t } from '@/i18n';
+import { ZH_CATEGORY_PREFIX, ZH_THEME_NAMES } from '@/i18n/zh-data';
 
 import { issueById, projectName, repoSide, taskId } from './board';
 
@@ -52,53 +53,39 @@ export const CAT_SOURCE_LABEL: Record<CategorySource, string> = {
 const PREFIX: Record<string, Category> = {
   pm: 'pm',
   prd: 'pm',
-  产品: 'pm',
-  需求: 'pm',
   design: 'design',
   ui: 'design',
   ux: 'design',
-  设计: 'design',
   ml: 'data',
   data: 'data',
   ai: 'data',
-  数据: 'data',
   be: 'backend',
   backend: 'backend',
-  后端: 'backend',
   fe: 'frontend',
   frontend: 'frontend',
   web: 'frontend',
   h5: 'frontend',
-  前端: 'frontend',
   qa: 'qa',
   test: 'qa',
   e2e: 'qa',
-  测试: 'qa',
   ops: 'ops',
   deploy: 'ops',
-  运维: 'ops',
-  部署: 'ops',
   doc: 'docs',
   docs: 'docs',
-  文档: 'docs',
   research: 'research',
   spike: 'research',
-  调研: 'research',
   bug: 'bug',
   fix: 'bug',
-  修复: 'bug',
   refactor: 'refactor',
-  重构: 'refactor',
   sec: 'security',
   security: 'security',
-  安全: 'security',
   misc: 'misc',
   chore: 'misc',
-  杂项: 'misc',
+  ...ZH_CATEGORY_PREFIX,
 };
 
 /** The task's category and where it came from: the server's when the board has one, else the same fallback order
- *  (title prefix, repo side, 杂项). */
+ *  (title prefix, repo side, misc). */
 export function categoryOf(i: Pick<Issue, 'title' | 'repo' | 'category' | 'category_source'>): {
   cat: Category;
   src: CategorySource;
@@ -129,18 +116,19 @@ const THEME_COLORS = [
 ];
 // the artboard's three, then the obvious ones; other names get a stable pick from the palette
 const KNOWN_THEME: Record<string, string> = {
-  前端: '#85b8ff',
-  协作: '#b8acf6',
-  数据: '#4bce97',
-  后端: '#7ee2b8',
-  设计: '#f797d2',
-  测试: '#f5cd47',
-  运维: '#fea362',
-  文档: '#9dd9ee',
+  Frontend: '#85b8ff',
+  Collaboration: '#b8acf6',
+  Data: '#4bce97',
+  Backend: '#7ee2b8',
+  Design: '#f797d2',
+  Testing: '#f5cd47',
+  Ops: '#fea362',
+  Docs: '#9dd9ee',
 };
 /** A theme's colour square: the artboard's colour for its themes, else a stable pick from the board-v2 palette. */
 export function themeColor(name: string): string {
-  if (KNOWN_THEME[name]) return KNOWN_THEME[name];
+  const known = KNOWN_THEME[ZH_THEME_NAMES[name] ?? name];
+  if (known) return known;
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
   return THEME_COLORS[h % THEME_COLORS.length]!;

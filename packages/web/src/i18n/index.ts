@@ -6,11 +6,12 @@
 import { useSyncExternalStore } from 'react';
 
 import { zh } from './zh';
+import { ZH_NATIVE_NAME } from './zh-data';
 
 export type Lang = 'en' | 'zh';
 export type MsgKey = keyof typeof zh;
 export const LANGS: readonly Lang[] = ['en', 'zh'];
-export const LANG_NAMES: Record<Lang, string> = { en: 'English', zh: '中文' };
+export const LANG_NAMES: Record<Lang, string> = { en: 'English', zh: ZH_NATIVE_NAME };
 const STORAGE_KEY = 'agent-hub:lang';
 
 let current: Lang = 'en';

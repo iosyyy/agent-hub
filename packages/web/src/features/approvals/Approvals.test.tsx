@@ -37,11 +37,11 @@ describe('approvals', () => {
           <ApprovalBox board={b} issue={waiting} />
         </Wrap>,
       );
-      expect(container.querySelector('.box.appr h3')).toHaveTextContent('等你批准 1');
+      expect(container.querySelector('.box.appr h3')).toHaveTextContent('Waiting for your approval 1');
       expect(container.querySelector('.ap pre')).toHaveTextContent(
         'pnpm vitest run src/features/merge-queue',
       );
-      fireEvent.click(getByText('本次运行总是允许 Bash'));
+      fireEvent.click(getByText('Always allow in this run Bash'));
       await waitFor(() => expect(f).toHaveBeenCalled());
       const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
       expect(url).toBe('/api/v2/approvals/ap_1');
@@ -65,9 +65,9 @@ describe('approvals', () => {
         <RunRequestBox board={b} issue={dwh} />
       </Wrap>,
     );
-    expect(getByText('agent 申请派发 1')).toBeInTheDocument();
-    fireEvent.change(getByLabelText('预算上限（美元，留空 = 不限）'), { target: { value: '4.5' } });
-    fireEvent.click(getByText('批准派发'));
+    expect(getByText('Agent dispatch request 1')).toBeInTheDocument();
+    fireEvent.change(getByLabelText('Budget cap (dollars; empty = no cap)'), { target: { value: '4.5' } });
+    fireEvent.click(getByText('Approve dispatch'));
     await waitFor(() => expect(f).toHaveBeenCalled());
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/v2/run-requests/rq_1/approve');
@@ -89,8 +89,8 @@ describe('approvals', () => {
         <RunRequestBox board={b} issue={dwh} />
       </Wrap>,
     );
-    fireEvent.change(getByLabelText('预算上限（美元，留空 = 不限）'), { target: { value: '' } });
-    fireEvent.click(getByText('批准派发'));
+    fireEvent.change(getByLabelText('Budget cap (dollars; empty = no cap)'), { target: { value: '' } });
+    fireEvent.click(getByText('Approve dispatch'));
     await waitFor(() => expect(f).toHaveBeenCalled());
     const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(JSON.parse(String(init.body))).not.toHaveProperty('budget_usd');
@@ -110,17 +110,17 @@ describe('approvals', () => {
         <ApprovalBox board={b} issue={waiting} />
       </Wrap>,
     );
-    fireEvent.click(getByText('拒绝'));
+    fireEvent.click(getByText('Deny'));
     expect(f).not.toHaveBeenCalled(); // first the reason box
-    fireEvent.change(getByLabelText('拒绝理由（可选，会转告 agent）'), {
-      target: { value: '只跑改动的测试' },
+    fireEvent.change(getByLabelText('Reason for denying (optional, passed on to the agent)'), {
+      target: { value: 'Only run the tests for the change' },
     });
-    fireEvent.click(getByText('确认拒绝'));
+    fireEvent.click(getByText('Confirm deny'));
     await waitFor(() => expect(f).toHaveBeenCalled());
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/v2/approvals/ap_1');
-    expect(JSON.parse(String(init.body))).toEqual({ decision: 'deny', message: '只跑改动的测试' });
-    expect(await findByText('已拒绝 Bash')).toBeInTheDocument();
+    expect(JSON.parse(String(init.body))).toEqual({ decision: 'deny', message: 'Only run the tests for the change' });
+    expect(await findByText('Denied Bash')).toBeInTheDocument();
   });
 
   it('run request: reject posts to …/reject with the token', async () => {
@@ -137,12 +137,12 @@ describe('approvals', () => {
         <RunRequestBox board={b} issue={dwh} />
       </Wrap>,
     );
-    fireEvent.click(getByText('拒绝'));
+    fireEvent.click(getByText('Deny'));
     await waitFor(() => expect(f).toHaveBeenCalled());
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/v2/run-requests/rq_1/reject');
     expect((init.headers as Record<string, string>)['X-Agent-Hub-Token']).toBe('tok-4');
-    expect(await findByText('已拒绝这个派发申请')).toBeInTheDocument();
+    expect(await findByText('Dispatch request denied')).toBeInTheDocument();
   });
 
   it('without the page token nothing is sent and the user is told why', async () => {
@@ -154,7 +154,7 @@ describe('approvals', () => {
         <ApprovalBox board={b} issue={waiting} />
       </Wrap>,
     );
-    fireEvent.click(getByText('允许'));
+    fireEvent.click(getByText('Allow'));
     expect(await findByText(NO_TOKEN())).toBeInTheDocument();
     expect(f).not.toHaveBeenCalled();
   });

@@ -11,19 +11,19 @@ import {
 } from './docs';
 
 describe('buildTree', () => {
-  it('groups by space (server order), requirements first and the space’s 未归类 last', () => {
+  it('groups by space (server order), requirements first and the space’s Unsorted last', () => {
     const t = buildTree(tree());
     expect(t.map((s) => s.name)).toEqual(['Shop', 'Agent Hub']);
     expect(t[0]!.groups.map((g) => [g.key, g.title])).toEqual([
-      ['p:p_ACME-1949', 'ACME-1949 V3 上线'],
-      ['u:SHOP', '未归类'],
+      ['p:p_ACME-1949', 'ACME-1949 V3 release'],
+      ['u:SHOP', 'Unsorted'],
     ]);
-    expect(t[1]!.groups.map((g) => g.title)).toEqual(['Agent Hub 本地工作台', '未归类']);
+    expect(t[1]!.groups.map((g) => g.title)).toEqual(['Agent Hub local workspace', 'Unsorted']);
     expect(t[0]!.groups[1]!.docs).toHaveLength(45);
   });
 
   it('filters by every word in title / path / type / author and drops empty groups and spaces', () => {
-    const t = buildTree(tree(), '会议 hub');
+    const t = buildTree(tree(), 'Meeting hub');
     expect(t.map((s) => s.name)).toEqual(['Agent Hub']);
     expect(t[0]!.groups.map((g) => g.docs.map((d) => d.id))).toEqual([['f_meet_hub']]);
     expect(buildTree(tree(), 'PRD')[0]!.groups[0]!.docs.map((d) => d.id)).toEqual(['f_prd']);
@@ -35,7 +35,7 @@ describe('buildTree', () => {
     tr.groups.push({
       project_id: null,
       key: '',
-      title: '未归类',
+      title: 'Unsorted',
       color: '',
       count: 0,
       space: 'NEW',
@@ -75,18 +75,18 @@ describe('small helpers', () => {
       fg: '#fff',
     });
     expect(typeStyle(undefined, 'meeting')).toEqual({
-      label: '会议纪要',
+      label: 'Meeting notes',
       bg: '#2a2440',
       fg: '#b8acf6',
     });
-    expect(typeStyle(undefined, 'note', '笔记').label).toBe('笔记');
+    expect(typeStyle(undefined, 'note', 'Note').label).toBe('Note');
   });
   it('locateDoc finds the doc and its group', () => {
     expect(locateDoc(tree(), 'f_meet_hub')?.group.project_id).toBe('p_agent-hub');
     expect(locateDoc(tree(), 'nope')).toBeNull();
   });
   it('postDay gives MM-DD and the weekday', () => {
-    expect(postDay('2026-12-18')).toBe('12-18 周五');
+    expect(postDay('2026-12-18')).toBe('12-18 Fri');
     expect(postDay('bad')).toBe('bad');
   });
 });

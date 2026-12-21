@@ -27,7 +27,7 @@ describe('board helpers', () => {
     expect(issueByRef(x, '')).toBeUndefined();
   });
 
-  it('filters by repo, 只看等我的, archived and text', () => {
+  it('filters by repo, Only mine to handle, archived and text', () => {
     const all = filterIssues(b, b.issues, EMPTY_FILTERS);
     expect(all.every((i) => !i.archived)).toBe(true);
     expect(
@@ -43,7 +43,7 @@ describe('board helpers', () => {
     ).toContain('i_local_0f0f0f0f');
   });
 
-  it('shows 已完成 from the last 24 hours of the server clock unless asked', () => {
+  it('shows Done from the last 24 hours of the server clock unless asked', () => {
     const done = b.issues.filter((i) => i.column === 'done');
     const { shown, hidden } = splitDone(done, b.now, false);
     expect(shown.length + hidden).toBe(done.length);
@@ -51,7 +51,7 @@ describe('board helpers', () => {
   });
 
   it('CI state', () => {
-    expect(ciOf({ ci: { fail: 2 } }).text).toBe('CI 失败 2 项');
+    expect(ciOf({ ci: { fail: 2 } }).text).toBe('CI: 2 failed');
     expect(ciOf({ ci: { pending: 1 } }).tone).toBe('warn');
     expect(ciOf({ ci: { pass: 7 } }).tone).toBe('ok');
   });
@@ -96,12 +96,12 @@ describe('projectName', () => {
     const { projectName } = await import('./board');
     const p = (key: string, title: string) =>
       ({ id: 'p', key, title }) as Parameters<typeof projectName>[0];
-    expect(projectName(p('LT-07', 'LT-07 系统撤掉的退款单仍是 PENDING'))).toBe(
-      'LT-07 系统撤掉的退款单仍是 PENDING',
+    expect(projectName(p('LT-07', 'LT-07 refunds cancelled by the system stay PENDING'))).toBe(
+      'LT-07 refunds cancelled by the system stay PENDING',
     );
-    expect(projectName(p('SHOP-033', 'shop-033：EUR 价格变 USD'))).toBe('shop-033：EUR 价格变 USD');
-    expect(projectName(p('ACME-1949', 'V3 上线'))).toBe('ACME-1949 V3 上线');
-    expect(projectName(undefined)).toBe('未归类');
+    expect(projectName(p('SHOP-033', 'shop-033: EUR prices turn into USD'))).toBe('shop-033: EUR prices turn into USD');
+    expect(projectName(p('ACME-1949', 'V3 release'))).toBe('ACME-1949 V3 release');
+    expect(projectName(undefined)).toBe('Unsorted');
   });
 });
 
@@ -129,22 +129,22 @@ describe('spaces (project switcher)', () => {
   it('marks and crumbs', () => {
     expect(spaceMark({ key: 'SHOP', name: 'Shop' })).toBe('SH');
     expect(spaceMark({ key: 'LAB', name: 'Labs' })).toBe('LA');
-    expect(spaceMark({ key: 'MISC', name: '其他' })).toBe('其他');
+    expect(spaceMark({ key: 'MISC', name: 'Прочее' })).toBe('Пр');
     expect(spaceCrumb(withSpaces, 'HUB')).toBe('Agent Hub');
-    expect(spaceCrumb(withSpaces, '')).toBe('全部项目');
+    expect(spaceCrumb(withSpaces, '')).toBe('All projects');
   });
 });
 
 describe('unnamed requirements', () => {
-  it('show 未命名需求 until named (with the ticket key when there is one)', async () => {
+  it('show Untitled requirement until named (with the ticket key when there is one)', async () => {
     const { projectName, projectUnnamed } = await import('./board');
     const p = (title: string, key = '') =>
       ({ id: 'p_1', key, title }) as Parameters<typeof projectName>[0];
-    expect(projectName(p(''))).toBe('未命名需求');
+    expect(projectName(p(''))).toBe('Untitled requirement');
     expect(projectUnnamed(p('  '))).toBe(true);
-    expect(projectName(p('', 'ACME-7'))).toBe('ACME-7 未命名需求');
-    expect(projectName(p('看板', 'ACME-7'))).toBe('ACME-7 看板');
-    expect(projectUnnamed(p('看板'))).toBe(false);
-    expect(projectName(undefined)).toBe('未归类');
+    expect(projectName(p('', 'ACME-7'))).toBe('ACME-7 Untitled requirement');
+    expect(projectName(p('Board', 'ACME-7'))).toBe('ACME-7 Board');
+    expect(projectUnnamed(p('Board'))).toBe(false);
+    expect(projectName(undefined)).toBe('Unsorted');
   });
 });

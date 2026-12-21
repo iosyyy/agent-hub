@@ -21,23 +21,23 @@ describe('runAction', () => {
     const fn = vi.fn(async () => ({ ok: true as const }));
     const r = await runAction(qc, toast, false, fn, {
       optimistic: (b) => withColumn(b, 'i_hub14', 'review'),
-      ok: '已移到待 review',
+      ok: 'Moved to In review',
     });
     expect(r).toEqual({ ok: true });
     expect(
       qc.getQueryData<BoardData>(['board', false])!.board.issues.find((i) => i.id === 'i_hub14'),
     ).toMatchObject({ column: 'review', column_source: 'manual' });
-    expect(toast.show).toHaveBeenCalledWith('已移到待 review', 'ok');
+    expect(toast.show).toHaveBeenCalledWith('Moved to In review', 'ok');
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['board'] });
   });
 
   it('shows the server sentence on failure and still refetches (which undoes the optimistic patch)', async () => {
     const { qc, toast, invalidate } = setup();
     const r = await runAction(qc, toast, false, async () => {
-      throw new ApiError('这个执行已经停了', 409);
+      throw new ApiError('This run has already stopped', 409);
     });
     expect(r).toBeUndefined();
-    expect(toast.show).toHaveBeenCalledWith('这个执行已经停了', 'error');
+    expect(toast.show).toHaveBeenCalledWith('This run has already stopped', 'error');
     expect(invalidate).toHaveBeenCalled();
   });
 

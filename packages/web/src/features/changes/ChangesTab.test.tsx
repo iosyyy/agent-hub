@@ -66,7 +66,7 @@ function setup(via: 'run' | 'copy' = 'run') {
         ok: true,
         via,
         sent: n,
-        text: '代码评审意见（共 1 条）：\n\n1. web/js/views/panel.js:3\n   意见：加个测试\n',
+        text: 'Code review comments (1 in all):\n\n1. web/js/views/panel.js:3\n   Comment: Add a test\n',
       };
     },
   });
@@ -86,50 +86,50 @@ describe('ChangesTab', () => {
     const api = setup('run');
     const { container } = renderUi(<ChangesTab issueId="i_hub12" workspaceId={WID} />);
     expect(
-      await screen.findByText('这个文件没有文字改动（可能只改了权限或是空文件）。'),
+      await screen.findByText('This file has no text changes (maybe only permissions changed, or it is empty).'),
     ).toBeInTheDocument();
     await openPanel();
     await screen.findByText('const a = 1;');
     expect(container.querySelector('.tbar .m')).toHaveTextContent(
-      '对比 origin/main · 2 个文件 +3 −1',
+      'Compared with origin/main · 2 files +3 −1',
     );
     expect(container.querySelector('.ftree .ft-file.on .nm')).toHaveTextContent('panel.js');
     expect(container.querySelectorAll('.dtab tr.add')).toHaveLength(2);
     expect(container.querySelector('.dtab tr.del td.mk')).toHaveTextContent('-');
     // send is off until there is a comment
-    expect(screen.getByRole('button', { name: '发送评审' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Send review' })).toBeDisabled();
 
     // click the new line 3 -> comment box under it
     const row = screen.getByText('more();').closest('tr')!;
     fireEvent.click(row.querySelectorAll('td.ln')[1]!);
     expect(row).toHaveClass('sel');
     const box = container.querySelector('.cbox')!;
-    fireEvent.change(within(box as HTMLElement).getByLabelText('评审意见'), {
-      target: { value: '加个测试' },
+    fireEvent.change(within(box as HTMLElement).getByLabelText('Review comment'), {
+      target: { value: 'Add a test' },
     });
-    fireEvent.click(within(box as HTMLElement).getByRole('button', { name: '保存评论' }));
+    fireEvent.click(within(box as HTMLElement).getByRole('button', { name: 'Save comment' }));
     await waitFor(() => expect(container.querySelector('.cmt .who')).not.toBeNull());
     expect(api.calls.find((c) => c.method === 'POST' && c.url.endsWith('/comments'))?.body).toEqual(
       {
         path: 'web/js/views/panel.js',
         line: 3,
         side: 'new',
-        text: '加个测试',
+        text: 'Add a test',
       },
     );
-    expect(container.querySelector('.cmt .who')).toHaveTextContent('你 · 第 3 行 · 未发送');
+    expect(container.querySelector('.cmt .who')).toHaveTextContent('You · line 3 · not sent');
     expect(container.querySelector('.ft-file.on .ft-c')).toHaveTextContent('1');
 
     // send review: dialog with an optional note, then the run gets it
-    fireEvent.click(await screen.findByRole('button', { name: '发送评审（1 条）' }));
-    const dlg = await screen.findByRole('dialog', { name: '发送评审意见' });
-    fireEvent.change(within(dlg).getByLabelText('补充说明（可不填）'), {
-      target: { value: '改完跑测试' },
+    fireEvent.click(await screen.findByRole('button', { name: 'Send review (1)' }));
+    const dlg = await screen.findByRole('dialog', { name: 'Send review comments' });
+    fireEvent.change(within(dlg).getByLabelText('More details (optional)'), {
+      target: { value: 'Run the tests after the change' },
     });
-    fireEvent.click(within(dlg).getByRole('button', { name: '发给 agent' }));
-    await screen.findByText('已发给 agent（1 条意见）');
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Send to the agent' }));
+    await screen.findByText('Sent to the agent (1 comments)');
     expect(api.calls.find((c) => c.url.endsWith('/review/send'))?.body).toEqual({
-      extra: '改完跑测试',
+      extra: 'Run the tests after the change',
     });
     await waitFor(() => expect(container.querySelector('.cmt')).toHaveClass('sent'));
   });
@@ -142,7 +142,7 @@ describe('ChangesTab', () => {
     fireEvent.click(del.querySelector('td.ln')!);
     expect(container.querySelector('.cbox textarea')).toHaveAttribute(
       'placeholder',
-      '对第 2 行（旧版本）的意见（发给 agent 时会带上这一行）',
+      'Comment on Line 2 (old version) (this line is included when it is sent to the agent)',
     );
     fireEvent.keyDown(container.querySelector('.cbox')!, { key: 'Escape' });
     expect(container.querySelector('.cbox')).toBeNull();
@@ -153,7 +153,7 @@ describe('ChangesTab', () => {
     const { container } = renderUi(<ChangesTab issueId="i" workspaceId={WID} />);
     await openPanel();
     await screen.findByText('const a = 1;');
-    fireEvent.click(screen.getByRole('button', { name: '并排' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Split' }));
     const t = container.querySelector('table.dtab.split')!;
     const pair = within(t as HTMLElement)
       .getByText('old();')
@@ -173,17 +173,17 @@ describe('ChangesTab', () => {
         .closest('tr')!
         .querySelectorAll('td.ln')[1]!,
     );
-    fireEvent.change(container.querySelector('.cbox textarea')!, { target: { value: '加个测试' } });
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: '保存评论' })));
-    fireEvent.click(await screen.findByRole('button', { name: '发送评审（1 条）' }));
+    fireEvent.change(container.querySelector('.cbox textarea')!, { target: { value: 'Add a test' } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save comment' })));
+    fireEvent.click(await screen.findByRole('button', { name: 'Send review (1)' }));
     fireEvent.click(
-      within(await screen.findByRole('dialog', { name: '发送评审意见' })).getByRole('button', {
-        name: '发给 agent',
+      within(await screen.findByRole('dialog', { name: 'Send review comments' })).getByRole('button', {
+        name: 'Send to the agent',
       }),
     );
-    const copy = await screen.findByRole('dialog', { name: '复制给 Claude' });
-    expect(within(copy).getByLabelText('要复制的文字')).toHaveValue(
-      '代码评审意见（共 1 条）：\n\n1. web/js/views/panel.js:3\n   意见：加个测试\n',
+    const copy = await screen.findByRole('dialog', { name: 'Copy to Claude' });
+    expect(within(copy).getByLabelText('Text to copy')).toHaveValue(
+      'Code review comments (1 in all):\n\n1. web/js/views/panel.js:3\n   Comment: Add a test\n',
     );
   });
 
@@ -195,11 +195,11 @@ describe('ChangesTab', () => {
     for (const tr of container.querySelectorAll('.dtab tr.add, .dtab tr.del, .dtab tr.eq')) {
       expect(tr.querySelectorAll('td.ln[role="button"]')).toHaveLength(1);
     }
-    expect(screen.getByRole('button', { name: '在第 3 行写评审意见' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '在旧版本第 2 行写评审意见' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Write a review comment on line 3' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Write a review comment on old version line 2' })).toBeInTheDocument();
   });
 
-  it('a very long diff shows its first 2000 lines and folds the rest behind 仍要显示', async () => {
+  it('a very long diff shows its first 2000 lines and folds the rest behind Show anyway', async () => {
     const big = {
       path: 'web/js/views/panel.js',
       binary: false,
@@ -232,8 +232,8 @@ describe('ChangesTab', () => {
     await screen.findByText('line 1');
     expect(container.querySelectorAll('.dtab tr.add')).toHaveLength(2000);
     expect(screen.queryByText('line 2001')).toBeNull();
-    expect(container.querySelector('.dfile')).toHaveTextContent('还有 500 行没显示');
-    fireEvent.click(screen.getByRole('button', { name: '仍要显示' }));
+    expect(container.querySelector('.dfile')).toHaveTextContent('500 more lines not shown');
+    fireEvent.click(screen.getByRole('button', { name: 'Show anyway' }));
     await screen.findByText('line 2500');
     expect(container.querySelectorAll('.dtab tr.add')).toHaveLength(2500);
   }, 20_000); // renders 2000+ diff lines: ~2 s alone, over 5 s when the machine is busy
@@ -244,7 +244,7 @@ describe('ChangesTab', () => {
     await openPanel();
     await screen.findByText('const a = 1;');
     expect(container.querySelector('.seg.sm')).not.toBeNull();
-    expect(container.querySelector('md-filled-button')).toHaveTextContent('发送评审');
+    expect(container.querySelector('md-filled-button')).toHaveTextContent('Send review');
     expect(container.querySelector('.ft-dir .sym')).toHaveTextContent('folder_open');
     expect(container.querySelector('.ft-file md-ripple')).not.toBeNull();
   });

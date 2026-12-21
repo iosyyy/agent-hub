@@ -25,8 +25,8 @@ const base: GitStatus = {
 describe('git header rules', () => {
   it('state lines: not pushed, no PR; then a draft PR with pending CI', () => {
     expect(stateLines(base)).toEqual([
-      { tone: 'yellow', text: '分支还没推到远端' },
-      { tone: 'grey', text: '还没有 PR' },
+      { tone: 'yellow', text: 'The branch is not pushed yet' },
+      { tone: 'grey', text: 'No PR yet' },
     ]);
     const pr = stateLines({
       ...base,
@@ -41,12 +41,12 @@ describe('git header rules', () => {
         review: '',
       },
     });
-    expect(pr[0]).toEqual({ tone: 'green', text: '已推到 origin/hub/x' });
+    expect(pr[0]).toEqual({ tone: 'green', text: 'Pushed to origin/hub/x' });
     expect(pr[1]).toEqual({
       tone: 'yellow',
       text: '#41 T',
       href: 'https://x/pull/41',
-      after: ' · 草稿 · CI 3 项进行中',
+      after: ' · Draft · CI: 3 running',
     });
   });
 
@@ -54,23 +54,23 @@ describe('git header rules', () => {
     const w = disabledWhy(base);
     expect(w.push).toBeUndefined();
     expect(w.prCreate).toBeUndefined();
-    expect(w.rebase).toBe('有没提交的改动，先提交再 rebase');
-    expect(w.merge).toBe('按你的规矩不合并 PR');
+    expect(w.rebase).toBe('There are uncommitted changes; commit before rebasing');
+    expect(w.merge).toBe('By your rules, PRs are not merged');
     expect(
       disabledWhy({ ...base, ahead: 0, can: { ...base.can, pr_create: false } }).prCreate,
-    ).toBe('比目标分支没有新提交');
+    ).toBe('No new commits compared with the target branch');
     expect(
       disabledWhy({ ...base, remote: false, can: { ...base.can, push: false, pr_create: false } })
         .push,
-    ).toBe('没有 origin 远端');
+    ).toBe('No origin remote');
     expect(
       disabledWhy({ ...base, rebase_in_progress: true, can: { ...base.can, push: false } }).rebase,
-    ).toBe('已经有一个 rebase 没结束');
+    ).toBe('A rebase is already unfinished');
   });
 
   it('CI text', () => {
-    expect(ciText({ fail: 2, pass: 5 })).toBe('CI 失败 2 项');
-    expect(ciText({ pass: 7 })).toBe('CI 通过');
+    expect(ciText({ fail: 2, pass: 5 })).toBe('CI: 2 failed');
+    expect(ciText({ pass: 7 })).toBe('CI passed');
     expect(ciText({})).toBe('');
   });
 });

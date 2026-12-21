@@ -17,44 +17,44 @@ const claim: Claim = {
   issue_id: base.id,
   issue_key: 'HUB-1',
   requirement_id: 'p_x',
-  requirement: '模仿 Jira 看板',
-  theme: '前端',
-  text: '在写测试',
+  requirement: 'Copy the Jira board',
+  theme: 'Frontend',
+  text: 'Writing tests',
   state: 'running',
   claimed_at: b.now - 120,
   updated_at: b.now - 120,
   forced: false,
-  title: '看板',
+  title: 'Board',
   live: true,
 };
 
 describe.each(['board-v2', 'material3'] as const)(
   'PanelRows state source and claims (%s)',
   (skin) => {
-    it('shows "hook 上报" instead of 状态为推断 and one 由 agent 自己声明 line per claim', () => {
+    it('shows "reported by hook" instead of status inferred and one Declared by the agent itself line per claim', () => {
       const issue: Issue = { ...base, state_guessed: true, state_source: 'hook', claims: [claim] };
       const { container } = render(
         <Wrap skin={skin}>
           <PanelRows board={b} issue={issue} />
         </Wrap>,
       );
-      expect(container.textContent).toContain('hook 上报');
-      expect(container.textContent).not.toContain('状态为推断');
-      expect(container.textContent).toContain('由 agent 自己声明');
+      expect(container.textContent).toContain('reported by hook');
+      expect(container.textContent).not.toContain('status inferred');
+      expect(container.textContent).toContain('Declared by the agent itself');
       expect(container.textContent).toContain(
-        'Codex「看板」 · 认领 HUB-1，归入需求「模仿 Jira 看板」（前端） · “在写测试” · 2 分钟前',
+        'Codex"Board" · Claimed HUB-1, Filed under the requirement "Copy the Jira board" (Frontend) · “Writing tests” · 2 min ago',
       );
     });
 
-    it('keeps 状态为推断 and no 声明 row without hooks or claims', () => {
+    it('keeps status inferred and no Claim row without hooks or claims', () => {
       const issue: Issue = { ...base, state_guessed: true, state_source: 'inferred', claims: [] };
       const { container } = render(
         <Wrap skin={skin}>
           <PanelRows board={b} issue={issue} />
         </Wrap>,
       );
-      expect(container.textContent).toContain('状态为推断');
-      expect(container.textContent).not.toContain('声明');
+      expect(container.textContent).toContain('status inferred');
+      expect(container.textContent).not.toContain('Claim');
     });
   },
 );
@@ -66,6 +66,6 @@ describe('claimText', () => {
         { ...claim, agent: 'claude', title: '', issue_key: '', theme: null, text: '', live: false },
         b.now,
       ),
-    ).toBe('Claude · 归入需求「模仿 Jira 看板」 · 2 分钟前 · 对话已不在跑');
+    ).toBe('Claude · Filed under the requirement "Copy the Jira board" · 2 min ago · The conversation is no longer running');
   });
 });
