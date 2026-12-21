@@ -66,6 +66,6 @@ describe('claimText', () => {
         { ...claim, agent: 'claude', title: '', issue_key: '', theme: null, text: '', live: false },
         b.now,
       ),
-    ).toBe('Claude · Filed under the requirement "Copy the Jira board" · 2 min ago · The conversation is no longer running');
+    ).toBe('Claude · Filed under the requirement "Copy the Jira board" · 2 min ago · Conversation ended');
   });
 });

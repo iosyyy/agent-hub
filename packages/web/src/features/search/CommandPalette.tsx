@@ -306,9 +306,7 @@ export function CommandPalette({
           ) : null}
           {tv && !results.length && !remote.isFetching ? (
             <div className="busy">
-              {t('Nothing found for "')}
-              {tv}
-              {t('"; create it')}
+              {t('Nothing found for "{q}"', { q: tv })}
             </div>
           ) : null}
           {!tv && recent.length ? (

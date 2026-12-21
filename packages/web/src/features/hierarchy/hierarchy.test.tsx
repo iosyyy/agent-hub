@@ -87,7 +87,7 @@ describe('design H1', () => {
       const first = container.querySelector('.meta')!.firstElementChild!;
       expect(first).toHaveClass('catic');
       expect(first).toHaveAttribute('data-cat', 'pm');
-      expect(first).toHaveAttribute('aria-label', 'Type: Product PM (chosen by the agent)');
+      expect(first).toHaveAttribute('aria-label', 'Type: Product (chosen by the agent)');
     },
   );
 

@@ -99,7 +99,7 @@ describe('SettingsView', () => {
     ];
     renderUi(<SettingsView />);
     expect(
-      await screen.findByText(/Unavailable for now: The workspace spend cap is used up \(10 min ago\)/),
+      await screen.findByText(/Unavailable: Workspace spend cap reached \(10 min ago\)/),
     ).toBeInTheDocument();
   });
 
@@ -114,11 +114,11 @@ describe('SettingsView', () => {
     expect(locks).toHaveLength(2);
     expect(locks[0]).toHaveTextContent('--add-dir ../shared');
     expect(locks[0]!.querySelector('input,textarea,select')).toBeNull();
-    expect(dlg).toHaveTextContent('Can only be changed in /Users/me/.claude/live-hub/config.json');
+    expect(dlg).toHaveTextContent('Set in /Users/me/.claude/live-hub/config.json');
     // a bad value blocks saving with the reason
     fireEvent.change(within(dlg).getByLabelText('Concurrency (1–8)'), { target: { value: '12' } });
     expect(within(dlg).getByRole('button', { name: 'Save' })).toBeDisabled();
-    expect(within(dlg).getByRole('alert')).toHaveTextContent('How many at once: Must be an integer from 1 to 8');
+    expect(within(dlg).getByRole('alert')).toHaveTextContent('Concurrency: Must be 1–8');
     fireEvent.change(within(dlg).getByLabelText('Concurrency (1–8)'), { target: { value: '2' } });
     fireEvent.click(within(dlg).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(api.calls.some((c) => c.method === 'PATCH')).toBe(true));
@@ -144,7 +144,7 @@ describe('SettingsView', () => {
     const values = [...container.querySelectorAll('.lockpad .lockv .mono')].map(
       (e) => e.textContent,
     );
-    expect(values).toEqual(['/usr/local/bin/idea (found automatically)', 'Terminal']);
+    expect(values).toEqual(['/usr/local/bin/idea (auto-detected)', 'Terminal']);
     expect(api.calls.filter((c) => c.method === 'PATCH')).toHaveLength(0);
     const sw = screen.getByRole('switch', { name: 'Browser notifications' });
     expect(sw).toHaveAttribute('aria-checked', 'false');
@@ -167,7 +167,7 @@ describe('SettingsView', () => {
     fireEvent.change(within(dlg).getByLabelText('dev port variable (dev_port_env)'), {
       target: { value: 'PATH' },
     });
-    expect(within(dlg).getByRole('alert')).toHaveTextContent('Cannot use the reserved variable PATH');
+    expect(within(dlg).getByRole('alert')).toHaveTextContent('PATH is reserved');
     expect(within(dlg).getByRole('button', { name: 'Save' })).toBeDisabled();
     expect(api.calls.some((c) => c.method === 'PATCH')).toBe(false);
   });
@@ -185,7 +185,7 @@ describe('SettingsView', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     const dlg = await screen.findByRole('dialog', { name: 'Delete the tag "Frontend"?' });
-    expect(dlg).toHaveTextContent('Removes this tag from 3 tasks');
+    expect(dlg).toHaveTextContent('Removes it from 3 tasks');
     fireEvent.click(within(dlg).getByRole('button', { name: 'Delete' }));
     await screen.findByText('Tag "Frontend" deleted');
   });
@@ -249,11 +249,11 @@ describe('SettingsView · Executors', () => {
     });
     renderUi(<SettingsView />);
     const gem = (await screen.findByText('Gemini CLI')).closest('[data-executor]') as HTMLElement;
-    expect(gem).toHaveTextContent('0.74.1 · /v/gemini · set up from the official docs, not run on this machine yet');
+    expect(gem).toHaveTextContent('0.74.1 · /v/gemini · not tested here yet');
     const claude = screen
       .getByText('Claude Code', { selector: 'b' })
       .closest('[data-executor]') as HTMLElement;
-    expect(claude).toHaveTextContent('Last try: works (3.2 s)');
+    expect(claude).toHaveTextContent('Last test: works (3.2 s)');
     const rows = [...document.querySelectorAll('[data-executor]')].map(
       (x) => (x as HTMLElement).dataset.executor,
     );

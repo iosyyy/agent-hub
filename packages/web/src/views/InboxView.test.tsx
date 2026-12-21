@@ -58,13 +58,13 @@ describe('Unsorted · AI', () => {
     };
     renderUi(<InboxView />);
     expect(
-      await screen.findByText(/Last AI sorting .* · looked at 9 · 3 suggestions · cost \$0\.16/),
+      await screen.findByText(/Last AI sort .* · 9 tasks · 3 suggestions · \$0\.16/),
     ).toBeInTheDocument();
     expect(screen.getByText('One-off test', { exact: false })).toBeInTheDocument();
     const row = screen.getByText('Desktop cleanup').closest('.sug') as HTMLElement;
     expect(within(row).getByText(/Suggested new requirement/)).toBeInTheDocument();
     expect(row).not.toHaveTextContent('Put them in together'); // only one task suggests this name
-    fireEvent.click(screen.getByRole('button', { name: 'Accept all AI suggestions (2)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Accept all (2)' }));
     await vi.waitFor(() => {
       const writes = api.calls
         .filter((x) => x.method !== 'GET')

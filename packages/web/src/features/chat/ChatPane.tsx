@@ -570,15 +570,9 @@ export function ChatPane({
           <div className="chat-new">
             <div className="hint">
               {src ? (
-                <>
-                  {t('To continue this ')}
-                  {src.label}
-                  {t(' chat, ')}
-                  <b>{t('a copy is made')}</b>
-                  {t(
-                    ' (--fork-session) and the original is not written to; or start a new chat in this directory.',
-                  )}
-                </>
+                t('Continuing {label} makes a copy; the original is untouched', {
+                  label: src.label,
+                })
               ) : needRepo ? (
                 t(
                   "Pick a repo to start a chat in it. Chats also open with claude --resume.",

@@ -286,9 +286,7 @@ function ProfileDialog({
         note={note}
       />
       <div className="hint">
-        {t('Locked fields make Agent Hub run programs or copy files; ')}
-        {note}
-        {t(' (so an agent cannot change them over the API).')}
+        {t("Locked fields run programs or copy files, so agents can't change them. {note}", { note })}
       </div>
     </Dialog>
   );
@@ -441,7 +439,7 @@ function Profiles({ s }: { s: SettingsData }) {
                   style={{ color: m3 ? 'var(--md-sys-color-error)' : 'var(--red)' }}
                   title={blocked.reason}
                 >
-                  {t('Unavailable for now: ')}
+                  {t('Unavailable: ')}
                   {blockedText(blocked.reason)}
                   {t(' (')}
                   {agoText(blocked.at)}
@@ -823,7 +821,7 @@ function Tags() {
         }
       >
         <div className="hint">
-          {t('Removes this tag from')} {deleting?.count ?? 0} {t('tasks. This can\'t be undone.')}
+          {t("Removes it from {n} tasks. This can't be undone", { n: deleting?.count ?? 0 })}
         </div>
       </Dialog>
     </section>

@@ -163,7 +163,7 @@ export function BoardTimeline({ board, list }: { board: Board; list: Issue[] }) 
                     type="button"
                     onClick={() => setOpen((o) => new Set(o).add(e.id))}
                   >
-                    {t('The same task has')} {folded.length} {t('more; expand')}
+                    {t('{n} more from this task', { n: folded.length })}
                   </button>
                 </div>,
               ];

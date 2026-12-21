@@ -75,7 +75,7 @@ describe('fetchBoard', () => {
     const bad = vi.fn(async () => new Response('<html>', { status: 200 }));
     await expect(
       fetchBoard({ firstLoad: false, fetchImpl: bad as unknown as typeof fetch }),
-    ).rejects.toThrow('The board data has the wrong format');
+    ).rejects.toThrow('Board data is malformed');
   });
 });
 

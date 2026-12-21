@@ -42,8 +42,8 @@ describe('untitled tasks', () => {
         <NewTaskDialog open onClose={() => undefined} board={board} fixture={false} prefill={{}} />
       </Wrap>,
     );
-    expect(screen.getByPlaceholderText(/leave empty and the agent that takes it names it/)).toHaveValue('');
-    fireEvent.click(screen.getByRole('radio', { name: /Dispatch to a free profile/ }));
+    expect(screen.getByPlaceholderText(/empty lets the agent name it/)).toHaveValue('');
+    fireEvent.click(screen.getByRole('radio', { name: /Any free profile/ }));
     expect(screen.getAllByText('Budget cap ($)').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByText('Create and dispatch'));
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v2/issues')).toBe(true));

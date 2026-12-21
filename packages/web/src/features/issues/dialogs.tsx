@@ -283,8 +283,7 @@ export function DocDialog({
         disabled={!!path.trim()}
       />
       <div className="hint">
-        {t('The file is copied into Agent Hub and shown through the read-only port')} {port}{' '}
-        {t('; .md becomes a web page. If the original changes later, link it again.')}
+        {t('Copied and served on port {port}; .md becomes a page. Relink after edits', { port })}
       </div>
     </Dialog>
   );

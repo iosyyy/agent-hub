@@ -22,7 +22,7 @@ export const UI_TEXT_EN: UiText = {
   noMatches: 'No matches',
   navigation: 'Navigation',
   pinned: 'Pinned',
-  lockedNote: 'Can only be changed in config.json',
+  lockedNote: 'Set in config.json',
   theme: { system: 'System', light: 'Light', dark: 'Dark' },
 };
 

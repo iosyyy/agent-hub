@@ -41,7 +41,7 @@ describe('approvals', () => {
       expect(container.querySelector('.ap pre')).toHaveTextContent(
         'pnpm vitest run src/features/merge-queue',
       );
-      fireEvent.click(getByText('Always allow in this run Bash'));
+      fireEvent.click(getByText('Always allow Bash'));
       await waitFor(() => expect(f).toHaveBeenCalled());
       const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
       expect(url).toBe('/api/v2/approvals/ap_1');

@@ -5,7 +5,7 @@ import { Segmented } from '@agent-hub/ui/components/Segmented';
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, type KeyboardEvent, useMemo, useState } from 'react';
 
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 
 import { CopyDialog, Note } from '../workspace-tabs/bits';
 import { errMsg } from '../workspace-tabs/http';
@@ -555,8 +555,7 @@ export function ChangesTab({ workspaceId: wid }: WorkspaceTabProps) {
         </div>
       ) : (
         <Note>
-          {t('Against')} {base}
-          {t(': no changes.')}
+          {t('No changes against {base}', { base })}
         </Note>
       )}
       <Dialog
@@ -575,13 +574,17 @@ export function ChangesTab({ workspaceId: wid }: WorkspaceTabProps) {
         }
       >
         <div className="hint" style={m3 ? undefined : { marginBottom: 12 }}>
-          {pendingCount}{' '}
-          {t(
-            ' unsent comments are combined into one "code review" message (file:line + the quoted line + the comment), ',
-          )}
           {isRun
-            ? t("sent to this run's agent, which continues in the same worktree.")
-            : t('Not an Agent Hub run: copy the text to Claude')}
+            ? tn(
+                pendingCount,
+                "{n} pending comment goes to this run's agent as one review",
+                "{n} pending comments go to this run's agent as one review",
+              )
+            : tn(
+                pendingCount,
+                '{n} pending comment becomes one review to copy to Claude',
+                '{n} pending comments become one review to copy to Claude',
+              )}
         </div>
         <TextArea
           value={extra}

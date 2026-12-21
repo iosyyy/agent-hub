@@ -210,7 +210,7 @@ describe('ChatPane', () => {
     const box = await screen.findByRole('group', { name: 'Waiting for your approval: Bash' });
     expect(box).toHaveTextContent('python3 -m unittest');
     fireEvent.click(within(box).getByRole('button', { name: 'Allow for this conversation' }));
-    await screen.findByText('Bash is allowed for the rest of this conversation');
+    await screen.findByText('Bash allowed for this conversation');
     const call = api.calls.find((c) => c.url === '/api/v2/approvals/ap_1')!;
     expect(call.headers['X-Agent-Hub-Token']).toBe('tok');
     expect(call.body).toEqual({ decision: 'allow', remember: true });

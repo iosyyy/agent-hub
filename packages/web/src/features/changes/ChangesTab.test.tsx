@@ -127,7 +127,7 @@ describe('ChangesTab', () => {
       target: { value: 'Run the tests after the change' },
     });
     fireEvent.click(within(dlg).getByRole('button', { name: 'Send to the agent' }));
-    await screen.findByText('Sent to the agent (1 comments)');
+    await screen.findByText('Sent 1 comments to the agent');
     expect(api.calls.find((c) => c.url.endsWith('/review/send'))?.body).toEqual({
       extra: 'Run the tests after the change',
     });
@@ -142,7 +142,7 @@ describe('ChangesTab', () => {
     fireEvent.click(del.querySelector('td.ln')!);
     expect(container.querySelector('.cbox textarea')).toHaveAttribute(
       'placeholder',
-      'Comment on Line 2 (old version) (this line is included when it is sent to the agent)',
+      'Comment on Line 2 (old version)',
     );
     fireEvent.keyDown(container.querySelector('.cbox')!, { key: 'Escape' });
     expect(container.querySelector('.cbox')).toBeNull();
@@ -195,8 +195,8 @@ describe('ChangesTab', () => {
     for (const tr of container.querySelectorAll('.dtab tr.add, .dtab tr.del, .dtab tr.eq')) {
       expect(tr.querySelectorAll('td.ln[role="button"]')).toHaveLength(1);
     }
-    expect(screen.getByRole('button', { name: 'Write a review comment on line 3' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Write a review comment on old version line 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Comment on line 3' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Comment on old version line 2' })).toBeInTheDocument();
   });
 
   it('a very long diff shows its first 2000 lines and folds the rest behind Show anyway', async () => {

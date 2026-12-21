@@ -4,7 +4,7 @@ import { Button, Dialog, Icon, TextArea, TextField, useSkin, useToast } from '@a
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 
 import { wsKey } from '../changes/queries';
 import { CopyDialog, Note } from '../workspace-tabs/bits';
@@ -295,9 +295,7 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
           <span className="why">
             {t('Merge: ')}
             {why.merge}
-            {t(
-              '. Pushing, creating a PR and rebasing happen only when you click; PRs are always drafts.',
-            )}
+            {t('. Push, PR and rebase run only on click; PRs are drafts')}
           </span>
         </div>
       </div>
@@ -344,12 +342,12 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
         }
       >
         <div className="hint" style={m3 ? undefined : { marginBottom: 12 }}>
-          {t('Commits every change in this workspace (')}
-          {s.dirty.length} {t(' files')}
-          {dirty.length < s.dirty.length
-            ? t(', including {v0} new files', { v0: s.dirty.length - dirty.length })
-            : ''}
-          {t('). Does not push.')}
+          {tn(s.dirty.length, 'Commits {n} changed file{extra}; no push', 'Commits {n} changed files{extra}; no push', {
+            extra:
+              dirty.length < s.dirty.length
+                ? t(' ({v0} new)', { v0: s.dirty.length - dirty.length })
+                : '',
+          })}
         </div>
         <TextArea
           value={msg}
@@ -372,17 +370,22 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
         }
       >
         <div className="hint" style={m3 ? undefined : { marginBottom: 12 }}>
-          {t('First pushes')} {s.branch}
-          {t(', then creates a draft PR with gh into')} {base}
-          {t(
-            '. Empty fields are filled in: the title is the task title; the description has the task, the latest report and the commit list. The board never merges it.',
-          )}
+          {t('Pushes {branch} and opens a draft PR into {base}. Empty fields are filled from the task', {
+            branch: s.branch ?? '',
+            base,
+          })}
         </div>
-        <TextField value={prTitle} onChange={setPrTitle} label={t('Title')} />
+        <TextField
+          value={prTitle}
+          onChange={setPrTitle}
+          label={t('Title')}
+          placeholder={t('Optional')}
+        />
         <TextArea
           value={prBody}
           onChange={setPrBody}
           label={t('Description')}
+          placeholder={t('Optional')}
           rows={5}
         />
       </Dialog>

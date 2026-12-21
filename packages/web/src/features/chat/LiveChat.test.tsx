@@ -171,7 +171,7 @@ describe('LiveChat', () => {
     unmount();
     const desk = { ...cli, source: 'desktop', send: 'fork' as const, session_id: 'local_1' };
     renderUi(<LiveChat wid="w_cli" conv={desk} onOpenChat={onOpenChat} onNewChat={vi.fn()} />);
-    expect(screen.getByText(/Sending continues a copy \(--fork-session\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Continues a copy; the original is untouched/)).toBeInTheDocument();
   });
 });
 
@@ -185,7 +185,7 @@ describe('statusLine', () => {
       doing: 'Running Edit',
       time: '45 s',
       cost: 'Spent $0.42 / no cap',
-      pending: '2 messages queued; sent when this turn ends',
+      pending: '2 messages queued',
     });
     expect(statusLine(v, conv(), live, true, 145).doing).toBe('Waiting for your approval');
     const idle = { ...v, state: 'idle' };

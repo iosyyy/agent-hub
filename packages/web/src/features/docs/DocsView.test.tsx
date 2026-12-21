@@ -97,13 +97,13 @@ describe('Docs · Page tree', () => {
     expect(await screen.findByText('V3 design review')).toBeInTheDocument();
     expect(screen.queryByText('Catalog PRD')).toBeNull();
     fireEvent.change(box, { target: { value: 'zzz' } });
-    expect(screen.getByText('No doc has "zzz" in its title or path')).toBeInTheDocument();
+    expect(screen.getByText('No docs match "zzz"')).toBeInTheDocument();
   });
 
   it('shows the scan note, and an error with retry when the tree does not load', async () => {
     const api = stubApi({});
     view();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Cannot read the docs');
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load docs");
     api.fn.mockImplementation(
       async () =>
         new Response(JSON.stringify({ ...T, scan: { ...T.scan, scanning: true } }), {
@@ -141,8 +141,8 @@ describe('Docs · Reader', () => {
     const reader = await screen.findByRole('article', { name: 'Meeting notes · Agent Hub' });
     expect(await within(reader).findByText('First paragraph of the body')).toBeInTheDocument();
     expect(reader).toHaveTextContent('~/.claude/reports/f_meet_hub.md');
-    expect(reader).toHaveTextContent('Opus 5.5 · written by the conversation "local agent- dashboard"');
-    expect(reader).toHaveTextContent('requirement Agent Hub local workspace · referenced by 2 tasks');
+    expect(reader).toHaveTextContent('Opus 5.5 · by "local agent- dashboard"');
+    expect(reader).toHaveTextContent('requirement Agent Hub local workspace · used by 2 tasks');
     expect(within(reader).getByRole('link', { name: 'Open the original' })).toHaveAttribute(
       'href',
       'http://127.0.0.1:18983/d/f_meet_hub/',
@@ -288,7 +288,7 @@ describe('Docs · Blog', () => {
   it('shows the empty and error states', async () => {
     stubApi({ 'GET /api/v2/docs': T, 'GET /api/v2/blog': { posts: [], next_before: null } });
     view();
-    expect(await screen.findByText(/Nothing to summarise yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/A daily post appears once agents write docs/)).toBeInTheDocument();
   });
 });
 

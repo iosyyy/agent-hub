@@ -45,11 +45,11 @@ describe('LockedValue', () => {
   it('shows the value read-only with the file-only reason in both skins', () => {
     const v2 = inSkin('board-v2', <LockedValue value="pnpm dev" />);
     expect(v2.container.querySelector('.lockv .mono')).toHaveTextContent('pnpm dev');
-    expect(v2.container.querySelector('.lockv .why')).toHaveTextContent('Can only be changed in config.json');
+    expect(v2.container.querySelector('.lockv .why')).toHaveTextContent('Set in config.json');
     expect(v2.container.querySelector('input')).toBeNull();
     const m3 = inSkin(
       'material3',
-      <LockedValue value="Terminal" note="Can only be changed in ~/x/config.json" />,
+      <LockedValue value="Terminal" note="Set in ~/x/config.json" />,
     );
     expect(m3.container.querySelector('.lockv .sym')).toHaveTextContent('lock');
     expect(m3.container.querySelector('.lockv .why')).toHaveTextContent('~/x/config.json');

@@ -55,7 +55,7 @@ describe('RunFields', () => {
       </Wrap>,
     );
     expect(screen.getByTestId('free').textContent).not.toBe('opus');
-    expect(screen.getByText(/Unavailable for now: The workspace spend cap is used up \(10 min ago\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Unavailable: Workspace spend cap reached \(10 min ago\)/)).toBeInTheDocument();
   });
 });
 
@@ -69,7 +69,7 @@ describe('budget field', () => {
     expect(parseBudget('-1')).toBe('bad');
     expect(parseBudget('lots')).toBe('bad');
     expect(budgetPlaceholder(null)).toBe('No cap');
-    expect(budgetPlaceholder(4)).toBe('Empty uses the default $4');
+    expect(budgetPlaceholder(4)).toBe('Default $4');
     expect(BUDGET_LABEL()).toBe('Budget cap ($)');
   });
 

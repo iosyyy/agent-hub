@@ -45,7 +45,7 @@ describe('worktrees helpers', () => {
         removed: [orphan],
         kept: [{ ...orphan, note: 'has uncommitted changes' }],
       }),
-    ).toBe('Deleted 1 orphan worktree; kept 1 (has uncommitted changes). Branches are all kept.');
+    ).toBe('Deleted 1 orphan worktree; kept 1 (has uncommitted changes)');
     vi.unstubAllGlobals();
   });
 });
@@ -77,8 +77,8 @@ describe('WorktreesView', () => {
       within(dlg).getByText('agent-hub/.claude/worktrees/hub-design-copy'),
     ).toBeInTheDocument();
     expect(dlg).toHaveTextContent('94 MB');
-    fireEvent.click(within(dlg).getByRole('button', { name: 'Confirm deleting 1' }));
-    await screen.findByText('Deleted 1 orphan worktree. Branches are all kept.');
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Delete 1' }));
+    await screen.findByText('Deleted 1 orphan worktree');
     expect(api.calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([
       { dry_run: true },
       { dry_run: false },

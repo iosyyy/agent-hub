@@ -221,13 +221,8 @@ export function RunFields({
         />
       </div>
       <div className="hint">
-        {t(
-          'After dispatch: a worktree is cut from the latest origin/main and the agent works in it; one code-writing task per repo at a time; when done it only opens a draft PR, ',
-        )}
-        <b>{t('never merges automatically')}</b>
-        {t(
-          '. "A free profile" = that model still has a free slot, not stuffing the task into an existing conversation.',
-        )}
+        {t('Runs in a fresh worktree off origin/main and opens a draft PR. ')}
+        <b>{t('Never merges')}</b>
       </div>
     </>
   );

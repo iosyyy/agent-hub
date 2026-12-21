@@ -92,7 +92,7 @@ describe('board lanes (design B)', () => {
     );
     const acme = container.querySelector('.lane[data-lane="p_ACME-1949"]')!;
     expect(acme.querySelector('.cell[data-col="done"] .card[data-issue="i_landing"]')).toBeNull();
-    fireEvent.click(getByText('Show 1 done earlier'));
+    fireEvent.click(getByText('Show 1 older'));
     expect(
       acme.querySelector('.cell[data-col="done"] .card[data-issue="i_landing"]'),
     ).not.toBeNull();

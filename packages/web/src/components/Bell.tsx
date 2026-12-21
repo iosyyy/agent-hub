@@ -104,7 +104,6 @@ export function Bell({
       <div className="hint" style={{ margin: '10px 14px' }}>
         {t('Notifications and sound: ')}
         <b>{t('Off')}</b>
-        {t(' (this switch is added only after you agree).')}
       </div>
     </div>
   );

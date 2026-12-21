@@ -205,7 +205,7 @@ describe('IssueCard', () => {
     );
     const subs = container.querySelector('.meta .subs')!;
     expect(subs).toHaveTextContent('☰ 2/2');
-    expect(subs).toHaveAttribute('title', 'Subtasks: 2 of 2 done');
+    expect(subs).toHaveAttribute('title', 'Subtasks: 2/2 done');
     expect(subs.previousElementSibling).toHaveClass('k'); // right after the ID
     expect(container.querySelector('.par')).toBeNull();
     const onOpen = vi.fn();

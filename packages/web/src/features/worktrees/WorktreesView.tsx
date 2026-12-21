@@ -242,10 +242,9 @@ export function WorktreesView() {
         }
       >
         <div className="hint" style={m3 ? undefined : { marginBottom: 12 }}>
-          {t('Dry run: these')} {dry?.would_remove.length ?? 0}{' '}
-          {t(
-            'will be deleted (no --force; ones with changes are kept). Branches are kept.',
-          )}
+          {t('Dry run: {n} will be deleted. Ones with changes and all branches are kept', {
+            n: dry?.would_remove.length ?? 0,
+          })}
         </div>
         <div className="dry">
           {(dry?.would_remove ?? []).map((w) => (

@@ -173,7 +173,7 @@ describe('task page (design/issue-page.html)', () => {
       expect(row('Parent task')).toHaveTextContent('None');
       expect(row('PR')).toHaveTextContent('#12 Merged');
       expect(side.querySelector('.ipfoot')).toHaveTextContent(
-        /^Created \d\d-\d\d · Updated .+ · created automatically by a hook$/,
+        /^Created \d\d-\d\d · Updated .+ · created by a hook$/,
       );
     },
   );

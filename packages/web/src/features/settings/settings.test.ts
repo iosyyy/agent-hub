@@ -62,7 +62,7 @@ describe('settings rules', () => {
   it('the locked note names the config file the server reports', () => {
     expect(lockedNote(undefined)).toBe('Set in config.json');
     expect(lockedNote({ config_path: '/d/config.json' } as never)).toBe(
-      'Can only be changed in /d/config.json',
+      'Set in /d/config.json',
     );
   });
 
@@ -78,9 +78,9 @@ describe('settings rules', () => {
   it('dev_port_env must be an env name the system does not rely on', () => {
     expect(validatePortEnv('FRONTEND_PORT')).toBe('');
     expect(validatePortEnv('')).toBe('');
-    expect(validatePortEnv('port')).toMatch('capital letters');
-    expect(validatePortEnv('PATH')).toBe('Cannot use the reserved variable PATH');
-    expect(validatePortEnv('AGENT_HUB_PORT')).toBe('Cannot use the reserved variable AGENT_HUB_PORT');
+    expect(validatePortEnv('port')).toMatch('env var name');
+    expect(validatePortEnv('PATH')).toBe('PATH is reserved');
+    expect(validatePortEnv('AGENT_HUB_PORT')).toBe('AGENT_HUB_PORT is reserved');
     expect(validatePortEnv('DYLD_X')).toMatch('reserved');
   });
 

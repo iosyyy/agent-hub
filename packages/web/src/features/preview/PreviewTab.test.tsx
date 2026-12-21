@@ -35,7 +35,7 @@ describe('checkPreview', () => {
       expect(r.src, bad).toBe('');
       expect(r.why, bad).toBeTruthy();
     }
-    expect(checkPreview(dev('http://127.0.0.1:18800/x'), APP).why).toContain('same origin as the board');
+    expect(checkPreview(dev('http://127.0.0.1:18800/x'), APP).why).toContain('shares the board origin');
   });
 });
 
@@ -65,7 +65,7 @@ describe('PreviewTab', () => {
       'GET /api/v2/repos/agent-hub': { name: 'agent-hub' },
     });
     const { container } = renderUi(<PreviewTab issueId="i" workspaceId="w_r_hub12a" />);
-    await screen.findByText(/not shown here/);
+    await screen.findByText(/no preview here/);
     expect(container.querySelector('iframe')).toBeNull();
     expect(container.querySelector('a.btn')).toBeNull();
   });
