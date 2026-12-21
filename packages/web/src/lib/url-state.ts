@@ -32,6 +32,7 @@ export const URL_KEYS = [
   'space',
   'repo',
   'mine',
+  'active',
   'archived',
   'older',
   'q',
@@ -57,6 +58,7 @@ export function parseSearch(search: string): UrlState {
     space: sp.get('space') ?? '',
     repo: sp.get('repo') ?? '',
     mine: sp.get('mine') === '1',
+    active: sp.get('active') === '1',
     archived: sp.get('archived') === '1',
     older: sp.get('older') === '1',
     q: sp.get('q') ?? '',
@@ -86,6 +88,7 @@ export function toSearch(s: UrlState, base = ''): string {
   put('space', s.space);
   put('repo', s.repo);
   put('mine', s.mine ? '1' : '');
+  put('active', s.active ? '1' : '');
   put('archived', s.archived ? '1' : '');
   put('older', s.older ? '1' : '');
   put('q', s.q);
@@ -233,6 +236,7 @@ export const selectFilters = (s: UrlState): Filters => ({
   space: s.space,
   repo: s.repo,
   mine: s.mine,
+  active: s.active,
   archived: s.archived,
   older: s.older,
   q: s.q,

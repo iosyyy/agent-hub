@@ -353,6 +353,8 @@ export function isAutoMember(b: Board | undefined, i: Issue): boolean {
 export type Filters = {
   repo: string;
   mine: boolean;
+  /** Only requirements that still have a task in progress (all of their tasks shown); a done requirement drops out. */
+  active: boolean;
   archived: boolean;
   older: boolean;
   q: string;
@@ -364,6 +366,7 @@ export type Filters = {
 export const EMPTY_FILTERS: Filters = {
   repo: '',
   mine: false,
+  active: false,
   archived: false,
   older: false,
   q: '',
@@ -399,9 +402,17 @@ export function issueHasAgent(i: Issue, profile: string): boolean {
   );
 }
 
+/** Requirement ids with a task in progress; a task outside any requirement counts only when it is in progress itself. */
+export function activeIssueFilter(list: Issue[]): (i: Issue) => boolean {
+  const live = new Set(list.filter((i) => i.column === 'running' && i.project_id).map((i) => i.project_id));
+  return (i) => (i.project_id ? live.has(i.project_id) : i.column === 'running');
+}
+
 export function filterIssues(b: Board | undefined, list: Issue[], f: Filters): Issue[] {
   const q = f.q.trim().toLowerCase();
+  const active = f.active ? activeIssueFilter(list) : null;
   return list.filter((i) => {
+    if (active && !active(i)) return false;
     if (i.archived && !f.archived) return false;
     if (f.space && i.space !== f.space) return false;
     if (f.repo && i.repo !== f.repo) return false;

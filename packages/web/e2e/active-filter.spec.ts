@@ -1,0 +1,27 @@
+import { expect, test } from '@playwright/test';
+
+// "Only in progress" keeps the requirement lanes that still have a task in progress (with all their tasks, done ones
+// too) and hides the requirements whose tasks are all done. The choice lives in the URL (active=1).
+for (const skin of ['material3', 'board-v2'] as const) {
+  test(`Only in progress hides finished requirements · ${skin}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/?skin=${skin}`);
+    const lanes = page.locator('.lane');
+    await expect(lanes.first()).toBeVisible();
+    const before = await lanes.count();
+
+    await page.getByRole('button', { name: 'Only in progress' }).click();
+    await expect(page).toHaveURL(/active=1/);
+    await expect.poll(() => lanes.count()).toBeLessThan(before);
+    // Every lane left has a task in the In progress column.
+    const n = await lanes.count();
+    expect(n).toBeGreaterThan(0);
+    for (let k = 0; k < n; k++) {
+      await expect(lanes.nth(k).locator('[data-col="running"] .card').first()).toBeAttached();
+    }
+
+    await page.getByRole('button', { name: 'Only in progress' }).click();
+    await expect(page).not.toHaveURL(/active=1/);
+    await expect.poll(() => lanes.count()).toBe(before);
+  });
+}

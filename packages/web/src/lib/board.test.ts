@@ -148,3 +148,22 @@ describe('unnamed requirements', () => {
     expect(projectName(undefined)).toBe('Unsorted');
   });
 });
+
+describe('Only in progress', () => {
+  it('keeps every task of a requirement that has one in progress, and drops requirements that are all done', () => {
+    const b = fixtureBoard();
+    const f = { ...EMPTY_FILTERS, active: true, older: true };
+    const kept = filterIssues(b, b.issues, f);
+    const live = new Set(b.issues.filter((i) => i.column === 'running' && i.project_id).map((i) => i.project_id));
+    expect(kept.length).toBeGreaterThan(0);
+    for (const i of kept) {
+      if (i.project_id) expect(live.has(i.project_id)).toBe(true);
+      else expect(i.column).toBe('running');
+    }
+    // A done task inside a live requirement stays; a requirement with nothing running is gone.
+    const doneInLive = b.issues.filter((i) => !i.archived && i.column === 'done' && i.project_id && live.has(i.project_id));
+    for (const i of doneInLive) expect(kept).toContain(i);
+    const deadReq = b.issues.find((i) => i.project_id && !live.has(i.project_id));
+    if (deadReq) expect(kept).not.toContain(deadReq);
+  });
+});

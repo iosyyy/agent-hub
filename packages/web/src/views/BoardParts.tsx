@@ -409,6 +409,11 @@ export function FilterBar({
           <span className="grow" />
           <ChipSet label={t('Scope')}>
             <Chip
+              label={t('Only in progress')}
+              selected={f.active}
+              onClick={() => set({ active: !f.active })}
+            />
+            <Chip
               label={t('Only mine to handle')}
               selected={f.mine}
               onClick={() => set({ mine: !f.mine })}

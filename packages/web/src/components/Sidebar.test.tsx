@@ -123,8 +123,9 @@ describe('board design B chrome', () => {
       'facet',
       'facet on',
       'grow',
-      'facet',
-      'facet',
+      'facet', // Only in progress
+      'facet', // Only mine to handle
+      'facet', // Show archived
     ]);
     const avs = [...container.querySelectorAll<HTMLButtonElement>('.agents .agav')];
     expect(avs.map((a) => a.textContent)).toEqual(['Opus', 'Sonnet', 'Codex']);

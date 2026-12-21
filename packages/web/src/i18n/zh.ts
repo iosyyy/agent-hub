@@ -1265,4 +1265,5 @@ export const zh = {
   '{n} messages queued; sent when this turn ends': '{n} 条消息排队，这一轮结束后发出',
   'Switch to Chinese': '切换到中文',
   'Switch to English': '切换到英文',
+  'Only in progress': '只看进行中',
 } satisfies Record<string, string>;
