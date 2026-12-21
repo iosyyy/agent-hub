@@ -1,4 +1,4 @@
-import { carryQuery, parseSearch, toSearch, useUrlState } from './url-state';
+import { carryQuery, issuePageHref, issuePanelHref, parseSearch, toSearch, useUrlState } from './url-state';
 
 describe('URL state', () => {
   beforeEach(() => {
@@ -106,5 +106,13 @@ describe('URL state · project switcher (P2)', () => {
     expect(s.space).toBe('SHOP');
     expect(toSearch({ ...s, space: '' })).not.toContain('space=');
     expect(carryQuery(s)).toBe('?space=SHOP');
+  });
+});
+
+describe('task page links', () => {
+  it('open the full page and come back to the panel, keeping the skin preview and fixture mode', () => {
+    expect(issuePageHref('i_hub12')).toBe('/issue?id=i_hub12');
+    expect(issuePageHref('i 1', { skin: 'board-v2', fixture: true })).toBe('/issue?id=i%201&skin=board-v2&fixture=1');
+    expect(issuePanelHref('i_hub12', { skin: 'board-v2', fixture: false })).toBe('/?issue=i_hub12&skin=board-v2');
   });
 });

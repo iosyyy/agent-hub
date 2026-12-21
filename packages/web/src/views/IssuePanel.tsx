@@ -3,7 +3,9 @@
 import { Button, IconButton, useSkin } from '@agent-hub/ui';
 import type { Board, Issue, Workspace } from '@shared/types';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 
 import { useShell } from '@/components/shell-context';
 import { ApprovalBox, RunRequestBox } from '@/features/approvals/Approvals';
@@ -13,6 +15,7 @@ import { LinkAction, PanelRows, TreeAndRelations, WorkspaceExtras } from '@/feat
 import { patchIssue, stopRun } from '@/lib/api';
 import { ago, ciOf, issueById, issuePrs, prLabel, projectById, projectName, prStatusText, STATE_SOURCE_LABEL, stepTone, taskId, withIssue, WS_KIND } from '@/lib/board';
 import { useAction } from '@/lib/mutations';
+import { issuePageHref, useUrlState } from '@/lib/url-state';
 import { safeUrl } from '@/lib/urls';
 
 import { Avatar, CtxBar, ctxSuffix, IssueTitle, titleText, TypeIcon, useToneColor } from './bits';
@@ -89,6 +92,8 @@ export function IssuePanel({ board, issue: i, onClose }: { board: Board | undefi
   const tone = useToneColor();
   const { openDispatch, openDoc, fixture } = useShell();
   const act = useAction(fixture);
+  const router = useRouter();
+  const urlKeep = useUrlState(useShallow((s) => ({ skin: s.skin, fixture: s.fixture })));
   const [composeFor, setComposeFor] = useState<string | null>(null);
   const prs = issuePrs(i);
   const openUrl = safeUrl(i.workspaces.find((w) => safeUrl(w.open_url))?.open_url);
@@ -114,6 +119,7 @@ export function IssuePanel({ board, issue: i, onClose }: { board: Board | undefi
         <TypeIcon type={i.type} />
         <PanelCrumb board={board} issue={i} />
         <span className="grow" />
+        <IconButton icon="open_in_full" glyph="⤢" label="在新页面打开" onClick={() => router.push(issuePageHref(i.id, urlKeep))} />
         <IconButton icon="close" glyph="✕" label="关闭 Esc" onClick={onClose} />
       </div>
       <h2><IssueTitle title={i.title} /></h2>
@@ -229,18 +235,31 @@ function PanelCrumb({ board, issue: i }: { board: Board | undefined; issue: Issu
   const space = (board?.spaces ?? []).find((s) => s.key === i.space);
   const parent = i.parent_id ? issueById(board, i.parent_id) : undefined;
   const id = taskId(i) || i.key || '';
-  const parts: { href: string; text: string; title: string }[] = [];
+  const urlKeep = useUrlState(useShallow((s) => ({ skin: s.skin, fixture: s.fixture })));
+  const parts: { href: string; text: string; title: string; self?: boolean }[] = [];
   if (space) parts.push({ href: `/?space=${encodeURIComponent(space.key)}`, text: space.name, title: `项目 ${space.name}` });
   if (p) parts.push({ href: `/project?id=${encodeURIComponent(p.id)}`, text: projectName(p), title: '需求' });
   else parts.push({ href: '/inbox', text: '未归类', title: '还没挂到需求' });
   if (parent) parts.push({ href: `/?issue=${encodeURIComponent(parent.id)}`, text: taskId(parent) || titleText(parent.title), title: `父任务：${titleText(parent.title)}` });
-  if (id) parts.push({ href: `/?issue=${encodeURIComponent(i.id)}`, text: id, title: `${id}（可复制链接）` });
+  if (id) parts.push({ href: issuePageHref(i.id, urlKeep), text: id, title: `${id}（⌘ / Ctrl 点击在新页面打开，可复制链接）`, self: true });
   return (
     <nav className="pcrumb" aria-label="位置">
       {parts.map((x, n) => (
         <span key={x.href + n}>
           {n ? <span className="sep"> / </span> : null}
-          <Link href={x.href} title={x.title} className={n === parts.length - 1 && id ? 'pcur' : undefined}>
+          <Link
+            href={x.href}
+            title={x.title}
+            className={x.self ? 'pcur' : undefined}
+            onClick={
+              x.self
+                ? (e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab / window: the page
+                    e.preventDefault(); // the panel is this task already
+                  }
+                : undefined
+            }
+          >
             {x.text}
           </Link>
         </span>

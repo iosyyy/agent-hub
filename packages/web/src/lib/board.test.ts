@@ -1,9 +1,21 @@
 import { fixtureBoard } from './api';
-import { ciOf, EMPTY_FILTERS, filterIssues, isAutoMember, issueHasAgent, repoFacets, spaceCrumb, spaceMark, splitDone } from './board';
+import { ciOf, EMPTY_FILTERS, filterIssues, isAutoMember, issueByRef, issueHasAgent, repoFacets, spaceCrumb, spaceMark, splitDone } from './board';
 
 const b = fixtureBoard();
 
 describe('board helpers', () => {
+  it('finds the task page\'s issue by id, by its task ID in any case, by ticket key or an older ID', () => {
+    const x = structuredClone(b);
+    const i = x.issues.find((v) => v.id === 'i_hub12')!;
+    Object.assign(i, { space: 'HUB', seq: 1, space_aliases: ['SHOP-9'] });
+    expect(issueByRef(x, 'i_hub12')?.id).toBe('i_hub12');
+    expect(issueByRef(x, 'HUB-1')?.id).toBe('i_hub12');
+    expect(issueByRef(x, ' hub-1 ')?.id).toBe('i_hub12');
+    expect(issueByRef(x, 'shop-9')?.id).toBe('i_hub12');
+    expect(issueByRef(x, 'NOPE-1')).toBeUndefined();
+    expect(issueByRef(x, '')).toBeUndefined();
+  });
+
   it('filters by repo, 只看等我的, archived and text', () => {
     const all = filterIssues(b, b.issues, EMPTY_FILTERS);
     expect(all.every((i) => !i.archived)).toBe(true);

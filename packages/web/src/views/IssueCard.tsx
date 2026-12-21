@@ -3,12 +3,14 @@
 import { Card, useSkin } from '@agent-hub/ui';
 import type { Board, Issue } from '@shared/types';
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 
 import { CardApprovals } from '@/features/approvals/Approvals';
 import { CategoryIcon } from '@/features/hierarchy/bits';
 import { useIssuePickers } from '@/features/issues/pickers';
 import { agentProgress, ciOf, handlingWorkspace, isLive, issueById, issuePrs, issueTags, prLabel, projectById, projectName, subtaskCount, taskId } from '@/lib/board';
 import { CAT_SOURCE_LABEL, categoryOf, catLong } from '@/lib/hierarchy';
+import { issuePageHref, useUrlState } from '@/lib/url-state';
 
 import { AgentAvatar, CtxRing, IssueTitle, NeedIcon, PrioIcon, ReqChip, Sym, TagChip, titleText, useToneColor } from './bits';
 
@@ -45,6 +47,7 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
   const showCtx = !grouped && (i.column === 'attention' || i.column === 'running');
   const tags = issueTags(board, i);
   const id = taskId(i);
+  const urlKeep = useUrlState(useShallow((x) => ({ skin: x.skin, fixture: x.fixture })));
   const parent = i.parent_id ? issueById(board, i.parent_id) : undefined;
   const sub = subtaskCount(board, i);
   const prog = agentProgress(i);
@@ -114,8 +117,8 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
         {id ? (
           <a
             className="k"
-            href={`/?issue=${encodeURIComponent(i.id)}`}
-            title={`打开 ${id}`}
+            href={issuePageHref(i.id, urlKeep)}
+            title={`打开 ${id}（⌘ / Ctrl 点击在新页面打开）`}
             onClick={(e) => {
               e.stopPropagation();
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab / window: let the browser have it
@@ -180,6 +183,7 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
   const showCtx = !grouped && (i.column === 'attention' || i.column === 'running');
   const tags = issueTags(board, i);
   const id = taskId(i);
+  const urlKeep = useUrlState(useShallow((x) => ({ skin: x.skin, fixture: x.fixture })));
   const parent = i.parent_id ? issueById(board, i.parent_id) : undefined;
   const sub = subtaskCount(board, i);
   const prog = agentProgress(i);
@@ -271,8 +275,8 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
         {id ? (
           <a
             className="k"
-            href={`/?issue=${encodeURIComponent(i.id)}`}
-            title={`打开 ${id}`}
+            href={issuePageHref(i.id, urlKeep)}
+            title={`打开 ${id}（⌘ / Ctrl 点击在新页面打开）`}
             onClick={(e) => {
               e.stopPropagation();
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab / window: let the browser have it

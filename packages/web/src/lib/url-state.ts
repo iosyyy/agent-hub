@@ -91,6 +91,23 @@ export function carryQuery(s: UrlState): string {
   return toSearch({ ...s, issue: '', group: '', lanes: '', sort: '', dir: '' });
 }
 
+/** The skin preview and fixture mode, as a query tail ('' or '&skin=…&fixture=1'), for links that leave a view. */
+function keepTail(s: Pick<UrlState, 'skin' | 'fixture'>): string {
+  const sp = new URLSearchParams();
+  if (s.skin) sp.set('skin', s.skin);
+  if (s.fixture) sp.set('fixture', '1');
+  const q = sp.toString();
+  return q ? `&${q}` : '';
+}
+
+/** The task's full page (design/issue-page.html). */
+export const issuePageHref = (id: string, s: Pick<UrlState, 'skin' | 'fixture'> = { skin: '', fixture: false }) =>
+  `/issue?id=${encodeURIComponent(id)}${keepTail(s)}`;
+
+/** Back from the full page: the board with the task's side panel open. */
+export const issuePanelHref = (id: string, s: Pick<UrlState, 'skin' | 'fixture'> = { skin: '', fixture: false }) =>
+  `/?issue=${encodeURIComponent(id)}${keepTail(s)}`;
+
 type Actions = {
   setFilters: (patch: Partial<Filters>) => void;
   setList: (patch: Partial<Pick<UrlState, 'group' | 'sort' | 'dir'>>) => void;

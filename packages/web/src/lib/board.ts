@@ -197,6 +197,20 @@ export const projectById = (b: Board | undefined, id: string | null | undefined)
   id ? b?.projects.find((p) => p.id === id) : undefined;
 export const issueById = (b: Board | undefined, id: string | null | undefined): Issue | undefined =>
   id ? b?.issues.find((i) => i.id === id) : undefined;
+/** The task page's `?id=`: an issue id, or a task key as people type it (HUB-1, hub-1, a ticket key, an older ID). */
+export function issueByRef(b: Board | undefined, ref: string | null | undefined): Issue | undefined {
+  const r = String(ref ?? '').trim();
+  if (!r) return undefined;
+  const byId = issueById(b, r);
+  if (byId) return byId;
+  const k = r.toUpperCase();
+  const list = b?.issues ?? [];
+  return (
+    list.find((i) => taskId(i).toUpperCase() === k) ??
+    list.find((i) => !!i.key && i.key.toUpperCase() === k) ??
+    list.find((i) => (i.space_aliases ?? []).some((a) => a.toUpperCase() === k))
+  );
+}
 /** A requirement's name: its ticket key before the title, unless the title already starts with it. */
 /** A requirement the board grouped without a name of its own shows this until an agent or the user names it. */
 export const UNNAMED_REQ = '未命名需求';

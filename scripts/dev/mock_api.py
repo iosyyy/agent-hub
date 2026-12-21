@@ -191,6 +191,61 @@ def mock_h1(b):
     b['wip'] = {}
 
 
+# The task page's sample (design/issue-page.html): HUB-1「本地 agent dashboard」in 「Agent Hub 本地工作台」, worked on by
+# a dispatched Opus run that reports through hooks, with two finished sub-tasks (HUB-5 前端, HUB-8 后端) and a merged PR.
+IP_TASKS = [
+    # id, seq, title, category, column
+    ('i_ip_fe', 5, '看板卡片按 Jira 改', 'frontend', 'done'),
+    ('i_ip_be', 8, 'hook 上报和自动归类', 'backend', 'done'),
+]
+
+
+def mock_issue_page(b):
+    """Adds the task page's sample task with its sub-tasks (after mock_h1, before the runs are seeded)."""
+    now = time.time()
+    tmpl = next(i for i in b['issues'] if i['id'] == 'i_hub12')
+    run_ws = next(w for w in tmpl['workspaces'] if w['id'] == 'w_r_hub12a')
+    desk = next(w for w in tmpl['workspaces'] if w['id'] == 'w_hub12')
+    b['tags'] += [{'id': 't_ip_hub', 'name': 'Agent Hub', 'color': '#6cc3e0', 'count': 1},
+                  {'id': 't_ip_jira', 'name': 'Jira', 'color': '#579dff', 'count': 1}]
+    base = {k: copy.deepcopy(v) for k, v in tmpl.items() if k not in ('workspaces', 'docs', 'runs')}
+    common = {'key': '', 'type': 'task', 'project_id': 'p_agent-hub', 'repo': 'agent-hub', 'column_source': 'derived',
+              'needs': None, 'last_step': '', 'context': None, 'docs': [], 'space': 'HUB', 'tags': [], 'relations': [],
+              'children': [], 'parent_id': None, 'priority': None, 'approvals': [], 'run_requests': [], 'ci_red': False,
+              'claims': [], 'estimate': None, 'archived': False, 'state_source': 'hook', 'state_guessed': False,
+              'membership': {'source': 'agent', 'evidence': '由 agent 自己声明：归入需求', 'locked': False}}
+    w = copy.deepcopy(run_ws)
+    run = dict(w['run'], id='r_ip_dash', state='running', cost_usd=0.84, budget_usd=None, started_at=now - 252,
+               worktree='agent-hub/.claude/worktrees/hub-dashboard', branch='hub/dashboard',
+               session_id='ipdash-0000-4000-8000-000000000000')
+    w.update(id='w_r_ip_dash', native_id='ipdash-0000-4000-8000-000000000000', model='Opus 5.5', live=True,
+             state='running', state_source='hook', branch='hub/dashboard', worktree=run['worktree'], run=run,
+             progress=None, report='', last_at=now - 30,
+             prs=[{'url': 'https://github.com/example/agent-hub/pull/12', 'repo': 'example/agent-hub', 'number': 12,
+                   'title': '本地 agent dashboard', 'state': 'MERGED', 'draft': False, 'ci': {'pass': 3, 'fail': 0},
+                   'review': 'APPROVED', 'merge_state': 'CLEAN', 'branch': 'hub/dashboard',
+                   'updated_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(now - 3600))}])
+    b['issues'].append(with_v3({
+        **base, **common, 'id': 'i_ip_dash', 'seq': 1, 'title': '本地 agent dashboard', 'column': 'running',
+        'body': '把本机所有 Claude Code / Codex 对话按需求归到一个 Jira 式看板；agent 自己通过 hook 和 MCP 上报状态、进度、类别。',
+        'workspaces': [w], 'runs': [{k: v for k, v in run.items()}], 'last_at': now - 30, 'created_by': 'auto',
+        'children': [t[0] for t in IP_TASKS], 'priority': 'high', 'priority_source': 'user',
+        'tags': ['t_ip_hub', 't_ip_jira'], 'tags_source': 'user', 'category': 'frontend', 'category_source': 'agent',
+        'estimate': 3, 'created_at': now - 3 * 86400,
+        'claims': [{'session': 'ipdash-0000-4000-8000-000000000000', 'agent': 'claude', 'issue_id': 'i_ip_dash',
+                    'issue_key': 'HUB-1', 'requirement_id': 'p_agent-hub', 'requirement': 'Agent Hub 本地工作台',
+                    'theme': None, 'text': '在补画缺的两个项目图标', 'state': 'running', 'claimed_at': now - 252,
+                    'updated_at': now - 30, 'forced': False, 'progress': '90', 'live': True}]}))
+    for n, (iid, seq, title, cat, col) in enumerate(IP_TASKS):
+        kw = copy.deepcopy(desk)
+        kw.update(id='w_' + iid, native_id=iid + '-0000', live=False, state='idle', progress=None, report='',
+                  last_at=now - 7200 + n * 60, prs=[])
+        b['issues'].append(with_v3({
+            **base, **common, 'id': iid, 'seq': seq, 'title': title, 'column': col, 'body': '', 'workspaces': [kw],
+            'runs': [], 'last_at': now - 7200 + n * 60, 'parent_id': 'i_ip_dash', 'category': cat,
+            'category_source': 'agent', 'created_at': now - 3 * 86400}))
+
+
 def project_rids(out):
     """Requirement IDs for the fixture's own requirements (after spaces are known), and every requirement's status."""
     used = {}
@@ -229,6 +284,7 @@ class Mock:
         for i in b['issues']:
             with_v3(i)
         mock_h1(b)
+        mock_issue_page(b)
         self.uploads = {}
         self.b = b
         self.content_port = content_port

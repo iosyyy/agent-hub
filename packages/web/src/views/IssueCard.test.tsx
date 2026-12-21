@@ -48,7 +48,7 @@ describe('IssueCard', () => {
     expect(onOpen).toHaveBeenCalledTimes(2);
   });
 
-  it('the task ID is a link like a Jira key: a click opens the task, ⌘-click is left to the browser', () => {
+  it('the task ID is a link like a Jira key: a click opens the panel, ⌘-click is left to the browser (the full page)', () => {
     const i = b.issues.find((x) => x.space && x.seq != null) ?? b.issues[0]!;
     for (const skin of ['board-v2', 'material3'] as const) {
       const opened: string[] = [];
@@ -59,7 +59,7 @@ describe('IssueCard', () => {
       );
       const k = r.container.querySelector('.meta a.k') as HTMLAnchorElement;
       expect(k).not.toBeNull();
-      expect(k.getAttribute('href')).toBe(`/?issue=${encodeURIComponent(i.id)}`);
+      expect(k.getAttribute('href')).toBe(`/issue?id=${encodeURIComponent(i.id)}`);
       fireEvent.click(k);
       expect(opened).toEqual([i.id]);
       fireEvent.click(k, { metaKey: true });

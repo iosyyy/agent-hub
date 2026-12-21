@@ -84,11 +84,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const closeIssue = useUrlState((s) => s.closeIssue);
   const selected = useUrlState((s) => s.issue);
 
-  // The requirement page (design H1) is a full-width page like Jira's epic view: the left nav folds away there;
-  // the top bar's ≡ brings it back for the visit.
+  // The requirement page (design H1) and the task page (design/issue-page.html) are full-width pages like Jira's
+  // epic and issue views: the left nav folds away there; the top bar's ≡ brings it back for the visit.
   const pathname = usePathname();
   useEffect(() => {
-    const on = pathname === '/project';
+    const on = pathname === '/project' || pathname === '/issue';
     document.body.classList.toggle('nav-folded', on);
     if (!on) document.getElementById('side')?.classList.remove('open');
   }, [pathname]);
