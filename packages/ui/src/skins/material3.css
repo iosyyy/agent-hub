@@ -636,3 +636,4 @@ html.lane-dragging,html.lane-dragging *{cursor:grabbing!important;user-select:no
 [data-skin=material3] .card .meta .subs{flex:0 100 auto;min-width:0;overflow:hidden}
 [data-skin=material3] .card .meta .prog{flex:0 10 auto;min-width:0;overflow:hidden;white-space:nowrap}
 [data-skin=material3] .card .meta .mt{flex:0 5 auto;min-width:0;overflow:hidden}
+[data-skin=material3] .ic.ic-svg{display:inline-flex;align-items:center;justify-content:center;background:transparent;font-size:22px}

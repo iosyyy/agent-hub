@@ -256,6 +256,14 @@ const SearchGlyph = (
  * pinned requirements as cards of the current space (pinned, then recent), the last 24 hours (events, data sources, an hourly
  * chart), and "You · this machine · Agent Hub <version>" with ⚙ Settings.
  */
+/** "Needs me" (design pick C, 2026-12-21): a pointer with short rays, the agent waits for the user to act. */
+const NeedsMeGlyph = (
+  <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="m9 9 12 4.5-5.5 2-2 5.5Z" />
+    <path d="M9 2v3M2 9h3M4 4l2 2M14 4l-2 2M4 14l2-2" />
+  </svg>
+);
+
 export function Sidebar({
   board,
   onNew,
@@ -342,7 +350,7 @@ export function Sidebar({
         <NavItem
           href={href('/', 'mine=1')}
           label={t('Needs me')}
-          icon={icon('back_hand', '✋')}
+          icon={{ svg: NeedsMeGlyph }}
           countTone="warn"
           count={loaded ? live.filter(needsMe).length : ''}
           active={onBoard && mine}

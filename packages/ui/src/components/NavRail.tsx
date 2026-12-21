@@ -24,7 +24,9 @@ export type NavIcon =
   /** A small colour square (board design B's requirement rows). */
   | { swatch: string }
   /** No icon (board design B's fixed entries). */
-  | { none: true };
+  | { none: true }
+  /** A drawn icon (an inline SVG in currentColor), the same in both skins. */
+  | { svg: ReactNode };
 
 export type NavItemProps = {
   label: string;
@@ -44,7 +46,11 @@ export function NavItem({ label, icon, href, active, count, pinned, onClick, exp
   const skin = useSkin();
   const m3 = skin === 'material3';
   const ic =
-    'none' in icon ? null : 'swatch' in icon ? (
+    'none' in icon ? null : 'svg' in icon ? (
+      <span className={m3 ? 'ic sym ic-svg' : 'ic ic-svg'} aria-hidden="true">
+        {icon.svg}
+      </span>
+    ) : 'swatch' in icon ? (
       <span className="sq" style={{ background: icon.swatch }} aria-hidden="true" />
     ) : 'symbol' in icon && m3 ? (
       <span className="ic sym" aria-hidden="true">
