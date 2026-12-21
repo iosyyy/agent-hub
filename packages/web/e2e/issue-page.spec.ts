@@ -133,7 +133,14 @@ for (const skin of SKINS) {
 
   test(`task page at 390 px: one column, no horizontal overflow · ${skin}`, async ({ page }) => {
     const errors = await open(page, skin, '/issue?id=i_ip_dash', 390);
-    await expect(page.getByTestId('issuepage').locator('.iptitle h1')).toHaveText('本地 agent dashboard');
+    const pg = page.getByTestId('issuepage');
+    await expect(pg.locator('.iptitle h1')).toHaveText('本地 agent dashboard');
+    // the page has the window's width (the folded nav must not leave it a 0 px column), details under the main column
+    expect(Math.round((await pg.boundingBox())!.width)).toBe(390);
+    const main = (await pg.locator('.ipmain').boundingBox())!;
+    const side = (await pg.locator('.ipside').boundingBox())!;
+    expect(side.y).toBeGreaterThan(main.y + main.height - 1);
+    await expect(pg.locator('.iptitle h1')).toBeInViewport();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), { timeout: 3000 })
       .toBeLessThanOrEqual(0);

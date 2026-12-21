@@ -141,3 +141,9 @@ button.catchip:hover, button.stchip:hover { filter: brightness(1.15); }
 .wipcell { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--sec); }
 .wipcell input { width: 88px; background: var(--card); color: var(--head); border: 1px solid var(--line2); border-radius: 6px; padding: 4px 8px; font: inherit; }
 .reqpage .h1hint { margin-left: 8px; font-size: 12px; color: var(--ter); }
+
+/* ---- full-width pages (requirement, task) at phone width: the skins' nav-folded "0 1fr" grid would put the main
+   area in the 0 px column once the side nav is display: none (≤ 760 px); one column instead ---- */
+@media (max-width: 760px) {
+  :root[data-skin] body.nav-folded.nav-folded { grid-template-columns: 1fr; }
+}

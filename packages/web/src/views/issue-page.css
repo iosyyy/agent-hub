@@ -2,14 +2,17 @@
    column, gap 28. Both skins carry the board-v2 tokens (--bg, --line, --ink, --head, --sec, --ter, --cardh, --blue,
    --blueb, --bluet, --green), so one sheet serves both; sizes are the artboard's inline styles. */
 
-.ipage { flex: 1; min-height: 0; display: flex; gap: 28px; padding: 20px 32px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-size: 13.5px; overflow: hidden; container-type: inline-size; }
+.ipage { flex: 1; min-height: 0; display: flex; gap: 28px; padding: 20px 32px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-size: 13.5px; overflow: hidden; }
 .ipage a { text-decoration: none; }
 .ipmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; overflow: auto; }
 .ipside { width: 340px; flex: none; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
-@container (max-width: 860px) {
+/* the side nav folds away on this page, so the window's width is the page's: one column below 860 px */
+@media (max-width: 860px) {
   .ipage { flex-direction: column; overflow: auto; }
   .ipmain, .ipside { overflow: visible; }
   .ipside { width: auto; }
+  .ipage { padding: 16px; gap: 20px; }
+  .ipsub .iprow { grid-template-columns: 52px 56px minmax(0, 1fr) 56px 22px; padding: 8px; }
 }
 
 /* crumb: 项目 / 需求 / 编号, and on the right ⤡ 回到看板面板 · ⋯ */
@@ -19,8 +22,8 @@
 .ipcrumb nav a:hover, .ipcrumb .ipnav a:hover { color: var(--bluet); text-decoration: underline; }
 .ipcrumb nav a.ipcur { color: var(--head); font-weight: 700; }
 .ipcrumb .ipnav { flex: none; white-space: nowrap; }
-.ipcrumb .ipmore { background: none; border: 0; padding: 0 2px; color: var(--sec); font: inherit; cursor: pointer; }
-.ipcrumb .ipmore:hover { color: var(--bluet); }
+:root .ipage .ipcrumb .ipmore { background: none; border: 0; padding: 0 2px; color: var(--sec); font: inherit; cursor: pointer; }
+:root .ipage .ipcrumb .ipmore:hover { color: var(--bluet); }
 
 /* type icon + title */
 .iptitle { display: flex; align-items: center; gap: 10px; }
@@ -31,7 +34,7 @@
 
 /* ＋ 子任务 / 🔗 关联任务 / ▶ 派一个 agent */
 .ipacts { display: flex; flex-wrap: wrap; gap: 8px; }
-.ipbtn { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 0; border-radius: 4px; background: var(--cardh); color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; line-height: 16.5px; cursor: pointer; }
+:root .ipage .ipbtn { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 0; border-radius: 4px; background: var(--cardh); color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; line-height: 20px; cursor: pointer; }
 .ipbtn:hover:not(:disabled) { filter: brightness(1.2); }
 .ipbtn:disabled { opacity: 0.5; cursor: default; }
 
@@ -54,16 +57,22 @@
 .ipsub .stchip.stchip { padding: 2px 8px; font-size: 12px; line-height: 16.5px; }
 /* the artboard's chips are the grid cells themselves: as wide as their column, text on the left */
 .ipsub .iprow .catchip.catchip, .ipsub .iprow .stchip.stchip { display: flex; width: 100%; text-align: left; box-sizing: border-box; }
-.ipage .av { width: 22px; height: 22px; font-size: 9px; display: inline-grid; vertical-align: middle; }
-.ipage .av .agent-logo { width: 22px; height: 22px; }
+:root .ipage .av { width: 22px; height: 22px; font-size: 9px; display: inline-grid; vertical-align: middle; }
+:root .ipage .av .agent-logo { width: 22px; height: 22px; }
+/* status chips are buttons here: the skin's button colour must not win over the chip's (artboard: 完成 #4bce97) */
+:root .ipage .stchip[data-col='done'] { color: light-dark(#216e4e, #4bce97); }
+:root .ipage .stchip[data-col='running'] { color: light-dark(#0055cc, #85b8ff); }
+:root .ipage .stchip[data-col='todo'] { color: light-dark(#44546f, #a9abaf); }
+:root .ipage .stchip[data-col='attention'] { color: light-dark(#7f5f01, #f5cd47); }
+:root .ipage .stchip[data-col='review'] { color: light-dark(#5e4db2, #b8acf6); }
 .ipage .h1noag { width: 22px; height: 22px; border-radius: 50%; border: 1px dashed var(--line2); display: inline-block; vertical-align: middle; box-sizing: border-box; }
 .ipsec .rlist { border: 1px solid var(--line); background: none; border-radius: 8px; }
 
 /* 活动 / 对话 / 改动 / Git / 进程 */
 .iptabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); flex: none; }
-.iptabs button { padding: 8px 2px; margin-bottom: -1px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--sec); font: inherit; cursor: pointer; }
-.iptabs button[aria-selected='true'] { color: var(--bluet); border-bottom-color: var(--blue); }
-.iptabs button:disabled { color: var(--ter); opacity: 0.6; cursor: default; }
+:root .ipage .iptabs button { padding: 8px 2px; margin-bottom: -1px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--sec); font: inherit; cursor: pointer; }
+:root .ipage .iptabs button[aria-selected='true'] { color: var(--bluet); border-bottom-color: var(--blue); }
+:root .ipage .iptabs button:disabled { color: var(--ter); opacity: 0.6; cursor: default; }
 .ipbody { flex: 1 1 0; min-height: 420px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
 .ipbody.ipact, .ipbody:has(> .chg-main, > .gitp, > .procs) { overflow: auto; }
 .ipbody > .rlist { background: none; border-radius: 0; }
@@ -89,13 +98,13 @@ html[data-skin='board-v2'] .ipbody > .chat > .composer .sendrow .ibtn { width: 3
 html[data-skin='board-v2'] .ipbody > .chat > .composer .sendrow .ibtn.send { color: var(--bg); }
 
 /* right column: status chip + source chip, the 详情 box, the footer */
-.ipchips { display: flex; flex-wrap: wrap; gap: 8px; }
-.ipstat, .ipsrc { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 0; border-radius: 4px; font: inherit; font-size: 12px; font-weight: 600; line-height: 16.5px; }
-.ipstat { cursor: pointer; background: light-dark(#f1f2f4, #2c2d31); color: var(--sec); }
-.ipstat[data-col='running'] { background: var(--blueb); color: var(--bluet); }
-.ipstat[data-col='done'] { background: light-dark(#dcfff1, #1c3329); color: light-dark(#216e4e, #4bce97); }
-.ipstat[data-col='attention'] { background: light-dark(#fff7d6, #3a2f12); color: light-dark(#7f5f01, #f5cd47); }
-.ipstat[data-col='review'] { background: light-dark(#f3f0ff, #2b273f); color: light-dark(#5e4db2, #b8acf6); }
+.ipchips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+:root .ipage .ipstat, :root .ipage .ipsrc { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 0; border-radius: 4px; font: inherit; font-size: 12px; font-weight: 600; line-height: 16.5px; }
+:root .ipage .ipstat { cursor: pointer; background: light-dark(#f1f2f4, #2c2d31); color: var(--sec); }
+:root .ipage .ipstat[data-col='running'] { background: var(--blueb); color: var(--bluet); }
+:root .ipage .ipstat[data-col='done'] { background: light-dark(#dcfff1, #1c3329); color: light-dark(#216e4e, #4bce97); }
+:root .ipage .ipstat[data-col='attention'] { background: light-dark(#fff7d6, #3a2f12); color: light-dark(#7f5f01, #f5cd47); }
+:root .ipage .ipstat[data-col='review'] { background: light-dark(#f3f0ff, #2b273f); color: light-dark(#5e4db2, #b8acf6); }
 .ipstat:hover { filter: brightness(1.15); }
 .ipsrc { background: var(--cardh); color: var(--sec); }
 .ipbox { border: 1px solid var(--line); border-radius: 10px; padding: 6px 14px; }
@@ -105,7 +114,7 @@ html[data-skin='board-v2'] .ipbody > .chat > .composer .sendrow .ibtn.send { col
 .ipv { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .ipv.ipagent { flex-wrap: nowrap; gap: 6px; }
 .ipv .ipagname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ipclick { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 4px; }
+:root .ipage .ipclick { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 4px; }
 .ipclick:hover .ipagname { color: var(--bluet); text-decoration: underline; }
 .ipby { color: var(--ter); font-size: 12px; }
 .ipprog { display: inline-block; width: 120px; height: 6px; border-radius: 3px; background: var(--cardh); vertical-align: middle; overflow: hidden; }
@@ -117,9 +126,12 @@ html[data-skin='board-v2'] .ipbody > .chat > .composer .sendrow .ibtn.send { col
 .ipprs { flex-direction: column; align-items: flex-start; gap: 2px; }
 .ipage .tag.lbl { margin: 0; }
 /* edits next to a value (Jira's inline edit): shown on hover / focus, always when the value is empty */
-.ipedit { background: none; border: 0; padding: 0 2px; color: var(--sec); font: inherit; font-size: 12px; cursor: pointer; opacity: 0; }
-.ipf:hover .ipedit, .ipedit:focus-visible, .ipedit.ipshow { opacity: 1; }
-.ipedit:hover { color: var(--bluet); text-decoration: underline; }
+:root .ipage .ipedit { background: none; border: 0; padding: 0 2px; color: var(--sec); font: inherit; font-size: 12px; cursor: pointer; opacity: 0; }
+/* a hidden edit takes no room (the values keep the artboard's line); on hover it sits at the row's right end */
+.ipf { position: relative; }
+.ipf .ipedit:not(.ipshow) { position: absolute; right: 0; top: 50%; transform: translateY(-50%); padding: 2px 4px; border-radius: 4px; background: var(--bg); }
+:root .ipage .ipf:hover .ipedit, :root .ipage .ipedit:focus-visible, :root .ipage .ipedit.ipshow { opacity: 1; }
+:root .ipage .ipedit:hover { color: var(--bluet); text-decoration: underline; }
 .ipfoot { color: var(--ter); font-size: 12px; padding: 0 4px; }
 .ipage .iplink { color: var(--bluet); }
 html[data-skin='board-v2'] .ipbody > .chat > .composer .inrow:focus-within { border-color: var(--blue); }
