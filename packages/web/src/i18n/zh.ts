@@ -1266,4 +1266,6 @@ export const zh = {
   'Switch to Chinese': '切换到中文',
   'Switch to English': '切换到英文',
   'Only in progress': '只看进行中',
+  'Antigravity conversation': 'Antigravity 对话',
+  'Read-only here. Continue in Antigravity.': '这里只读，请在 Antigravity 里继续。',
 } satisfies Record<string, string>;

@@ -927,7 +927,7 @@ function Executors({ s }: { s: SettingsData }) {
                   : ''}
               </span>
               {c ? (
-                <span style={c.ok ? good : bad} title={c.note}>
+                <span style={c.ok ? good : bad} title={c.note} className="check-line">
                   {t('Last try: ')}
                   {c.ok
                     ? t('works ({v0} s)', { v0: (c.ms / 1000).toFixed(1) })
@@ -940,6 +940,12 @@ function Executors({ s }: { s: SettingsData }) {
                     'Not tried yet: "Try it" really runs one "reply OK" prompt to see whether it starts and is signed in',
                   )}
                 </span>
+              ) : null}
+              {c && !c.ok && c.detail ? (
+                <details className="check-detail">
+                  <summary>{t('Details')}</summary>
+                  <pre>{c.detail}</pre>
+                </details>
               ) : null}
             </div>
             <Button disabled={!e.installed || running} onClick={() => check.mutate(e.name)}>

@@ -70,7 +70,9 @@ function useHealth(board: Board | undefined) {
         sub:
           blocked && !busy
             ? t('Unavailable for now: {reason}', { reason: blocked.reason })
-            : `${a.running || 0} / ${a.cap || 0} ${busy ? t('running') : t('idle')}`,
+            : a.cap
+              ? `${a.running || 0} / ${a.cap} ${busy ? t('running') : t('idle')}`
+              : `${a.running || 0} ${busy ? t('running') : t('idle')}`, // not a dispatch tier (Gemini): no cap
       };
     });
     pick({

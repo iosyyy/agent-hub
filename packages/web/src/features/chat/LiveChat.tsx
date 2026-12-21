@@ -33,6 +33,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   desktop: 'Claude Desktop',
   'claude-cli': 'Claude Code CLI',
   codex: 'Codex',
+  antigravity: 'Antigravity',
 };
 
 type LiveState = { run: ConversationRun | null; turnAt: number | null; live: boolean };
@@ -84,7 +85,11 @@ export function statusLine(
   const time = running && start ? elapsed(now - start) : '';
   const cost = run ? costLine(run.cost_usd, run.budget_usd) : '';
   const pending = run?.pending
-    ? tn(run.pending, '1 message queued; sent when this turn ends', '{n} messages queued; sent when this turn ends')
+    ? tn(
+        run.pending,
+        '1 message queued; sent when this turn ends',
+        '{n} messages queued; sent when this turn ends',
+      )
     : '';
   return { doing, time, cost, pending };
 }
@@ -186,6 +191,7 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
         comp.clear();
         qc.invalidateQueries({ queryKey: conversationKey(wid) });
       } else {
+        if (conv.executor === 'antigravity') return; // read-only: no composer is shown for it
         const r = await createChat({
           executor: conv.executor,
           wid,
@@ -230,7 +236,10 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
             'It is still running elsewhere: sending continues a copy, and the original is not written to',
           );
   return (
-    <aside className={cx('chat', 'inline', 'livechat', fs.full && 'chat-full')} aria-label={t('Chat pane')}>
+    <aside
+      className={cx('chat', 'inline', 'livechat', fs.full && 'chat-full')}
+      aria-label={t('Chat pane')}
+    >
       <div className="ch">
         <AgentBadge
           name={`${conv.model} ${conv.executor}`}
@@ -241,7 +250,7 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
           <b>{conv.title || t('Conversation')}</b>
           <span>
             {[SOURCE_LABEL[conv.source] ?? conv.source, EXECUTOR_LABEL[conv.executor], conv.model]
-              .filter(Boolean)
+              .filter((x, i, all) => !!x && all.indexOf(x) === i)
               .join(' · ')}
           </span>
         </div>
@@ -295,25 +304,31 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
         ) : null}
         <JumpToLatest show={!atBottom} onClick={toBottom} />
       </div>
-      <Composer
-        c={comp}
-        onSend={() => void send()}
-        canSend={!sending && !!comp.text.trim() && (isRun || !!conv.session_id)}
-        sendLabel={isRun && running && !freshNext ? t('Queue') : t('Send')}
-        placeholder={
-          running && isRun
-            ? t('Continue… (sent when this turn ends, ⌘↵ to send)')
-            : t('Continue… (⌘↵ to send, images can be pasted)')
-        }
-        hint={hint}
-        extra={
-          isRun && running ? (
-            <Button icon="stop" onClick={() => void stop()}>
-              {t('Stop')}
-            </Button>
-          ) : null
-        }
-      />
+      {conv.send === 'none' ? (
+        <div className="cfg readonly-note" role="note">
+          {t('Read-only here. Continue in Antigravity.')}
+        </div>
+      ) : (
+        <Composer
+          c={comp}
+          onSend={() => void send()}
+          canSend={!sending && !!comp.text.trim() && (isRun || !!conv.session_id)}
+          sendLabel={isRun && running && !freshNext ? t('Queue') : t('Send')}
+          placeholder={
+            running && isRun
+              ? t('Continue… (sent when this turn ends, ⌘↵ to send)')
+              : t('Continue… (⌘↵ to send, images can be pasted)')
+          }
+          hint={hint}
+          extra={
+            isRun && running ? (
+              <Button icon="stop" onClick={() => void stop()}>
+                {t('Stop')}
+              </Button>
+            ) : null
+          }
+        />
+      )}
     </aside>
   );
 }

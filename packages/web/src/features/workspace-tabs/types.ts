@@ -115,7 +115,17 @@ export type ProfileSetting = {
   locked?: Record<string, boolean>;
 };
 
-export type ExecutorCheck = { ok: boolean; at: number; ms: number; note: string };
+export type ExecutorCheck = {
+  ok: boolean;
+  at: number;
+  ms: number;
+  /** one short line (escapes removed; a known failure says what to do) */
+  note: string;
+  /** the folder the check ran in */
+  dir?: string;
+  /** the raw output when it says more than the note (last 2000 characters) */
+  detail?: string;
+};
 export type ExecutorInfo = {
   name: string;
   label: string;
