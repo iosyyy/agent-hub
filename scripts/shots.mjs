@@ -131,7 +131,7 @@ try {
             `http://127.0.0.1:${designPort}/${draft}${skin === 'material3' ? '?theme=dark' : ''}`,
             { waitUntil: 'networkidle' },
           );
-          // board-v2 opens on its meeting-minutes screen: switch to "1 看板" (board + HUB-12 panel)
+          // board-v2 opens on its meeting-minutes screen: switch to "1 Board" (board + HUB-12 panel)
           await page.locator('.ds [data-v="board"]').click();
           // the draft's screen switcher is not part of the product
           // (the drafts' body grid has an extra auto row for it; the product's grid has two rows)
@@ -160,14 +160,14 @@ try {
         await ctx.close();
       }
       rows.push({
-        title: `N 路 · ${label} · 看板 · ${width}`,
+        title: `Track N · ${label} · board · ${width}`,
         design: `${PREFIX}-${skin}-board-${width}-design.png`,
         actual: `${PREFIX}-${skin}-board-${width}-actual.png`,
         diff: '',
       });
       if (width === 1440)
         rows.push({
-          title: `N 路 · ${label} · 任务侧栏 · ${width}`,
+          title: `Track N · ${label} · task panel · ${width}`,
           design: `${PREFIX}-${skin}-panel-${width}-design.png`,
           actual: `${PREFIX}-${skin}-panel-${width}-actual.png`,
           diff: '',

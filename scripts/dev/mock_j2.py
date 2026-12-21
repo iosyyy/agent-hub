@@ -19,11 +19,10 @@ import threading
 import time
 import urllib.parse
 
-import fixture_en
 
 UNHANDLED = object()
 TOKEN = None  # set by mock_api.py to its own TOKEN so both mocks accept the one token stamped into pages
-NEVER_MERGE = '按你的规矩不合并 PR'
+NEVER_MERGE = 'By your rules, PRs are not merged'
 CONFIG_PATH = '~/.claude/live-hub/config.json'
 CHAT_STEP_S = 0.05
 
@@ -70,15 +69,15 @@ HUNKS = {
             [
                 (' ', '  const ws = issue.workspaces;'),
                 (' ', "  const row = el('div', 'btnrow');"),
-                ('-', "  row.append(button('发消息给 agent', { disabled: true }));"),
-                ('-', "  row.append(button('停止', { disabled: true }));"),
+                ('-', "  row.append(button('Message the agent', { disabled: true }));"),
+                ('-', "  row.append(button('Stop', { disabled: true }));"),
                 ('+', "  const run = ws.find((w) => w.run)?.run;"),
-                ('+', "  row.append(button('发消息给 agent', { disabled: !run, onClick: () => openMessage(run) }));"),
-                ('+', "  row.append(button('停止', {"),
+                ('+', "  row.append(button('Message the agent', { disabled: !run, onClick: () => openMessage(run) }));"),
+                ('+', "  row.append(button('Stop', {"),
                 ('+', "    disabled: !run || run.state !== 'running',"),
                 ('+', "    onClick: () => post(`/api/v2/runs/${run.id}/stop`, {}),"),
                 ('+', '  }));'),
-                (' ', "  row.append(button('归档', { onClick: () => archive(issue) }));"),
+                (' ', "  row.append(button('Archive', { onClick: () => archive(issue) }));"),
                 (' ', '  return row;'),
                 (' ', '}'),
             ],
@@ -92,12 +91,12 @@ HUNKS = {
             [
                 (' ', 'def stop_run(m, body):'),
                 (' ', '    rid = m.group(1)'),
-                ('-', '    raise WriteError(501, "下一步实现")'),
+                ('-', '    raise WriteError(501, "next step")'),
                 ('+', '    run = R.get(get_store(), rid)'),
                 ('+', '    if not run:'),
-                ('+', "        raise WriteError(404, '找不到这个执行')"),
+                ('+', "        raise WriteError(404, 'Run not found')"),
                 ('+', "    if run['state'] not in ('queued', 'running'):"),
-                ('+', "        raise WriteError(409, '这个执行已经结束了')"),
+                ('+', "        raise WriteError(409, 'This run already ended')"),
                 ('+', '    return {"run": D.stop(rid)}'),
                 (' ', ''),
                 (' ', ''),
@@ -143,7 +142,7 @@ HUNKS = {
 PR_COMMENTS = [
     {
         'author': 'dev',
-        'body': '停止按钮在 queued 状态也应该能点（取消排队）。',
+        'body': 'The Stop button should also work while queued (cancel the queue).',
         'url': 'https://github.com/example/agent-hub/pull/41#discussion_r1',
         'created_at': '2026-12-19T15:02:00Z',
         'path': 'web/js/views/panel.js',
@@ -151,7 +150,7 @@ PR_COMMENTS = [
     },
     {
         'author': 'codex-review',
-        'body': 'stop_run 返回前最好重读一次 run，避免并发时状态过期。',
+        'body': 'stop_run should reread the run before returning, so the state is not stale under concurrency.',
         'url': 'https://github.com/example/agent-hub/pull/41#issuecomment-2',
         'created_at': '2026-12-19T15:20:00Z',
     },
@@ -167,7 +166,7 @@ SETTINGS = {
             'cap': 1,
             'extra_args': ['--add-dir', '../shared'],
             'mcp_config': None,
-            'use_for': '设计、跨仓库、难题',
+            'use_for': 'design, cross-repo work, hard problems',
             'locked': {'mcp_config': True, 'extra_args': True},
         },
         'sonnet': {
@@ -178,7 +177,7 @@ SETTINGS = {
             'cap': 1,
             'extra_args': [],
             'mcp_config': None,
-            'use_for': '默认档位',
+            'use_for': 'default profile',
             'locked': {'mcp_config': True, 'extra_args': True},
         },
         'codex': {
@@ -189,7 +188,7 @@ SETTINGS = {
             'cap': 1,
             'extra_args': [],
             'mcp_config': None,
-            'use_for': '并行切片、复核',
+            'use_for': 'parallel slices, second checks',
             'locked': {'mcp_config': True, 'extra_args': True},
         },
     },
@@ -223,11 +222,11 @@ REPO_EXTRA = {
 }
 SLASH = {
     'claude': [
-        {'name': '/review', 'description': '审查当前分支的改动', 'scope': 'user'},
-        {'name': '/ship', 'description': '提交、推送并开 PR', 'scope': 'user'},
-        {'name': '/grill-with-docs', 'description': '把需求问清楚并写进文档', 'scope': 'skill'},
+        {'name': '/review', 'description': 'Review the changes on this branch', 'scope': 'user'},
+        {'name': '/ship', 'description': 'Commit, push and open a PR', 'scope': 'user'},
+        {'name': '/grill-with-docs', 'description': 'Pin down the requirement and write it into the docs', 'scope': 'skill'},
     ],
-    'codex': [{'name': '/prompts:review', 'description': '按清单复核一个 PR', 'scope': 'user'}],
+    'codex': [{'name': '/prompts:review', 'description': 'Check a PR against the checklist', 'scope': 'user'}],
 }
 WORKTREES = [
     {
@@ -272,9 +271,9 @@ WORKTREES = [
     },
 ]
 CHAT_REPLY = [
-    '先看现在的 store.py 有哪些表和调用方。',
+    'First list the tables in store.py and their callers.',
     ('Bash', 'rg -n "from .store import" agent_hub', 'agent_hub/board.py:12  from .store import Store'),
-    '两个文件拆好了，import 都改到新位置。',
+    'Both files are split and every import points to the new place.',
 ]
 SID_PREFIX = 'mock-session-'
 
@@ -346,9 +345,9 @@ class WorkspaceMock:
         mock.b.setdefault(
             'tags',
             [
-                {'id': 't_1', 'name': '前端', 'color': '#579dff', 'count': 3},
-                {'id': 't_2', 'name': '安全', 'color': '#f87168', 'count': 1},
-                {'id': 't_3', 'name': '性能', 'color': '#f5cd47', 'count': 0},
+                {'id': 't_1', 'name': 'Frontend', 'color': '#579dff', 'count': 3},
+                {'id': 't_2', 'name': 'security', 'color': '#f87168', 'count': 1},
+                {'id': 't_3', 'name': 'performance', 'color': '#f5cd47', 'count': 0},
             ],
         )
         self.worktrees = copy.deepcopy(WORKTREES)
@@ -359,7 +358,7 @@ class WorkspaceMock:
                 'path': 'web/js/views/panel.js',
                 'line': 45,
                 'side': 'new',
-                'text': 'queued 的执行也要能停（取消排队），不要只看 running。',
+                'text': 'Queued runs must be stoppable too (cancel the queue), not only running ones.',
                 'quote': "    disabled: !run || run.state !== 'running',",
                 'sent': False,
                 'sent_at': None,
@@ -384,12 +383,12 @@ class WorkspaceMock:
             for w in i['workspaces']:
                 if w['id'] == wid:
                     return w, i
-        raise Err(404, f'没有这个工作区：{wid}')
+        raise Err(404, f'No such workspace: {wid}')
 
     def _dir(self, wid):
         w, i = self._ws(wid)
         if not (w.get('worktree') or (w.get('run') or {}).get('worktree')):
-            raise Err(400, '这个工作区没有记录目录，没法做 git 操作')
+            raise Err(400, 'This workspace has no directory on record; git actions are not possible')
         return w, i
 
     def _status(self, wid):
@@ -444,7 +443,7 @@ class WorkspaceMock:
                 for p in lst:
                     if p['id'] == seg[1]:
                         return {'process': p, 'log': p['log_tail']}
-            raise Err(404, '找不到这个进程')
+            raise Err(404, 'No such process')
         if seg == ['uploads'] and m == 'POST':
             return self._upload(body)
         if seg[:1] == ['chats']:
@@ -462,7 +461,7 @@ class WorkspaceMock:
         if seg[:1] == ['repos'] and n == 2:
             r = self.repos.get(seg[1]) or next((x for x in self.repos.values() if x['short'] == seg[1]), None)
             if not r:
-                raise Err(404, f'没有这个仓库：{seg[1]}')
+                raise Err(404, f'No such repo: {seg[1]}')
             if m == 'GET':
                 return copy.deepcopy(r)
             if m == 'PATCH':
@@ -471,14 +470,14 @@ class WorkspaceMock:
             return self._tags(m, seg[1:], body)
         if seg[:1] == ['agents'] and n == 3 and seg[2] == 'slash-commands' and m == 'GET':
             if seg[1] not in ('claude', 'codex', 'gemini'):
-                raise Err(404, f'没有这个 agent：{seg[1]}')
+                raise Err(404, f'No such agent: {seg[1]}')
             return {'executor': seg[1], 'commands': SLASH.get(seg[1], [])}
         if seg == ['worktrees'] and m == 'GET':
             return {'worktrees': copy.deepcopy(self.worktrees)}
         if seg == ['worktrees', 'cleanup'] and m == 'POST':
             dry = body.get('dry_run', True)
             if not isinstance(dry, bool):
-                raise Err(400, 'dry_run 只能是 true / false')
+                raise Err(400, 'dry_run can only be true / false')
             rows = [w for w in self.worktrees if w['orphaned']]
             if dry:
                 return {'dry_run': True, 'would_remove': copy.deepcopy(rows), 'removed': [], 'kept': []}
@@ -495,7 +494,7 @@ class WorkspaceMock:
             f = (q.get('file') or [None])[0]
             if f is not None:
                 if f not in HUNKS:
-                    raise Err(404, f'没有这个文件的改动：{f}')
+                    raise Err(404, f'No changes in this file: {f}')
                 return {'path': f, 'hunks': copy.deepcopy(HUNKS[f]), 'binary': False, 'too_large': False}
             st = self._status(wid)
             return {'base': st['base'], 'base_ref': st['base_ref'], 'files': copy.deepcopy(DIFF_FILES)}
@@ -508,7 +507,7 @@ class WorkspaceMock:
         if m == 'DELETE' and len(rest) == 2 and rest[0] == 'comments':
             lst = self.comments.get(wid, [])
             if not any(c['id'] == rest[1] for c in lst):
-                raise Err(404, f'没有这条评审意见：{rest[1]}')
+                raise Err(404, f'No such review comment: {rest[1]}')
             self.comments[wid] = [c for c in lst if c['id'] != rest[1]]
             return {'deleted': rest[1]}
         if m == 'POST' and rest == ['review', 'send']:
@@ -516,7 +515,7 @@ class WorkspaceMock:
         if m == 'GET' and rest == ['git', 'pr', 'comments']:
             st = self._status(wid)
             if not st['pr']:
-                raise Err(404, '这个分支还没有 PR')
+                raise Err(404, 'This branch has no PR yet')
             return {
                 'pr': {'url': st['pr']['url'], 'number': st['pr']['number']},
                 'comments': copy.deepcopy(PR_COMMENTS),
@@ -529,30 +528,30 @@ class WorkspaceMock:
             return self._dev_action(wid, rest[1])
         if m == 'POST' and rest == ['open']:
             if body.get('app') not in ('editor', 'terminal', 'finder'):
-                raise Err(400, 'app 只能是 editor / terminal / finder')
+                raise Err(400, 'app can only be editor / terminal / finder')
             w, _ = self._dir(wid)
             return {'opened': body['app'], 'dir': '/Users/me/code/' + w['worktree'], 'argv': ['open']}
         if m == 'DELETE' and not rest:
             if str(body.get('confirm')) not in ('1', 'True', 'true'):
-                raise Err(400, '删除要确认（confirm: 1）')
+                raise Err(400, 'Deleting needs confirmation (confirm: 1)')
             rid = wid.replace('w_hub-run_', '')
             before = len(self.worktrees)
             self.worktrees = [w for w in self.worktrees if w['run_id'] != rid]
             if len(self.worktrees) == before:
-                raise Err(404, '找不到这个工作区')
+                raise Err(404, 'No such workspace')
             return {'deleted': True, 'repos': [{'ok': True, 'note': ''}]}
         return UNHANDLED
 
     def _add_comment(self, wid, body):
         path, line, side, text = body.get('path'), body.get('line'), body.get('side') or 'new', body.get('text')
         if not isinstance(path, str) or not path.strip():
-            raise Err(400, '缺少文件路径（path）')
+            raise Err(400, 'Missing the file path (path)')
         if isinstance(line, bool) or not isinstance(line, int) or line < 1:
-            raise Err(400, '行号（line）必须是正整数')
+            raise Err(400, 'The line number (line) must be a positive integer')
         if side not in ('new', 'old'):
-            raise Err(400, 'side 只能是 new 或 old')
+            raise Err(400, 'side can only be new or old')
         if not isinstance(text, str) or not text.strip():
-            raise Err(400, '评审意见（text）不能为空')
+            raise Err(400, 'The review comment (text) cannot be empty')
         quote = ''
         for h in HUNKS.get(path, []):
             for ln in h['lines']:
@@ -578,16 +577,16 @@ class WorkspaceMock:
         extra = (body.get('extra') or '').strip() if isinstance(body.get('extra'), str) else None
         pending = [c for c in self.comments.get(wid, []) if not c['sent']]
         if not pending and not extra:
-            raise Err(400, '没有还没发出的评审意见')
-        lines = [f'代码评审意见（共 {len(pending)} 条）：', '']
+            raise Err(400, 'No unsent review comments')
+        lines = [f'Code review comments ({len(pending)} in all):', '']
         for k, c in enumerate(pending, 1):
-            lines.append(f"{k}. {c['path']}:{c['line']}" + ('（旧版本）' if c['side'] == 'old' else ''))
+            lines.append(f"{k}. {c['path']}:{c['line']}" + (' (old version)' if c['side'] == 'old' else ''))
             if c['quote'].strip():
                 lines.append(f"   > {c['quote'].strip()}")
-            lines.append('   意见：' + c['text'])
+            lines.append('   Comment: ' + c['text'])
             lines.append('')
         if extra:
-            lines += ['补充：' + extra, '']
+            lines += ['More: ' + extra, '']
         text = '\n'.join(lines).rstrip() + '\n'
         for c in pending:
             c['sent'] = True
@@ -601,7 +600,7 @@ class WorkspaceMock:
         if rest == ['commit']:
             msg = body.get('message')
             if not isinstance(msg, str) or not msg.strip():
-                raise Err(400, '提交说明不能为空')
+                raise Err(400, 'The commit message cannot be empty')
             st['dirty'] = []
             st['ahead'] += 1
             return {'commit': secrets.token_hex(4), 'summary': msg.strip().splitlines()[0]}
@@ -610,7 +609,7 @@ class WorkspaceMock:
             return {'branch': st['branch'], 'remote': 'origin', 'head': secrets.token_hex(4)}
         if rest == ['rebase']:
             if any(d['status'] != '??' for d in st['dirty']):
-                raise Err(409, '有没提交的改动，先提交再 rebase')
+                raise Err(409, 'There are uncommitted changes; commit them before rebasing')
             st['behind'] = 0
             return {'ok': True, 'head': secrets.token_hex(4), 'onto': st['base_ref'], 'note': ''}
         if rest == ['rebase', 'abort']:
@@ -619,35 +618,35 @@ class WorkspaceMock:
             return {'head': secrets.token_hex(4)}
         if rest == ['resolve-with-agent']:
             if not st['rebase_in_progress']:
-                raise Err(409, '现在没有进行中的 rebase')
-            return {'via': 'run', 'text': '解决 rebase 冲突', 'conflicts': st['conflicts']}
+                raise Err(409, 'No rebase is in progress')
+            return {'via': 'run', 'text': 'Resolve the rebase conflicts', 'conflicts': st['conflicts']}
         if rest == ['target']:
             base = body.get('base')
             if not isinstance(base, str) or not base.strip():
-                raise Err(400, '缺少目标分支（base）')
+                raise Err(400, 'Missing the target branch (base)')
             if base.strip() not in ('main', 'dev', 'release'):
-                raise Err(400, f'远端没有这个分支：{base}')
+                raise Err(400, f'The remote has no such branch: {base}')
             self.target[wid] = base.strip()
             return {'base': base.strip(), 'base_ref': 'origin/' + base.strip()}
         if rest == ['pr']:
             if body.get('draft', True) is not True:
-                raise Err(400, '看板只建草稿 PR（draft: true）')
+                raise Err(400, 'The board only opens draft PRs (draft: true)')
             if st['pr'] and st['pr']['state'] == 'OPEN':
-                raise Err(409, f"这个分支已经有 PR：{st['pr']['url']}")
+                raise Err(409, f"This branch already has a PR: {st['pr']['url']}")
             st['remote_branch'] = True
             st['pr'] = {
                 'url': 'https://github.com/example/agent-hub/pull/41',
                 'number': 41,
                 'state': 'OPEN',
                 'draft': True,
-                'title': body.get('title') or 'Agent Hub：P0 底座拆模块 + 安全底线',
+                'title': body.get('title') or 'Agent Hub: split the P0 core into modules + security baseline',
                 'ci': {'pending': 3},
                 'review': '',
             }
             return {'pr': copy.deepcopy(st['pr'])}
         if rest == ['pr', 'update']:
             if not st['pr'] or st['pr']['state'] != 'OPEN':
-                raise Err(404, '这个分支还没有打开的 PR')
+                raise Err(404, 'This branch has no open PR')
             if body.get('title'):
                 st['pr']['title'] = body['title']
             return {'pr': copy.deepcopy(st['pr']), 'head': secrets.token_hex(4)}
@@ -663,7 +662,7 @@ class WorkspaceMock:
                 if (w.get('run') or {}).get('id') == rid:
                     run = w['run']
         if not run:
-            raise Err(404, '找不到这个运行')
+            raise Err(404, 'No such run')
         if rid not in self.procs:
             t = _now() - 1200  # the drafts show a run that started 20 minutes ago
             self.procs[rid] = [
@@ -701,11 +700,11 @@ class WorkspaceMock:
                     'exit': None,
                     'meta': {},
                     'log_tail': [
-                        '先读任务说明和相关文件。',
+                        'Reading the task description and the related files first.',
                         'Read web/js/views/panel.js',
                         'Bash git status --short',
-                        'Edit web/js/views/panel.js（+6 −2）',
-                        '第 3 步：面板按钮接上写接口',
+                        'Edit web/js/views/panel.js (+6 −2)',
+                        'Step 3: wire the panel buttons to the write API',
                     ],
                 },
             ]
@@ -751,7 +750,7 @@ class WorkspaceMock:
         cur = self._dev(wid)
         if what == 'start':
             if cur['state'] in ('running', 'starting'):
-                raise Err(409, 'dev 服务器已经在跑了')
+                raise Err(409, 'The dev server is already running')
             port = 18930
             url = f'http://127.0.0.1:{port}'
             self.dev[wid] = {
@@ -775,15 +774,15 @@ class WorkspaceMock:
 
     def _patch_settings(self, body):
         if not isinstance(body, dict):
-            raise Err(400, '请求体要是 JSON 对象')
+            raise Err(400, 'The request body must be a JSON object')
         for k in body:
             if k not in ('profiles', 'default_profile', 'editor', 'terminal_app', 'switches', 'ui'):
-                raise Err(400, f'不认识的设置：{k}')
+                raise Err(400, f'Unknown setting: {k}')
         s = self.settings
         if 'profiles' in body:
             ps = body['profiles']
             if not isinstance(ps, dict) or not ps:
-                raise Err(400, '至少要留一个 agent 档位')
+                raise Err(400, 'Keep at least one agent profile')
             new = {}
             for name, p in ps.items():
                 old = s['profiles'].get(name, {})
@@ -794,13 +793,13 @@ class WorkspaceMock:
                         and not (k == 'extra_args' and list(p[k] or []) == list(old.get(k) or []))
                     ):
                         raise Err(
-                            403, f'档位 {name} 的 {k}：这一项只能在 {CONFIG_PATH} 里改（防止 agent 通过接口改脚本）'
+                            403, f'{k} of profile {name}: this can only be changed in {CONFIG_PATH} (so an agent cannot change scripts over the API)'
                         )
                 cap = p.get('cap')
                 if cap is not None and (isinstance(cap, bool) or not isinstance(cap, int) or not 1 <= cap <= 8):
-                    raise Err(400, f'档位 {name} 的 cap（同时跑几个）要是 1-8 的整数')
+                    raise Err(400, f'cap of profile {name} (how many run at once) must be an integer from 1 to 8')
                 if not (p.get('model') or '').strip():
-                    raise Err(400, f'档位 {name} 的 model 不能为空')
+                    raise Err(400, f'model of profile {name} cannot be empty')
                 q = dict(old, **{k: v for k, v in p.items() if k not in ('locked', 'name')})
                 q['name'] = name
                 q['locked'] = {'mcp_config': True, 'extra_args': True}
@@ -810,17 +809,17 @@ class WorkspaceMock:
             s['profiles'] = new
         if 'default_profile' in body:
             if body['default_profile'] not in s['profiles']:
-                raise Err(400, f"默认档位 {body['default_profile']} 不在档位列表里")
+                raise Err(400, f"default profile {body['default_profile']} is not in the profile list")
             s['default_profile'] = body['default_profile']
         for k in ('editor', 'terminal_app'):
             if k in body and body[k] != s[k]:
-                raise Err(403, f'{k}：这一项只能在 {CONFIG_PATH} 里改（防止 agent 通过接口改脚本）')
+                raise Err(403, f'{k}: this can only be changed in {CONFIG_PATH} (so an agent cannot change scripts over the API)')
         if 'switches' in body:
             for k, v in (body['switches'] or {}).items():
                 if k not in s['switches']:
-                    raise Err(400, f'没有这个开关：{k}（新开关要先问过你才能加）')
+                    raise Err(400, f'No such switch: {k} (a new switch needs your yes first)')
                 if not isinstance(v, bool):
-                    raise Err(400, f'开关 {k} 只能是 true / false')
+                    raise Err(400, f'Switch {k} can only be true / false')
                 s['switches'][k] = v
             self.mock.b['capabilities']['switches'] = dict(s['switches'])
         if 'ui' in body:
@@ -832,7 +831,7 @@ class WorkspaceMock:
                 self.mock.b['lang'] = ui['lang']
             if 'skin' in ui:
                 if ui['skin'] not in ('board-v2', 'material3'):
-                    raise Err(400, '界面只能是 board-v2 或 material3')
+                    raise Err(400, 'The skin can only be board-v2 or material3')
                 self.mock.b['capabilities']['ui']['skin'] = ui['skin']
             if 'wip' in ui:  # design H1: column WIP limits (null / 0 = none)
                 wip = {}
@@ -840,7 +839,7 @@ class WorkspaceMock:
                     if n in (None, 0):
                         continue
                     if isinstance(n, bool) or not isinstance(n, int) or not 0 < n <= 999:
-                        raise Err(400, '列上限要是 1 到 999 的整数，或留空')
+                        raise Err(400, 'A column limit must be an integer from 1 to 999, or empty')
                     wip[c] = n
                 self.mock.b['wip'] = wip
         caps = self.mock.b['capabilities']
@@ -854,17 +853,17 @@ class WorkspaceMock:
                     k == 'copy_files' and list(v or []) == list(r.get(k) or [])
                 ):
                     raise Err(
-                        403, f"仓库 {r['name']} 的 {k}：这一项只能在 {CONFIG_PATH} 里改（防止 agent 通过接口改脚本）"
+                        403, f"{k} of repo {r['name']}: this can only be changed in {CONFIG_PATH} (so an agent cannot change scripts over the API)"
                     )
             elif k == 'dev_port_env':
                 v = v or 'PORT'
                 if not isinstance(v, str) or not re.match(r'^[A-Z_][A-Z0-9_]{0,63}$', v):
-                    raise Err(400, 'dev_port_env 要是环境变量名（大写字母、数字、下划线），比如 PORT')
+                    raise Err(400, 'dev_port_env must be an environment variable name (capital letters, digits, underscores), like PORT')
                 if v in ('PATH', 'HOME', 'HOST') or v.startswith(('AGENT_HUB_', 'LD_', 'DYLD_', 'GIT_')):
-                    raise Err(400, f'dev_port_env 不能用系统保留的变量 {v}')
+                    raise Err(400, f'dev_port_env cannot be the reserved variable {v}')
                 r['dev_port_env'] = v
             else:
-                raise Err(400, f'仓库设置里不能改 {k}')
+                raise Err(400, f'Repo settings cannot change {k}')
         return copy.deepcopy(r)
 
     def _tags(self, m, rest, body):
@@ -875,9 +874,9 @@ class WorkspaceMock:
             if m == 'POST':
                 name = (body.get('name') or '').strip()
                 if not name:
-                    raise Err(400, '标签名不能为空')
+                    raise Err(400, 'A tag name cannot be empty')
                 if any(t['name'].lower() == name.lower() for t in tags):
-                    raise Err(409, f'已经有这个标签：{name}')
+                    raise Err(409, f'This tag already exists: {name}')
                 t = {
                     'id': 't_' + secrets.token_hex(3),
                     'name': name,
@@ -889,14 +888,14 @@ class WorkspaceMock:
         if len(rest) == 1:
             t = next((x for x in tags if x['id'] == rest[0]), None)
             if not t:
-                raise Err(404, '没有这个标签')
+                raise Err(404, 'No such tag')
             if m == 'PATCH':
                 if 'name' in body:
                     name = (body.get('name') or '').strip()
                     if not name:
-                        raise Err(400, '标签名不能为空')
+                        raise Err(400, 'A tag name cannot be empty')
                     if any(x['name'].lower() == name.lower() and x is not t for x in tags):
-                        raise Err(409, f'已经有这个标签：{name}')
+                        raise Err(409, f'This tag already exists: {name}')
                     t['name'] = name
                 if 'color' in body:
                     t['color'] = body['color']
@@ -910,13 +909,13 @@ class WorkspaceMock:
     def _upload(self, body):
         mime = body.get('mime')
         if mime not in ('image/png', 'image/jpeg', 'image/gif', 'image/webp'):
-            raise Err(400, '只能上传 png / jpg / gif / webp 图片')
+            raise Err(400, 'Only png / jpg / gif / webp images can be uploaded')
         try:
             data = base64.b64decode(body.get('data_base64') or '', validate=True)
         except ValueError:
-            raise Err(400, '图片数据不是 base64') from None
+            raise Err(400, 'The image data is not base64') from None
         if not data or len(data) > 10 * 1024 * 1024:
-            raise Err(400, '图片是空的或超过 10 MB')
+            raise Err(400, 'The image is empty or over 10 MB')
         uid = 'up_' + secrets.token_hex(6)
         self.uploads[uid] = (data, mime)
         return {'id': uid, 'path': f'/Users/me/.claude/live-hub/uploads/{uid}.png', 'url': f'/api/v2/uploads/{uid}'}
@@ -936,7 +935,7 @@ class WorkspaceMock:
                 return {'chat': self._create_chat(body)}
         c = self.chats.get(rest[0])
         if not c:
-            raise Err(404, f'没有这个对话：{rest[0]}')
+            raise Err(404, f'No such conversation: {rest[0]}')
         if len(rest) == 1 and m == 'GET':
             return {'chat': self._chat_json(c), 'messages': copy.deepcopy(c.messages)}
         if len(rest) == 2 and m == 'POST':
@@ -955,25 +954,25 @@ class WorkspaceMock:
     def _create_chat(self, body):
         ex = body.get('executor')
         if ex not in ('claude', 'codex'):
-            raise Err(400, 'executor 只能是 claude 或 codex')
+            raise Err(400, 'executor can only be claude or codex')
         mode = body.get('permission_mode') or 'acceptEdits'
         if mode == 'bypassPermissions':
-            raise Err(400, '不允许 bypassPermissions（跳过所有权限检查）')
+            raise Err(400, 'bypassPermissions (skipping every permission check) is not allowed')
         if mode not in ('default', 'acceptEdits', 'plan', 'approve'):
-            raise Err(400, f'不支持的权限模式：{mode}')
+            raise Err(400, f'Unsupported permission mode: {mode}')
         if mode == 'approve' and ex == 'codex':
-            raise Err(400, 'Codex 不支持“逐个批准”模式')
+            raise Err(400, 'Codex does not support approving one by one')
         where = [k for k in ('dir', 'wid', 'repo') if body.get(k)]
         if len(where) > 1:
-            raise Err(400, 'dir / wid / repo 只能给一个')
+            raise Err(400, 'Give only one of dir / wid / repo')
         in_place = bool(body.get('resume_session')) and body.get('fork') is False
         if in_place and str(body['resume_session']).startswith('local_'):
-            raise Err(400, 'Desktop 的对话只能复制一份接着聊（fork）')
+            raise Err(400, 'A Desktop conversation can only be continued as a copy (fork)')
         if not where and not body.get('resume_session'):
-            raise Err(400, '请选目录、工作区或仓库')
+            raise Err(400, 'Choose a directory, workspace or repo')
         budget = body.get('budget_usd')
         if budget is not None and (isinstance(budget, bool) or not isinstance(budget, (int, float)) or budget <= 0):
-            raise Err(400, '预算要填数字（美元）')
+            raise Err(400, 'The budget must be a number (dollars)')
         prof = self.settings['profiles'].get(body.get('profile') or '') or next(
             (p for p in self.settings['profiles'].values() if p['executor'] == ex), {}
         )
@@ -1006,8 +1005,8 @@ class WorkspaceMock:
         c = Chat(cid, row)
         if body.get('resume_session'):
             c.messages = [
-                {'role': 'user', 'text': '（复制过来的对话）上一轮：把 store 拆成两个文件', 'ts': None},
-                {'role': 'assistant', 'text': '好的，我先列出调用方。', 'ts': None},
+                {'role': 'user', 'text': '(copied conversation) Last turn: split store into two files', 'ts': None},
+                {'role': 'assistant', 'text': 'Sure, I will list the callers first.', 'ts': None},
             ]
         self.chats[cid] = c
         return self._chat_json(c)
@@ -1015,13 +1014,13 @@ class WorkspaceMock:
     def _turn(self, c, body):
         text = body.get('text')
         if not isinstance(text, str) or not text.strip():
-            raise Err(400, '消息不能为空')
+            raise Err(400, 'The message cannot be empty')
         if c.row['state'] == 'running':
-            raise Err(409, '上一轮还没结束')
+            raise Err(409, 'The last turn has not finished')
         if c.row['state'] == 'closed':
             c.row['state'] = 'idle'
         images = body.get('images') or []
-        c.messages.append({'role': 'user', 'text': text + (' [图片]' * len(images)), 'ts': _now()})
+        c.messages.append({'role': 'user', 'text': text + (' [image]' * len(images)), 'ts': _now()})
         c.ring = []
         c.stop = False
         c.row['state'] = 'running'
@@ -1066,7 +1065,7 @@ class WorkspaceMock:
                 while self.approvals[aid]['state'] == 'pending' and not c.stop:
                     time.sleep(0.05)
                 allowed = self.approvals[aid]['state'] == 'allowed'
-            summary = res if allowed else '用户拒绝了这个工具调用'
+            summary = res if allowed else 'The user denied this tool call'
             c.emit('tool_result', {'tool_use_id': tid, 'is_error': not allowed, 'summary': summary})
             out.append(
                 {
@@ -1116,14 +1115,14 @@ class WorkspaceMock:
 
     def _decide(self, aid, body, headers):
         if headers.get('X-Agent-Hub-Token') != TOKEN:
-            raise Err(403, '需要看板页面里的确认令牌（X-Agent-Hub-Token），请从看板页面操作')
+            raise Err(403, 'Needs the confirmation token from the board page (X-Agent-Hub-Token); act from the board page')
         a = self.approvals.get(aid)
         if not a:
-            raise Err(404, '没有这个批准请求')
+            raise Err(404, 'No such approval request')
         if a['state'] != 'pending':
-            raise Err(409, '这个请求已经处理过了')
+            raise Err(409, 'This request was already handled')
         if body.get('decision') not in ('allow', 'deny'):
-            raise Err(400, 'decision 只能是 allow 或 deny')
+            raise Err(400, 'decision can only be allow or deny')
         a['state'] = 'allowed' if body['decision'] == 'allow' else 'denied'
         a['remember'] = bool(body.get('remember'))
         a['decided_at'] = _now()
@@ -1140,7 +1139,7 @@ def serve_stream(handler, wmock, path, query):
         return False
     c = wmock.chats.get(urllib.parse.unquote(parts[3]))
     if not c:
-        handler.send(404, {'ok': False, 'error': '没有这个对话'})
+        handler.send(404, {'ok': False, 'error': 'No such conversation'})
         return True
     raw = handler.headers.get('Last-Event-ID') or (urllib.parse.parse_qs(query).get('last_id') or [None])[0]
     try:
@@ -1154,7 +1153,7 @@ def serve_stream(handler, wmock, path, query):
     handler.close_connection = True
 
     def frame(ev):
-        data = json.dumps(fixture_en.out(ev['data']), ensure_ascii=False)
+        data = json.dumps(ev['data'], ensure_ascii=False)
         head = f"id: {ev['id']}\n" if ev.get('id') is not None else ''
         return f"{head}event: {ev['event']}\ndata: {data}\n\n".encode()
 
@@ -1193,7 +1192,7 @@ def serve_upload(handler, wmock, path):
         return False
     hit = wmock.uploads.get(parts[3])
     if not hit:
-        handler.send(404, {'ok': False, 'error': '没有这张图'})
+        handler.send(404, {'ok': False, 'error': 'No such image'})
         return True
     handler.send(200, hit[0], hit[1])
     return True
@@ -1208,8 +1207,8 @@ def stamp_token(raw):
 
 PREVIEW_PAGE = (
     '<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-    '<title>dev 预览</title><body style="margin:0;font:15px/1.6 system-ui;background:#fff;color:#172b4d">'
-    '<header style="padding:14px 20px;border-bottom:1px solid #dcdfe4;font-weight:600">Agent Hub · dev 预览（模拟）</header>'
-    '<main style="padding:20px"><h1 style="margin:0 0 8px;font-size:22px">面板按钮已接上写接口</h1>'
-    '<p>这是 dev 服务器返回的页面（scripts/dev/mock_j2.py 模拟）。</p></main></body>'
+    '<title>dev preview</title><body style="margin:0;font:15px/1.6 system-ui;background:#fff;color:#172b4d">'
+    '<header style="padding:14px 20px;border-bottom:1px solid #dcdfe4;font-weight:600">Agent Hub · dev preview (mock)</header>'
+    '<main style="padding:20px"><h1 style="margin:0 0 8px;font-size:22px">The panel buttons are wired to the write API</h1>'
+    '<p>This page comes from the dev server (mocked by scripts/dev/mock_j2.py).</p></main></body>'
 )

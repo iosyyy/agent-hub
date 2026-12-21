@@ -113,12 +113,12 @@ export type ApprovalState = "pending" | "allowed" | "denied" | "expired";
  */
 export type StateSource = "hook" | "agent" | "record" | "inferred";
 
-/** What kind of work a task is (design H1): the card's left icon and the 类型 chip (agent_hub/categories.py). */
+/** What kind of work a task is (design H1): the card's left icon and the Type chip (agent_hub/categories.py). */
 export type Category = "pm" | "design" | "data" | "backend" | "frontend" | "qa" | "ops" | "docs" | "research" | "bug" | "refactor" | "security" | "misc";
 
 /**
  * Where the category came from: picked by hand, by the task's agent (set_meta), by the inbox AI pass, a title prefix
- * ([FE] / [前端] …), the repo side, else 杂项.
+ * ([FE] / [Backend] …), the repo side, else misc.
  */
 export type CategorySource = "user" | "agent" | "ai" | "title" | "repo" | "default";
 
@@ -395,7 +395,7 @@ export type InboxSuggestion = {
   new_title?: string;
 };
 
-/** The last AI pass over 未归类 (POST /api/v2/inbox/classify). */
+/** The last AI pass over Unsorted (POST /api/v2/inbox/classify). */
 export type InboxAi = {
   state: "running" | "done" | "failed";
   at: number;
@@ -660,7 +660,7 @@ export type CreateDocReply = {
 };
 
 /**
- * A found doc (f_…) has one place: a new link replaces the old; project_id "inbox" pins it to 未归类;
+ * A found doc (f_…) has one place: a new link replaces the old; project_id "inbox" pins it to Unsorted;
  * unlink without a target drops every manual link.
  */
 export type DocLinkBody = {
@@ -669,10 +669,10 @@ export type DocLinkBody = {
   unlink?: boolean;
 };
 
-/** PRD · 会议纪要 · Codex 评审 · 报告 · 设计稿 · 规格 · 进度页 (by path, docs/design-d1.md). */
+/** PRD · meeting minutes · Codex review · report · design · spec · progress page (by path, docs/design-d1.md). */
 export type DocType = "prd" | "meeting" | "codex_review" | "report" | "design" | "spec" | "progress";
 
-/** The session that first wrote the file; name '你' and empty ids when no agent wrote it. */
+/** The session that first wrote the file; name 'you' and empty ids when no agent wrote it. */
 export type DocAuthor = {
   name: string;
   model: string;
@@ -721,7 +721,7 @@ export type DocScanState = {
   scanning: boolean;
 };
 
-/** One requirement in the tree; project_id null = 未归类 (one group per space, after the requirements). */
+/** One requirement in the tree; project_id null = Unsorted (one group per space, after the requirements). */
 export type DocGroup = {
   project_id: string | null;
   key: string;
@@ -816,7 +816,7 @@ export type BlogCounts = {
   attention: number;
 };
 
-/** 「今天 agent 做了什么」: one per local day with activity. */
+/** "What the agents did today": one per local day with activity. */
 export type BlogDaily = {
   kind: "daily";
   id: string;

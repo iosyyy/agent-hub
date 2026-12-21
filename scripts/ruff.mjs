@@ -22,7 +22,7 @@ function runner() {
     const r = spawnSync(cmd, [...pre, '--version'], { encoding: 'utf8' });
     if (r.status === 0) return [cmd, pre];
   }
-  console.error('找不到 ruff：装一个（pip install ruff / brew install ruff），或者装 uv 用 uvx。');
+  console.error('ruff not found: install it (pip install ruff / brew install ruff), or install uv to use uvx.');
   process.exit(1);
 }
 
@@ -45,6 +45,6 @@ const report = spawnSync(cmd, [...pre, 'check', '--statistics', '--exit-zero', .
 });
 const out = (report.stdout || '').trim();
 if (out && !/All checks passed/.test(out)) {
-  console.log(`\nruff（只报告，不算失败）${REPORT.join(' ')}:\n${out}`);
+  console.log(`\nruff (report only, not a failure) ${REPORT.join(' ')}:\n${out}`);
 }
 process.exit(strict.status ?? 1);

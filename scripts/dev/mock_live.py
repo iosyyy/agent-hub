@@ -11,7 +11,6 @@ import json
 import time
 import urllib.parse
 
-import fixture_en
 
 STEP_S = 1.2
 # fictional images and a markdown answer for the chat views (two small checkered PNGs)
@@ -26,17 +25,17 @@ MARKDOWN_REPLY = (
 LIVE_SOURCES = ('hub-run', 'desktop', 'claude-cli', 'codex')
 
 HISTORY = [
-    ('note', {'text': '派发 · Claude Opus 5.5 · 预算 不限 · 权限 auto'}),
-    ('delta', {'text': '先读一下 AGENTS.md 和看板卡片的代码，确认改动范围。', 'new': True}),
+    ('note', {'text': 'Dispatch · Claude Opus 5.5 · budget no cap · permissions auto'}),
+    ('delta', {'text': 'Read AGENTS.md and the board card code first to pin down the scope.', 'new': True}),
     ('tool', {'id': 't1', 'name': 'Read', 'input_summary': 'AGENTS.md'}),
-    ('tool_result', {'tool_use_id': 't1', 'is_error': False, 'summary': '# Repository Guidelines …（84 行）'}),
+    ('tool_result', {'tool_use_id': 't1', 'is_error': False, 'summary': '# Repository Guidelines … (84 lines)'}),
     ('tool', {'id': 't2', 'name': 'Grep', 'input_summary': 'IssueCard'}),
     ('tool_result', {'tool_use_id': 't2', 'is_error': False,
                      'summary': 'src/views/IssueCard.tsx:53 · src/views/ListView.tsx:66 · src/views/ProjectView.tsx:246'}),
-    ('delta', {'text': '卡片的标题在三处渲染。先给空标题加「未命名」占位，再补测试。', 'new': True}),
+    ('delta', {'text': 'The card title renders in three places. First add an "Untitled" placeholder for empty titles, then the tests.', 'new': True}),
     ('tool', {'id': 't3', 'name': 'Edit', 'input_summary': 'packages/web/src/views/IssueCard.tsx'}),
-    ('tool_result', {'tool_use_id': 't3', 'is_error': False, 'summary': '已修改 2 处'}),
-    ('user', {'text': '顺便把列表页也一起改了'}),
+    ('tool_result', {'tool_use_id': 't3', 'is_error': False, 'summary': '2 changes'}),
+    ('user', {'text': 'change the list page too while you are at it'}),
     ('user', {'text': 'This is how it looks at 390px:', 'images': [USER_PNG]}),
     ('tool', {'id': 't4', 'name': 'Read', 'input_summary': 'shots/card-390.png'}),
     ('tool_result', {'tool_use_id': 't4', 'is_error': False, 'summary': 'shots/card-390.png', 'images': [TOOL_PNG]}),
@@ -45,9 +44,9 @@ HISTORY = [
 LIVE = [
     ('tool', {'id': 'L{n}a', 'name': 'Bash', 'input_summary': 'pnpm --filter web vitest run src/views'}),
     ('tool_result', {'tool_use_id': 'L{n}a', 'is_error': False, 'summary': 'Test Files  12 passed · Tests  86 passed'}),
-    ('delta', {'text': '测试通过了。接着改列表页（第 {n} 步）。', 'new': True}),
+    ('delta', {'text': 'Tests pass. Moving on to the list page (step {n}).', 'new': True}),
     ('tool', {'id': 'L{n}b', 'name': 'Edit', 'input_summary': 'packages/web/src/views/ListView.tsx'}),
-    ('tool_result', {'tool_use_id': 'L{n}b', 'is_error': False, 'summary': '已修改 1 处'}),
+    ('tool_result', {'tool_use_id': 'L{n}b', 'is_error': False, 'summary': '1 change'}),
 ]
 
 
@@ -102,7 +101,7 @@ def serve(handler, mock, path, query):
         return False
     conv = conversation(mock.b, parts[3])
     if not conv:
-        handler.send(404, {'ok': False, 'error': '这个工作区没有可以跟着看的对话'})
+        handler.send(404, {'ok': False, 'error': 'This workspace has no conversation to follow'})
         return True
     raw = handler.headers.get('Last-Event-ID') or (urllib.parse.parse_qs(query).get('last_id') or [None])[0]
     try:
@@ -119,7 +118,7 @@ def serve(handler, mock, path, query):
 
     def frame(name, d, eid=None):
         head = f'id: {eid}\n' if eid is not None else ''
-        return f'{head}event: {name}\ndata: {json.dumps(fixture_en.out(d), ensure_ascii=False)}\n\n'.encode()
+        return f'{head}event: {name}\ndata: {json.dumps(d, ensure_ascii=False)}\n\n'.encode()
 
     try:
         handler.wfile.write(b'retry: 1000\n\n')

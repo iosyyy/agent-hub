@@ -10,18 +10,18 @@ UNHANDLED = object()
 
 TYPES = [
     ('prd', 'PRD', '#1c3329', '#7ee2b8'),
-    ('meeting', '会议纪要', '#2a2440', '#b8acf6'),
-    ('codex_review', 'Codex 评审', '#3d2a1a', '#fea362'),
-    ('report', '报告', '#1c2b41', '#85b8ff'),
-    ('design', '设计稿', '#3a1f2c', '#f797d2'),
-    ('spec', '规格', '#2e2f32', '#cecfd2'),
-    ('progress', '进度页', '#13302f', '#6cc3e0'),
+    ('meeting', 'Meeting notes', '#2a2440', '#b8acf6'),
+    ('codex_review', 'Codex reviews', '#3d2a1a', '#fea362'),
+    ('report', 'Report', '#1c2b41', '#85b8ff'),
+    ('design', 'Design', '#3a1f2c', '#f797d2'),
+    ('spec', 'Spec', '#2e2f32', '#cecfd2'),
+    ('progress', 'Progress pages', '#13302f', '#6cc3e0'),
 ]
 LABEL = {t[0]: t[1] for t in TYPES}
 SPACES = {
     'SHOP': {'key': 'SHOP', 'name': 'Shop', 'color': '#4c9aff'},
     'HUB': {'key': 'HUB', 'name': 'Agent Hub', 'color': '#6cc3e0'},
-    'MISC': {'key': 'MISC', 'name': '其他', 'color': '#8c8f94'},
+    'MISC': {'key': 'MISC', 'name': 'Other', 'color': '#8c8f94'},
 }
 PROJECT_SPACE = {'p_ACME-1949': 'SHOP', 'p_SHOP-033': 'SHOP', 'p_agent-hub': 'HUB'}
 HOME = '/Users/dev'
@@ -31,22 +31,22 @@ def _ts(day, hh=10, mm=0):
     return time.mktime(time.strptime(f'{day} {hh:02d}:{mm:02d}', '%Y-%m-%d %H:%M'))
 
 
-OPUS = {'name': 'Opus 5.5', 'model': 'Opus 5.5', 'session_title': '本地agent- dashboard',
+OPUS = {'name': 'Opus 5.5', 'model': 'Opus 5.5', 'session_title': 'Local agent dashboard',
         'session_id': 'desktop:local_mock_1', 'source': 'desktop'}
-CODEX = {'name': 'gpt-6.3-astra', 'model': 'gpt-6.3-astra', 'session_title': 'Codex 评审 · 看板 B',
+CODEX = {'name': 'gpt-6.3-astra', 'model': 'gpt-6.3-astra', 'session_title': 'Codex review · board B',
          'session_id': 'codex:mock_2', 'source': 'codex'}
-YOU = {'name': '你', 'model': '', 'session_title': '', 'session_id': '', 'source': ''}
+YOU = {'name': 'you', 'model': '', 'session_title': '', 'session_id': '', 'source': ''}
 
-MEETING_MD = """<h2 id="sec-1">结论</h2>
-<p>做成独立项目 <code>~/code/agent-hub</code>：一个本地 Python 进程 + SQLite + 每个视图一张页。数据分层：需求（= 项目）→ 任务（看板卡）→ 执行 Workspace → 对话。</p>
-<ul><li>需求 = 项目，卡片归到需求下</li><li>自动派发要你点头</li><li>文档变成网页，单独进度页保留</li></ul>
-<h2 id="sec-2">分工</h2>
-<table><thead><tr><th>谁</th><th>做什么</th></tr></thead><tbody><tr><td>Opus</td><td>后端与看板</td></tr><tr><td>Codex</td><td>评审</td></tr></tbody></table>
-<h3 id="sec-3">待定</h3>
-<p>文档空间放在侧栏「未归类」后面，见 <a href="#sec-1">结论</a>。</p>
+MEETING_MD = """<h2 id="sec-1">Conclusion</h2>
+<p>Make it a project of its own, <code>~/code/agent-hub</code>: one local Python process + SQLite + one page per view. Data layers: requirement (= project) → task (board card) → run workspace → conversation.</p>
+<ul><li>requirement = project; cards go under requirements</li><li>automatic dispatch needs your go-ahead</li><li>docs become web pages; per-task progress pages stay</li></ul>
+<h2 id="sec-2">Who does what</h2>
+<table><thead><tr><th>Who</th><th>Does what</th></tr></thead><tbody><tr><td>Opus</td><td>backend and board</td></tr><tr><td>Codex</td><td>review</td></tr></tbody></table>
+<h3 id="sec-3">Open</h3>
+<p>The docs space goes after "Unsorted" in the sidebar, see <a href="#sec-1">Conclusion</a>.</p>
 <pre><code>python3 -m agent_hub serve --port 18800</code></pre>
-<h2 id="sec-4">下一步</h2>
-<p>""" + '后续步骤示例。' * 40 + '</p>'
+<h2 id="sec-4">Next</h2>
+<p>""" + 'Example next step. ' * 40 + '</p>'
 
 
 def _doc(i, did, title, typ, path, day, author, project_id, fmt='md', refs=0, how=None, hh=10):
@@ -56,7 +56,7 @@ def _doc(i, did, title, typ, path, day, author, project_id, fmt='md', refs=0, ho
         'id': did, 'title': title, 'type': typ, 'type_label': LABEL[typ], 'source': 'found', 'path': path,
         'rel': path.rsplit('/', 1)[-1], 'root': path.rsplit('/', 1)[0], 'format': fmt, 'date': at + 600,
         'url': '', 'author': dict(author, at=at if author is not YOU else None), 'project_id': project_id,
-        'requirement': {'how': how or ('ticket' if project_id else None), 'evidence': '单号 ' + project_id[2:] if project_id else ''},
+        'requirement': {'how': how or ('ticket' if project_id else None), 'evidence': 'ticket ' + project_id[2:] if project_id else ''},
         'ref_count': refs, 'space': space,
     }
 
@@ -66,11 +66,11 @@ def seed():
     R = HOME + '/.claude/reports/'
     P = HOME + '/Documents/specs/'
     H = HOME + '/code/agent-hub/'
-    d.append(_doc(1, 'f_meet_hub', '会议纪要 · Agent Hub（本地 agent 工作台）· 2026-12-18', 'meeting',
+    d.append(_doc(1, 'f_meet_hub', 'Meeting notes · Agent Hub (local agent workspace) · 2026-12-18', 'meeting',
                   R + '2026-12-18-meeting-agent-hub.md', '2026-12-18', OPUS, 'p_agent-hub', refs=2, how='author'))
-    d.append(_doc(2, 'f_codex_b', 'Codex 评审 · 看板方向 B', 'codex_review', R + '2026-12-20-codex-board-b.md',
+    d.append(_doc(2, 'f_codex_b', 'Codex review · board direction B', 'codex_review', R + '2026-12-20-codex-board-b.md',
                   '2026-12-20', CODEX, 'p_agent-hub', how='author'))
-    d.append(_doc(3, 'f_design_m3', 'Agent Hub 设计稿 · Material 3 皮肤', 'design', H + 'design/board-m3.dc.html',
+    d.append(_doc(3, 'f_design_m3', 'Agent Hub design · Material 3 skin', 'design', H + 'design/board-m3.dc.html',
                   '2026-12-19', OPUS, 'p_agent-hub', fmt='html', how='cwd'))
     d.append(_doc(4, 'f_api_v2', 'API v2 contract (phase 1)', 'report', H + 'docs/api-v2.md', '2026-12-18', OPUS,
                   'p_agent-hub', how='cwd'))
@@ -78,20 +78,20 @@ def seed():
                   P + 'landing-catalog-prd.md', '2026-12-09', YOU, 'p_ACME-1949'))
     d.append(_doc(6, 'f_prd_assistant', 'Checkout Assistant PRD', 'prd', P + 'assistant-prd.md', '2026-12-09', YOU,
                   'p_ACME-1949'))
-    d.append(_doc(7, 'f_spec_p3', 'V3 实施计划', 'spec', HOME + '/code/v3/docs/plans/v3.md',
+    d.append(_doc(7, 'f_spec_p3', 'V3 implementation plan', 'spec', HOME + '/code/v3/docs/plans/v3.md',
                   '2026-12-10', OPUS, 'p_ACME-1949'))
     d.append(_doc(8, 'f_meet_p3', 'V3 design review', 'meeting', R + '2026-12-16-meeting-v3-review.md',
                   '2026-12-16', OPUS, 'p_ACME-1949', refs=1))
     d.append(_doc(9, 'f_meet_product', 'Product detail page data + AI summary', 'meeting',
                   R + '2026-12-16-meeting-alpha-detail.md', '2026-12-16', OPUS, 'p_ACME-1949', hh=15))
-    d.append(_doc(10, 'f_prog_033', 'SHOP-033 · EUR 订单进结算配置变 USD', 'progress',
+    d.append(_doc(10, 'f_prog_033', 'SHOP-033 · EUR orders turn into USD in the checkout config', 'progress',
                   HOME + '/code/acme-h5-wt-shop-033/.live-progress/index.html', '2026-12-17', YOU,
                   'p_SHOP-033', fmt='html'))
     for n in range(1, 46):
         day = f'2026-12-{(n % 9) + 1:02d}'
-        d.append(_doc(20 + n, f'f_rep_{n:02d}', f'报告 {n:02d} · DATA 读取延迟排查', 'report',
+        d.append(_doc(20 + n, f'f_rep_{n:02d}', f'Report {n:02d} · DATA read latency investigation', 'report',
                       f'{HOME}/code/warehouse/docs/reports/r{n:02d}.md', day, OPUS if n % 3 else YOU, None))
-    d.append(_doc(80, 'f_hub_note', 'Agent Hub 安装说明', 'report', H + 'docs/install.md', '2026-12-19', YOU, None))
+    d.append(_doc(80, 'f_hub_note', 'Agent Hub install notes', 'report', H + 'docs/install.md', '2026-12-19', YOU, None))
     d.append(_doc(81, 'f_hub_spec', 'Docs space, design D1', 'spec', H + 'docs/design-d1.md', '2026-12-20', OPUS, None))
     d.append(_doc(82, 'f_misc_txt', 'notes', 'report', HOME + '/notes/today.txt', '2026-12-15', YOU, None, fmt='txt'))
     return d
@@ -108,7 +108,7 @@ class DocsMock:
             if it['format'] == 'html':
                 page = (f'<!DOCTYPE html><meta charset="utf-8"><body style="font:15px/1.6 system-ui;padding:24px;'
                         f'background:#fff;color:#172b4d"><h1 id="top">{html.escape(it["title"])}</h1>'
-                        '<p>示例 HTML 文档（模拟接口，只读内容端口）。</p><h2 id="more">更多</h2><p>…</p>')
+                        '<p>Sample HTML doc (mock, read-only content port).</p><h2 id="more">More</h2><p>…</p>')
             else:
                 page = self.body(it) or ''
             mock.docs[it['id']] = {'id': it['id'], 'title': it['title'], 'kind': it['type'], 'url': it['url'],
@@ -124,7 +124,7 @@ class DocsMock:
         out = copy.deepcopy(it)
         if it['id'] in self.place:
             out['project_id'] = self.place[it['id']]
-            out['requirement'] = {'how': 'manual', 'evidence': '手动挂的'}
+            out['requirement'] = {'how': 'manual', 'evidence': 'linked by hand'}
             if out['project_id']:
                 out['space'] = PROJECT_SPACE.get(out['project_id'], out['space'])
         return out
@@ -133,21 +133,21 @@ class DocsMock:
         if it['format'] == 'html':
             return None
         if it['format'] == 'txt':
-            return '<pre class="txt">' + html.escape('今天的笔记\n- 一\n- 二') + '</pre>'
+            return '<pre class="txt">' + html.escape("Today's notes\n- one\n- two") + '</pre>'
         if it['id'] == 'f_meet_hub':
             return MEETING_MD
-        return (f'<h2 id="sec-1">背景</h2><p>{html.escape(it["title"])} 的正文（模拟接口）。</p>'
-                '<h2 id="sec-2">做法</h2><ol><li>第一步</li><li>第二步</li></ol>')
+        return (f'<h2 id="sec-1">Background</h2><p>{html.escape(it["title"])} body (mock).</p>'
+                '<h2 id="sec-2">Approach</h2><ol><li>Step one</li><li>Step two</li></ol>')
 
     def toc(self, it):
         if it['format'] == 'html':
-            return [{'level': 1, 'text': it['title'], 'anchor': 'top'}, {'level': 2, 'text': '更多', 'anchor': 'more'}]
+            return [{'level': 1, 'text': it['title'], 'anchor': 'top'}, {'level': 2, 'text': 'More', 'anchor': 'more'}]
         if it['format'] == 'txt':
             return []
         if it['id'] == 'f_meet_hub':
-            return [{'level': 2, 'text': '结论', 'anchor': 'sec-1'}, {'level': 2, 'text': '分工', 'anchor': 'sec-2'},
-                    {'level': 3, 'text': '待定', 'anchor': 'sec-3'}, {'level': 2, 'text': '下一步', 'anchor': 'sec-4'}]
-        return [{'level': 2, 'text': '背景', 'anchor': 'sec-1'}, {'level': 2, 'text': '做法', 'anchor': 'sec-2'}]
+            return [{'level': 2, 'text': 'Conclusion', 'anchor': 'sec-1'}, {'level': 2, 'text': 'Who does what', 'anchor': 'sec-2'},
+                    {'level': 3, 'text': 'Open', 'anchor': 'sec-3'}, {'level': 2, 'text': 'Next', 'anchor': 'sec-4'}]
+        return [{'level': 2, 'text': 'Background', 'anchor': 'sec-1'}, {'level': 2, 'text': 'Approach', 'anchor': 'sec-2'}]
 
     def tree(self):
         b = self.mock.b
@@ -162,7 +162,7 @@ class DocsMock:
         for pid, sp in keys:
             docs = sorted(groups[(pid, sp)], key=lambda d: -d['date'])
             p = self.mock.project(pid) or {}
-            out.append({'project_id': pid, 'key': p.get('key') or '', 'title': p.get('title') or '未归类',
+            out.append({'project_id': pid, 'key': p.get('key') or '', 'title': p.get('title') or 'Unsorted',
                         'color': p.get('color') or '', 'count': len(docs), 'docs': docs,
                         'space': sp if pid is None else PROJECT_SPACE.get(pid, 'MISC')})
         cnt = {}
@@ -185,18 +185,18 @@ class DocsMock:
         v = self.view(it)
         linked = []
         if did == 'f_meet_hub':
-            linked = [{'id': 'i_hub12', 'title': 'Agent Hub：P0 底座拆模块 + 安全底线', 'column': 'progress',
+            linked = [{'id': 'i_hub12', 'title': 'Agent Hub: split the P0 core into modules + security baseline', 'column': 'progress',
                        'project_id': 'p_agent-hub', 'how': 'linked'},
-                      {'id': 'i_hub14', 'title': 'Catalog 卡片在 390px 宽时标题只剩一行', 'column': 'todo',
+                      {'id': 'i_hub14', 'title': 'Catalog card title shrinks to one line at 390px', 'column': 'todo',
                        'project_id': 'p_ACME-1924', 'how': 'read'}]
         sib = []
         if v['project_id']:
             sib = [self.view(x) for x in self.items if x['id'] != did and self.view(x)['project_id'] == v['project_id']]
             sib.sort(key=lambda x: -x['date'])
-        hist = ([{'kind': 'git', 'at': it['date'], 'sha': 'a1b2c3d4e5f6', 'who': 'dev', 'text': 'docs: 会议结论'},
-                 {'kind': 'git', 'at': it['date'] - 86400, 'sha': '0f9e8d7c6b5a', 'who': 'dev', 'text': 'docs: 初稿'}]
+        hist = ([{'kind': 'git', 'at': it['date'], 'sha': 'a1b2c3d4e5f6', 'who': 'dev', 'text': 'docs: meeting conclusion'},
+                 {'kind': 'git', 'at': it['date'] - 86400, 'sha': '0f9e8d7c6b5a', 'who': 'dev', 'text': 'docs: first draft'}]
                 if '/code/' in it['path'] else
-                [{'kind': 'mtime', 'at': it['date'], 'sha': '', 'who': '', 'text': '最后修改'}])
+                [{'kind': 'mtime', 'at': it['date'], 'sha': '', 'who': '', 'text': 'last modified'}])
         links = [{'doc_id': did, 'target': f'project:{self.place[did] or "inbox"}', 'created_at': None}] if did in self.place else []
         return {'doc': v, 'body_html': self.body(it), 'frame_url': it['url'], 'toc': self.toc(it),
                 'linked_issues': linked, 'siblings': sib[:8], 'history': hist, 'copies': [], 'links': links,
@@ -212,8 +212,8 @@ class DocsMock:
             prs_m = [{'url': f'https://github.com/o/{u}', 'label': u.replace('/pull/', '#'), 'title': t, 'ts': _ts(day, 16)}
                      for u, t in merged]
             at = [{'id': n, 'text': t, 'ref': 'i_hub12', 'ts': _ts(day, 11)} for n, t in enumerate(att, 1)]
-            bits = [f'写了 {len(ds)} 份文档' if ds else '', f'开了 {len(prs_o)} 个 PR' if prs_o else '',
-                    f'合并 {len(prs_m)} 个 PR' if prs_m else '', f'{len(at)} 次等你处理' if at else '']
+            bits = [f'wrote {len(ds)} docs' if ds else '', f'opened {len(prs_o)} PRs' if prs_o else '',
+                    f'merged {len(prs_m)} PRs' if prs_m else '', f'needed you {len(at)} times' if at else '']
             return {'kind': 'daily', 'id': 'day:' + day, 'date': day, 'ts': _ts(day, 0), 'title': title,
                     'summary': ' · '.join(b for b in bits if b),
                     'counts': {'docs': len(ds), 'prs_opened': len(prs_o), 'prs_merged': len(prs_m), 'attention': len(at)},
@@ -228,19 +228,19 @@ class DocsMock:
 
         if not before:
             return {'posts': [
-                daily('2026-12-20', '12 月 20 日 agent 做了什么', ['f_codex_b', 'f_hub_spec'],
-                      att=['看板方向 B 等你选', 'Codex 评审完了等你看']),
-                daily('2026-12-19', '12 月 19 日 agent 做了什么', ['f_design_m3', 'f_hub_note'],
+                daily('2026-12-20', 'What the agents did on Dec 20', ['f_codex_b', 'f_hub_spec'],
+                      att=['Board direction B waits for your pick', 'The Codex review is done and waits for you']),
+                daily('2026-12-19', 'What the agents did on Dec 19', ['f_design_m3', 'f_hub_note'],
                       merged=[('acme-h5/pull/3145', 'fix(catalog): open the preview from the product card')]),
-                meeting('f_meet_hub', '做成独立项目 ~/code/agent-hub：一个本地 Python 进程 + SQLite + 每个视图一张页。'),
-                daily('2026-12-18', '12 月 18 日 agent 做了什么', ['f_meet_hub', 'f_api_v2'],
+                meeting('f_meet_hub', 'Make it a project of its own, ~/code/agent-hub: one local Python process + SQLite + one page per view.'),
+                daily('2026-12-18', 'What the agents did on Dec 18', ['f_meet_hub', 'f_api_v2'],
                       opened=[('acme-backend/pull/3081', 'feat(catalog,assistant): defaults on')]),
             ], 'next_before': '2026-12-18'}
         if before == '2026-12-18':
             return {'posts': [
-                daily('2026-12-17', '12 月 17 日 agent 做了什么', ['f_prog_033']),
-                meeting('f_meet_p3', 'Catalog 卡片点开进详情页，不弹框。'),
-                daily('2026-12-16', '12 月 16 日 agent 做了什么', ['f_meet_p3', 'f_meet_product']),
+                daily('2026-12-17', 'What the agents did on Dec 17', ['f_prog_033']),
+                meeting('f_meet_p3', 'A Catalog card opens its detail page, not a dialog.'),
+                daily('2026-12-16', 'What the agents did on Dec 16', ['f_meet_p3', 'f_meet_product']),
             ], 'next_before': None}
         return {'posts': [], 'next_before': None}
 
@@ -248,7 +248,7 @@ class DocsMock:
         rows = []
         for r in self.roots:
             kind = {'@progress': 'progress', '@repos': 'repos'}.get(r, 'path')
-            label = {'@progress': '已知的进度页目录', '@repos': 'agent 用过的仓库的 docs/ 和 design/'}.get(r, r)
+            label = {'@progress': 'known progress page directories', '@repos': 'docs/ and design/ of the repos agents worked in'}.get(r, r)
             dirs = [r.replace('~', HOME)] if kind == 'path' else [HOME + '/code/agent-hub/docs', HOME + '/code/agent-hub/design']
             n = sum(1 for x in self.items if any(x['path'].startswith(d) for d in dirs))
             rows.append({'value': r, 'kind': kind, 'label': label, 'exists': not r.startswith('~/gone'),
@@ -262,24 +262,24 @@ class DocsMock:
         if method == 'GET' and len(seg) == 2 and seg[0] == 'docs' and seg[1].startswith('f_'):
             d = self.detail(seg[1])
             if d is None:
-                raise self.mock.err(404, '找不到这篇文档')
+                raise self.mock.err(404, 'No such doc')
             return d
         if method == 'POST' and len(seg) == 3 and seg[0] == 'docs' and seg[2] == 'link' and seg[1].startswith('f_'):
             if not self.find(seg[1]):
-                raise self.mock.err(404, '找不到这篇文档')
+                raise self.mock.err(404, 'No such doc')
             if body.get('unlink') and not body.get('project_id') and not body.get('issue_id'):
                 self.place.pop(seg[1], None)
             elif body.get('project_id') == 'inbox':
                 self.place[seg[1]] = None
             elif body.get('project_id'):
                 if not self.mock.project(body['project_id']):
-                    raise self.mock.err(404, '没有这个需求')
+                    raise self.mock.err(404, 'No such requirement')
                 self.place[seg[1]] = body['project_id']
             elif body.get('issue_id'):
-                i = self.mock.issue(body['issue_id']) or self.mock.missing('任务')
+                i = self.mock.issue(body['issue_id']) or self.mock.missing('task')
                 self.place[seg[1]] = i.get('project_id')
             else:
-                raise self.mock.err(400, '要给 project_id 或 issue_id')
+                raise self.mock.err(400, 'Give project_id or issue_id')
             return {'ok': True}
         if method == 'GET' and seg == ['blog']:
             return self.blog((q.get('before') or [''])[0])
@@ -289,18 +289,18 @@ class DocsMock:
             p = (body.get('path') or '').strip()
             if method == 'POST':
                 if not p:
-                    raise self.mock.err(400, '要给一个目录')
+                    raise self.mock.err(400, 'Give a directory')
                 if not (p.startswith('/') or p.startswith('~/') or p in ('@progress', '@repos')):
-                    raise self.mock.err(400, '目录要写绝对路径')
+                    raise self.mock.err(400, 'The directory must be an absolute path')
                 if p in ('/', '~', '~/'):
-                    raise self.mock.err(400, '不能把根目录或整个主目录当文档目录')
+                    raise self.mock.err(400, 'The root or the whole home directory cannot be a docs directory')
                 if p in self.roots:
-                    raise self.mock.err(400, '这个目录已经在列表里')
+                    raise self.mock.err(400, 'This directory is already in the list')
                 self.roots.append(p)
                 return {'ok': True, 'roots': list(self.roots)}
             if method == 'DELETE':
                 if p not in self.roots:
-                    raise self.mock.err(404, '列表里没有这一项')
+                    raise self.mock.err(404, 'This entry is not in the list')
                 self.roots.remove(p)
                 return {'ok': True, 'roots': list(self.roots)}
         return UNHANDLED

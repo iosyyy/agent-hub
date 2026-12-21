@@ -47,7 +47,7 @@ function run(cmd, argv, opts) {
   children.push(child);
   child.on('exit', (code) => {
     if (!stopping) {
-      console.error(`\n${cmd} 退出了（${code}），一起停下`);
+      console.error(`\n${cmd} exited (${code}); stopping everything`);
       stop(code ?? 1);
     }
   });
@@ -134,9 +134,9 @@ run(
 );
 
 console.log(`
-  Agent Hub 开发环境
-  前端（next dev）：${origin}/
-  后端${MOCK ? '（模拟接口）' : '（bin/hub serve）'}：http://127.0.0.1:${backend}/api/v2/board
-  内容端口：http://127.0.0.1:${content}/
-  Ctrl-C 一起停下
+  Agent Hub dev environment
+  Front end (next dev): ${origin}/
+  Back end${MOCK ? ' (mock API)' : ' (bin/hub serve)'}: http://127.0.0.1:${backend}/api/v2/board
+  Content port: http://127.0.0.1:${content}/
+  Ctrl-C stops everything
 `);

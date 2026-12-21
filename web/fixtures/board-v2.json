@@ -1,5 +1,5 @@
 {
- "_note": "示例数据（web/fixtures），用于前端开发和设计对比；不是真实记录。",
+ "_note": "Sample data (web/fixtures) for front-end development and design comparison; not real records.",
  "now": 1797607200.0,
  "version": "0.2.0.dev0",
  "health": [
@@ -7,26 +7,26 @@
    "source": "desktop",
    "ok": true,
    "count": 37,
-   "note": "Desktop 37 个对话"
+   "note": "Desktop: 37 conversations"
   },
   {
    "source": "claude_cli",
    "ok": true,
    "count": 2,
-   "note": "CLI 2 个会话"
+   "note": "CLI: 2 sessions"
   },
   {
    "source": "codex",
    "ok": true,
    "count": 4,
-   "note": "Codex 4 个会话"
+   "note": "Codex: 4 sessions"
   },
   {
    "source": "github",
    "ok": true,
    "level": "warn",
    "count": 6,
-   "note": "GitHub 限流，PR 状态 3 分钟前"
+   "note": "GitHub rate limit; PR state from 3 min ago"
   }
  ],
  "agents": [
@@ -53,10 +53,10 @@
   {
    "id": "p_ACME-1949",
    "key": "ACME-1949",
-   "title": "V3 上线",
+   "title": "V3 release",
    "color": "#9f8fef",
    "source": "auto:ticket",
-   "evidence": "单号 ACME-1949",
+   "evidence": "ticket ACME-1949",
    "pinned": false,
    "issue_count": 6,
    "repos": [
@@ -71,10 +71,10 @@
   {
    "id": "p_ACME-1924",
    "key": "ACME-1924",
-   "title": "Welcome 与悬停卡",
+   "title": "Welcome and hover card",
    "color": "#4bce97",
    "source": "auto:ticket",
-   "evidence": "单号 ACME-1924",
+   "evidence": "ticket ACME-1924",
    "pinned": false,
    "issue_count": 2,
    "repos": [
@@ -87,10 +87,10 @@
   {
    "id": "p_SHOP-033",
    "key": "SHOP-033",
-   "title": "EUR 价格变 USD",
+   "title": "EUR prices turn into USD",
    "color": "#fea362",
    "source": "auto:ticket",
-   "evidence": "单号 SHOP-033",
+   "evidence": "ticket SHOP-033",
    "pinned": false,
    "issue_count": 1,
    "repos": [
@@ -103,10 +103,10 @@
   {
    "id": "p_agent-hub",
    "key": null,
-   "title": "Agent Hub 本地工作台",
+   "title": "Agent Hub local workspace",
    "color": "#6cc3e0",
    "source": "manual",
-   "evidence": "hub.py register 登记",
+   "evidence": "registered with hub.py register",
    "pinned": true,
    "issue_count": 3,
    "repos": [
@@ -117,7 +117,7 @@
    "docs": [
     {
      "id": "d_10",
-     "title": "看板写操作说明",
+     "title": "Board write operations",
      "kind": "note",
      "url": "http://127.0.0.1:18801/d/d_10/"
     }
@@ -126,10 +126,10 @@
   {
    "id": "p_orders",
    "key": "DATA-688",
-   "title": "Orders 总数改读计数表",
+   "title": "Orders total reads the counter table",
    "color": "#6cc3e0",
    "source": "auto:spawn",
-   "evidence": "派生树有 2 个子会话",
+   "evidence": "the spawn tree has 2 child sessions",
    "pinned": false,
    "issue_count": 3,
    "repos": [
@@ -142,10 +142,10 @@
   {
    "id": "p_ACME-1532",
    "key": "ACME-1532",
-   "title": "报表页性能",
+   "title": "Report page performance",
    "color": "#f87168",
    "source": "auto:ticket",
-   "evidence": "单号 ACME-1532",
+   "evidence": "ticket ACME-1532",
    "pinned": false,
    "issue_count": 2,
    "repos": [
@@ -160,7 +160,7 @@
   {
    "id": "i_hub14",
    "key": "HUB-14",
-   "title": "Catalog 卡片在 390px 宽时标题只剩一行",
+   "title": "Catalog card title shrinks to one line at 390px",
    "type": "bug",
    "project_id": "p_ACME-1924",
    "repo": "h5",
@@ -172,7 +172,7 @@
    "context": null,
    "membership": {
     "source": "manual",
-    "evidence": "新建时选的需求",
+    "evidence": "the requirement chosen at creation",
     "locked": false
    },
    "state_guessed": false,
@@ -180,7 +180,7 @@
    "docs": [
     {
      "id": "d_3",
-     "title": "Catalog 卡片窄屏两行",
+     "title": "Catalog card on two lines at narrow width",
      "kind": "design",
      "url": "http://127.0.0.1:18801/d/d_3/"
     }
@@ -188,13 +188,13 @@
    "archived": false,
    "last_at": 1797604800.0,
    "created_by": "user",
-   "body": "按设计稿应两行省略。修完在进度页放 390 / 1024 两个宽度的截图对比。",
+   "body": "The design wants two lines with an ellipsis. When fixed, put 390 / 1024 screenshots side by side on the progress page.",
    "runs": []
   },
   {
    "id": "i_acme1532",
    "key": "ACME-1532",
-   "title": "报表页加载慢：DATA 目录接口加缓存，冷启动 9.8 秒降到 1 秒以内并补监控",
+   "title": "Slow report page: cache the DATA catalog API, cold start from 9.8 s to under 1 s, add monitoring",
    "type": "task",
    "project_id": "p_ACME-1949",
    "repo": "backend",
@@ -206,7 +206,7 @@
    "context": null,
    "membership": {
     "source": "ticket",
-    "evidence": "单号 ACME-1532",
+    "evidence": "ticket ACME-1532",
     "locked": false
    },
    "state_guessed": false,
@@ -227,7 +227,7 @@
    "repo": "h5",
    "column": "attention",
    "column_source": "derived",
-   "needs": "把 #3123 重新加进 merge queue",
+   "needs": "Put #3123 back into the merge queue",
    "ci_red": false,
    "last_step": "re-add #3123 to the merge queue",
    "context": {
@@ -236,7 +236,7 @@
    },
    "membership": {
     "source": "ticket",
-    "evidence": "标题含 ACME-1949",
+    "evidence": "title contains ACME-1949",
     "locked": false
    },
    "state_guessed": false,
@@ -253,7 +253,7 @@
      "open_url": "claude://claude.ai/epitaxy/local_0f0f0f0f-0000-4000-8000-000000000000",
      "progress": {
       "id": "be-release",
-      "title": "后端 · 合并与上线",
+      "title": "Backend · merge and release",
       "url": "http://127.0.0.1:18801/p/be-release/",
       "counts": {
        "PASS": 1,
@@ -266,23 +266,23 @@
       "recent": [
        {
         "ts": "2026-12-18T01:20:00Z",
-        "step": "CI 修复 #3135",
+        "step": "CI fix #3135",
         "status": "PASS",
-        "text": "第三次入队通过，合并 ae1431bfb",
+        "text": "Passed on the third queue attempt, merged ae1431bfb",
         "major": false
        },
        {
         "ts": "2026-12-18T01:50:00Z",
-        "step": "#3123 入队",
+        "step": "#3123 queued",
         "status": "FAIL",
-        "text": "corepack 下载 pnpm 超时",
+        "text": "corepack timed out downloading pnpm",
         "major": false
        },
        {
         "ts": "2026-12-18T02:20:00Z",
-        "step": "等你重新入队",
+        "step": "waiting for you to requeue",
         "status": "PENDING",
-        "text": "把 #3123 重新加进 merge queue",
+        "text": "Put #3123 back into the merge queue",
         "major": false
        }
       ],
@@ -313,7 +313,7 @@
    "docs": [
     {
      "id": "d_5",
-     "title": "后端合并与上线报告",
+     "title": "Backend merge and release report",
      "kind": "report",
      "url": "http://127.0.0.1:18801/d/d_5/"
     }
@@ -327,13 +327,13 @@
   {
    "id": "i_codex_ckb",
    "key": null,
-   "title": "acme-data 索引提交",
+   "title": "acme-data index commit",
    "type": "task",
    "project_id": null,
    "repo": "data",
    "column": "attention",
    "column_source": "derived",
-   "needs": "给 datalake 开写权限，或换账号提交",
+   "needs": "Grant datalake write access, or commit with another account",
    "ci_red": false,
    "last_step": null,
    "context": {
@@ -373,7 +373,7 @@
   {
    "id": "i_hub12",
    "key": "HUB-12",
-   "title": "Agent Hub：P0 底座拆模块 + 安全底线",
+   "title": "Agent Hub: split the P0 core into modules + security baseline",
    "type": "story",
    "project_id": "p_agent-hub",
    "repo": "agent-hub",
@@ -381,14 +381,14 @@
    "column_source": "derived",
    "needs": null,
    "ci_red": false,
-   "last_step": "第二轮交叉质询：Sonnet 已交，等 Haiku",
+   "last_step": "Round two cross-examination: Sonnet is in, waiting for Haiku",
    "context": {
     "used": 110000,
     "window": 200000
    },
    "membership": {
     "source": "manual",
-    "evidence": "hub.py register 登记",
+    "evidence": "registered with hub.py register",
     "locked": false
    },
    "state_guessed": false,
@@ -405,7 +405,7 @@
      "open_url": "claude://claude.ai/epitaxy/hub12-0000-4000-8000-000000000000",
      "progress": {
       "id": "hub-kanban",
-      "title": "Agent Hub 第一期：三路并行",
+      "title": "Agent Hub phase 1: three tracks in parallel",
       "url": "http://127.0.0.1:18801/p/hub-kanban/",
       "counts": {
        "PASS": 2,
@@ -418,23 +418,23 @@
       "recent": [
        {
         "ts": "2026-12-18T12:20:00Z",
-        "step": "独立仓库",
+        "step": "own repo",
         "status": "PASS",
-        "text": "独立仓库建好，首个提交 1c1aa56",
+        "text": "Own repo created, first commit 1c1aa56",
         "major": false
        },
        {
         "ts": "2026-12-18T14:08:00Z",
-        "step": "第一轮",
+        "step": "round one",
         "status": "PASS",
-        "text": "三席第一轮交齐",
+        "text": "round one is in from all three seats",
         "major": false
        },
        {
         "ts": "2026-12-18T15:16:00Z",
-        "step": "第二轮交叉质询",
+        "step": "Round two cross-examination",
         "status": "RUNNING",
-        "text": "第二轮交叉质询 · 进行中",
+        "text": "Round two cross-examination · running",
         "major": false
        }
       ],
@@ -457,7 +457,7 @@
      "open_url": "",
      "progress": null,
      "prs": [],
-     "report": "第 3 步：面板按钮接上写接口",
+     "report": "Step 3: wire the panel buttons to the write API",
      "last_at": 1797607140.0,
      "run": {
       "id": "r_hub12a",
@@ -509,19 +509,19 @@
    "docs": [
     {
      "id": "d_7",
-     "title": "设计稿 v2 · 需求 = 项目",
+     "title": "Design v2 · requirement = project",
      "kind": "design",
      "url": "http://127.0.0.1:18801/d/d_7/"
     },
     {
      "id": "d_8",
-     "title": "会议纪要 2026-12-18",
+     "title": "Meeting notes 2026-12-18",
      "kind": "report",
      "url": "http://127.0.0.1:18801/d/d_8/"
     },
     {
      "id": "d_9",
-     "title": "Agent Hub 第二期契约",
+     "title": "Agent Hub phase 2 contract",
      "kind": "spec",
      "url": "http://127.0.0.1:18801/d/d_9/"
     }
@@ -566,7 +566,7 @@
   {
    "id": "i_assistant_fx",
    "key": "ACME-1949",
-   "title": "Assistant 汇率缺失时回退备用汇率源",
+   "title": "Assistant falls back to a spare FX source when a rate is missing",
    "type": "story",
    "project_id": "p_ACME-1949",
    "repo": "backend",
@@ -574,14 +574,14 @@
    "column_source": "derived",
    "needs": null,
    "ci_red": false,
-   "last_step": "本地验证：收敛到 4 小时窗口",
+   "last_step": "Local check: narrowed to a 4-hour window",
    "context": {
     "used": 44000,
     "window": 200000
    },
    "membership": {
     "source": "ticket",
-    "evidence": "分支含 ACME-1949",
+    "evidence": "branch contains ACME-1949",
     "locked": false
    },
    "state_guessed": true,
@@ -612,7 +612,7 @@
   {
    "id": "i_shop033",
    "key": "SHOP-033",
-   "title": "SHOP-033：EUR 订单进结算配置变成 USD",
+   "title": "SHOP-033: EUR orders turn into USD in the checkout config",
    "type": "bug",
    "project_id": "p_SHOP-033",
    "repo": "h5",
@@ -620,14 +620,14 @@
    "column_source": "derived",
    "needs": null,
    "ci_red": false,
-   "last_step": "PR 已开，等 review",
+   "last_step": "PR open, waiting for review",
    "context": {
     "used": 98000,
     "window": 200000
    },
    "membership": {
     "source": "ticket",
-    "evidence": "单号 SHOP-033",
+    "evidence": "ticket SHOP-033",
     "locked": false
    },
    "state_guessed": false,
@@ -644,7 +644,7 @@
      "open_url": "claude://claude.ai/epitaxy/shop033-0000-4000-8000-000000000000",
      "progress": {
       "id": "shop-033",
-      "title": "SHOP-033 EUR 价格变 USD",
+      "title": "SHOP-033 EUR prices turn into USD",
       "url": "http://127.0.0.1:18801/p/shop-033/",
       "counts": {
        "PASS": 2,
@@ -657,21 +657,21 @@
       "recent": [
        {
         "ts": "2026-12-18T11:20:00Z",
-        "step": "根因",
+        "step": "Root cause",
         "status": "PASS",
-        "text": "结算配置按下标取币种",
+        "text": "the checkout config picks the currency by index",
         "major": false
        },
        {
         "ts": "2026-12-18T13:08:00Z",
-        "step": "多币种测试",
+        "step": "multi-currency tests",
         "status": "PASS",
-        "text": "EUR / GBP / JPY 全过",
+        "text": "EUR / GBP / JPY all pass",
         "major": true
        },
        {
         "ts": "2026-12-18T13:20:00Z",
-        "step": "开 PR",
+        "step": "Open PR",
         "status": "DONE",
         "text": "h5#3145",
         "major": false
@@ -711,7 +711,7 @@
   {
    "id": "i_acme1924",
    "key": "ACME-1924",
-   "title": "Welcome / 悬停卡：Catalog 写死数据、Analysis 方案 B、未登录进 Shop Analysis",
+   "title": "Welcome / hover card: hard-coded Catalog data, Analysis option B, signed-out users land on Shop Analysis",
    "type": "story",
    "project_id": "p_ACME-1924",
    "repo": "h5",
@@ -723,7 +723,7 @@
    "context": null,
    "membership": {
     "source": "manual",
-    "evidence": "你手动固定",
+    "evidence": "pinned by you",
     "locked": true
    },
    "state_guessed": false,
@@ -763,7 +763,7 @@
    "docs": [
     {
      "id": "d_3",
-     "title": "Catalog 卡片窄屏两行",
+     "title": "Catalog card on two lines at narrow width",
      "kind": "design",
      "url": "http://127.0.0.1:18801/d/d_3/"
     }
@@ -777,7 +777,7 @@
   {
    "id": "i_be3150",
    "key": "ACME-1949",
-   "title": "后端合并与上线：#3150 Catalog 迁移改号",
+   "title": "Backend merge and release: #3150 renumbers the Catalog migration",
    "type": "task",
    "project_id": "p_ACME-1949",
    "repo": "backend",
@@ -789,7 +789,7 @@
    "context": null,
    "membership": {
     "source": "ticket",
-    "evidence": "进度页 be-release 属于 ACME-1949",
+    "evidence": "progress page be-release belongs to ACME-1949",
     "locked": false
    },
    "state_guessed": false,
@@ -838,7 +838,7 @@
      "open_url": "",
      "progress": null,
      "prs": [],
-     "report": "需要你：预算用完，要不要加到 $6 继续修 CI",
+     "report": "Needs you: the budget is used up; raise it to $6 to keep fixing CI?",
      "last_at": 1797603300.0,
      "run": {
       "id": "r_be3150",
@@ -852,7 +852,7 @@
       "branch": "hub/be3150-ci",
       "started_at": 1797601800.0,
       "ended_at": 1797603300.0,
-      "error": "预算用完（$3.00），没跑完 CI 修复",
+      "error": "Budget used up ($3.00); the CI fix did not finish",
       "session_id": "be3150-0000-4000-8000-000000000000"
      }
     }
@@ -860,13 +860,13 @@
    "docs": [
     {
      "id": "d_4",
-     "title": "V3 上线清单",
+     "title": "V3 release checklist",
      "kind": "spec",
      "url": "http://127.0.0.1:18801/d/d_4/"
     },
     {
      "id": "d_5",
-     "title": "后端合并与上线报告",
+     "title": "Backend merge and release report",
      "kind": "report",
      "url": "http://127.0.0.1:18801/d/d_5/"
     }
@@ -888,7 +888,7 @@
      "branch": "hub/be3150-ci",
      "started_at": 1797601800.0,
      "ended_at": 1797603300.0,
-     "error": "预算用完（$3.00），没跑完 CI 修复",
+     "error": "Budget used up ($3.00); the CI fix did not finish",
      "session_id": "be3150-0000-4000-8000-000000000000"
     }
    ]
@@ -896,7 +896,7 @@
   {
    "id": "i_codex_cli",
    "key": null,
-   "title": "帮我更新 Codex CLI 到 0.179",
+   "title": "Update the Codex CLI to 0.179 for me",
    "type": "task",
    "project_id": null,
    "repo": null,
@@ -939,7 +939,7 @@
   {
    "id": "i_be_release",
    "key": "ACME-1949",
-   "title": "后端 · 合并与上线（#3046 / #3077 / DATA #686）",
+   "title": "Backend · merge and release (#3046 / #3077 / DATA #686)",
    "type": "task",
    "project_id": "p_ACME-1949",
    "repo": "backend",
@@ -951,7 +951,7 @@
    "context": null,
    "membership": {
     "source": "ticket",
-    "evidence": "标题含 ACME-1949",
+    "evidence": "title contains ACME-1949",
     "locked": false
    },
    "state_guessed": false,
@@ -975,7 +975,7 @@
    "docs": [
     {
      "id": "d_5",
-     "title": "后端合并与上线报告",
+     "title": "Backend merge and release report",
      "kind": "report",
      "url": "http://127.0.0.1:18801/d/d_5/"
     }
@@ -989,7 +989,7 @@
   {
    "id": "i_landing",
    "key": "ACME-1949",
-   "title": "V3 Landing：没登录进 Landing，已登录跳过",
+   "title": "V3 Landing: signed-out users see Landing, signed-in users skip it",
    "type": "story",
    "project_id": "p_ACME-1949",
    "repo": "h5",
@@ -1001,7 +1001,7 @@
    "context": null,
    "membership": {
     "source": "ticket",
-    "evidence": "标题含 ACME-1949",
+    "evidence": "title contains ACME-1949",
     "locked": false
    },
    "state_guessed": false,
@@ -1032,7 +1032,7 @@
   {
    "id": "i_hub_design",
    "key": "HUB-9",
-   "title": "Agent Hub 设计稿 v2：需求 = 项目",
+   "title": "Agent Hub design v2: requirement = project",
    "type": "story",
    "project_id": "p_agent-hub",
    "repo": "agent-hub",
@@ -1044,7 +1044,7 @@
    "context": null,
    "membership": {
     "source": "manual",
-    "evidence": "hub.py register 登记",
+    "evidence": "registered with hub.py register",
     "locked": false
    },
    "state_guessed": false,
@@ -1076,7 +1076,7 @@
      "open_url": "",
      "progress": null,
      "prs": [],
-     "report": "文案按稿改完，截图已放进度页",
+     "report": "Copy updated to the design; screenshots are on the progress page",
      "last_at": 1797580200.0,
      "run": {
       "id": "r_hubdesign",
@@ -1128,7 +1128,7 @@
    "docs": [
     {
      "id": "d_7",
-     "title": "设计稿 v2 · 需求 = 项目",
+     "title": "Design v2 · requirement = project",
      "kind": "design",
      "url": "http://127.0.0.1:18801/d/d_7/"
     }
@@ -1173,7 +1173,7 @@
   {
    "id": "i_hub_disc",
    "key": "HUB-7",
-   "title": "统筹页自动发现 Desktop 对话和进度目录",
+   "title": "The hub discovers Desktop conversations and progress dirs by itself",
    "type": "task",
    "project_id": "p_agent-hub",
    "repo": "agent-hub",
@@ -1185,7 +1185,7 @@
    "context": null,
    "membership": {
     "source": "manual",
-    "evidence": "hub.py register 登记",
+    "evidence": "registered with hub.py register",
     "locked": false
    },
    "state_guessed": false,
@@ -1231,7 +1231,7 @@
    "updated_at": "2026-12-18T12:20:00Z",
    "issue_id": "i_shop033",
    "owner": {
-    "title": "SHOP-033：EUR 订单进结算配置变成 USD",
+    "title": "SHOP-033: EUR orders turn into USD in the checkout config",
     "model": "Opus 5.5",
     "native_id": "shop033-0000-4000-8000-000000000000"
    }
@@ -1252,7 +1252,7 @@
    "updated_at": "2026-12-18T12:20:00Z",
    "issue_id": "i_acme1924",
    "owner": {
-    "title": "Welcome / 悬停卡：Catalog 写死数据、Analysis 方案 B、未登录进 Shop Analysis",
+    "title": "Welcome / hover card: hard-coded Catalog data, Analysis option B, signed-out users land on Shop Analysis",
     "model": "Opus 5.5",
     "native_id": "acme1924-0000-4000-8000-000000000000"
    }
@@ -1274,7 +1274,7 @@
    "updated_at": "2026-12-18T15:12:00Z",
    "issue_id": "i_be3150",
    "owner": {
-    "title": "后端合并与上线：#3150 Catalog 迁移改号",
+    "title": "Backend merge and release: #3150 renumbers the Catalog migration",
     "model": "Sonnet 5.5",
     "native_id": "be3150-0000-4000-8000-000000000000"
    }
@@ -1286,7 +1286,7 @@
    "ts": 1797553200.0,
    "kind": "merged",
    "ref": "issue:i_be_release",
-   "text": "#3046 合并，dev 部署成功",
+   "text": "#3046 merged, dev deploy succeeded",
    "major": false,
    "seen": true
   },
@@ -1295,7 +1295,7 @@
    "ts": 1797559680.0,
    "kind": "merged",
    "ref": "issue:i_local_0f0f0f0f",
-   "text": "#3123 合并",
+   "text": "#3123 merged",
    "major": false,
    "seen": true
   },
@@ -1304,7 +1304,7 @@
    "ts": 1797560400.0,
    "kind": "attention",
    "ref": "issue:i_local_0f0f0f0f",
-   "text": "Why h5 PR #3123 cannot merge 等你处理",
+   "text": "Why h5 PR #3123 cannot merge — needs you",
    "major": false,
    "seen": false
   },
@@ -1313,7 +1313,7 @@
    "ts": 1797596400.0,
    "kind": "review",
    "ref": "issue:i_acme1924",
-   "text": "h5#3144 可以 review",
+   "text": "h5#3144 ready for review",
    "major": false,
    "seen": true
   },
@@ -1322,7 +1322,7 @@
    "ts": 1797606000.0,
    "kind": "major",
    "ref": "issue:i_shop033",
-   "text": "突破 · 多币种测试 EUR / GBP / JPY 全过",
+   "text": "Breakthrough · multi-currency tests pass for EUR / GBP / JPY",
    "major": true,
    "seen": false
   },
@@ -1331,7 +1331,7 @@
    "ts": 1797606720.0,
    "kind": "ci_red",
    "ref": "issue:i_be3150",
-   "text": "backend#3150 CI 失败 2 项",
+   "text": "backend#3150 CI: 2 failed",
    "major": true,
    "seen": false
   },
@@ -1340,7 +1340,7 @@
    "ts": 1797603300.0,
    "kind": "fail",
    "ref": "issue:i_be3150",
-   "text": "backend#3150 修复执行失败：预算用完",
+   "text": "backend#3150 fix run failed: budget used up",
    "major": false,
    "seen": false
   }
@@ -1349,7 +1349,7 @@
   {
    "issue_id": "i_codex_ckb",
    "project_id": "p_orders",
-   "evidence": "同一分支 feat/orders-count"
+   "evidence": "same branch feat/orders-count"
   }
  ],
  "capabilities": {
@@ -1393,19 +1393,19 @@
    {
     "name": "acme-h5",
     "short": "h5",
-    "side": "前端",
+    "side": "Frontend",
     "path": "/Users/me/code/acme-h5"
    },
    {
     "name": "acme-backend",
     "short": "backend",
-    "side": "后端",
+    "side": "Backend",
     "path": "/Users/me/code/acme-backend"
    },
    {
     "name": "acme-data",
     "short": "data",
-    "side": "后端",
+    "side": "Backend",
     "path": "/Users/me/code/acme-data"
    },
    {
@@ -1423,7 +1423,7 @@
    {
     "name": "agent-hub",
     "short": "agent-hub",
-    "side": "工具",
+    "side": "Tool",
     "path": "/Users/me/code/agent-hub"
    }
   ],

@@ -10,13 +10,13 @@ pages, and, with --static, a built static export (packages/web/out) the way the 
                                     [--allow-origin http://127.0.0.1:3000] [--skin material3]
 
 `pnpm dev --mock` starts it behind `next dev`; the Playwright e2e starts it with --static. Writes follow the real
-rules: header X-Agent-Hub: 1 and an allowed Origin, else 403; errors are {"ok": false, "error": "<中文>"}.
+rules: header X-Agent-Hub: 1 and an allowed Origin, else 403; errors are {"ok": false, "error": "<message>"}.
 GET /api/v2/board answers with an ETag and 304 on If-None-Match, like the real server is meant to.
 Wave 3 (docs/api-v3.md § G/H, added for the web track J1): priority / tags / parent via PATCH …/meta, tags, relations
 (DELETE too), approvals and run requests (decisions need X-Agent-Hub-Token, stamped into served HTML as
 <meta name="agent-hub-token">), and POST /api/v2/uploads.
 Docs space (design D1): the found-docs tree, a doc's detail, link, the blog and the docs roots (scripts/dev/mock_docs.py).
-Design H1 (docs/design-h1.md): the artboard's sample requirements and tasks in space HUB (themes 前端 / 协作 / 数据,
+Design H1 (docs/design-h1.md): the artboard's sample requirements and tasks in space HUB (themes Frontend / Collaboration / Data,
 requirement IDs HUB-R<n>, tasks by category), every task's category / source, PATCH …/meta {category, estimate},
 PATCH projects/<id> {theme, body, status, priority, eta}, column WIP limits (board `wip`, settings ui.wip).
 """
@@ -35,7 +35,6 @@ import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-import fixture_en  # --lang en: English fictional data
 import mock_docs  # docs space (design D1)
 import mock_j2  # J2: workspace UI routes (git / review / chats / settings / worktrees), kept in their own module
 import mock_live  # live conversations of dispatched runs and sessions started elsewhere
@@ -86,7 +85,7 @@ def with_v3(i):
 # Spaces (Jira-style projects, board `spaces`) for the project switcher. The fixture predates them; the mock files each
 # task and requirement by its key, requirement and repo, and leaves `seq` out so task IDs stay as the fixture has them.
 # Same spaces and colours as the docs mock (mock_docs.py): ACME tickets belong to Shop.
-MOCK_SPACES = [('SHOP', 'Shop', '#4c9aff'), ('HUB', 'Agent Hub', '#6cc3e0'), ('MISC', '其他', '#8c8f94')]
+MOCK_SPACES = [('SHOP', 'Shop', '#4c9aff'), ('HUB', 'Agent Hub', '#6cc3e0'), ('MISC', 'Other', '#8c8f94')]
 _SPACE_PREFIX = (('SHOP', 'SHOP'), ('ACME', 'SHOP'), ('HUB', 'HUB'))
 
 
@@ -117,25 +116,25 @@ def mock_spaces(out):
 
 
 # Design H1: the artboard's sample (design/hierarchy-h1.dc.html) — requirements by theme in space HUB, and the five child
-# tasks of HUB-R3「模仿 Jira 看板」split by category. Task numbers are HUB-21…25 (the artboard's HUB-12 / 14 are taken by
+# tasks of HUB-R3 "Jira-style board" split by category. Task numbers are HUB-21…25 (the artboard's HUB-12 / 14 are taken by
 # the fixture's own tasks).
 H1_PROJECTS = [
     # id, title, theme, rid, body
-    ('p_hub-jira', '模仿 Jira 看板', '前端', 'HUB-R3',
-     '看板、卡片、侧栏和文档空间照 Jira 的交互做；任务编号可点，详情里有 项目 / 主题 / 需求 / 任务 的路径。需求由 agent 自己挂上，'
-     '归不上的进未归类，由 AI 建议归属。'),
-    ('p_hub-docs', '文档空间 D1', '前端', 'HUB-R4', ''),
-    ('p_hub-side', '侧栏 S3', '前端', 'HUB-R5', ''),
-    ('p_hub-collab', 'agent 自报状态 + MCP', '协作', 'HUB-R6', ''),
-    ('p_hub-seq', '按项目编号', '数据', 'HUB-R7', ''),
+    ('p_hub-jira', 'Jira-style board', 'Frontend', 'HUB-R3',
+     'Board, cards, sidebar and docs space work like Jira; task IDs are links and the details show the project / theme '
+     '/ requirement / task path. Agents file their own requirement; the rest lands in Unsorted, where an AI suggests a home.'),
+    ('p_hub-docs', 'Docs space D1', 'Frontend', 'HUB-R4', ''),
+    ('p_hub-side', 'Sidebar S3', 'Frontend', 'HUB-R5', ''),
+    ('p_hub-collab', 'agents report their state + MCP', 'Collaboration', 'HUB-R6', ''),
+    ('p_hub-seq', 'by project key', 'Data', 'HUB-R7', ''),
 ]
 H1_TASKS = [
     # id, seq, title, category, source, column, model or ''
-    ('i_h1_pm', 22, '[PM] 模仿 Jira 看板 - 写清需求和验收', 'pm', 'agent', 'done', 'Opus 5.5'),
-    ('i_h1_design', 23, '[设计] 模仿 Jira 看板 - 方向 B、侧栏 S3、项目切换 P2', 'design', 'agent', 'done', 'Opus 5.5'),
-    ('i_h1_be', 24, '[后端] 模仿 Jira 看板 - 项目编号、父子任务、文档收录', 'backend', 'agent', 'done', 'Sonnet 5.5'),
-    ('i_h1_fe', 21, '[前端] 模仿 Jira 看板 - Material 3、S3 侧栏、文档页', 'frontend', 'agent', 'running', 'Opus 5.5'),
-    ('i_h1_qa', 25, '[测试] 模仿 Jira 看板 - 和设计稿并排核对 + e2e', 'qa', 'title', 'todo', ''),
+    ('i_h1_pm', 22, '[PM] Jira-style board - write down the requirement and acceptance', 'pm', 'agent', 'done', 'Opus 5.5'),
+    ('i_h1_design', 23, '[Design] Jira-style board - direction B, sidebar S3, project switcher P2', 'design', 'agent', 'done', 'Opus 5.5'),
+    ('i_h1_be', 24, '[Backend] Jira-style board - project keys, subtasks, doc scanning', 'backend', 'agent', 'done', 'Sonnet 5.5'),
+    ('i_h1_fe', 21, '[Frontend] Jira-style board - Material 3, S3 sidebar, docs page', 'frontend', 'agent', 'running', 'Opus 5.5'),
+    ('i_h1_qa', 25, '[QA] Jira-style board - side-by-side check against the design + e2e', 'qa', 'title', 'todo', ''),
 ]
 
 
@@ -147,10 +146,10 @@ def mock_h1(b):
     for pid, title, theme, rid, body in H1_PROJECTS:
         new.append({**copy.deepcopy(proto), 'id': pid, 'key': None, 'title': title, 'pinned': False, 'docs': [],
                     'theme': theme, 'rid': rid, 'seq': int(rid.rsplit('R', 1)[1]), 'body': body, 'space': 'HUB',
-                    'source': 'auto:agent', 'evidence': '由 agent 自己声明', 'last_at': now - 600})
+                    'source': 'auto:agent', 'evidence': 'declared by the agent itself', 'last_at': now - 600})
     b['projects'] = new + b['projects']
     tmpl = next(i for i in b['issues'] if i['id'] == 'i_hub12')
-    now = time.time()  # the mock's clock runs on real time (tick): fresh, so 已完成 shows them
+    now = time.time()  # the mock's clock runs on real time (tick): fresh, so Done shows them
     for n, (iid, seq, title, cat, src, col, model) in enumerate(H1_TASKS):
         ws = []
         if model:
@@ -167,11 +166,11 @@ def mock_h1(b):
             'run_requests': [], 'ci_red': False,
             'category': cat, 'category_source': src, 'claims': [], 'estimate': {'pm': 1, 'design': 2, 'backend': 3,
                                                                                  'frontend': 5}.get(cat),
-            'membership': {'source': 'agent', 'evidence': '由 agent 自己声明：归入需求', 'locked': False}}))
+            'membership': {'source': 'agent', 'evidence': 'declared by the agent itself: filed under requirement', 'locked': False}}))
     agent_set = {'i_hub12': ('backend', 'high'), 'i_acme1924': ('frontend', None)}
     for i in b['issues']:
         i.setdefault('estimate', None)
-        i.setdefault('created_at', (i.get('last_at') or now) - 3 * 86400)  # 创建于 on the task page
+        i.setdefault('created_at', (i.get('last_at') or now) - 3 * 86400)  # Created on the task page
         if i['id'] in agent_set:
             i['category'], i['category_source'] = agent_set[i['id']][0], 'agent'
             if agent_set[i['id']][1]:
@@ -186,18 +185,18 @@ def mock_h1(b):
         p.setdefault('priority', None)
         p.setdefault('eta', {})
         p.setdefault('status_manual', None)
-    next(p for p in b['projects'] if p['id'] == 'p_agent-hub')['theme'] = '协作'
+    next(p for p in b['projects'] if p['id'] == 'p_agent-hub')['theme'] = 'Collaboration'
     b['projects'][0]['priority'] = 'medium'
     b['projects'][0]['eta'] = {'pm': '2026-12-10', 'frontend': '2026-12-24', 'qa': '2026-12-15'}
     b['wip'] = {}
 
 
-# The task page's sample (design/issue-page.html): HUB-1「本地 agent dashboard」in 「Agent Hub 本地工作台」, worked on by
-# a dispatched Opus run that reports through hooks, with two finished sub-tasks (HUB-5 前端, HUB-8 后端) and a merged PR.
+# The task page's sample (design/issue-page.html): HUB-1 "Local agent dashboard" in "Agent Hub local workbench", worked on by
+# a dispatched Opus run that reports through hooks, with two finished sub-tasks (HUB-5 frontend, HUB-8 backend) and a merged PR.
 IP_TASKS = [
     # id, seq, title, category, column
-    ('i_ip_fe', 5, '看板卡片按 Jira 改', 'frontend', 'done'),
-    ('i_ip_be', 8, 'hook 上报和自动归类', 'backend', 'done'),
+    ('i_ip_fe', 5, 'Board cards reworked like Jira', 'frontend', 'done'),
+    ('i_ip_be', 8, 'hook reports and automatic grouping', 'backend', 'done'),
 ]
 
 
@@ -214,7 +213,7 @@ def mock_issue_page(b):
               'needs': None, 'last_step': '', 'context': None, 'docs': [], 'space': 'HUB', 'tags': [], 'relations': [],
               'children': [], 'parent_id': None, 'priority': None, 'approvals': [], 'run_requests': [], 'ci_red': False,
               'claims': [], 'estimate': None, 'archived': False, 'state_source': 'hook', 'state_guessed': False,
-              'membership': {'source': 'agent', 'evidence': '由 agent 自己声明：归入需求', 'locked': False}}
+              'membership': {'source': 'agent', 'evidence': 'declared by the agent itself: filed under requirement', 'locked': False}}
     w = copy.deepcopy(run_ws)
     run = dict(w['run'], id='r_ip_dash', state='running', cost_usd=0.84, budget_usd=None, started_at=now - 252,
                worktree='agent-hub/.claude/worktrees/hub-dashboard', branch='hub/dashboard',
@@ -223,19 +222,19 @@ def mock_issue_page(b):
              state='running', state_source='hook', branch='hub/dashboard', worktree=run['worktree'], run=run,
              progress=None, report='', last_at=now - 30,
              prs=[{'url': 'https://github.com/example/agent-hub/pull/12', 'repo': 'example/agent-hub', 'number': 12,
-                   'title': '本地 agent dashboard', 'state': 'MERGED', 'draft': False, 'ci': {'pass': 3, 'fail': 0},
+                   'title': 'Local agent dashboard', 'state': 'MERGED', 'draft': False, 'ci': {'pass': 3, 'fail': 0},
                    'review': 'APPROVED', 'merge_state': 'CLEAN', 'branch': 'hub/dashboard',
                    'updated_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(now - 3600))}])
     b['issues'].append(with_v3({
-        **base, **common, 'id': 'i_ip_dash', 'seq': 1, 'title': '本地 agent dashboard', 'column': 'running',
-        'body': '把本机所有 Claude Code / Codex 对话按需求归到一个 Jira 式看板；agent 自己通过 hook 和 MCP 上报状态、进度、类别。',
+        **base, **common, 'id': 'i_ip_dash', 'seq': 1, 'title': 'Local agent dashboard', 'column': 'running',
+        'body': 'Group every Claude Code / Codex conversation on this machine by requirement on a Jira-style board; agents report their state, progress and category through hooks and MCP.',
         'workspaces': [w], 'runs': [{k: v for k, v in run.items()}], 'last_at': now - 30, 'created_by': 'auto',
         'children': [t[0] for t in IP_TASKS], 'priority': 'high', 'priority_source': 'user',
         'tags': ['t_ip_hub', 't_ip_jira'], 'tags_source': 'user', 'category': 'frontend', 'category_source': 'agent',
         'estimate': 3, 'created_at': now - 3 * 86400,
         'claims': [{'session': 'ipdash-0000-4000-8000-000000000000', 'agent': 'claude', 'issue_id': 'i_ip_dash',
-                    'issue_key': 'HUB-1', 'requirement_id': 'p_agent-hub', 'requirement': 'Agent Hub 本地工作台',
-                    'theme': None, 'text': '在补画缺的两个项目图标', 'state': 'running', 'claimed_at': now - 252,
+                    'issue_key': 'HUB-1', 'requirement_id': 'p_agent-hub', 'requirement': 'Agent Hub local workspace',
+                    'theme': None, 'text': 'drawing the two missing project icons', 'state': 'running', 'claimed_at': now - 252,
                     'updated_at': now - 30, 'forced': False, 'progress': '90', 'live': True}]}))
     for n, (iid, seq, title, cat, col) in enumerate(IP_TASKS):
         kw = copy.deepcopy(desk)
@@ -270,7 +269,7 @@ class Mock:
     def __init__(self, content_port, skin=None, lang='en'):
         with open(FIXTURE, encoding='utf-8') as fh:
             b = json.load(fh)
-        b['_note'] = '模拟接口（scripts/dev/mock_api.py），不是真实数据'
+        b['_note'] = 'Mock API (scripts/dev/mock_api.py), not real data'
         b['capabilities']['content_port'] = content_port
         b['capabilities']['ui'] = {'skin': skin or 'material3', 'skins': ['board-v2', 'material3'], 'lang': lang,
                                    'langs': ['en', 'zh']}
@@ -308,7 +307,7 @@ class Mock:
                 'title': d['title'],
                 'kind': d['kind'],
                 'url': d['url'],
-                'html': f'<h1>{html.escape(d["title"])}</h1><p>示例文档（模拟接口）。</p>',
+                'html': f'<h1>{html.escape(d["title"])}</h1><p>Sample doc (mock).</p>',
             }
         self.dm = mock_docs.DocsMock(self)  # docs space (design D1)
 
@@ -339,17 +338,17 @@ class Mock:
             {
                 'ts': t,
                 'kind': 'system',
-                'text': f'开始：{r["model"]} · 权限 {r["permission_mode"]} · 预算 ' + (f'${r["budget_usd"]}' if r['budget_usd'] else '不限'),
+                'text': f'Start: {r["model"]} · permissions {r["permission_mode"]} · budget ' + (f'${r["budget_usd"]}' if r['budget_usd'] else 'no cap'),
             },
-            {'ts': t + 5, 'kind': 'text', 'text': '先读任务说明和相关文件。'},
+            {'ts': t + 5, 'kind': 'text', 'text': 'Reading the task description and the related files first.'},
             {'ts': t + 9, 'kind': 'tool', 'text': 'Read web/js/views/panel.js'},
             {'ts': t + 12, 'kind': 'tool', 'text': 'Bash git status --short'},
-            {'ts': t + 14, 'kind': 'result', 'text': '工作区干净，在 ' + (r.get('branch') or 'hub/…') + ' 上'},
+            {'ts': t + 14, 'kind': 'result', 'text': 'Workspace clean, on ' + (r.get('branch') or 'hub/…') + ''},
         ]
         if r['state'] == 'failed':
-            out.append({'ts': t + 900, 'kind': 'error', 'text': r.get('error') or '运行失败'})
+            out.append({'ts': t + 900, 'kind': 'error', 'text': r.get('error') or 'Run failed'})
         if r['state'] in ('done', 'stopped'):
-            out.append({'ts': t + 600, 'kind': 'system', 'text': '已停止' if r['state'] == 'stopped' else '完成'})
+            out.append({'ts': t + 600, 'kind': 'system', 'text': 'Stopped' if r['state'] == 'stopped' else 'Done'})
         return out
 
     def derive(self, i):
@@ -418,7 +417,7 @@ class Mock:
                             {
                                 'ts': now,
                                 'kind': ('tool', 'text', 'result')[n % 3],
-                                'text': (f'Edit web/js/file{n}.js', f'第 {n} 步：改完一处，接着看下一处。', 'ok')[
+                                'text': (f'Edit web/js/file{n}.js', f'Step {n}: one place done, on to the next.', 'ok')[
                                     n % 3
                                 ],
                             }
@@ -428,8 +427,8 @@ class Mock:
                         r['ended_at'] = now
                         w['live'] = False
                         w['state'] = 'done'
-                        log.append({'ts': now, 'kind': 'system', 'text': '完成'})
-                        self.event('run_done', i, f'{i["title"]} · 执行完成')
+                        log.append({'ts': now, 'kind': 'system', 'text': 'Done'})
+                        self.event('run_done', i, f'{i["title"]} · run finished')
                         self.start_queued()
         for i in self.b['issues']:
             self.derive(i)
@@ -477,13 +476,13 @@ class Mock:
     def start_run(self, i, profile, budget, mode, repo=None):
         p = self.profile(profile)
         if not p:
-            raise ApiErr(400, f'没有这个档位：{profile}')
+            raise ApiErr(400, f'No such profile: {profile}')
         if mode == 'bypassPermissions':
-            raise ApiErr(400, '不允许 bypassPermissions')
+            raise ApiErr(400, 'bypassPermissions is not allowed')
         repo = repo or i.get('repo')
         caps_repo = next((r for r in self.b['capabilities']['repos'] if r['name'] == repo or r['short'] == repo), None)
         if not caps_repo or not caps_repo.get('path'):
-            raise ApiErr(400, f'找不到 {repo or "（没选仓库）"} 的本地仓库')
+            raise ApiErr(400, f'No local checkout of {repo or "(no repo chosen)"} found')
         rid = self.nid('r_')
         slug = (i.get('key') or i['id']).lower()
         queued = self.busy(profile)
@@ -524,9 +523,9 @@ class Mock:
         i['workspaces'].append(w)
         i.setdefault('runs', []).append(r)
         self.logs[rid] = (
-            self.seed_log(r) if not queued else [{'ts': time.time(), 'kind': 'system', 'text': '排队中，等空档'}]
+            self.seed_log(r) if not queued else [{'ts': time.time(), 'kind': 'system', 'text': 'Queued, waiting for a free slot'}]
         )
-        self.event('run_start', i, f'{i["title"]} · 派给 {p["label"]}')
+        self.event('run_start', i, f'{i["title"]} · sent to {p["label"]}')
         return r
 
     # ---- routes -------------------------------------------------------------------------------
@@ -540,13 +539,13 @@ class Mock:
             if not it or body.get('column') not in ('todo', 'attention', 'running', 'review', 'done'):
                 raise ApiErr(400, 'id / column')
             it['column'] = body['column']
-            it['column_source'] = 'manual'  # keep it there (derive() would put a task without sessions back in 待办)
+            it['column_source'] = 'manual'  # keep it there (derive() would put a task without sessions back in To do)
             it['last_at'] = time.time()
             return {'ok': True}
         if method == 'GET' and len(seg) == 3 and seg[0] == 'workspaces' and seg[2] == 'conversation':
             conv = mock_live.conversation(b, seg[1])
             if not conv:
-                raise ApiErr(404, '这个工作区没有可以跟着看的对话')
+                raise ApiErr(404, 'This workspace has no conversation to follow')
             return {'conversation': conv}
         if method == 'GET' and seg == ['board']:
             out = copy.deepcopy(b)
@@ -561,7 +560,7 @@ class Mock:
             out['docs_count'] = len(self.dm.items) + len(self.all_docs())
             mock_spaces(out)
             project_rids(out)  # design H1
-            # sidebar 近 24 小时 (design S3): the fixture's events per local hour, as the real board counts its event table
+            # sidebar Last 24 hours (design S3): the fixture's events per local hour, as the real board counts its event table
             # (the fixture's events are dated; when all are older than a day, count back from the newest one)
             ref = out['now'] if any(e['ts'] > out['now'] - 86400 for e in out['events']) else max([e['ts'] for e in out['events']] or [out['now']])
             recent = [e['ts'] for e in out['events'] if ref - 86400 < e['ts'] <= ref]
@@ -587,7 +586,7 @@ class Mock:
                                 'kind': 'issue',
                                 'id': i['id'],
                                 'title': i['title'],
-                                'sub': '模拟搜索',
+                                'sub': 'mock search',
                                 'hit': hit,
                                 'href': f'/?issue={i["id"]}',
                             }
@@ -599,7 +598,7 @@ class Mock:
                                 'kind': 'doc',
                                 'id': d['id'],
                                 'title': d['title'],
-                                'sub': '文档正文',
+                                'sub': 'doc body',
                                 'hit': '',
                                 'href': f'#/d/{d["id"]}',  # as the real server (docs/api-v2.md)
                             }
@@ -615,7 +614,7 @@ class Mock:
         if method == 'GET' and len(seg) == 2 and seg[0] == 'docs':
             d = self.docs.get(seg[1])
             if not d:
-                raise ApiErr(404, '找不到这篇文档')
+                raise ApiErr(404, 'No such doc')
             links = [{'issue_id': i['id']} for i in b['issues'] if any(x['id'] == d['id'] for x in i['docs'])]
             links += [
                 {'project_id': p['id']} for p in b['projects'] if any(x['id'] == d['id'] for x in p.get('docs', []))
@@ -624,10 +623,10 @@ class Mock:
         if method == 'POST' and seg == ['issues']:
             title = (body.get('title') or '').strip()
             if not title:
-                raise ApiErr(400, '标题不能为空')
+                raise ApiErr(400, 'The title cannot be empty')
             pid = body.get('project_id')
             if pid and not self.project(pid):
-                raise ApiErr(404, '找不到这个需求')
+                raise ApiErr(404, 'No such requirement')
             iid = self.nid('i_user_')
             i = {
                 'id': iid,
@@ -642,7 +641,7 @@ class Mock:
                 'ci_red': False,
                 'last_step': '',
                 'context': None,
-                'membership': {'source': 'manual' if pid else 'inbox', 'evidence': '手动建立', 'locked': bool(pid)},
+                'membership': {'source': 'manual' if pid else 'inbox', 'evidence': 'created by hand', 'locked': bool(pid)},
                 'state_guessed': False,
                 'workspaces': [],
                 'docs': [],
@@ -654,13 +653,13 @@ class Mock:
             }
             with_v3(i)
             if body.get('category') is not None and body['category'] not in K.CATEGORIES:
-                raise ApiErr(400, 'category 只能是 ' + K.menu())
+                raise ApiErr(400, 'category can only be ' + K.menu())
             i['category'], i['category_source'] = (body['category'], 'user') if body.get('category') else K.derive(i)
             i.update(estimate=None, priority_source=None, tags_source=None)
             out = {'ok': True, 'issue_id': iid}
             if body.get('then') == 'dispatch':
                 if not body.get('profile'):
-                    raise ApiErr(400, '派发要选档位')
+                    raise ApiErr(400, 'Choose a profile to dispatch')
                 b['issues'].append(i)
                 try:
                     out['run'] = self.start_run(
@@ -678,7 +677,7 @@ class Mock:
             self.derive(i)
             return out
         if method == 'PATCH' and len(seg) == 2 and seg[0] == 'issues':
-            i = self.issue(seg[1]) or self.missing('任务')
+            i = self.issue(seg[1]) or self.missing('task')
             if 'title' in body:
                 i['title'] = body['title']
             if 'body' in body:
@@ -692,7 +691,7 @@ class Mock:
                     i['column'] = c
                     i['column_source'] = 'manual'
                 else:
-                    raise ApiErr(400, f'没有这一列：{c}')
+                    raise ApiErr(400, f'No such column: {c}')
             if 'archived' in body:
                 i['archived'] = bool(body['archived'])
             if 'project_id' in body:
@@ -706,10 +705,10 @@ class Mock:
                 None,
             )
             if not owner:
-                raise ApiErr(404, '找不到这个对话')
+                raise ApiErr(404, 'No such conversation')
             w = next(w for w in owner['workspaces'] if w['source'] == src and w['native_id'] == native)
             if target and target.startswith('issue:'):
-                dest = self.issue(target[6:]) or self.missing('任务')
+                dest = self.issue(target[6:]) or self.missing('task')
                 owner['workspaces'].remove(w)
                 dest['workspaces'].append(w)
                 self.derive(dest)
@@ -734,13 +733,13 @@ class Mock:
             elif target is None:
                 owner['membership']['locked'] = False
             else:
-                raise ApiErr(400, '目标不对')
+                raise ApiErr(400, 'Bad target')
             self.derive(owner)
             return {'ok': True}
         if method == 'POST' and seg == ['projects']:
             title = (body.get('title') or '').strip()
             if not title:
-                raise ApiErr(400, '需求名称不能为空')
+                raise ApiErr(400, 'The requirement name cannot be empty')
             pid = self.nid('p_user_')
             b['projects'].append(
                 {
@@ -749,7 +748,7 @@ class Mock:
                     'title': title,
                     'color': '#6cc3e0',
                     'source': 'manual',
-                    'evidence': '手动建立',
+                    'evidence': 'created by hand',
                     'pinned': True,
                     'issue_count': 0,
                     'repos': [],
@@ -760,9 +759,9 @@ class Mock:
             )
             return {'ok': True, 'project_id': pid}
         if method == 'PATCH' and len(seg) == 2 and seg[0] == 'projects':
-            p = self.project(seg[1]) or self.missing('需求')
+            p = self.project(seg[1]) or self.missing('requirement')
             if body.get('status') not in (None, 'todo', 'running', 'done'):
-                raise ApiErr(400, 'status 只能是 todo / running / done 或 null')
+                raise ApiErr(400, 'status can only be todo / running / done or null')
             for k in ('title', 'pinned', 'archived', 'theme', 'body', 'priority'):
                 if k in body:
                     p[k] = body[k]
@@ -780,12 +779,12 @@ class Mock:
                 p['eta'] = eta
             return {'ok': True}
         if method == 'POST' and seg == ['inbox', 'accept']:
-            i = self.issue(body.get('issue_id')) or self.missing('任务')
+            i = self.issue(body.get('issue_id')) or self.missing('task')
             self.set_project(i, body.get('project_id'))
             b['inbox_suggestions'] = [s for s in b['inbox_suggestions'] if s['issue_id'] != i['id']]
             return {'ok': True}
         if method == 'POST' and len(seg) == 3 and seg[0] == 'issues' and seg[2] == 'dispatch':
-            i = self.issue(seg[1]) or self.missing('任务')
+            i = self.issue(seg[1]) or self.missing('task')
             r = self.start_run(
                 i,
                 body.get('profile'),
@@ -794,17 +793,17 @@ class Mock:
                 body.get('repo'),
             )
             if body.get('note'):
-                self.logs[r['id']].insert(1, {'ts': time.time(), 'kind': 'system', 'text': '补充说明：' + body['note']})
+                self.logs[r['id']].insert(1, {'ts': time.time(), 'kind': 'system', 'text': 'More details: ' + body['note']})
             if body.get('images'):
                 self.logs[r['id']].insert(
-                    1, {'ts': time.time(), 'kind': 'system', 'text': f'附图 {len(body["images"])} 张'}
+                    1, {'ts': time.time(), 'kind': 'system', 'text': f'{len(body["images"])} images attached'}
                 )
             self.derive(i)
             return {'ok': True, 'run': {k: v for k, v in r.items() if k != '_until'}}
         if method == 'POST' and len(seg) == 3 and seg[0] == 'runs' and seg[2] == 'stop':
             r = self.find_run(seg[1])
             if r['state'] not in ('running', 'queued'):
-                raise ApiErr(409, '这个执行已经停了')
+                raise ApiErr(409, 'This run has already stopped')
             r['state'] = 'stopped'
             r['ended_at'] = time.time()
             for i in b['issues']:
@@ -812,14 +811,14 @@ class Mock:
                     if w.get('run') is r:
                         w['live'] = False
                         w['state'] = 'stopped'
-            self.logs.setdefault(r['id'], []).append({'ts': time.time(), 'kind': 'system', 'text': '你停止了这个执行'})
+            self.logs.setdefault(r['id'], []).append({'ts': time.time(), 'kind': 'system', 'text': 'You stopped this run'})
             self.start_queued()
             return {'ok': True}
         if method == 'POST' and len(seg) == 3 and seg[0] == 'runs' and seg[2] == 'message':
             r = self.find_run(seg[1])
             text = (body.get('text') or '').strip()
             if not text:
-                raise ApiErr(400, '消息不能为空')
+                raise ApiErr(400, 'The message cannot be empty')
             if r['state'] in ('running', 'queued'):
                 # like the real hub: into the same run, sent as its next turn once this one ends
                 r.setdefault('_pending', []).append(text)
@@ -834,21 +833,21 @@ class Mock:
                         w['live'] = True
                         w['state'] = 'running'
                         w['report'] = ''
-            self.logs.setdefault(r['id'], []).append({'ts': time.time(), 'kind': 'system', 'text': '你说：' + text})
+            self.logs.setdefault(r['id'], []).append({'ts': time.time(), 'kind': 'system', 'text': 'You said: ' + text})
             return {'ok': True}
         if method == 'POST' and seg == ['docs']:
             title = (body.get('title') or '').strip()
             if not title:
-                raise ApiErr(400, '标题不能为空')
+                raise ApiErr(400, 'The title cannot be empty')
             path = body.get('path') or ''
             content = body.get('content')
             if path:
                 path = os.path.expanduser(path)
                 if not os.path.isabs(path) or not os.path.isfile(path):
-                    raise ApiErr(400, f'找不到文件：{path}')
+                    raise ApiErr(400, f'File not found: {path}')
                 content = open(path, encoding='utf-8', errors='replace').read()
             if content is None:
-                raise ApiErr(400, '要给文件路径或内容')
+                raise ApiErr(400, 'Give a file path or content')
             if body.get('format') == 'md':
                 content = '<pre style="white-space:pre-wrap;font:14px/1.6 system-ui">' + html.escape(content) + '</pre>'
             did = self.nid('d_')
@@ -856,16 +855,16 @@ class Mock:
             d = {'id': did, 'title': title, 'kind': body.get('kind') or 'note', 'url': url}
             self.docs[did] = dict(d, html=content)
             if body.get('issue_id'):
-                (self.issue(body['issue_id']) or self.missing('任务'))['docs'].append(d)
+                (self.issue(body['issue_id']) or self.missing('task'))['docs'].append(d)
             elif body.get('project_id'):
-                (self.project(body['project_id']) or self.missing('需求')).setdefault('docs', []).append(d)
+                (self.project(body['project_id']) or self.missing('requirement')).setdefault('docs', []).append(d)
             return {'ok': True, 'doc_id': did, 'url': url}
         if method == 'POST' and len(seg) == 3 and seg[0] == 'docs' and seg[2] == 'link':
-            d = self.docs.get(seg[1]) or self.missing('文档')
+            d = self.docs.get(seg[1]) or self.missing('doc')
             ref = {k: v for k, v in d.items() if k in ('id', 'title', 'kind', 'url')}
             owner = self.issue(body['issue_id']) if body.get('issue_id') else self.project(body.get('project_id'))
             if not owner:
-                self.missing('任务或需求')
+                self.missing('task or requirement')
             lst = owner.setdefault('docs', [])
             if body.get('unlink'):
                 owner['docs'] = [x for x in lst if x['id'] != d['id']]
@@ -887,7 +886,7 @@ class Mock:
             raise ApiErr(e.code, e.msg) from None
         if out is not mock_j2.UNHANDLED:
             return out
-        raise ApiErr(404, f'模拟接口没有 {method} {path}')
+        raise ApiErr(404, f'The mock API has no {method} {path}')
 
     # ---- wave 3 (docs/api-v3.md § G/H) -------------------------------------------------------------------
     def tag(self, tid):
@@ -899,7 +898,7 @@ class Mock:
     def new_tag(self, name, color=None):
         name = (name or '').strip()
         if not name:
-            raise ApiErr(400, '标签名不能为空')
+            raise ApiErr(400, 'A tag name cannot be empty')
         t = {'id': self.nid('t_'), 'name': name, 'color': color or '#738496', 'count': 0}
         self.b['tags'].append(t)
         return t
@@ -909,14 +908,14 @@ class Mock:
             for a in i.get('approvals', []):
                 if a['id'] == aid:
                     return i, a
-        raise ApiErr(404, f'没有这个批准请求：{aid}')
+        raise ApiErr(404, f'No such approval request: {aid}')
 
     def find_request(self, rid):
         for i in self.b['issues']:
             for r in i.get('run_requests', []):
                 if r['id'] == rid:
                     return i, r
-        raise ApiErr(404, f'没有这个派发申请：{rid}')
+        raise ApiErr(404, f'No such dispatch request: {rid}')
 
     def handle_v3(self, method, seg, q, body):
         b = self.b
@@ -924,32 +923,32 @@ class Mock:
             return {'tags': b['tags']}
         if method == 'POST' and seg == ['tags']:
             if self.tag_by_name(body.get('name')):
-                raise ApiErr(409, '已经有这个标签了')
+                raise ApiErr(409, 'This tag already exists')
             return {'ok': True, 'tag': self.new_tag(body.get('name'), body.get('color'))}
         if method in ('PATCH', 'POST') and len(seg) == 3 and seg[0] == 'issues' and seg[2] == 'meta':
-            i = self.issue(seg[1]) or self.missing('任务')
+            i = self.issue(seg[1]) or self.missing('task')
             keys = [k for k in ('priority', 'tags', 'parent_id', 'category', 'estimate') if k in body]
             if not keys:
-                raise ApiErr(400, '没有要改的字段（priority / tags / parent_id / category / estimate）')
+                raise ApiErr(400, 'Nothing to change (priority / tags / parent_id / category / estimate)')
             if body.get('category') is not None and body['category'] not in K.CATEGORIES:
-                raise ApiErr(400, 'category 只能是 ' + K.menu())
+                raise ApiErr(400, 'category can only be ' + K.menu())
             if 'estimate' in body and body['estimate'] is not None and not isinstance(body['estimate'], (int, float)):
-                raise ApiErr(400, 'estimate 要是数字或 null')
+                raise ApiErr(400, 'estimate must be a number or null')
             if 'priority' in body and body['priority'] is not None and body['priority'] not in PRIORITIES:
-                raise ApiErr(400, 'priority 只能是 urgent / high / medium / low 或 null')
+                raise ApiErr(400, 'priority can only be urgent / high / medium / low or null')
             if 'tags' in body:
                 if not isinstance(body['tags'], list) or not all(isinstance(t, str) for t in body['tags']):
-                    raise ApiErr(400, 'tags 必须是标签 id 的列表')
+                    raise ApiErr(400, 'tags must be a list of tag ids')
                 for t in body['tags']:
                     if not self.tag(t):
-                        raise ApiErr(404, f'没有这个标签：{t}')
+                        raise ApiErr(404, f'No such tag: {t}')
             pid = body.get('parent_id')
             if pid:
-                self.issue(pid) or self.missing('父任务')
+                self.issue(pid) or self.missing('parent task')
                 x = pid
                 while x:
                     if x == i['id']:
-                        raise ApiErr(400, '父任务不能是它自己或它的子任务')
+                        raise ApiErr(400, 'A parent task cannot be the task itself or one of its subtasks')
                     x = (self.issue(x) or {}).get('parent_id')
             if 'priority' in body:
                 i['priority'] = body['priority']
@@ -969,23 +968,23 @@ class Mock:
             self.recount()
             return {'ok': True, 'issue_id': i['id'], 'changed': keys}
         if method == 'POST' and len(seg) == 3 and seg[0] == 'issues' and seg[2] == 'tags':
-            i = self.issue(seg[1]) or self.missing('任务')
+            i = self.issue(seg[1]) or self.missing('task')
             t = self.tag(body.get('tag_id')) if body.get('tag_id') else self.tag_by_name(body.get('name'))
             if not t and body.get('tag_id'):
-                raise ApiErr(404, '没有这个标签')
+                raise ApiErr(404, 'No such tag')
             t = t or self.new_tag(body.get('name'), body.get('color'))
             if t['id'] not in i['tags']:
                 i['tags'].append(t['id'])
             self.recount()
             return {'ok': True, 'tag': t}
         if method == 'POST' and len(seg) == 3 and seg[0] == 'issues' and seg[2] == 'relations':
-            i = self.issue(seg[1]) or self.missing('任务')
+            i = self.issue(seg[1]) or self.missing('task')
             typ = body.get('type')
             if typ not in INVERSE:
-                raise ApiErr(400, 'type 只能是 blocks / blocked_by / related / duplicate')
-            other = self.issue(body.get('issue_id')) or self.missing('任务')
+                raise ApiErr(400, 'type can only be blocks / blocked_by / related / duplicate')
+            other = self.issue(body.get('issue_id')) or self.missing('task')
             if other['id'] == i['id']:
-                raise ApiErr(400, '不能和自己关联')
+                raise ApiErr(400, 'A task cannot be linked to itself')
             old = next((r for r in i['relations'] if r['type'] == typ and r['issue_id'] == other['id']), None)
             if old:
                 return {'ok': True, 'relation': old}
@@ -1001,17 +1000,17 @@ class Mock:
                 i['relations'] = [r for r in i['relations'] if r['id'] != seg[1]]
                 found = found or len(i['relations']) != n
             if not found:
-                raise ApiErr(404, '没有这条关联')
+                raise ApiErr(404, 'No such link')
             return {'ok': True}
         if method == 'GET' and seg == ['approvals']:
             return {'approvals': b['approvals']}
         if method == 'POST' and seg == ['approvals']:
             # what `bin/hub mcp` sends for a run in permission mode approve (needs X-Agent-Hub-Caller: mcp)
             if getattr(self, 'request_caller', None) != 'mcp':
-                raise ApiErr(403, '这个接口只给 agent_hub MCP 用（缺少 X-Agent-Hub-Caller: mcp）')
+                raise ApiErr(403, 'This endpoint is for the agent_hub MCP only (missing X-Agent-Hub-Caller: mcp)')
             tool = (body.get('tool_name') or '').strip()
             if not tool:
-                raise ApiErr(400, '缺少 tool_name')
+                raise ApiErr(400, 'Missing tool_name')
             run = self.find_run(body.get('run_id') or '')
             owner = next(i for i in b['issues'] for w in i['workspaces'] if w.get('run') is run)
             inp = body.get('input') or {}
@@ -1034,7 +1033,7 @@ class Mock:
             for w in owner['workspaces']:
                 if w.get('run') is run:
                     w['state'] = 'waiting'
-                    w['report'] = f'等你批准：{tool} {summary}'
+                    w['report'] = f'Waiting for your approval: {tool} {summary}'
             self.derive(owner)
             self.recount()
             return {'ok': True, 'approval': a}
@@ -1042,21 +1041,21 @@ class Mock:
             self.need_token()
             i, a = self.find_approval(seg[1])
             if a['state'] != 'pending':
-                raise ApiErr(409, '这个批准请求已经处理过了')
+                raise ApiErr(409, 'This approval request was already handled')
             if body.get('decision') not in ('allow', 'deny'):
-                raise ApiErr(400, 'decision 只能是 allow 或 deny')
+                raise ApiErr(400, 'decision can only be allow or deny')
             a['state'] = 'allowed' if body['decision'] == 'allow' else 'denied'
             a['remember'] = bool(body.get('remember')) and a['state'] == 'allowed'
             a['decided_at'] = time.time()
             for w in i['workspaces']:
                 if (w.get('run') or {}).get('id') == a['run_id']:
                     w['state'] = 'running'
-                    w['report'] = ('已允许 ' if a['state'] == 'allowed' else '已拒绝 ') + a['tool']
+                    w['report'] = ('Allowed ' if a['state'] == 'allowed' else 'Denied ') + a['tool']
                     self.logs.setdefault(a['run_id'], []).append(
                         {
                             'ts': time.time(),
                             'kind': 'system',
-                            'text': w['report'] + (' · 本次运行之后都允许' if a['remember'] else ''),
+                            'text': w['report'] + (' · allowed for the rest of this run' if a['remember'] else ''),
                         }
                     )
             i['approvals'] = [x for x in i['approvals'] if x['state'] == 'pending']
@@ -1066,9 +1065,9 @@ class Mock:
         if method == 'GET' and seg == ['run-requests']:
             return {'run_requests': b['run_requests']}
         if method == 'POST' and seg == ['run-requests']:
-            i = self.issue(body.get('issue_id')) or self.missing('任务')
+            i = self.issue(body.get('issue_id')) or self.missing('task')
             if not self.profile(body.get('profile')):
-                raise ApiErr(400, f'没有这个档位：{body.get("profile")}')
+                raise ApiErr(400, f'No such profile: {body.get("profile")}')
             r = {
                 'id': self.nid('rq_'),
                 'issue_id': i['id'],
@@ -1090,12 +1089,12 @@ class Mock:
             self.need_token()
             i, r = self.find_request(seg[1])
             if r['state'] != 'pending':
-                raise ApiErr(409, '这个派发申请已经处理过了')
+                raise ApiErr(409, 'This dispatch request was already handled')
             run = None
             if seg[2] == 'approve':
                 budget = body.get('budget_usd', r.get('budget_usd'))
                 if budget is not None and (not isinstance(budget, (int, float)) or isinstance(budget, bool) or budget <= 0):
-                    raise ApiErr(400, 'budget_usd 要填数字（美元）')
+                    raise ApiErr(400, 'budget_usd must be a number (dollars)')
                 try:
                     run = self.start_run(i, r['profile'], float(budget), body.get('permission_mode') or 'acceptEdits')
                 except ApiErr as e:
@@ -1114,10 +1113,10 @@ class Mock:
         if method == 'POST' and seg == ['uploads']:
             mime = body.get('mime') or ''
             if mime not in ('image/png', 'image/jpeg', 'image/gif', 'image/webp'):
-                raise ApiErr(400, '只收 png / jpg / gif / webp 图片')
+                raise ApiErr(400, 'Only png / jpg / gif / webp images are accepted')
             data = body.get('data_base64') or ''
             if not isinstance(data, str) or len(data) * 3 // 4 > 10 * 1024 * 1024:
-                raise ApiErr(400, '图片超过 10 MB')
+                raise ApiErr(400, 'The image is over 10 MB')
             uid = self.nid('up_')
             name = re.sub(r'[^A-Za-z0-9._-]+', '_', body.get('name') or 'image')[:80]
             self.uploads[uid] = {'name': name, 'mime': mime, 'bytes': len(data) * 3 // 4}
@@ -1126,7 +1125,7 @@ class Mock:
 
     def need_token(self):
         if getattr(self, 'request_token', None) != TOKEN:
-            raise ApiErr(403, '需要看板页面里的确认令牌（X-Agent-Hub-Token），请从看板页面操作')
+            raise ApiErr(403, 'Needs the confirmation token from the board page (X-Agent-Hub-Token); act from the board page')
 
     def short(self, repo):
         r = next((x for x in self.b['capabilities']['repos'] if x['name'] == repo), None)
@@ -1140,23 +1139,23 @@ class Mock:
             i['project_id'] = None
         else:
             if not self.project(pid):
-                raise ApiErr(404, '找不到这个需求')
+                raise ApiErr(404, 'No such requirement')
             i['project_id'] = pid
-        i['membership'] = {'source': 'manual', 'evidence': '你手动放的', 'locked': True}
+        i['membership'] = {'source': 'manual', 'evidence': 'put here by you', 'locked': True}
 
     def find_run(self, rid):
         for i in self.b['issues']:
             for w in i['workspaces']:
                 if (w.get('run') or {}).get('id') == rid:
                     return w['run']
-        raise ApiErr(404, '找不到这个执行')
+        raise ApiErr(404, 'No such run')
 
     @staticmethod
     def err(code, msg):
         return ApiErr(code, msg)
 
     def missing(self, what):
-        raise ApiErr(404, f'找不到这个{what}')
+        raise ApiErr(404, f'No such {what}')
 
 
 class ApiErr(Exception):
@@ -1176,7 +1175,7 @@ def make_app(mock, port, static_dir=None, extra_origins=()):
         head_only = False
 
         def send(self, code, data, ctype='application/json; charset=utf-8'):
-            raw = data if isinstance(data, bytes) else json.dumps(fixture_en.out(data), ensure_ascii=False).encode('utf-8')
+            raw = data if isinstance(data, bytes) else json.dumps(data, ensure_ascii=False).encode('utf-8')
             self.send_response(code)
             self.send_header('Content-Type', ctype)
             self.send_header('Content-Length', str(len(raw)))
@@ -1196,12 +1195,12 @@ def make_app(mock, port, static_dir=None, extra_origins=()):
             if method != 'GET':
                 origin = self.headers.get('Origin')
                 if self.headers.get('X-Agent-Hub') != '1' or (origin and origin not in allowed):
-                    return self.send(403, {'ok': False, 'error': '写操作要从看板发出（缺少 X-Agent-Hub 或来源不对）'})
+                    return self.send(403, {'ok': False, 'error': 'Writes must come from the board (missing X-Agent-Hub, or wrong origin)'})
                 n = int(self.headers.get('Content-Length') or 0)
                 try:
                     body = json.loads(self.rfile.read(n) or b'{}')
                 except ValueError:
-                    return self.send(400, {'ok': False, 'error': '请求体不是 JSON'})
+                    return self.send(400, {'ok': False, 'error': 'The request body is not JSON'})
                 if method == 'DELETE':  # J2: like app.py, a DELETE query fills missing body keys (?confirm=1)
                     for k, v in urllib.parse.parse_qs(u.query).items():
                         body.setdefault(k, v[0])
@@ -1213,7 +1212,6 @@ def make_app(mock, port, static_dir=None, extra_origins=()):
                     out = mock.handle(method, u.path, urllib.parse.parse_qs(u.query), body)
             except ApiErr as e:
                 return self.send(e.code, {'ok': False, 'error': e.msg})
-            out = fixture_en.out(out)
             if method == 'GET' and u.path == '/api/v2/board':
                 raw = json.dumps(out, ensure_ascii=False, sort_keys=True).encode('utf-8')
                 # the clock alone does not make a new board
@@ -1246,7 +1244,7 @@ def make_app(mock, port, static_dir=None, extra_origins=()):
             if not static_dir:
                 return self.send(
                     404,
-                    '没有这个地址（模拟接口只提供 /api/v2/*；加 --static 才托管前端）'.encode(),
+                    'No such address (the mock API serves only /api/v2/*; add --static to serve the front end)'.encode(),
                     'text/plain; charset=utf-8',
                 )
             f = static_file(static_dir, u.path)
@@ -1302,7 +1300,7 @@ def make_content(mock):
         def do_GET(self):
             parts = [p for p in self.path.split('/') if p]
             if parts[:1] == ['preview']:  # J2: what a workspace's dev server "serves" in the preview tab
-                raw = fixture_en.out(mock_j2.PREVIEW_PAGE).encode('utf-8')
+                raw = mock_j2.PREVIEW_PAGE.encode('utf-8')
                 self.send_response(200)
                 self.send_header('Content-Type', 'text/html; charset=utf-8')
                 self.send_header('Content-Length', str(len(raw)))
@@ -1322,7 +1320,7 @@ def make_content(mock):
                     + d['html']
                 )
             )
-            raw = fixture_en.out(page).encode('utf-8')
+            raw = page.encode('utf-8')
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.send_header('Content-Length', str(len(raw)))
@@ -1346,14 +1344,13 @@ def main():
     ap.add_argument('--allow-origin', action='append', default=[], help='extra Origin allowed for writes (next dev)')
     ap.add_argument('--skin', choices=('board-v2', 'material3'), help='capabilities.ui.skin to report')
     ap.add_argument('--lang', choices=('en', 'zh'), default='en',
-                    help='ui.lang to report; en also turns the fictional data into English (fixture_en.py)')
+                    help='ui.lang to report (the fictional data is English either way)')
     a = ap.parse_args()
-    fixture_en.ENABLED = a.lang == 'en'
     mock = Mock(a.content_port, a.skin, a.lang)
     content = Server(('127.0.0.1', a.content_port), make_content(mock))
     threading.Thread(target=content.serve_forever, daemon=True).start()
     app = Server(('127.0.0.1', a.port), make_app(mock, a.port, a.static, a.allow_origin))
-    print(f'模拟接口：http://127.0.0.1:{a.port}/  内容端口：{a.content_port}', flush=True)
+    print(f'Mock API: http://127.0.0.1:{a.port}/  content port: {a.content_port}', flush=True)
     app.serve_forever()
 
 

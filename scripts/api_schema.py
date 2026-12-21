@@ -31,10 +31,10 @@ LangName = Literal["en", "zh"]
 ChatExecutor = Literal["claude", "codex"]
 ApprovalState = Literal["pending", "allowed", "denied", "expired"]
 Category = Literal[CATEGORIES]
-"""What kind of work a task is (design H1): the card's left icon and the 类型 chip (agent_hub/categories.py)."""
+"""What kind of work a task is (design H1): the card's left icon and the Type chip (agent_hub/categories.py)."""
 CategorySource = Literal["user", "agent", "ai", "title", "repo", "default"]
 """Where the category came from: picked by hand, by the task's agent (set_meta), by the inbox AI pass, a title prefix
-([FE] / [前端] …), the repo side, else 杂项."""
+([FE] / [Backend] …), the repo side, else misc."""
 MetaBy = Literal["user", "agent"]
 """Who set a priority / the tags: the user's own choice is never overwritten by an agent."""
 ReqStatus = Literal["todo", "running", "done"]
@@ -86,7 +86,7 @@ class Project(TypedDict):
     space: NotRequired[str]
     """Space (Jira-style project) key most of its tasks have; MISC when none has one."""
     theme: NotRequired[str | None]
-    """Big theme (大主题, = Jira Initiative) an agent filed the requirement under with link_requirement, e.g. 前端."""
+    """Broad theme (= Jira Initiative) an agent filed the requirement under with link_requirement, e.g. Frontend."""
     theme_manual: NotRequired[bool]
     """The theme was set by hand: agents no longer change it."""
     rid: NotRequired[str]
@@ -95,13 +95,13 @@ class Project(TypedDict):
     rid_aliases: NotRequired[list[str]]
     """Older IDs from spaces the requirement was in before."""
     body: NotRequired[str]
-    """Description (描述) set on the requirement page; empty when none."""
+    """Description set on the requirement page; empty when none."""
     status: NotRequired[ReqStatus]
     """status_manual when set, else derived from its tasks (all done -> done, any started -> running, else todo)."""
     status_manual: NotRequired[ReqStatus | None]
     priority: NotRequired[Priority | None]
     eta: NotRequired[dict[str, str]]
-    """计划完成日期 per category ({"pm": "2026-12-24"}), like Jira's Set PRD / Design / Dev ETA."""
+    """Planned finish date per category ({"pm": "2026-12-24"}), like Jira's Set PRD / Design / Dev ETA."""
 
 
 class ContextUse(TypedDict):
@@ -298,7 +298,7 @@ class Issue(TypedDict):
     """Who set the priority (null when none is set)."""
     tags_source: NotRequired[MetaBy | None]
     estimate: NotRequired[float | None]
-    """估算 (Jira story points), summed per requirement."""
+    """Estimate (Jira story points), summed per requirement."""
     created_at: NotRequired[float | None]
     """When the task was created (hand-made or first edited), else when the board first numbered it (epoch seconds)."""
 
@@ -336,7 +336,7 @@ class InboxSuggestion(TypedDict):
 
 
 class InboxAi(TypedDict):
-    """The last AI pass over 未归类 (POST /api/v2/inbox/classify)."""
+    """The last AI pass over Unsorted (POST /api/v2/inbox/classify)."""
 
     state: Literal['running', 'done', 'failed']
     at: float
@@ -438,9 +438,9 @@ class Board(TypedDict):
     tags: NotRequired[list[Tag]]
     approvals: NotRequired[list[Approval]]
     docs_count: NotRequired[int]
-    """Sidebar 文档 count: docs found in place (copies folded) plus copied docs."""
+    """Sidebar Docs count: docs found in place (copies folded) plus copied docs."""
     activity_24h: NotRequired[list[int]]
-    """Sidebar 近 24 小时 (design S3): board events per local hour of day (0..23) over the last 24 hours."""
+    """Sidebar Last 24 hours (design S3): board events per local hour of day (0..23) over the last 24 hours."""
     events_24h: NotRequired[int]
     """Their total."""
     spaces: NotRequired[list[Space]]
@@ -613,7 +613,7 @@ class CreateDocReply(TypedDict):
 
 
 class DocLinkBody(TypedDict, total=False):
-    """A found doc (f_…) has one place: a new link replaces the old; project_id "inbox" pins it to 未归类;
+    """A found doc (f_…) has one place: a new link replaces the old; project_id "inbox" pins it to Unsorted;
     unlink without a target drops every manual link."""
 
     issue_id: str
@@ -623,11 +623,11 @@ class DocLinkBody(TypedDict, total=False):
 
 # ---- docs space (design D1, docs/api-v2.md "Docs space") ------------------------------------------------
 DocType = Literal["prd", "meeting", "codex_review", "report", "design", "spec", "progress"]
-"""PRD · 会议纪要 · Codex 评审 · 报告 · 设计稿 · 规格 · 进度页 (by path, docs/design-d1.md)."""
+"""PRD · meeting minutes · Codex review · report · design · spec · progress page (by path, docs/design-d1.md)."""
 
 
 class DocAuthor(TypedDict):
-    """The session that first wrote the file; name '你' and empty ids when no agent wrote it."""
+    """The session that first wrote the file; name 'you' and empty ids when no agent wrote it."""
 
     name: str
     model: str
@@ -678,7 +678,7 @@ class DocScanState(TypedDict):
 
 
 class DocGroup(TypedDict):
-    """One requirement in the tree; project_id null = 未归类 (one group per space, after the requirements)."""
+    """One requirement in the tree; project_id null = Unsorted (one group per space, after the requirements)."""
 
     project_id: str | None
     key: str
@@ -784,7 +784,7 @@ class BlogCounts(TypedDict):
 
 
 class BlogDaily(TypedDict):
-    """「今天 agent 做了什么」: one per local day with activity."""
+    """"What the agents did today": one per local day with activity."""
 
     kind: Literal["daily"]
     id: str
