@@ -77,3 +77,16 @@ describe('spaces (project switcher)', () => {
     expect(spaceCrumb(withSpaces, '')).toBe('全部项目');
   });
 });
+
+describe('unnamed requirements', () => {
+  it('show 未命名需求 until named (with the ticket key when there is one)', async () => {
+    const { projectName, projectUnnamed } = await import('./board');
+    const p = (title: string, key = '') => ({ id: 'p_1', key, title }) as Parameters<typeof projectName>[0];
+    expect(projectName(p(''))).toBe('未命名需求');
+    expect(projectUnnamed(p('  '))).toBe(true);
+    expect(projectName(p('', 'ACME-7'))).toBe('ACME-7 未命名需求');
+    expect(projectName(p('看板', 'ACME-7'))).toBe('ACME-7 看板');
+    expect(projectUnnamed(p('看板'))).toBe(false);
+    expect(projectName(undefined)).toBe('未归类');
+  });
+});

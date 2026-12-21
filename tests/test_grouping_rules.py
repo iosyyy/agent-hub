@@ -70,6 +70,9 @@ class GroupingTest(unittest.TestCase):
         g = group([root, c1, c2], PREFIXES)
         pid = issue_of(g, root)['project_id']
         self.assertEqual(g['projects'][pid]['source'], 'auto:spawn')
+        # no name copied from a conversation's title: the agent working in it names it; the evidence keeps the root
+        self.assertEqual(g['projects'][pid]['title'], '')
+        self.assertIn('coordinator', g['projects'][pid]['evidence'])
         self.assertEqual(issue_of(g, c1)['project_id'], pid)
         self.assertEqual(issue_of(g, c2)['project_id'], pid)
 

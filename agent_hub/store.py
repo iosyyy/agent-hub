@@ -103,6 +103,8 @@ SCHEMA = [
     # v10: who named a task ('user' typed it, 'agent' named a task created without a title); the agent never
     # overwrites a title the user typed
     lambda db: _add_col(db, 'issue', 'title_by', 'TEXT'),
+    # v11: who named a requirement ('user' by hand, 'agent' for one the board grouped without a name of its own)
+    lambda db: _add_col(db, 'project', 'title_by', 'TEXT'),
 ]
 
 
@@ -514,7 +516,8 @@ class Store:
         if archived is not None:
             self.db.execute('UPDATE project SET archived=? WHERE id=?', (int(bool(archived)), project_id))
         if title is not None:
-            self.db.execute('UPDATE project SET title_manual=? WHERE id=?', (title or None, project_id))
+            self.db.execute('UPDATE project SET title_manual=?, title_by=? WHERE id=?',
+                            (title or None, 'user' if title else None, project_id))
         self._bump()
 
     def _ensure_issue(self, issue_id):
@@ -755,7 +758,10 @@ class Store:
         with self.tx() as db:
             for p in projects:
                 db.execute('INSERT INTO project(id, key, title, source, evidence, root_native_id, created_at, last_seen_at) '
-                           'VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET key=excluded.key, title=excluded.title, '
+                           # a requirement grouped without a name of its own (title '') keeps the title an older
+                           # build stored, until an agent or the user names it
+                           'VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET key=excluded.key, '
+                           "title=CASE WHEN excluded.title='' THEN project.title ELSE excluded.title END, "
                            'source=excluded.source, evidence=excluded.evidence, root_native_id=excluded.root_native_id, '
                            'last_seen_at=excluded.last_seen_at',
                            (p['id'], p.get('key') or '', p.get('title') or '', p.get('source') or '', p.get('evidence') or '',

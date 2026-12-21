@@ -198,8 +198,18 @@ export const projectById = (b: Board | undefined, id: string | null | undefined)
 export const issueById = (b: Board | undefined, id: string | null | undefined): Issue | undefined =>
   id ? b?.issues.find((i) => i.id === id) : undefined;
 /** A requirement's name: its ticket key before the title, unless the title already starts with it. */
-export const projectName = (p: Project | undefined) =>
-  p ? (p.key && !p.title.trimStart().toUpperCase().startsWith(p.key.toUpperCase()) ? `${p.key} ${p.title}` : p.title) : '未归类';
+/** A requirement the board grouped without a name of its own shows this until an agent or the user names it. */
+export const UNNAMED_REQ = '未命名需求';
+
+/** True when the requirement has no name yet (projectName then answers 未命名需求). */
+export const projectUnnamed = (p: Project | undefined) => !!p && !(p.title ?? '').trim();
+
+export const projectName = (p: Project | undefined) => {
+  if (!p) return '未归类';
+  const t = (p.title ?? '').trim();
+  if (!t) return p.key ? `${p.key} ${UNNAMED_REQ}` : UNNAMED_REQ;
+  return p.key && !t.toUpperCase().startsWith(p.key.toUpperCase()) ? `${p.key} ${t}` : t;
+};
 
 export function issuePrs(i: Issue): Pr[] {
   const out: Pr[] = [];

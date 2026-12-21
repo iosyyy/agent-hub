@@ -187,7 +187,7 @@ def _projects(st):
 
 
 def project_title(p):
-    return p.get('title_manual') or p.get('title') or p.get('id')
+    return p.get('title_manual') or p.get('title') or '未命名需求'
 
 
 def project_space(st, pid):
@@ -335,13 +335,24 @@ def claim(st, session, issue=None, requirement=None, new_requirement=None, theme
         row = _upsert(st, sid, agent, now, **fields)
     st._bump()
     out = claim_json(st, row)
+    notes = []
     if iid and untitled(st, iid):
-        out['note'] = TITLE_ASK.format(task=out['issue_key'] or iid)
+        notes.append(TITLE_ASK.format(task=out['issue_key'] or iid))
+    from . import hierarchy as H
+    pid = out.get('requirement_id') or (task_project(st, sid, iid) if iid else None)
+    if pid and H.requirement_untitled(st, pid):
+        notes.append(REQ_TITLE_ASK.format(task=out['issue_key'] or iid or ''))
+    if notes:
+        out['note'] = ''.join(notes)
     return out
 
 
 TITLE_ASK = ('这个任务还没有标题：读完说明后先用 set_meta 给它起一个简短中文标题（task={task}，title=<不超过 20 字>；'
              '或 hub meta --task {task} --title "<标题>"），再开始干活。')
+
+
+REQ_TITLE_ASK = ('这个任务所在的需求还没有名字：读懂这件事要做什么后，用 set_meta 的 requirement_title 给它起一个简短中文名称'
+                 '（或 hub meta --task {task} --requirement-title "<名称>"）；用户起过的名字不会被改。')
 
 
 def untitled(st, iid):
@@ -408,16 +419,29 @@ def my_issue(st, session, task=None):
     return iid
 
 
-def set_meta(st, session, task=None, category=None, priority=None, tags=None, title=None):
-    """The agent picks its task's title / category / priority / tags (agent_hub.hierarchy.agent_meta: the user's own
-    choices are kept). Returns that reply plus issue_key."""
+def set_meta(st, session, task=None, category=None, priority=None, tags=None, title=None, requirement_title=None):
+    """The agent picks its task's title / category / priority / tags and names the requirement the task is in
+    (agent_hub.hierarchy.agent_meta: the user's own choices are kept). Returns that reply plus issue_key."""
     from . import hierarchy as H
     if not norm_session(session) and not task:
         raise ValueError('不知道是哪个对话：请给 --session（或 task）')
     iid = my_issue(st, session, task)
-    out = H.agent_meta(st, iid, category=category, priority=priority, tags=tags, title=title)
+    pid = task_project(st, session, iid) if requirement_title is not None else None
+    out = H.agent_meta(st, iid, category=category, priority=priority, tags=tags, title=title,
+                       requirement_title=requirement_title, project_id=pid)
     out['issue_key'] = issue_label(st, iid)
     return out
+
+
+def task_project(st, session, iid):
+    """The requirement a task is in: the session's claim when it filed itself, else the task's (manual first)."""
+    sid = norm_session(session)
+    c = st.db.execute('SELECT project_id FROM agent_claim WHERE session=? AND issue_id=?', (sid, iid)).fetchone() \
+        if sid else None
+    if c and c['project_id']:
+        return c['project_id']
+    r = st.db.execute('SELECT project_id, project_manual FROM issue WHERE id=?', (iid,)).fetchone()
+    return (r['project_manual'] or r['project_id']) if r else None
 
 
 def release(st, session):

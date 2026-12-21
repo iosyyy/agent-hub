@@ -39,7 +39,8 @@ SERVER_INFO = {'name': 'agent-hub', 'title': 'Agent Hub', 'version': __version__
 INSTRUCTIONS = ('Agent Hub 是这台机器上的 agent 看板。先用 whoami（或 get_context）看你属于哪个任务；还没归到需求就用 '
                 'link_requirement 自己归类（选本空间已有的需求，都不合适就 new_requirement 起一个简短中文标题）；用 set_meta 给任务定'
                 '类别（category）、优先级（priority）和标签（tags，优先用已有标签）；你接手（认领或被派发）的任务还没有标题时，'
-                '先用 set_meta 的 title 给它起一个简短中文标题（用户写的标题不会被改）；每轮结束前用 '
+                '先用 set_meta 的 title 给它起一个简短中文标题（用户写的标题不会被改），所在需求还没有名字时用 requirement_title '
+                '给需求起名；每轮结束前用 '
                 'set_status 写一句中文进度；report_progress 写进度页（每个真实步骤一行）；add_doc 把设计稿或报告挂到任务上；'
                 'board_overview / list_tasks / get_task 看各个面板；空下来可以用 list_unclaimed 找没人认领的待办，用 claim_task '
                 '认领（只是建议，不会自动派发）；start_run 只会提交派发申请，用户在看板上点批准后才开始，不会自动花钱。')
@@ -233,6 +234,7 @@ TOOLS = [
                     '都不合适就起 1–3 个简短中文标签）。用户手动设过的字段（包括用户写的标题）保留不改（回复里的 kept）。类别：'
                     + K.menu() + '。',
      'inputSchema': _obj({'title': {**S, 'description': '简短中文标题（不超过 20 字）；只在任务还没有标题、或标题是 agent 起的时生效'},
+                          'requirement_title': {**S, 'description': '给这个任务所在的需求起名（需求还没有名字时）；用户起的名字不会被改'},
                           'category': {'type': 'string', 'enum': list(K.CATEGORIES)},
                           'priority': PRIO, 'tags': {'type': 'array', 'items': S, 'maxItems': 6},
                           'task': {**S, 'description': '任务 ID（如 HUB-1）；不给 = 这个对话的任务'}, 'session': S})},
@@ -445,7 +447,8 @@ class Tools:
             if path.endswith('/meta'):
                 return {'meta': CL.set_meta(st, body.get('session'), task=body.get('task'), category=body.get('category'),
                                             priority=body.get('priority'), tags=body.get('tags'),
-                                            title=body.get('title'))}
+                                            title=body.get('title'),
+                                            requirement_title=body.get('requirement_title'))}
             return {'claim': CL.claim(st, body['session'], issue=body.get('issue'), requirement=body.get('requirement'),
                                       new_requirement=body.get('new_requirement'), theme=body.get('theme'),
                                       agent=body.get('agent') or '', force=bool(body.get('force')))}
@@ -510,10 +513,11 @@ class Tools:
                                                    'theme': a.get('theme'), 'agent': self.agent()})
 
     def set_meta(self, a):
-        if not any(a.get(k) not in (None, '', []) for k in ('title', 'category', 'priority', 'tags')):
-            raise ToolError('要给 title、category、priority、tags 里至少一个')
+        keys = ('title', 'requirement_title', 'category', 'priority', 'tags')
+        if not any(a.get(k) not in (None, '', []) for k in keys):
+            raise ToolError('要给 title、requirement_title、category、priority、tags 里至少一个')
         body = {'session': self.session(a) if not a.get('task') else (a.get('session') or ''),
-                **{k: a[k] for k in ('task', 'title', 'category', 'priority', 'tags') if a.get(k) not in (None, '', [])}}
+                **{k: a[k] for k in ('task',) + keys if a.get(k) not in (None, '', [])}}
         return self.write_claim('/api/v2/claims/meta', body)
 
     def list_unclaimed(self, a):

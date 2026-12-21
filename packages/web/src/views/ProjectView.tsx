@@ -9,7 +9,7 @@ import { ActivityList } from '@/features/hierarchy/Activity';
 import { CategoryChip, StatusChip } from '@/features/hierarchy/bits';
 import { useIssuePickers } from '@/features/issues/pickers';
 import { patchProject } from '@/lib/api';
-import { DOC_KIND, handlingWorkspace, issueById, issuePrs, PRIORITIES, projectById, projectName, RELATION_LABEL, taskId } from '@/lib/board';
+import { DOC_KIND, handlingWorkspace, issueById, issuePrs, PRIORITIES, projectById, projectName, projectUnnamed, RELATION_LABEL, taskId } from '@/lib/board';
 import { CATEGORIES, categoryOf, catLong, estimateSum, fmtNum, isOverdue, linkedOutside, progressOf, reqDescription, reqId, themeColor, themeTree } from '@/lib/hierarchy';
 import { useAction } from '@/lib/mutations';
 import { useBoard } from '@/lib/queries';
@@ -168,7 +168,7 @@ function ReqMain({ board, p, fixture }: { board: Board; p: Project; fixture: boo
           />
         ) : (
           <h1 title="点一下改名" onClick={() => setRename(p.title)}>
-            {projectName(p)}
+            {projectUnnamed(p) ? <span className="untitled">{projectName(p)}</span> : projectName(p)}
           </h1>
         )}
         <FixtureTag on={fixture} />

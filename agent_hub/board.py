@@ -396,7 +396,9 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
     for pid, gp in g['projects'].items():
         its = [i for i in issues if i['project_id'] == pid]
         pm = project_manual.get(pid) or {}
-        title = pm.get('title') or gp['title']
+        # a requirement the board grouped without a name (a spawn tree) is 未命名 until named; an older build's stored
+        # title (auto_title) is kept until then
+        title = pm.get('title') or gp['title'] or pm.get('auto_title') or ''
         if gp['source'] == 'auto:ticket' and not pm.get('title') and its:
             # name a ticket project after its first real conversation: one that names the ticket, not a Codex run
             def rank(i):

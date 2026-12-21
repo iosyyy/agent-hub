@@ -289,6 +289,58 @@ class UntitledTasks(unittest.TestCase):
         self.assertNotIn('note', CL.claim(self.st, 'sess-untitled-1', issue=iid))
 
 
+class RequirementNames(unittest.TestCase):
+    """A requirement the board grouped without a name is named by the agent working in it; a hand-set name wins."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.st = Store(os.path.join(self.tmp.name, 'hub.db'))
+        self.st.save_snapshot([{'id': 'p_spawn', 'title': '', 'source': 'auto:spawn', 'evidence': '派生树'},
+                               {'id': 'p_ACME-7', 'key': 'ACME-7', 'title': 'ACME-7', 'source': 'auto:ticket'}],
+                              [{'id': 'i_a', 'title': '前端部分', 'project_id': 'p_spawn'},
+                               {'id': 'i_t', 'title': 'ACME-7 修登录', 'project_id': 'p_ACME-7'}], [])
+
+    def tearDown(self):
+        self.st.close()
+        self.tmp.cleanup()
+
+    def name(self, pid):
+        return dict(self.st.db.execute('SELECT title, title_manual, title_by FROM project WHERE id=?', (pid,)).fetchone())
+
+    def test_unnamed_requirement_is_asked_for_and_named_by_the_agent(self):
+        self.assertIn('requirement_title', H.missing(self.st, 'i_a', 'p_spawn'))
+        self.assertNotIn('requirement_title', H.missing(self.st, 'i_t', 'p_ACME-7'))   # a ticket keeps its name
+        ask = RC.meta_ask(self.st, 's1', ['requirement_title'], 'hub')
+        self.assertIn('requirement_title', ask)
+        self.assertIn('--requirement-title', ask)
+        out = CL.set_meta(self.st, 'sess-r1', task='i_a', requirement_title='  看板 本地工作台 ')
+        self.assertEqual((out['set'], out['requirement_title']), (['requirement_title'], '看板 本地工作台'))
+        self.assertEqual(self.name('p_spawn')['title_by'], 'agent')
+        self.assertNotIn('requirement_title', H.missing(self.st, 'i_a', 'p_spawn'))
+        # the next build does not take the name away
+        self.st.save_snapshot([{'id': 'p_spawn', 'title': '', 'source': 'auto:spawn'}], [], [])
+        self.assertEqual(self.name('p_spawn')['title_manual'], '看板 本地工作台')
+
+    def test_a_name_the_user_set_is_never_replaced(self):
+        self.st.set_project('p_spawn', title='我起的名字')
+        out = CL.set_meta(self.st, 'sess-r1', task='i_a', requirement_title='agent 的名字')
+        self.assertEqual((out['set'], out['kept']), ([], ['requirement_title']))
+        self.assertEqual(self.name('p_spawn')['title_manual'], '我起的名字')
+
+    def test_claim_asks_to_name_the_requirement(self):
+        c = CL.claim(self.st, 'sess-r2', issue='i_a')
+        self.assertIn('需求还没有名字', c['note'])
+        self.assertEqual(c['requirement'], '')                                  # no claim of a requirement yet
+        with self.assertRaises(ValueError):
+            CL.set_meta(self.st, 'sess-r2', task='i_a', requirement_title='   ')
+
+    def test_existing_auto_requirement_keeps_its_old_title_until_named(self):
+        self.st.save_snapshot([{'id': 'p_old', 'title': '请接手 X 的聊天…', 'source': 'auto:spawn'}], [], [])
+        self.st.save_snapshot([{'id': 'p_old', 'title': '', 'source': 'auto:spawn'}], [], [])   # a newer build
+        self.assertEqual(self.name('p_old')['title'], '请接手 X 的聊天…')
+        self.assertFalse(H.requirement_untitled(self.st, 'p_old'))
+
+
 class InboxAiCategories(unittest.TestCase):
     def test_categorize_only_items_keep_their_category_and_no_action(self):
         b = {'now': 1, 'projects': [{'id': 'p_1', 'title': 'x'}],

@@ -593,6 +593,7 @@ export type AgentMetaBody = {
   session: string;
   task?: string;
   title?: string;
+  requirement_title?: string;
   category?: Category;
   priority?: Priority;
   tags?: string[];

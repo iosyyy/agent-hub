@@ -28,7 +28,7 @@ DATE_RX = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 MAX_THEME = 40
 MAX_BODY = 4000
 MAX_TAGS = 6
-MISSING_LABEL = {'title': '标题', 'requirement': '需求', 'category': '类别', 'priority': '优先级', 'tags': '标签'}
+MISSING_LABEL = {'title': '标题', 'requirement': '需求', 'requirement_title': '需求名称', 'category': '类别', 'priority': '优先级', 'tags': '标签'}
 RID_RX = re.compile(r'^([A-Za-z][A-Za-z0-9]{0,9})-[Rr](\d+)$')
 
 
@@ -147,14 +147,14 @@ def derived_status(issues):
 MAX_TITLE = 80
 
 
-def agent_meta(st, iid, category=None, priority=None, tags=None, title=None):
+def agent_meta(st, iid, category=None, priority=None, tags=None, title=None, requirement_title=None, project_id=None):
     """An agent sets its task's title / category / priority / tags (any of them). A field the user set by hand is
     kept: a title the user typed (title_by 'user', or a manual title from before title_by existed) is never replaced.
     Returns {issue_id, set: [field], kept: [field], title, category, priority, tags: [name]}. Raises Missing /
     ValueError."""
     M._need_issue(st, iid)
-    if category is None and priority is None and tags is None and title is None:
-        raise ValueError('要给 title、category、priority、tags 里至少一个')
+    if category is None and priority is None and tags is None and title is None and requirement_title is None:
+        raise ValueError('要给 title、requirement_title、category、priority、tags 里至少一个')
     if title is not None:
         if not isinstance(title, str) or not ' '.join(title.split()):
             raise ValueError('title 不能为空')
@@ -173,6 +173,12 @@ def agent_meta(st, iid, category=None, priority=None, tags=None, title=None):
         names = list(dict.fromkeys(' '.join(t.split()) for t in tags if t and t.strip()))[:MAX_TAGS]
     own = M.owner(st, iid)
     done, kept = [], []
+    req_name = None
+    if requirement_title is not None:
+        if not project_id:
+            raise ValueError('这个任务还没有归到需求：先用 link_requirement 归类（新需求直接起名）')
+        changed, req_name = agent_requirement_title(st, project_id, requirement_title)
+        (done if changed else kept).append('requirement_title')
     if title is not None:
         t = st.db.execute('SELECT title_manual, title_by, created_by FROM issue WHERE id=?', (iid,)).fetchone()
         if t['title_by'] == 'user' or (t['title_manual'] and t['title_by'] != 'agent'):
@@ -220,8 +226,34 @@ def agent_meta(st, iid, category=None, priority=None, tags=None, title=None):
                                                   'WHERE it.issue_id=? ORDER BY it.created_at, t.name', (iid,))]
     return {'issue_id': iid, 'set': done, 'kept': kept, 'title': r['title'] or '', 'category': r['category'],
             'priority': r['priority'],
-            'tags': tag_names,
+            'tags': tag_names, **({'requirement_title': req_name} if req_name is not None else {}),
             **({'note': '用户手动设过的保留不改：' + '、'.join(MISSING_LABEL[k] for k in kept)} if kept else {})}
+
+
+def requirement_untitled(st, pid):
+    """A requirement with no name yet (the board grouped it without one, nobody has named it)."""
+    if not pid:
+        return False
+    r = st.db.execute('SELECT title, title_manual FROM project WHERE id=?', (pid,)).fetchone()
+    return r is not None and not (r['title_manual'] or r['title'] or '').strip()
+
+
+def agent_requirement_title(st, pid, title):
+    """An agent names the requirement its task is in. A name the user set by hand (title_by 'user', or a manual title
+    from before title_by existed) is kept; the agent may rename one it named itself. Returns (set, kept, name)."""
+    if not isinstance(title, str) or not ' '.join(title.split()):
+        raise ValueError('requirement_title 不能为空')
+    title = ' '.join(title.split())
+    if len(title) > MAX_TITLE:
+        raise ValueError(f'requirement_title 太长（上限 {MAX_TITLE} 字）')
+    r = st.db.execute('SELECT title, title_manual, title_by FROM project WHERE id=?', (pid,)).fetchone()
+    if r is None:
+        raise Missing(f'没有这个需求：{pid}')
+    if r['title_by'] == 'user' or (r['title_manual'] and r['title_by'] != 'agent'):
+        return False, r['title_manual'] or r['title'] or ''
+    st.db.execute('UPDATE project SET title_manual=?, title_by=? WHERE id=?', (title, 'agent', pid))
+    st._bump()
+    return True, title
 
 
 def missing(st, iid, project_id=None):
@@ -233,6 +265,8 @@ def missing(st, iid, project_id=None):
         out.append('title')
     if not project_id:
         out.append('requirement')
+    elif requirement_untitled(st, project_id):
+        out.append('requirement_title')
     r = st.db.execute('SELECT category, category_by, priority FROM issue WHERE id=?', (iid,)).fetchone()
     if not r or not r['category'] or r['category_by'] not in ('user', 'agent'):
         out.append('category')

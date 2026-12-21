@@ -256,8 +256,10 @@ def group(records, prefixes, manual=None, pr_titles=None, default_branches=DEFAU
         if not rel:
             continue
         if rk not in place and len(rel) >= 2:
-            pid = ensure_project('p_' + short_id(root), '', root.title, 'auto:spawn',
-                                 f'派生树：{len(rel)} 个相关子对话', root=rk)
+            # no name of its own: a conversation's title is often a truncated prompt. The agent working in it names
+            # it (set_meta requirement_title); the evidence says where it came from
+            pid = ensure_project('p_' + short_id(root), '', '', 'auto:spawn',
+                                 f'派生树：{len(rel)} 个相关子对话（根：「{_trim(root.title)}」）', root=rk)
             new_issue(root, pid, 'spawn', f'派生树的根（{len(rel)} 个相关子对话）')
         root_issue = (place.get(rk) or {}).get('issue')
         root_pid = issues[root_issue]['project_id'] if root_issue else None

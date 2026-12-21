@@ -329,7 +329,14 @@ and placement through hooks, and agents can see every board and claim work.
   category, priority, tags, note?}}`. Untitled tasks: `POST /api/v2/issues` accepts an empty title; the task shows
   未命名 until the agent that takes it (claim, `list_unclaimed` pick, or a dispatched run) names it — the claim reply's
   `note`, the runner prompt and the hook note ask for `set_meta title` first. The agent may rename a title it set; a
-  title the user typed (`issue.title_by = 'user'`, or any older manual title) is never replaced. The task is `task` when given, else the session's claimed task, else the task it sat in
+  title the user typed (`issue.title_by = 'user'`, or any older manual title) is never replaced.
+- Requirement names are written by an agent, not copied from a conversation: a requirement the board groups from a
+  spawn tree starts with no name (`project.title` '', shown 未命名需求; its evidence names the root conversation).
+  The agent working in it names it with `set_meta requirement_title` (CLI `hub meta --requirement-title`, HTTP
+  `claims/meta {requirement_title}`); the hook note, the Stop nudge and the claim reply ask for it while it is missing.
+  `link_requirement new_requirement=…` already names new ones. A name the user set (`project.title_by = 'user'`, or
+  any older manual title) is never replaced. Ticket requirements keep their ticket key and title. A requirement an
+  older build already titled keeps that title until someone names it (the snapshot never blanks a stored title). The task is `task` when given, else the session's claimed task, else the task it sat in
   at the last build. Categories: pm / design / data / backend / frontend / qa / ops / docs / research / bug /
   refactor / security / misc (labels PM 设计 数据 后端 前端 测试 运维 文档 调研 修 bug 重构 安全 杂项; agent_hub/categories.py).
   Tags are names: an existing tag is reused (case-insensitive), a new one is created; at most 6. A field the user set

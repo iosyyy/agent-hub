@@ -100,12 +100,14 @@ def meta_ask(st, sid, missing, hub_bin):
     """One or two lines asking for the missing title / category / priority / tags ('' when none is missing)."""
     from .. import categories as K
     from .. import hierarchy as H
-    want = [k for k in missing if k in ('title', 'category', 'priority', 'tags')]
+    want = [k for k in missing if k in ('title', 'requirement_title', 'category', 'priority', 'tags')]
     if not want:
         return ''
     parts = []
     if 'title' in want:
         parts.append('title=<这个任务还没有标题：读完说明后先起一个简短中文标题，不超过 20 字>')
+    if 'requirement_title' in want:
+        parts.append('requirement_title=<你的任务所在的需求还没有名字：起一个简短中文名称，说清这件事要做什么>')
     if 'category' in want:
         parts.append(f'category=<类别：{K.menu()}>')
     if 'priority' in want:
@@ -113,7 +115,7 @@ def meta_ask(st, sid, missing, hub_bin):
     if 'tags' in want:
         have = H.top_tags(st, 8)
         parts.append('tags=<1–3 个标签' + ('，优先用已有的：' + '、'.join(have) if have else '') + '；都不合适就起简短中文标签>')
-    flags = ' '.join(f'--{k} "…"' for k in want)
+    flags = ' '.join(f'--{k.replace("_", "-")} "…"' for k in want)
     return (f'还缺{"、".join(H.MISSING_LABEL[k] for k in want)}：请用 MCP 工具 set_meta（session={sid}）自己定：'
             + '；'.join(parts) + f'。没有 MCP 时：{hub_bin} meta --session {sid} {flags}。用户手动设过的不会被改。')
 
@@ -140,7 +142,8 @@ def context_text(board, entry, st, hub_bin, sid=''):
     ask = meta_ask(st, sid, miss, hub_bin)
     if pid:
         p = next((x for x in board.get('projects') or [] if x['id'] == pid), {})
-        text = (f'[Agent Hub] 你的任务 {lab}「{title}」现在归在需求「{p.get("title") or pid}」'
+        pname = p.get('title') or '未命名需求'
+        text = (f'[Agent Hub] 你的任务 {lab}「{title}」现在归在需求「{pname}」'
                 f'（{(i.get("membership") or {}).get("evidence") or "看板"}）。每轮结束前用 MCP 工具'
                 f' set_status 写一句中文进度和 progress（如 "60" 或 "3/5"）（session={sid}）。')
         return f'has:{iid}:{pid}{mkey}', text + ('\n' + ask if ask else '')
@@ -251,7 +254,7 @@ def stop_nudge(st, row):
     rest = [k for k in miss if k != 'requirement']
     if rest:
         asks.append(f'用 set_meta 定{"、".join(H.MISSING_LABEL[k] for k in rest)}（或 {hub_bin} meta --session {sid} '
-                    + ' '.join(f'--{k} "…"' for k in rest) + '；标签优先用已有的）')
+                    + ' '.join(f'--{k.replace("_", "-")} "…"' for k in rest) + '；标签优先用已有的）')
     return (f'[Agent Hub] 结束前请补上这个任务还缺的{"、".join(H.MISSING_LABEL[k] for k in miss)}（session={sid}）：'
             + '；'.join(asks) + '。做完后最后一条消息仍是你给用户的回答（原样重复），不要提这些。')
 
@@ -289,7 +292,8 @@ def meta_post(m, body):
         raise W.WriteError(400, '缺少 session（哪个对话）或 task')
     return {'meta': _wrap(lambda: CL.set_meta(st, sid, task=body.get('task'), category=body.get('category'),
                                               priority=body.get('priority'), tags=body.get('tags'),
-                                              title=body.get('title')))}
+                                              title=body.get('title'),
+                                              requirement_title=body.get('requirement_title')))}
 
 
 def release_post(m, body):

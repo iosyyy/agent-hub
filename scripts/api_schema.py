@@ -542,6 +542,8 @@ class AgentMetaBody(TypedDict):
     session: str
     task: NotRequired[str]
     title: NotRequired[str]
+    requirement_title: NotRequired[str]
+    """Names the requirement the task is in (one the board grouped without a name); a user-set name is kept."""
     category: NotRequired[Category]
     priority: NotRequired[Priority]
     tags: NotRequired[list[str]]

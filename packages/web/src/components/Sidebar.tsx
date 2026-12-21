@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { ThemeLabel } from '@/features/hierarchy/bits';
-import { agentMark, type AgentVendor, AV_B, ciOf, issuePrs, needsMe, profileLetter, projectName } from '@/lib/board';
+import { agentMark, type AgentVendor, AV_B, ciOf, issuePrs, needsMe, profileLetter, projectName, projectUnnamed } from '@/lib/board';
 import { useDocCounts } from '@/lib/queries';
 import { useUrlState } from '@/lib/url-state';
 
@@ -105,7 +105,7 @@ function ReqCard({ p, issues, active }: { p: Project; issues: Issue[]; active: b
     <a className={active ? 'reqc on' : 'reqc'} href={`/project?id=${encodeURIComponent(p.id)}`} title={name} aria-current={active ? 'page' : undefined}>
       <span className="rt">
         <ThemeLabel theme={p.theme} />
-        <span className="rn">{name}</span>
+        <span className={projectUnnamed(p) ? 'rn untitled' : 'rn'}>{name}</span>
         <span className="rc" aria-label={`${done} / ${total} 个任务完成`}>
           {done}/{total}
         </span>
