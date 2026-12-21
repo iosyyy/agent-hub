@@ -279,7 +279,7 @@ class Mock:
             {
                 'ts': t,
                 'kind': 'system',
-                'text': f'开始：{r["model"]} · 权限 {r["permission_mode"]} · 预算 ${r["budget_usd"]}',
+                'text': f'开始：{r["model"]} · 权限 {r["permission_mode"]} · 预算 ' + (f'${r["budget_usd"]}' if r['budget_usd'] else '不限'),
             },
             {'ts': t + 5, 'kind': 'text', 'text': '先读任务说明和相关文件。'},
             {'ts': t + 9, 'kind': 'tool', 'text': 'Read web/js/views/panel.js'},
@@ -350,7 +350,7 @@ class Mock:
                 if not r:
                     continue
                 if r['state'] == 'running':
-                    r['cost_usd'] = round(min(r['budget_usd'], r['cost_usd'] + 0.03), 2)
+                    r['cost_usd'] = round(min(r['budget_usd'] or 1e9, r['cost_usd'] + 0.03), 2)
                     log = self.logs.setdefault(r['id'], [])
                     if len(log) < 60:
                         n = len(log)
@@ -597,7 +597,7 @@ class Mock:
                     out['run'] = self.start_run(
                         i,
                         body['profile'],
-                        float(body.get('budget_usd') or 3),
+                        (float(body['budget_usd']) if body.get('budget_usd') else None),
                         body.get('permission_mode') or 'acceptEdits',
                         body.get('repo'),
                     )
@@ -720,7 +720,7 @@ class Mock:
             r = self.start_run(
                 i,
                 body.get('profile'),
-                float(body.get('budget_usd') or 3),
+                (float(body['budget_usd']) if body.get('budget_usd') else None),
                 body.get('permission_mode') or 'acceptEdits',
                 body.get('repo'),
             )
@@ -1025,7 +1025,7 @@ class Mock:
             run = None
             if seg[2] == 'approve':
                 budget = body.get('budget_usd', r.get('budget_usd'))
-                if not isinstance(budget, (int, float)) or isinstance(budget, bool) or budget <= 0:
+                if budget is not None and (not isinstance(budget, (int, float)) or isinstance(budget, bool) or budget <= 0):
                     raise ApiErr(400, 'budget_usd 要填数字（美元）')
                 try:
                     run = self.start_run(i, r['profile'], float(budget), body.get('permission_mode') or 'acceptEdits')

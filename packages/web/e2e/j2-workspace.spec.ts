@@ -139,6 +139,12 @@ for (const skin of SKINS) {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
+    // the mock's run may have finished during earlier specs: a message keeps it working (queued when it still is)
+    const kick = await page.request.post('/api/v2/runs/r_hub12a/message', {
+      headers: { 'X-Agent-Hub': '1' },
+      data: { text: '继续' },
+    });
+    expect(kick.ok()).toBe(true);
     const errors = await open(page, skin, `/worktrees/view?wid=${WID}&tab=chat`);
     const pane = page.locator('aside.chat.livechat');
     await expect(pane).toBeVisible();
