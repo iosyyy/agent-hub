@@ -7,7 +7,7 @@ const SCRIPT_PATHS = ['/vendor/danmaku.dom.min.js', new URL('../../src/vendor/da
 
 export const band = document.createElement('div');
 band.className = 'dm';
-band.setAttribute('aria-label', '重要进展弹幕');
+band.setAttribute('aria-label', 'Ticker of major progress');
 band.setAttribute('role', 'marquee');
 
 let dm = null;

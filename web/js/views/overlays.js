@@ -21,17 +21,17 @@ function localResults(q) {
     const p = projectById(i.project_id);
     const branches = i.workspaces.map((w) => w.branch).join(' ');
     if (has(i.title, i.key, branches, i.needs)) {
-      out.push({ kind: 'issue', id: i.id, title: i.title, sub: `${p ? p.key || p.title : '未归类'} · ${colLabel(i.column)}`, type: i.type, href: `#/i/${encodeURIComponent(i.id)}` });
+      out.push({ kind: 'issue', id: i.id, title: i.title, sub: `${p ? p.key || p.title : 'Unsorted'} · ${colLabel(i.column)}`, type: i.type, href: `#/i/${encodeURIComponent(i.id)}` });
     }
   }
   for (const p of projects()) {
-    if (has(p.key, p.title)) out.push({ kind: 'project', id: p.id, title: projectName(p), sub: `${p.issue_count ?? 0} 个任务`, href: `#/p/${encodeURIComponent(p.id)}` });
+    if (has(p.key, p.title)) out.push({ kind: 'project', id: p.id, title: projectName(p), sub: `${p.issue_count ?? 0} tasks`, href: `#/p/${encodeURIComponent(p.id)}` });
   }
   for (const pr of state.board ? state.board.prs : []) {
     if (has(pr.title, prLabel(pr), pr.branch)) out.push({ kind: 'pr', id: pr.url, title: `${prLabel(pr)} ${pr.title}`, sub: pr.branch || '', href: pr.url, ext: true });
   }
   for (const d of allDocs()) {
-    if (has(d.title, d.kind)) out.push({ kind: 'doc', id: d.id, title: d.title, sub: DOC_KIND[d.kind] || d.kind || '文档', href: `#/d/${encodeURIComponent(d.id)}` });
+    if (has(d.title, d.kind)) out.push({ kind: 'doc', id: d.id, title: d.title, sub: DOC_KIND[d.kind] || d.kind || 'Doc', href: `#/d/${encodeURIComponent(d.id)}` });
   }
   return out;
 }
@@ -55,10 +55,10 @@ function mergeRemote(local) {
 }
 
 const GROUPS = [
-  ['issue', '任务'],
-  ['project', '需求'],
+  ['issue', 'Tasks'],
+  ['project', 'Requirement'],
   ['pr', 'PR'],
-  ['doc', '文档'],
+  ['doc', 'Doc'],
 ];
 
 export function paletteItems() {
@@ -67,11 +67,11 @@ export function paletteItems() {
   const cap = q ? 8 : 5;
   const groups = GROUPS.map(([k, l]) => [l, res.filter((r) => r.kind === k).slice(0, cap)]).filter(([, xs]) => xs.length);
   const actions = [
-    { kind: 'action', id: 'new', title: q ? `＋ 新建任务：“${q.length > 24 ? q.slice(0, 24) + ' …' : q + ' …'}”` : '＋ 新建任务', sub: 'C' },
-    { kind: 'action', id: 'new-project', title: q ? `＋ 新建需求：“${q.length > 24 ? q.slice(0, 24) + ' …' : q + ' …'}”` : '＋ 新建需求', sub: '' },
-    { kind: 'action', id: 'prs', title: '打开 PR 与 CI 视图', sub: 'G P', href: '#/prs' },
+    { kind: 'action', id: 'new', title: q ? `+ New task: “${q.length > 24 ? q.slice(0, 24) + ' …' : q + ' …'}”` : '+ New task', sub: 'C' },
+    { kind: 'action', id: 'new-project', title: q ? `+ New requirement: “${q.length > 24 ? q.slice(0, 24) + ' …' : q + ' …'}”` : '+ New requirement', sub: '' },
+    { kind: 'action', id: 'prs', title: 'Open the PRs and CI view', sub: 'G P', href: '#/prs' },
   ];
-  groups.push(['动作', actions]);
+  groups.push(['Actions', actions]);
   pal.items = groups.flatMap(([, xs]) => xs);
   if (pal.sel >= pal.items.length) pal.sel = Math.max(0, pal.items.length - 1);
   return groups;
@@ -88,10 +88,10 @@ export function paletteList() {
 }
 
 export function paletteView() {
-  return html`<div class="pal" role="dialog" aria-modal="true" aria-label="命令面板">
-  <input data-keep="pal" value="${pal.q}" placeholder="搜索需求、任务、PR、分支" aria-label="搜索" autocomplete="off">
+  return html`<div class="pal" role="dialog" aria-modal="true" aria-label="Command palette">
+  <input data-keep="pal" value="${pal.q}" placeholder="Search requirements, tasks, PRs, branches" aria-label="Search" autocomplete="off">
   <div class="pal-list" role="listbox">${paletteList()}</div>
-  <div class="foot"><span><kbd>↑↓</kbd> 选择</span><span><kbd>↵</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span><span style="margin-left:auto">搜标题、单号、分支、PR、文档正文；对话原话暂不索引</span></div></div>`;
+  <div class="foot"><span><kbd>↑↓</kbd> Choose</span><span><kbd>↵</kbd> Open</span><span><kbd>Esc</kbd> Close</span><span style="margin-left:auto">Searches titles, tickets, branches, PRs, doc text; conversation text is not indexed yet</span></div></div>`;
 }
 
 // ---- bell ---------------------------------------------------------------------------------------
@@ -105,16 +105,16 @@ export function eventMeta(e) {
   const p = i ? projectById(i.project_id) : null;
   let lead = '';
   if (e.kind === 'attention' && i && i.needs) lead = i.needs;
-  else if (e.major && e.kind === 'major') lead = '进度页 major 步骤';
-  else lead = p ? p.key || p.title : i ? '未归类' : '';
+  else if (e.major && e.kind === 'major') lead = 'Progress page major steps';
+  else lead = p ? p.key || p.title : i ? 'Unsorted' : '';
   return [lead, ago(e.ts, now())].filter(Boolean).join(' · ');
 }
 
 export const EV_COLOR = { attention: 'var(--yellow)', ci_red: 'var(--red)', fail: 'var(--red)', major: 'var(--green)', merged: 'var(--green)', review: 'var(--blue)' };
 
 export function bellView(events, isUnread, tools = { theme: '', danmaku: true }) {
-  return html`<div class="h">通知 <button class="link linkbtn" data-act="read-all">全部标为已读</button></div>
-  <div class="bell-list">${events.length ? events.map((e) => html`<button class="ev${isUnread(e) ? ' unread' : ''}" data-ev="${e.id}"><span class="dot" style="background:${EV_COLOR[e.kind] || 'var(--blue)'};margin-top:6px"></span><div>${e.text}<div class="m">${eventMeta(e)}</div></div></button>`) : html`<div class="ev"><div class="m">还没有通知</div></div>`}</div>
-  <div class="hint" style="margin:10px 14px">浏览器通知和提示音：<b>还没开</b>（要你点头后才加这个开关）。</div>
-  <div class="bell-tools"><button class="btn" data-act="theme">明暗：${tools.theme}</button><button class="btn" data-act="danmaku">弹幕：${tools.danmaku ? '开' : '关'}</button></div>`;
+  return html`<div class="h">Notifications <button class="link linkbtn" data-act="read-all">Mark all as read</button></div>
+  <div class="bell-list">${events.length ? events.map((e) => html`<button class="ev${isUnread(e) ? ' unread' : ''}" data-ev="${e.id}"><span class="dot" style="background:${EV_COLOR[e.kind] || 'var(--blue)'};margin-top:6px"></span><div>${e.text}<div class="m">${eventMeta(e)}</div></div></button>`) : html`<div class="ev"><div class="m">No notifications yet</div></div>`}</div>
+  <div class="hint" style="margin:10px 14px">Browser notifications and sounds: <b>not on yet</b> (this switch is added only after your yes).</div>
+  <div class="bell-tools"><button class="btn" data-act="theme">Theme: ${tools.theme}</button><button class="btn" data-act="danmaku">Ticker: ${tools.danmaku ? 'on' : 'off'}</button></div>`;
 }

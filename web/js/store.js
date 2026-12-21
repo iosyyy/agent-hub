@@ -61,7 +61,7 @@ async function loadOnce() {
         state.fixture = true;
         text = await fetchFixture();
       } else if (!r.ok) {
-        throw new Error(`接口返回 ${r.status}`);
+        throw new Error(`The API returned ${r.status}`);
       } else {
         state.etag = r.headers.get('ETag') || '';
         text = await r.text();
@@ -92,7 +92,7 @@ async function loadOnce() {
     state.loaded = true;
     emit('data');
   } catch (e) {
-    state.error = '数据格式不对：' + (e.message || e);
+    state.error = 'Bad data format: ' + (e.message || e);
     emit('error');
   }
 }
@@ -129,7 +129,7 @@ export const issues = () => (state.board ? state.board.issues : []);
 export const projects = () => (state.board ? state.board.projects : []);
 export const issueById = (id) => issues().find((i) => i.id === id);
 export const projectById = (id) => projects().find((p) => p.id === id);
-export const projectName = (p) => (p ? (p.key ? `${p.key} ${p.title}` : p.title) : '未归类');
+export const projectName = (p) => (p ? (p.key ? `${p.key} ${p.title}` : p.title) : 'Unsorted');
 export const now = () => (state.board ? state.board.now : Date.now() / 1000);
 
 export function allDocs() {
@@ -145,12 +145,12 @@ export const caps = () => (state.board && state.board.capabilities) || {};
 // Writes need the real service: never in fixture mode, never when the board says write: false.
 export const canWrite = () => !state.fixture && !!caps().write;
 export const canDispatch = () => canWrite() && !!caps().dispatch;
-export const RO_TITLE = '只读：没连上 Agent Hub 服务';
+export const RO_TITLE = 'Read-only: not connected to the Agent Hub service';
 export const contentPort = () => Number(caps().content_port || (state.board && state.board.content_port)) || 18801;
 export const profiles = () => (Array.isArray(caps().profiles) ? caps().profiles : []);
 export const profileByName = (n) => profiles().find((p) => p.name === n);
 
-// "派给有空的档位": the default profile when it has a free slot, else any profile with one, else the default
+// "Send to a free profile": the default profile when it has a free slot, else any profile with one, else the default
 // (it will queue).
 export function freeProfile() {
   const ps = profiles();
@@ -186,7 +186,7 @@ export function issuePrs(i) {
 export const needsMe = (i) => i.column === 'attention' || !!i.ci_red;
 export const isLive = (i) => i.workspaces.some((w) => w.live);
 
-// A project pill is dashed (and gets the "自动归入 · 依据" tag) when a rule, not the user, put the issue
+// A project pill is dashed (and gets the "Filed automatically · evidence" tag) when a rule, not the user, put the issue
 // there and the reason is not simply the issue's own ticket key.
 export function isAutoMember(i) {
   const m = i.membership || {};

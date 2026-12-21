@@ -42,7 +42,7 @@ function budgetOf(form) {
 }
 const whoOf = (form) => ($('.opt.on', form) || {}).dataset?.who || '';
 const profileFor = (who) => (who === 'free' ? (freeProfile().p || {}).name : who);
-const runText = (run) => (run && run.state === 'queued' ? '已排队，等有空的档位' : '已派发，agent 开始干活');
+const runText = (run) => (run && run.state === 'queued' ? 'Queued, waiting for a free profile' : 'Dispatched; the agent is starting');
 
 function updateIssue(id, body, local) {
   if (local) patchLocal((b) => {
@@ -59,7 +59,7 @@ export async function moveIssue(id, col) {
   await updateIssue(id, { column: col }, (x) => {
     x.column = col;
     x.column_source = 'manual';
-  }).then(() => toast(`已手动放到"${colLabel(col)}"`)).catch(() => {});
+  }).then(() => toast(`Moved by hand to "${colLabel(col)}"`)).catch(() => {});
 }
 
 // ---- dialogs -------------------------------------------------------------------------------------
@@ -78,18 +78,18 @@ async function createIssue(form, then) {
   const repoSel = $('#nr', form);
   const opt = repoSel.selectedOptions[0];
   const who = whoOf(form);
-  if (!formErr(form, !title ? '标题不能为空' : '')) return $('#nt', form).focus();
-  if (projSel === '__new' && !newName) return formErr(form, '新需求要有名称'), $('#npn', form).focus();
+  if (!formErr(form, !title ? 'The title cannot be empty' : '')) return $('#nt', form).focus();
+  if (projSel === '__new' && !newName) return formErr(form, 'The new requirement needs a name'), $('#npn', form).focus();
   const req = { title, then };
   if (body) req.body = body;
   if (repoSel.value) req.repo = repoSel.value;
   if (then === 'dispatch') {
-    if (who === 'todo') return formErr(form, '在"谁来做"里选一个档位再派发；不派就点"只建任务"');
-    if (opt && opt.disabled) return formErr(form, '本机没找到这个仓库，不能派发');
+    if (who === 'todo') return formErr(form, 'Pick a profile under "Who does it" to dispatch; to skip dispatching, click "Just create"');
+    if (opt && opt.disabled) return formErr(form, 'This repo was not found on this machine; cannot dispatch');
     const budget = budgetOf(form);
-    if (budget === null) return formErr(form, '预算上限要填一个大于 0 的数字（美元）'), $('#nb', form).focus();
+    if (budget === null) return formErr(form, 'The budget cap must be a number greater than 0 (dollars)'), $('#nb', form).focus();
     const profile = profileFor(who);
-    if (!profile) return formErr(form, '现在没有可用的档位');
+    if (!profile) return formErr(form, 'No profile is available right now');
     Object.assign(req, { profile, budget_usd: budget, permission_mode: $('#nm', form).value });
   }
   await busy(form, async () => {
@@ -101,7 +101,7 @@ async function createIssue(form, then) {
     if (pid) req.project_id = pid;
     const j = await api('POST', '/api/v2/issues', req);
     ui.closeOverlays(false);
-    toast(then === 'dispatch' ? `已创建；${runText(j.run)}` : '已建任务，放进"待办"');
+    toast(then === 'dispatch' ? `Created; ${runText(j.run)}` : 'Task created, put in "To do"');
     if (j.issue_id) {
       state.focusId = j.issue_id;
       go('#/i/' + enc(j.issue_id));
@@ -112,9 +112,9 @@ async function createIssue(form, then) {
 async function doDispatch(form) {
   const id = form.dataset.issueId;
   const budget = budgetOf(form);
-  if (budget === null) return formErr(form, '预算上限要填一个大于 0 的数字（美元）'), $('#nb', form).focus();
+  if (budget === null) return formErr(form, 'The budget cap must be a number greater than 0 (dollars)'), $('#nb', form).focus();
   const profile = profileFor(whoOf(form));
-  if (!profile) return formErr(form, '现在没有可用的档位');
+  if (!profile) return formErr(form, 'No profile is available right now');
   const req = { profile, budget_usd: budget, permission_mode: $('#nm', form).value };
   const note = $('#nn', form).value.trim();
   if (note) req.note = note;
@@ -129,32 +129,32 @@ async function doDoc(form) {
   const title = $('#dt', form).value.trim();
   const kind = $('#dk', form).value;
   const path = $('#dp', form).value.trim();
-  if (!title) return formErr(form, '标题不能为空'), $('#dt', form).focus();
-  if (!path) return formErr(form, '填本机文件的绝对路径'), $('#dp', form).focus();
-  if (!path.startsWith('/') && !/^~\//.test(path)) return formErr(form, '要填绝对路径，以 / 开头'), $('#dp', form).focus();
-  if (!/\.(html?|md|markdown)$/i.test(path)) return formErr(form, '只支持 .html 或 .md 文件'), $('#dp', form).focus();
+  if (!title) return formErr(form, 'The title cannot be empty'), $('#dt', form).focus();
+  if (!path) return formErr(form, 'Give the absolute path of a file on this machine'), $('#dp', form).focus();
+  if (!path.startsWith('/') && !/^~\//.test(path)) return formErr(form, 'Use an absolute path starting with /'), $('#dp', form).focus();
+  if (!/\.(html?|md|markdown)$/i.test(path)) return formErr(form, 'Only .html or .md files are supported'), $('#dp', form).focus();
   const [tk, tid] = form.dataset.target.split(':');
   const req = { title, kind, path, format: /\.(md|markdown)$/i.test(path) ? 'md' : 'html' };
   req[tk === 'issue' ? 'issue_id' : 'project_id'] = tid;
   await busy(form, async () => {
     await api('POST', '/api/v2/docs', req);
     ui.closeOverlays();
-    toast(`已关联文档：${title}`);
+    toast(`Linked doc: ${title}`);
   });
 }
 
 async function doProject(form) {
   const title = $('#pt', form).value.trim();
   const key = $('#pk', form).value.trim();
-  if (!title) return formErr(form, '名称不能为空'), $('#pt', form).focus();
-  if (key && !/^[A-Za-z][A-Za-z0-9]*-\d+$/.test(key)) return formErr(form, '单号格式像 ACME-2001'), $('#pk', form).focus();
+  if (!title) return formErr(form, 'The name cannot be empty'), $('#pt', form).focus();
+  if (key && !/^[A-Za-z][A-Za-z0-9]*-\d+$/.test(key)) return formErr(form, 'A ticket key looks like ACME-2001'), $('#pk', form).focus();
   const then = form.dataset.then || '';
   await busy(form, async () => {
     const j = await api('POST', '/api/v2/projects', key ? { title, key } : { title });
     const m = /^issue:(.+)$/.exec(then);
     if (m && j.project_id) await api('PATCH', '/api/v2/issues/' + enc(m[1]), { project_id: j.project_id });
     ui.closeOverlays(false);
-    toast(m ? `已建需求"${title}"，任务已放进去` : `已建需求"${title}"`);
+    toast(m ? `Created requirement "${title}"; the task is in it` : `Created requirement "${title}"`);
     if (!m && j.project_id) go('#/p/' + enc(j.project_id));
   });
 }
@@ -190,7 +190,7 @@ async function pickPop(n) {
         i.project_id = v === 'inbox' ? null : v;
         i.membership = { ...(i.membership || {}), locked: true, source: 'manual' };
       });
-      toast(v === 'release' ? '已取消手动固定，按规则重新分组' : v === 'inbox' ? '已放回未归类（手动固定）' : `已放进"${x.label}"（手动固定）`);
+      toast(v === 'release' ? 'Unpinned; grouped by the rules again' : v === 'inbox' ? 'Moved back to Unsorted (pinned by hand)' : `Put in "${x.label}" (pinned by hand)`);
     } else if (kind === 'column') {
       const col = v === 'auto' ? null : v;
       await updateIssue(ctx.issueId, { column: col }, (i) => {
@@ -199,16 +199,16 @@ async function pickPop(n) {
           i.column_source = 'manual';
         } else i.column_source = 'derived';
       });
-      toast(col ? `已手动放到"${colLabel(col)}"` : '已恢复自动：按状态决定列');
+      toast(col ? `Moved by hand to "${colLabel(col)}"` : 'Back to automatic: the state decides the column');
     } else if (kind === 'move') {
       const target = v === 'release' ? null : v;
       await api('POST', '/api/v2/sessions/move', { session: ctx.session, target });
-      toast(target ? `已把这个对话移到"${x.label}"` : '已恢复自动分组');
+      toast(target ? `Moved this conversation to "${x.label}"` : 'Back to automatic grouping');
     } else if (kind === 'doclink') {
       const [k, id] = v.split(':');
       await api('POST', `/api/v2/docs/${enc(ctx.docId)}/link`, k === 'issue' ? { issue_id: id } : { project_id: id });
       delete state.docs[ctx.docId];
-      toast(`已关联到"${x.label}"`);
+      toast(`Linked to "${x.label}"`);
       refresh();
     }
   } catch (e) {
@@ -262,7 +262,7 @@ function toggleLog(id) {
     return;
   }
   if (state.fixture) {
-    state.logs[id] = { log: null, error: '示例数据没有运行记录（要连上 Agent Hub 服务）' };
+    state.logs[id] = { log: null, error: 'Sample data has no run log (connect to the Agent Hub service)' };
     refresh();
     return;
   }
@@ -335,19 +335,19 @@ export function handleClick(e) {
     case 'col-auto':
       e.stopPropagation();
       updateIssue(id, { column: null }, (i) => (i.column_source = 'derived'))
-        .then(() => toast('已恢复自动：按状态决定列'))
+        .then(() => toast('Back to automatic: the state decides the column'))
         .catch(() => {});
       return true;
     case 'archive': {
       const on = act.dataset.on === '1';
       updateIssue(id, { archived: on }, (i) => (i.archived = on))
-        .then(() => toast(on ? '已归档（"显示已归档"可以找回）' : '已取消归档'))
+        .then(() => toast(on ? 'Archived ("Show archived" brings it back)' : 'Unarchived'))
         .catch(() => {});
       return true;
     }
     case 'keep-inbox':
       updateIssue(id, { project_id: 'inbox' }, (i) => (i.membership = { ...(i.membership || {}), locked: true, source: 'manual' }))
-        .then(() => toast('已留在未归类（手动固定）'))
+        .then(() => toast('Kept in Unsorted (pinned by hand)'))
         .catch(() => {});
       return true;
     case 'accept': {
@@ -358,19 +358,19 @@ export function handleClick(e) {
         if (i) i.project_id = pid;
       });
       api('POST', '/api/v2/inbox/accept', { issue_id: id, project_id: pid })
-        .then(() => toast(`已归入"${p ? p.title : pid}"（手动固定）`))
+        .then(() => toast(`Filed under "${p ? p.title : pid}" (pinned by hand)`))
         .catch(() => {});
       return true;
     }
     case 'stop':
       if (!run) return true;
-      api('POST', `/api/v2/runs/${enc(run)}/stop`, {}).then(() => toast('已停止')).catch(() => {});
+      api('POST', `/api/v2/runs/${enc(run)}/stop`, {}).then(() => toast('Stopped')).catch(() => {});
       return true;
     case 'send': {
       const key = 'msg-' + run;
       const text = (state.drafts[key] || '').trim();
       if (!text) {
-        toast('先写点什么再发', 'err');
+        toast('Write something first', 'err');
         const ta = $(`[data-draft="${CSS.escape(key)}"]`);
         if (ta) ta.focus();
         return true;
@@ -379,7 +379,7 @@ export function handleClick(e) {
       api('POST', `/api/v2/runs/${enc(run)}/message`, { text })
         .then(() => {
           delete state.drafts[key];
-          toast('已发给 agent，它会接着干');
+          toast('Sent to the agent; it will carry on');
           refresh();
         })
         .catch(() => {})
@@ -403,12 +403,12 @@ export function handleClick(e) {
         const p = b.projects.find((x) => x.id === id);
         if (p) p.pinned = on;
       });
-      api('PATCH', '/api/v2/projects/' + enc(id), { pinned: on }).then(() => toast(on ? '已置顶' : '已取消置顶')).catch(() => {});
+      api('PATCH', '/api/v2/projects/' + enc(id), { pinned: on }).then(() => toast(on ? 'Pinned' : 'Unpinned')).catch(() => {});
       return true;
     }
     case 'proj-archive': {
       const on = act.dataset.on === '1';
-      api('PATCH', '/api/v2/projects/' + enc(id), { archived: on }).then(() => toast(on ? '已归档这个需求' : '已取消归档')).catch(() => {});
+      api('PATCH', '/api/v2/projects/' + enc(id), { archived: on }).then(() => toast(on ? 'Archived this requirement' : 'Unarchived')).catch(() => {});
       return true;
     }
     case 'rename': {
@@ -438,7 +438,7 @@ export function handleClick(e) {
 async function saveRename(id) {
   const key = 'rename-' + id;
   const title = (state.drafts[key] || '').trim();
-  if (!title) return toast('名称不能为空', 'err');
+  if (!title) return toast('The name cannot be empty', 'err');
   const p = projectById(id);
   if (p && title === p.title) {
     state.renaming = '';
@@ -448,7 +448,7 @@ async function saveRename(id) {
     await api('PATCH', '/api/v2/projects/' + enc(id), { title });
     state.renaming = '';
     delete state.drafts[key];
-    toast('已改名');
+    toast('Renamed');
     refresh();
   } catch (e) {
     /* toast shown */

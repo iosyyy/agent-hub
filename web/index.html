@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>看板 · Agent Hub</title>
+<title>Board · Agent Hub</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="css/app.css">
 <script>
@@ -15,18 +15,18 @@ try { var t = JSON.parse(localStorage.getItem('agent-hub.theme') || '"auto"'); i
 <body>
 <header class="top">
   <a class="brand plain" href="#/"><span id="brandlogo" class="logo"></span>Agent Hub</a>
-  <button class="gsearch" data-act="pal" aria-label="搜索（⌘K）">⌕ <span>搜索需求、任务、对话原话、PR、分支</span><kbd>⌘K</kbd></button>
-  <button class="create" data-act="new">＋ 新建任务</button>
-  <button class="ibtn" id="bellbtn" data-act="bell" title="通知" aria-label="通知" aria-haspopup="dialog" aria-expanded="false">🔔<span class="b" id="bellbadge" hidden>0</span></button>
-  <button class="ibtn" id="dmbtn" data-act="danmaku" title="弹幕" aria-pressed="true"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2.5"/><path d="M6 8.2h5M8 11.8h6"/></svg></button>
-  <button class="ibtn" id="themebtn" data-act="theme" title="明暗"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/></svg></button>
+  <button class="gsearch" data-act="pal" aria-label="Search (⌘K)">⌕ <span>Search requirements, tasks, conversation text, PRs, branches</span><kbd>⌘K</kbd></button>
+  <button class="create" data-act="new">+ New task</button>
+  <button class="ibtn" id="bellbtn" data-act="bell" title="Notifications" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false">🔔<span class="b" id="bellbadge" hidden>0</span></button>
+  <button class="ibtn" id="dmbtn" data-act="danmaku" title="Ticker" aria-pressed="true"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2.5"/><path d="M6 8.2h5M8 11.8h6"/></svg></button>
+  <button class="ibtn" id="themebtn" data-act="theme" title="Theme"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/></svg></button>
 </header>
-<nav class="side" id="side" aria-label="导航"></nav>
+<nav class="side" id="side" aria-label="Navigation"></nav>
 <main class="main" id="main"></main>
 <div class="ov" id="ov-pal"></div>
 <div class="ov" id="ov-new"></div>
 <div class="ov" id="ov-dlg"></div>
-<div class="pal pop" id="ov-pop" role="dialog" aria-label="选择"></div>
-<div class="bell" id="ov-bell" role="dialog" aria-label="通知"></div>
+<div class="pal pop" id="ov-pop" role="dialog" aria-label="Choose"></div>
+<div class="bell" id="ov-bell" role="dialog" aria-label="Notifications"></div>
 </body>
 </html>

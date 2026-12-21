@@ -104,7 +104,7 @@ function mountFrames() {
       .then(() => {
         if (!box.isConnected) return;
         const f = document.createElement('iframe');
-        f.title = box.dataset.frameTitle || '文档';
+        f.title = box.dataset.frameTitle || 'Doc';
         f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups');
         f.referrerPolicy = 'no-referrer';
         f.src = src;
@@ -112,7 +112,7 @@ function mountFrames() {
       })
       .catch(() => {
         const note = $('.frame-note', box);
-        if (note) note.textContent = '打不开这篇文档：内容端口（18801）没有在跑，或者文档已被删除。';
+        if (note) note.textContent = 'Cannot open this doc: the content port (18801) is not running, or the doc was deleted.';
       });
   }
 }
@@ -123,7 +123,7 @@ function titleFor() {
     const i = issueById(r.id);
     if (i) return `${i.title} · Agent Hub`;
   }
-  return { board: '看板', project: '需求', doc: '文档', inbox: '未归类', prs: 'PR 与 CI' }[r.name] + ' · Agent Hub';
+  return { board: 'Board', project: 'Requirement', doc: 'Doc', inbox: 'Unsorted', prs: 'PRs and CI' }[r.name] + ' · Agent Hub';
 }
 
 // ---- bell ----------------------------------------------------------------------------------------
@@ -139,7 +139,7 @@ function renderBell() {
   const badge = $('#bellbadge');
   badge.textContent = n > 99 ? '99+' : String(n);
   badge.hidden = n === 0;
-  $('#bellbtn').setAttribute('aria-label', n ? `通知，${n} 条未读` : '通知');
+  $('#bellbtn').setAttribute('aria-label', n ? `Notifications, ${n} unread` : 'Notifications');
   if (bell.classList.contains('on')) mount(bell, bellView(evs, isUnread, { theme: themeLabel(), danmaku: dmk.isOn() }));
 }
 function markRead(ids) {
@@ -343,7 +343,7 @@ function pickOpt(opt) {
     x.classList.toggle('on', x === opt);
     x.setAttribute('aria-checked', String(x === opt));
   });
-  // Only the new-task dialog dims budget / mode while "只建任务，先不派" is picked (as drawn).
+  // Only the new-task dialog dims budget / mode while "Just create the task, do not dispatch yet" is picked (as drawn).
   const form = opt.closest('form');
   const run = form && form.dataset.form === 'new' && $('.runopts', form);
   if (run) run.style.opacity = opt.dataset.who === 'todo' ? 0.5 : 1;
@@ -366,7 +366,7 @@ function closePanel() {
 }
 
 function syncDmBtn(on) {
-  dmBtn.title = `弹幕：${on ? '开' : '关'}（点一下切换）`;
+  dmBtn.title = `Ticker: ${on ? 'on' : 'off'} (click to switch)`;
   dmBtn.setAttribute('aria-label', dmBtn.title);
   dmBtn.setAttribute('aria-pressed', String(on));
   dmBtn.classList.toggle('dim', !on);

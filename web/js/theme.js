@@ -2,14 +2,14 @@
 import { pref, setPref } from './store.js';
 
 const ORDER = ['auto', 'light', 'dark'];
-const LABEL = { auto: '跟随系统', light: '浅色', dark: '深色' };
+const LABEL = { auto: 'System', light: 'Light', dark: 'Dark' };
 let theme = pref('theme', 'auto');
 
 export function applyTheme(btn) {
   if (theme === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
   if (btn) {
-    btn.title = `明暗：${LABEL[theme]}（点一下切换）`;
+    btn.title = `Theme: ${LABEL[theme]} (click to switch)`;
     btn.setAttribute('aria-label', btn.title);
     btn.dataset.mode = theme;
   }
