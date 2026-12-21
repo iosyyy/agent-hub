@@ -6,8 +6,17 @@ import { t } from '@/i18n';
 
 export type ChatItem =
   | { kind: 'user'; text: string; images?: string[] }
-  | { kind: 'assistant'; text: string; streaming?: boolean }
-  | { kind: 'tool'; id: string; name: string; input: string; result?: string; isError?: boolean }
+  | { kind: 'assistant'; text: string; streaming?: boolean; images?: string[] }
+  | {
+      kind: 'tool';
+      id: string;
+      name: string;
+      input: string;
+      result?: string;
+      isError?: boolean;
+      /** Images the tool returned (Read on a .png, a screenshot tool). */
+      images?: string[];
+    }
   | {
       kind: 'result';
       cost: number | null;
@@ -34,6 +43,12 @@ export type StreamEvent = { event: string; data: Record<string, unknown>; id?: n
 const s = (v: unknown) =>
   typeof v === 'string' ? v : v === null || v === undefined ? '' : String(v);
 const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+/** Image URLs a message or event carries (data URLs from the transcript, or uploads). */
+const imgs = (v: unknown): string[] | undefined => {
+  const a = Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.length > 0) : [];
+  return a.length ? a : undefined;
+};
+const withImages = <T extends object>(it: T, images: string[] | undefined): T => (images ? { ...it, images } : it);
 
 /** "Bash · rg -n …" (the transcript's tool text) -> name and input. */
 function splitTool(m: ChatMessage): { name: string; input: string } {
@@ -58,23 +73,30 @@ export function fromHistory(messages: ChatMessage[], running: boolean): ChatItem
   const items: ChatItem[] = [];
   for (const m of msgs) {
     const raw = m as ChatMessage & { id?: string; tool_use_id?: string; is_error?: boolean };
-    if (m.role === 'user') items.push({ kind: 'user', text: s(m.text) });
-    else if (m.role === 'assistant') items.push({ kind: 'assistant', text: s(m.text) });
+    if (m.role === 'user') items.push(withImages({ kind: 'user', text: s(m.text) }, imgs(m.images)));
+    else if (m.role === 'assistant')
+      items.push(withImages({ kind: 'assistant', text: s(m.text) }, imgs(m.images)));
     else if (m.role === 'tool') {
       const { name, input } = splitTool(m);
       items.push({ kind: 'tool', id: s(raw.id), name, input });
     } else if (m.role === 'tool_result')
-      attachResult(items, s(raw.tool_use_id), s(m.summary ?? m.text), !!raw.is_error);
+      attachResult(items, s(raw.tool_use_id), s(m.summary ?? m.text), !!raw.is_error, imgs(m.images));
     else if (m.role === 'system' && m.text) items.push({ kind: 'error', text: s(m.text) });
   }
   return items;
 }
 
-function attachResult(items: ChatItem[], toolId: string, summary: string, isError: boolean) {
+function attachResult(
+  items: ChatItem[],
+  toolId: string,
+  summary: string,
+  isError: boolean,
+  images?: string[],
+) {
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i]!;
     if (it.kind === 'tool' && (toolId ? it.id === toolId : it.result === undefined)) {
-      items[i] = { ...it, result: summary, isError };
+      items[i] = withImages({ ...it, result: summary, isError }, images);
       return;
     }
   }
@@ -135,7 +157,7 @@ function apply(v: ChatView, ev: StreamEvent): ChatView {
   }
   if (ev.event === 'tool_result') {
     endStreaming(items);
-    attachResult(items, s(d.tool_use_id), s(d.summary), !!d.is_error);
+    attachResult(items, s(d.tool_use_id), s(d.summary), !!d.is_error, imgs(d.images));
     return v;
   }
   if (ev.event === 'result') {
@@ -155,7 +177,8 @@ function apply(v: ChatView, ev: StreamEvent): ChatView {
     // a message the user sent (a run's later turn, a transcript's user line)
     endStreaming(items);
     const text = s(d.text);
-    if (text) items.push({ kind: 'user', text });
+    const images = imgs(d.images);
+    if (text || images) items.push(withImages({ kind: 'user', text }, images));
     return v;
   }
   if (ev.event === 'note') {

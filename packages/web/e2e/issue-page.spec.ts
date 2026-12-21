@@ -107,7 +107,7 @@ for (const skin of SKINS) {
     const chat = pg.getByRole('tabpanel', { name: '对话' }).locator('aside.chat.livechat');
     await expect(chat).toBeVisible();
     await expect(chat.locator('.msg.sys').first()).toContainText('派发 · Claude Opus 5.5');
-    await expect(chat.locator('.msg.u')).toContainText('顺便把列表页也一起改了');
+    await expect(chat.locator('.msg.u').first()).toContainText('顺便把列表页也一起改了');
     // events keep arriving while the run works (no reload)
     await expect(chat.locator('.msg.a', { hasText: '测试通过了' }).first()).toBeVisible({ timeout: 15000 });
     await expect(chat.locator('.livestat .doing')).toHaveText(/正在运行 \S+|正在思考/);

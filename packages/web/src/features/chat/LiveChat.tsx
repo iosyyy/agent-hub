@@ -14,6 +14,7 @@ import { errMsg } from '../workspace-tabs/http';
 import type { ApprovalRow } from '../workspace-tabs/types';
 import { costLine } from '../workspace-tabs/workspace';
 import { ApprovalBlock, EXECUTOR_LABEL, Items } from './ChatPane';
+import { FullscreenButton, JumpToLatest, useChatFullscreen, useStickToBottom } from './chrome';
 import { Composer, useComposer } from './Composer';
 import {
   conversationKey,
@@ -159,11 +160,10 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
   }, [running]);
   const msgs = useRef<HTMLDivElement>(null);
   const count = view?.items.length ?? 0;
-  useEffect(() => {
-    const el = msgs.current;
-    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 200)
-      el.scrollTop = el.scrollHeight;
-  }, [count, mine.length]);
+  const lastItem = view?.items[count - 1];
+  const lastLen = lastItem && lastItem.kind === 'assistant' ? lastItem.text.length : 0;
+  const { atBottom, toBottom } = useStickToBottom(msgs, [count, lastLen, mine.length]);
+  const fs = useChatFullscreen();
 
   const line = statusLine(view, conv, live, mine.length > 0, now);
   const isRun = conv.source === 'hub-run' && !!run;
@@ -230,7 +230,7 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
             'It is still running elsewhere: sending continues a copy, and the original is not written to',
           );
   return (
-    <aside className={cx('chat', 'inline', 'livechat')} aria-label={t('Chat pane')}>
+    <aside className={cx('chat', 'inline', 'livechat', fs.full && 'chat-full')} aria-label={t('Chat pane')}>
       <div className="ch">
         <AgentBadge
           name={`${conv.model} ${conv.executor}`}
@@ -246,6 +246,7 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
           </span>
         </div>
         <span className="grow" />
+        <FullscreenButton full={fs.full} onToggle={fs.toggle} />
         <Button
           variant={m3 ? 'text' : 'secondary'}
           icon="add_comment"
@@ -292,6 +293,7 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
         {status === 'reconnecting' ? (
           <div className="msg sys">{t('Connection lost; reconnecting…')}</div>
         ) : null}
+        <JumpToLatest show={!atBottom} onClick={toBottom} />
       </div>
       <Composer
         c={comp}

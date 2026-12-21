@@ -14,6 +14,15 @@ import urllib.parse
 import fixture_en
 
 STEP_S = 1.2
+# fictional images and a markdown answer for the chat views (two small solid-colour PNGs)
+USER_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAANklEQVR4nO3OQQ0AMAgEMFyiDq2bC45Hkwpo9bxTKj4QEhISSg+EhISE0gMhISGh9EBISGjZB3gRsqbxf2dUAAAAAElFTkSuQmCC'
+TOOL_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAoCAIAAADBrGu+AAAAWUlEQVR4nO3PUQkAIBTAwNfPgLYykyH8OITBAtxmnf11wwUNaEEDWtCAFjSgBQ1oQQNa0IAWNKAFDWhBA1rQgBY0oAUNaEEDWtCAFjSgBQ1oQQNa0IAWPHYBj3vg8S3MGbQAAAAASUVORK5CYII='
+MARKDOWN_REPLY = (
+    '### Root cause\n\nThe card title is clamped to **one line** at narrow widths; the design wants *two*.\n\n'
+    '- `IssueCard.tsx`: two-line clamp\n- `ListView.tsx`: same rule\n\n'
+    '```css\n.card .t { -webkit-line-clamp: 2; }\n```\n\n| width | lines |\n|---|---|\n| 390 | 2 |\n\n'
+    '> Screenshots are on the progress page.'
+)
 LIVE_SOURCES = ('hub-run', 'desktop', 'claude-cli', 'codex')
 
 HISTORY = [
@@ -28,6 +37,10 @@ HISTORY = [
     ('tool', {'id': 't3', 'name': 'Edit', 'input_summary': 'packages/web/src/views/IssueCard.tsx'}),
     ('tool_result', {'tool_use_id': 't3', 'is_error': False, 'summary': '已修改 2 处'}),
     ('user', {'text': '顺便把列表页也一起改了'}),
+    ('user', {'text': 'This is how it looks at 390px:', 'images': [USER_PNG]}),
+    ('tool', {'id': 't4', 'name': 'Read', 'input_summary': 'shots/card-390.png'}),
+    ('tool_result', {'tool_use_id': 't4', 'is_error': False, 'summary': 'shots/card-390.png', 'images': [TOOL_PNG]}),
+    ('delta', {'text': MARKDOWN_REPLY, 'new': True}),
 ]
 LIVE = [
     ('tool', {'id': 'L{n}a', 'name': 'Bash', 'input_summary': 'pnpm --filter web vitest run src/views'}),

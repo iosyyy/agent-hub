@@ -342,3 +342,25 @@ describe('live conversation events', () => {
     ]);
   });
 });
+
+describe('images in the stream', () => {
+  const IMG = 'data:image/png;base64,AAAA';
+  it('keeps images of user messages and tool results from the history and from live events', () => {
+    const items = fromHistory(
+      [
+        { role: 'user', text: 'look', images: [IMG] },
+        { role: 'tool', text: 'Read · a.png', name: 'Read' },
+        { role: 'tool_result', text: 'a.png', images: [IMG] } as never,
+      ],
+      false,
+    );
+    expect(items[0]).toEqual({ kind: 'user', text: 'look', images: [IMG] });
+    expect(items[1]).toMatchObject({ kind: 'tool', name: 'Read', images: [IMG] });
+    let v = initialView([], 'running', null);
+    v = reduce(v, { event: 'user', data: { text: '', images: [IMG] } });
+    v = reduce(v, { event: 'tool', data: { id: 't', name: 'Read', input_summary: 'b.png' } });
+    v = reduce(v, { event: 'tool_result', data: { tool_use_id: 't', summary: 'b.png', images: [IMG] } });
+    expect(v.items[0]).toEqual({ kind: 'user', text: '', images: [IMG] });
+    expect(v.items[1]).toMatchObject({ kind: 'tool', result: 'b.png', images: [IMG] });
+  });
+});

@@ -3,7 +3,7 @@
 import { Button, cx, Icon, IconButton, Select, TextField, useSkin, useToast } from '@agent-hub/ui';
 import type { Workspace } from '@shared/types';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AgentBadge } from '@/components/AgentLogo';
 import { blockedText, budgetPlaceholder, parseBudget } from '@/features/issues/run-fields';
@@ -14,7 +14,10 @@ import { useBoard } from '@/lib/queries';
 import { decideApproval, errMsg } from '../workspace-tabs/http';
 import type { ApprovalRow, ChatRow } from '../workspace-tabs/types';
 import { costLine, findWorkspace, money, wsName } from '../workspace-tabs/workspace';
+import { ChatImages } from './ChatImages';
+import { FullscreenButton, JumpToLatest, useChatFullscreen, useStickToBottom } from './chrome';
 import { Composer, useComposer } from './Composer';
+import { Markdown } from './Markdown';
 import {
   chatKey,
   closeChat,
@@ -164,21 +167,27 @@ export function Items({ items }: { items: ChatItem[] }) {
           return (
             <div className="msg u" key={n}>
               {it.text}
-              {(it.images ?? []).map((u) => (
-                // eslint-disable-next-line @next/next/no-img-element -- local upload, served by the hub
-                <img key={u} src={u} alt={t('Attached images')} />
-              ))}
+              <ChatImages images={it.images} />
             </div>
           );
         }
         if (it.kind === 'assistant') {
           return (
             <div className="msg a" key={n}>
-              {it.text}
+              <Markdown text={it.text} />
+              <ChatImages images={it.images} />
             </div>
           );
         }
-        if (it.kind === 'tool') return <ToolCall key={n} it={it} />;
+        if (it.kind === 'tool')
+          return it.images?.length ? (
+            <Fragment key={n}>
+              <ToolCall it={it} />
+              <ChatImages images={it.images} />
+            </Fragment>
+          ) : (
+            <ToolCall key={n} it={it} />
+          );
         if (it.kind === 'note') {
           return (
             <div className="msg sys" key={n}>
@@ -369,11 +378,8 @@ export function ChatPane({
   const itemCount = view?.items.length ?? 0;
   const lastText = view?.items[itemCount - 1];
   const lastLen = lastText && lastText.kind === 'assistant' ? lastText.text.length : 0;
-  useEffect(() => {
-    const el = msgs.current;
-    if (!el) return;
-    if (el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight;
-  }, [itemCount, lastLen, mine.length]);
+  const { atBottom, toBottom } = useStickToBottom(msgs, [itemCount, lastLen, mine.length]);
+  const fs = useChatFullscreen();
 
   /** The user's message for a chat created in this send; added once that chat's view is seeded. */
   const pendingUser = useRef<{ id: string; item: ChatItem } | null>(null);
@@ -497,7 +503,7 @@ export function ChatPane({
   const typing = running && !(lastItem && lastItem.kind === 'assistant' && lastItem.streaming);
 
   return (
-    <aside className={cx('chat', inline && 'inline')} aria-label={t('Chat pane')}>
+    <aside className={cx('chat', inline && 'inline', fs.full && 'chat-full')} aria-label={t('Chat pane')}>
       <div className="ch">
         <AgentBadge
           name={`${pname || ''} ${chat?.executor || executor || ''}`}
@@ -509,6 +515,7 @@ export function ChatPane({
           <span>{sub}</span>
         </div>
         <span className="grow" />
+        <FullscreenButton full={fs.full} onToggle={fs.toggle} />
         {onClose || chatId ? (
           <IconButton
             icon="close"
@@ -678,6 +685,7 @@ export function ChatPane({
             ) : null}
           </>
         )}
+        <JumpToLatest show={!atBottom && !fresh} onClick={toBottom} />
       </div>
       <Composer
         c={comp}

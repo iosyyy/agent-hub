@@ -150,7 +150,7 @@ for (const skin of SKINS) {
     await expect(pane).toBeVisible();
     await expect(pane.locator('.msg.sys').first()).toContainText('派发 · Claude Opus 5.5');
     await expect(pane.locator('details.tool summary', { hasText: 'IssueCard' }).first()).toBeVisible();
-    await expect(pane.locator('.msg.u')).toContainText('顺便把列表页也一起改了');
+    await expect(pane.locator('.msg.u').first()).toContainText('顺便把列表页也一起改了');
     // events keep arriving while the run works (no reload)
     await expect(pane.locator('.msg.a', { hasText: '测试通过了' }).first()).toBeVisible({ timeout: 15000 });
     await expect(pane.locator('.livestat .doing')).toHaveText(/正在运行 \S+|正在思考/);
