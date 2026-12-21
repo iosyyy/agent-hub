@@ -7,6 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- GitHub project setup: `CI` workflow (Python 3.11–3.13 on Linux and macOS, ruff, generated types, web typecheck /
+  lint / unit tests, build artifact, Playwright e2e, one `CI OK` gate), CodeQL for Python and JavaScript/TypeScript,
+  a tag-driven `Release` workflow (source and web tarballs, notes from this file, dry run by hand), Dependabot for npm
+  and GitHub Actions, issue forms, a pull request template, a Code of Conduct, a security policy with private
+  reporting, and `.editorconfig`.
+
 - Requirement hierarchy, design H1 (store v7, docs/design-h1.md): Theme → Requirement (ID `<SPACE>-R<n>`, never renumbered) →
   tasks by category. The requirement page is replaced by the picked artboard (theme tree, crumb, child table by
   category with a segmented Done / In progress / To do bar, details panel), with Jira's extras: + New subtask with a
@@ -49,6 +55,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A run card with no worktree or branch shows its folder and age.
 
 ### Changed
+
+- The whole project is in English: code, comments, docs, tests, fixtures and the mock servers' data. Chinese lives only
+  in the locale files (`agent_hub/i18n_zh.py`, `agent_hub/locale_zh_matchers.py` for words matched in agent and user
+  text, `config/runner-prompt.zh.md`, `README.zh-CN.md`, `packages/web/src/i18n/zh.ts`); `tests/test_no_chinese.py`
+  enforces it. Tests assert English; `tests/test_i18n.py` covers Chinese.
 
 - Documents are stored once (store v8). `add_doc` / `hub doc add` / `POST /api/v2/docs` link the original file
   instead of copying it: a hard link for spec / design / anything titled or named PRD (survives the original being
@@ -128,3 +139,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   CLI, Codex, manual and progress-dir discovery with source health; requirement (project) model and automatic
   grouping (manual lock > ticket > spawn tree > PR / branch > inbox); SQLite store; `GET /api/v2/board`; app port
   18800 and read-only content port 18801 with Host checks; the vanilla board UI built to `design/board-v2.html`.
+
+[Unreleased]: https://github.com/iosyyy/agent-hub/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/iosyyy/agent-hub/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/iosyyy/agent-hub/releases/tag/v0.2.0

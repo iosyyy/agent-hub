@@ -1,0 +1,42 @@
+name: Feature request
+description: Suggest a change or a new capability
+title: 'feat: '
+labels: [enhancement, triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should Agent Hub do? UI changes start from a draft in `design/`; mention it if you have one.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Board / task pages (web)
+        - Discovery of sessions
+        - Dispatch / runs
+        - Docs space
+        - MCP server / hooks / CLI
+        - Other
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: This keeps Agent Hub local (no accounts, no cloud services, nothing fetched at runtime).
+          required: true
+        - label: I am willing to open a pull request for it.

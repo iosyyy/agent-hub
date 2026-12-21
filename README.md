@@ -10,6 +10,9 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/iosyyy/agent-hub/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/iosyyy/agent-hub/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/iosyyy/agent-hub/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/iosyyy/agent-hub/actions/workflows/codeql.yml/badge.svg"></a>
+  <a href="https://github.com/iosyyy/agent-hub/releases"><img alt="Release" src="https://img.shields.io/github/v/release/iosyyy/agent-hub?include_prereleases&sort=semver"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776ab.svg">
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-339933.svg">
@@ -202,9 +205,10 @@ New UI text goes through `t('English text')` with its Chinese in `packages/web/s
 
 ## Contributing
 
-Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first; keep changes focused, add tests
-for new logic, and run the checks above. Security reports: [SECURITY.md](SECURITY.md). Releases:
-[RELEASING.md](RELEASING.md) and [CHANGELOG.md](CHANGELOG.md).
+Issues and pull requests are welcome — read the [contributing guide](CONTRIBUTING.md) first: keep changes focused,
+add tests for new logic, and run the checks above (CI runs the same ones on Linux and macOS). Everyone taking part
+follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in
+[SECURITY.md](SECURITY.md). Releases: [RELEASING.md](RELEASING.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

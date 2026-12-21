@@ -10,6 +10,9 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/iosyyy/agent-hub/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/iosyyy/agent-hub/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/iosyyy/agent-hub/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/iosyyy/agent-hub/actions/workflows/codeql.yml/badge.svg"></a>
+  <a href="https://github.com/iosyyy/agent-hub/releases"><img alt="Release" src="https://img.shields.io/github/v/release/iosyyy/agent-hub?include_prereleases&sort=semver"></a>
   <a href="LICENSE"><img alt="许可证：MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776ab.svg">
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-339933.svg">
@@ -29,7 +32,7 @@
 | ![文档空间：页面树、正文和关联](.github/readme/docs.png)           | ![带语言切换的设置页](.github/readme/settings.png)                       |
 | **文档空间**：agent 写的 PRD、规格、报告                           | **设置**：皮肤、明暗、语言、agent 档位                                   |
 
-截图用的都是仓库自带的虚构数据（`scripts/dev/mock_api.py --lang en`），界面是英文；在设置里切到中文后，界面、
+截图用的都是仓库自带的虚构数据（`scripts/dev/mock_api.py`），界面是英文；在设置里切到中文后，界面、
 命令行和发给 agent 的提示都会变成中文。
 
 ## 功能
@@ -186,15 +189,16 @@ pnpm --filter web build                         # 静态导出到 packages/web/o
 cd packages/web && ./node_modules/.bin/playwright test   # 对着导出和模拟接口跑 e2e
 ```
 
-Python 测试和组件测试用中文跑（`ui.lang = zh`，它们大多是照中文界面写的）；英文和切换由 `tests/test_i18n.py`、
-`packages/web/src/i18n/i18n.test.ts` 和 `e2e/lang.spec.ts` 覆盖。新加的界面文字写成 `t('English text')`，中文放进
+测试用英文跑；中文和语言切换由 `tests/test_i18n.py`、`packages/web/src/i18n/i18n.test.ts` 和 `e2e/lang.spec.ts`
+覆盖。`tests/test_no_chinese.py` 保证除语言文件外项目里没有中文。新加的界面文字写成 `t('English text')`，中文放进
 `packages/web/src/i18n/zh.ts`；服务端文字写成 `tr('English text')`，中文放进 `agent_hub/i18n_zh.py`。更多见
 [AGENTS.md](AGENTS.md)。
 
 ## 参与贡献
 
-欢迎提 issue 和 PR。请先读 [CONTRIBUTING.md](CONTRIBUTING.md)：改动保持聚焦，新逻辑配测试，提交前跑一遍上面的
-检查。安全问题见 [SECURITY.md](SECURITY.md)；发版见 [RELEASING.md](RELEASING.md) 和 [CHANGELOG.md](CHANGELOG.md)。
+欢迎提 issue 和 PR。请先读[贡献指南](CONTRIBUTING.md)：改动保持聚焦，新逻辑配测试，提交前跑一遍上面的检查（CI 在
+Linux 和 macOS 上跑同样的检查）。参与者都要遵守[行为准则](CODE_OF_CONDUCT.md)。安全问题请按 [SECURITY.md](SECURITY.md)
+私下报告；发版见 [RELEASING.md](RELEASING.md) 和 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 许可证
 
