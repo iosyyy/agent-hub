@@ -19,9 +19,9 @@ import time
 
 from . import categories as K
 from . import issue_meta as M
+from .i18n import N_, tr
 from .model import PRIORITIES
 from .store import Missing
-from .i18n import N_, tr
 
 STATUSES = ('todo', 'running', 'done')
 STATUS_LABEL = {'todo': N_('To do'), 'running': N_('In progress'), 'done': N_('Complete')}

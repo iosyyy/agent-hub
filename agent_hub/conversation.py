@@ -19,9 +19,9 @@ import json
 import os
 
 from . import chat as C
+from . import chat_images as CI
 from . import dispatch as D
 from .i18n import tr
-from . import chat_images as CI
 
 MAX_REPLAY = 8 << 20          # a longer file is replayed from its last 8 MB (whole lines)
 PER_LINE = 100

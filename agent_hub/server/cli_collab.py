@@ -23,8 +23,8 @@ import json
 import sys
 
 from .. import collab as CL
-from ..store import Missing
 from ..i18n import tr
+from ..store import Missing
 
 CMDS = ('hook', 'claim', 'status', 'unclaim', 'claims', 'agents', 'meta')
 

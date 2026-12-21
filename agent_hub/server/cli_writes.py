@@ -23,8 +23,8 @@ import os
 import sys
 
 from .. import config
-from . import writes as W
 from ..i18n import tr
+from . import writes as W
 
 DISPATCH_CMDS = ('dispatch', 'runs', 'stop', 'message')
 CMDS = ('issue', 'move', 'doc', 'mcp') + DISPATCH_CMDS
@@ -203,7 +203,7 @@ VERB_MAP = {'dispatch': 'start', 'stop': 'stop', 'message': 'message'}
 def cmd_dispatch(argv):
     """hub dispatch <issue> --profile … | hub runs [<run id>] | hub stop <run> | hub message <run> <text>."""
     try:
-        from .. import dispatch_cli    # type: ignore
+        from .. import dispatch_cli  # type: ignore
     except ImportError:
         _die(tr('The dispatch module is not installed'), 2)
     verb, rest = argv[0], argv[1:]

@@ -13,6 +13,7 @@ Where a task's category comes from, first hit wins (`category_source` on the boa
 from __future__ import annotations
 
 import re
+
 from .i18n import N_, tr
 
 CATEGORIES = ('pm', 'design', 'data', 'backend', 'frontend', 'qa', 'ops', 'docs', 'research', 'bug', 'refactor',

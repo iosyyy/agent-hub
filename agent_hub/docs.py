@@ -27,8 +27,8 @@ import os
 import re
 import shutil
 
-from .store import new_id
 from .i18n import tr
+from .store import new_id
 
 KINDS = ('design', 'spec', 'report', 'note')
 FILE_EXTS = ('.html', '.htm', '.md', '.txt', '.png', '.jpg', '.svg')

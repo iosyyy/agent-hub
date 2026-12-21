@@ -8,8 +8,8 @@
 from __future__ import annotations
 
 from .. import spaces as SP
-from . import writes as W
 from ..i18n import tr
+from . import writes as W
 
 
 def spaces_get(m, q):

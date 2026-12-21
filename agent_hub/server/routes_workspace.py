@@ -10,8 +10,8 @@ from .. import dispatch as D
 from .. import executors as E
 from .. import settings as S
 from .. import workspace_ops as WO
-from .writes import WriteError
 from ..i18n import tr
+from .writes import WriteError
 
 WID = r'(w_[A-Za-z0-9_.-]+)'
 ID = r'([A-Za-z0-9_.-]+)'

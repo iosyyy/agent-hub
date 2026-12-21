@@ -9,9 +9,9 @@ from __future__ import annotations
 import glob
 import os
 
+from ..i18n import tr
 from ..model import PrRef, SessionRecord, SourceHealth
 from . import _util as U
-from ..i18n import tr
 
 DEFAULT_ROOT = '~/Library/Application Support/Claude/claude-code-sessions'
 

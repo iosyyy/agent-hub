@@ -13,6 +13,7 @@ the root's issue as another workspace.
 from __future__ import annotations
 
 import re
+
 from .i18n import tr
 
 DEFAULT_BRANCHES = frozenset({'', 'main', 'master', 'dev', 'develop', 'HEAD', 'trunk', 'staging', 'release'})

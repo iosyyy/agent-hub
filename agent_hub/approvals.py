@@ -23,10 +23,10 @@ import threading
 import time
 
 from . import config as C
+from .i18n import N_, punct, tr
 from .issue_meta import Conflict
 from .model import APPROVAL_STATES
 from .store import Missing, new_id
-from .i18n import N_, punct, tr
 
 DEFAULT_TIMEOUT_S = 900
 MAX_WAIT_S = 60

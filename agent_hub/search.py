@@ -17,8 +17,8 @@ import time
 
 from . import docs as D
 from .doc_scan import found_text
-from .spaces import display_id
 from .i18n import N_, tr
+from .spaces import display_id
 
 REFRESH_S = 30
 LIMIT = 30

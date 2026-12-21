@@ -16,9 +16,9 @@ import os
 import subprocess
 import time
 
+from ..i18n import tr
 from ..model import PrRef, SessionRecord, SourceHealth
 from . import _util as U
-from ..i18n import tr
 
 
 def list_agents(cfg):

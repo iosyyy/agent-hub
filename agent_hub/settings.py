@@ -374,7 +374,7 @@ def repo_get(name, cfg=None) -> dict:
     r = (cfg.get('repos') or {}).get(key) or {}
     path = None
     try:
-        from .dispatch import repo_paths, _store
+        from .dispatch import _store, repo_paths
         path = repo_paths(cfg, _store(cfg)).get(key)
     except Exception:
         p = os.path.expanduser(r.get('path') or '')

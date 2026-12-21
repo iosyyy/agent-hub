@@ -1,10 +1,10 @@
 """Collaboration over the wire: POST /api/v2/hooks (gate, additionalContext once), `bin/hub hook` as a real
 subprocess against the in-process hub, the claim routes, and every new MCP tool over a pipe."""
 import json
-import tempfile
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
 from .test_issues_http import Env

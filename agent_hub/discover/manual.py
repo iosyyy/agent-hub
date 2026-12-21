@@ -8,9 +8,9 @@ from __future__ import annotations
 import os
 import time
 
+from ..i18n import tr
 from ..model import SessionRecord, SourceHealth
 from . import _util as U
-from ..i18n import tr
 
 
 def _ts(s) -> float:

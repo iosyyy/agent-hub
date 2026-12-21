@@ -16,10 +16,10 @@ from .. import gitops as G
 from .. import review as RV
 from .. import uploads as UP
 from ..discover import _util as U
+from ..i18n import N_, tr
 from ..store import Missing
 from . import writes as W
 from .writes import WriteError
-from ..i18n import N_, tr
 
 WS = r'(w_[^/]+)'
 NEVER_MERGE_MSG = N_('By your rules, PRs are not merged')

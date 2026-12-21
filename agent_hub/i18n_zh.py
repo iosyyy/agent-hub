@@ -1859,14 +1859,10 @@ ZH: dict[str, str] = {
         '（目录未登记到统筹页）',
     'framing blocked ':
         '嵌入被拦 ',
-    'this tool':
-        '这个工具',
     'not attached to a task':
         '未挂到任务',
     'board':
         '看板',
-    'Other':
-        '其他',
     '(empty)':
         '（空）',
     'the base':
@@ -1875,8 +1871,6 @@ ZH: dict[str, str] = {
         '请求已取消',
     'created by an agent':
         '由 agent 新建',
-    'created by hand':
-        '手动新建',
     'unknown':
         '未知',
     '{k} ({label})':

@@ -1,6 +1,7 @@
 """Board views for agents (MCP board_overview / list_tasks / get_task / list_unclaimed, docs/api-v3.md § M).
 Pure functions over the GET /api/v2/board JSON, so they work on the hub's board or on one built in-process."""
 from __future__ import annotations
+
 from .i18n import N_, tr
 
 COLUMNS = ('todo', 'attention', 'running', 'review', 'done')

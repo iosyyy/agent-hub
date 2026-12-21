@@ -6,11 +6,10 @@ progress dirs.
 """
 from __future__ import annotations
 
-from ..model import SourceHealth
-from . import claude_cli, codex, desktop, manual, progress
-from . import runs as hub_runs
-from . import chats
 from ..i18n import tr
+from ..model import SourceHealth
+from . import chats, claude_cli, codex, desktop, manual, progress
+from . import runs as hub_runs
 
 
 def _safe(name, fn, *a, **kw):

@@ -10,9 +10,8 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler
 
 from .. import events, legacy, live
-from .security import host_ok, safe_join
 from ..i18n import tr
-
+from .security import host_ok, safe_join
 
 
 def stamp_lang(b: bytes) -> bytes:

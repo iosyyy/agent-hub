@@ -17,9 +17,9 @@ import time
 from .. import board as B
 from .. import docs as D
 from ..discover import _util as U
+from ..i18n import punct, tr
 from ..model import COLUMNS
 from ..store import Missing, Store
-from ..i18n import punct, tr
 
 MAX_TITLE = 200
 MAX_BODY = 20000

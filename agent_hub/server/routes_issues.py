@@ -40,11 +40,11 @@ from http.server import BaseHTTPRequestHandler
 from .. import approvals as A
 from .. import board as B
 from .. import issue_meta as M
+from ..i18n import tr
 from ..issue_meta import Conflict
 from ..model import COLUMNS, PRIORITIES
 from ..store import Missing
 from . import writes as W
-from ..i18n import tr
 
 PROGRESS_STATUSES = ('RUNNING', 'PASS', 'FAIL', 'DONE', 'PENDING')
 MAX_TEXT = 4000

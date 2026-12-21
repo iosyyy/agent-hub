@@ -49,6 +49,7 @@ import sqlite3
 import threading
 import time
 import weakref
+
 from .i18n import tr
 
 SCHEMA = [
@@ -489,10 +490,11 @@ class Store:
                 out[s[8:]] = {'target': r['target'], 'evidence': r['evidence'] or tr('filed by hand'), 'locked': True}
         return out
 
-    def lock_membership(self, session_key, target, evidence=tr('filed by hand')):
+    def lock_membership(self, session_key, target, evidence=None):
         self.db.execute('INSERT INTO membership(subject, target, source, evidence, locked, created_at) '
                         'VALUES (?,?,?,?,1,?) ON CONFLICT(subject) DO UPDATE SET target=excluded.target, '
-                        'evidence=excluded.evidence, locked=1', ('session:' + session_key, target, 'manual', evidence, time.time()))
+                        'evidence=excluded.evidence, locked=1', ('session:' + session_key, target, 'manual',
+                                                                  evidence or tr('filed by hand'), time.time()))
         self._bump()
 
     def release_membership(self, session_key):

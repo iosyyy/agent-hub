@@ -15,9 +15,9 @@ from __future__ import annotations
 import glob
 import os
 
+from ..i18n import tr
 from ..model import SessionRecord, SourceHealth
 from . import _util as U
-from ..i18n import tr
 
 DEFAULT_ROOT = '~/.codex/sessions'
 META_KEYS = ('id', 'cwd', 'source', 'parent_thread_id', 'thread_source', 'cli_version', 'originator', 'model')

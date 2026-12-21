@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+
 from .i18n import N_, tr
 
 ORDER = ('claude', 'codex', 'gemini', 'opencode', 'amp', 'cursor-agent', 'copilot', 'qwen')
@@ -432,6 +433,7 @@ def check(cfg, store, name, run=None):
     import subprocess
     import tempfile
     import time
+
     from . import health
     if name not in EXECUTORS:
         raise ExecutorError(tr('No such executor: {name}', name=name), 404)

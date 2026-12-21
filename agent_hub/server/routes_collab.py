@@ -22,10 +22,10 @@ import time
 from .. import board as B
 from .. import collab as CL
 from .. import config as C
+from ..i18n import punct, tr
 from ..store import Missing
 from . import writes as W
 from .routes_issues import CALLER_HEADER, request_headers
-from ..i18n import punct, tr
 
 CALLERS = ('mcp', 'cli', 'hook')
 CONTEXT_EVENTS = ('SessionStart', 'UserPromptSubmit')

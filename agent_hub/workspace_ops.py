@@ -448,7 +448,7 @@ def resolve(wid, cfg=None, board=None):
 
 
 def _repo_of_dir(cfg, d, short=None):
-    from .dispatch import repo_key, _main_checkout
+    from .dispatch import _main_checkout, repo_key
     key = repo_key(cfg, short) if short else None
     if key or not d:
         return key

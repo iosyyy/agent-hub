@@ -16,6 +16,7 @@ import signal
 import subprocess
 import threading
 import time
+
 from .i18n import punct, tr
 
 READ_TIMEOUT = 20
@@ -146,8 +147,8 @@ class busy:
     """`with busy(key):` — one write per directory (or other key) at a time; a second request gets 409 instead of
     waiting. Re-entrant in the same thread, so a route can hold it across several steps that take it again."""
 
-    def __init__(self, key, msg=tr('Another git operation is running in this workspace; try again shortly')):
-        self.msg = msg
+    def __init__(self, key, msg=None):
+        self.msg = msg or tr('Another git operation is running in this workspace; try again shortly')
         with _locks_guard:
             self.lock = _locks.setdefault(key, threading.RLock())
 

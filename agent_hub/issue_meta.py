@@ -14,9 +14,9 @@ import sqlite3
 import time
 
 from .grouping import color_for
+from .i18n import N_, tr
 from .model import PRIORITIES, RELATION_INVERSE, RELATION_TYPES
 from .store import Missing, new_id
-from .i18n import N_, tr
 
 COLOR_RX = re.compile(r'^#[0-9a-fA-F]{6}$')
 MAX_TAG = 40

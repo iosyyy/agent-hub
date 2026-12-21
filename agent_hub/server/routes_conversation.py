@@ -19,9 +19,9 @@ from .. import conversation as V
 from .. import dispatch as D
 from .. import events
 from .. import runs as R
+from ..i18n import tr
 from . import writes as W
 from .routes_chat import _frame
-from ..i18n import tr
 
 POLL_S = 0.4
 SESSION_STATE_S = 5.0

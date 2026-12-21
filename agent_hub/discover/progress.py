@@ -14,10 +14,10 @@ import json
 import os
 import re
 
+from ..i18n import tr
 from ..model import SessionRecord, SourceHealth
 from . import _util as U
-from .manual import registry, _ts
-from ..i18n import tr
+from .manual import _ts, registry
 
 PR_REF = re.compile(r'(?:\b([A-Za-z][\w-]*)\s*)?#(\d{2,5})\b')
 OPEN_WORDS = ('未合并', '待合并', '已提', 'PENDING', 'WARN', 'RUNNING', '待做', 'open')

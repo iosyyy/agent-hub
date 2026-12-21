@@ -7,6 +7,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures'))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import datafix as X  # noqa: E402
+
 from agent_hub import board  # noqa: E402
 from agent_hub.store import Store  # noqa: E402
 

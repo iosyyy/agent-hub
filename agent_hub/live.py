@@ -15,8 +15,8 @@ import urllib.parse
 import urllib.request
 
 from . import config, legacy
-from .legacy import listening, now, read_json
 from .i18n import tr
+from .legacy import listening, now, read_json
 
 _head_cache = {}
 

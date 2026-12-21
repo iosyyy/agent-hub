@@ -9,8 +9,8 @@ from __future__ import annotations
 import secrets
 import time
 
-from .store import Missing
 from .i18n import tr
+from .store import Missing
 
 MAX_TEXT = 5000
 MAX_PATH = 1000

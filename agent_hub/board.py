@@ -19,12 +19,12 @@ import time
 
 from . import __version__
 from . import grouping as G
-from .discover import discover_all
 from .discover import _util as U
+from .discover import discover_all
 from .discover.progress import repo_of_path
+from .i18n import tr
 from .model import COLUMNS, SourceHealth
 from .store import Store
-from .i18n import tr
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URGENCY = {'waiting': 0, 'failed': 1, 'running': 2, 'idle': 3, 'done': 4, 'archived': 5}
@@ -77,7 +77,7 @@ def gh_fetch_pr(url):
 
 
 try:   # track A's fetcher, once it exists
-    from .github import fetch_pr as _ext_fetch   # type: ignore
+    from .github import fetch_pr as _ext_fetch  # type: ignore
 except Exception:
     _ext_fetch = None
 

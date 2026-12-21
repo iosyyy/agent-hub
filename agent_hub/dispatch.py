@@ -35,8 +35,8 @@ from . import health as H
 from . import runs as R
 from . import settings as S
 from . import workspace_ops as W
-from .store import Store
 from .i18n import lang, punct, tr
+from .store import Store
 
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PERMISSION_MODES = ('default', 'acceptEdits', 'plan', 'auto', 'approve')
@@ -1127,7 +1127,8 @@ def _check_setup(store, cfg, run):
         _start_agent(store, cfg, run)
 
 
-def _finish(store, cfg, run, rc, lost=tr('The process exited without leaving a result')):
+def _finish(store, cfg, run, rc, lost=None):
+    lost = lost or tr('The process exited without leaving a result')
     sc = scan_run(run)
     res = sc.result
     turn_cost = float(res.get('total_cost_usd') or 0) if isinstance(res, dict) else 0.0

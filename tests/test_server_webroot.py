@@ -89,6 +89,7 @@ class WebRoot(unittest.TestCase):
     def test_board_etag_ignores_now(self):
         """A rebuilt board with only a new `now` is still not modified (the 195 KB poll became a 304)."""
         from unittest import mock
+
         from agent_hub.server import writes as W
         boards = iter([{'now': 1.0, 'issues': [{'id': 'i'}]}, {'now': 9.0, 'issues': [{'id': 'i'}]},
                        {'now': 9.5, 'issues': [{'id': 'j'}]}])

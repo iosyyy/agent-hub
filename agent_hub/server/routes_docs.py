@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from .. import doc_api as A
 from .. import doc_scan as S
-from . import writes as W
 from ..i18n import tr
+from . import writes as W
 
 
 def _ctx():

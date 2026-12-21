@@ -9,10 +9,10 @@ record shows them) and appends the chat records. It never raises.
 """
 from __future__ import annotations
 
+from ..i18n import tr
 from ..model import SessionRecord, SourceHealth
 from . import _util as U
 from .runs import store_for
-from ..i18n import tr
 
 STATE = {'running': 'running', 'failed': 'failed'}
 

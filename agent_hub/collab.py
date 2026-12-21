@@ -20,8 +20,8 @@ import os
 import re
 import time
 
-from .store import Missing
 from .i18n import N_, tr
+from .store import Missing
 
 LIVE_S = 600                       # a beat or a self-reported state counts for 10 minutes
 AGENTS = ('claude', 'codex')

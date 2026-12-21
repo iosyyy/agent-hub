@@ -22,10 +22,10 @@ import re
 import urllib.parse
 
 from .. import __version__, config, events, legacy
+from ..i18n import tr
 from . import plugins as P
 from . import writes as W
 from .base import Base
-from ..i18n import tr
 
 MAX_BODY = 256 * 1024
 UPLOAD_MAX = 15 * 1024 * 1024        # POST /api/v2/uploads: a 10 MB image as base64 plus JSON

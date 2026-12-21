@@ -44,8 +44,8 @@ import time
 import urllib.request
 
 from .. import __version__, config, legacy, live
-from ..legacy import listening, now
 from ..i18n import punct, tr
+from ..legacy import listening, now
 
 BIN_HUB = os.path.join(config.REPO_DIR, 'bin', 'hub')
 INSTALL_ITEMS = ('agent_hub', 'bin', 'web', 'src', 'proxy', 'vendor', 'config', 'shim')
