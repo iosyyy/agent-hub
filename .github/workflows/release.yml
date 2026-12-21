@@ -79,7 +79,7 @@ jobs:
           tar -C packages/web -czf "dist/agent-hub-$V-web.tar.gz" out
           (cd dist && sha256sum *.tar.gz > SHA256SUMS)
           ls -l dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-${{ steps.v.outputs.version }}
           path: |
