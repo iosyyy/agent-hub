@@ -36,16 +36,18 @@ from . import runs as R
 from . import settings as S
 from . import workspace_ops as W
 from .store import Store
+from .i18n import lang, punct, tr
 
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PERMISSION_MODES = ('default', 'acceptEdits', 'plan', 'auto', 'approve')
 # `auto` (Claude Code's automated safety check on each tool call) is the dispatch default since 2026-12-20: a real run
 # under acceptEdits + --permission-prompts none had every Bash call denied, so agents could not commit or test.
+FRONT_SIDES = ('前端', 'frontend', 'fe', 'web')   # repos.<name>.side values that mean a UI repo (old configs say 前端)
 BASE_MODES = ('default', 'acceptEdits', 'plan', 'auto')
 APPROVE_TOOL = 'mcp__agent_hub__approve'
 PLACEHOLDERS = ('key', 'title', 'project', 'repo', 'worktree', 'branch', 'base', 'body', 'progress_dir',
                 'open_pr_rule', 'budget_usd', 'title_rule')
-NEEDS_RX = re.compile(r'^\s*需要你\s*[:：]?\s*')
+NEEDS_RX = re.compile(r'^\s*(需要你|needs you)\s*[:：]?\s*', re.I)  # the marker the runner prompt asks for, both languages
 DEFAULT_TEMPLATE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src', 'progress-page.html')
 FALLBACK_BINS = {'claude-print': ('~/.local/bin/claude', '/opt/homebrew/bin/claude', '/usr/local/bin/claude'),
                  'codex-exec': ('~/.claude/bin/codex', '/opt/homebrew/bin/codex', '/usr/local/bin/codex')}
@@ -200,10 +202,10 @@ def approve_args(cfg, run):
     that mcp.json (track H)."""
     ap = approvals_module()
     if ap is None or not hasattr(ap, 'claude_args'):
-        raise DispatchError('批准模式还没装上（agent_hub.approvals）', 501)
+        raise DispatchError(tr('Approval mode is not installed yet (agent_hub.approvals)'), 501)
     args = [str(x) for x in (ap.claude_args(run['id']) or [])]
     if '--permission-prompt-tool' not in args:
-        raise DispatchError('批准模式的参数没生成出来（缺 --permission-prompt-tool）', 500)
+        raise DispatchError(tr('The approval mode arguments were not made (no --permission-prompt-tool)'), 500)
     return args
 
 
@@ -217,24 +219,24 @@ def check_images(cfg, images):
     if not images:
         return []
     if not isinstance(images, (list, tuple)) or len(images) > 20:
-        raise DispatchError('images 要是图片路径列表（最多 20 张）')
+        raise DispatchError(tr('images must be a list of image paths (at most 20)'))
     root = os.path.realpath(uploads_dir(cfg))
     out = []
     for p in images:
         if not isinstance(p, str) or not os.path.isabs(p):
-            raise DispatchError('图片不在上传目录里')
+            raise DispatchError(tr('The image is not in the uploads directory'))
         real = os.path.realpath(p)
         if not real.startswith(root + os.sep):
-            raise DispatchError('图片不在上传目录里')
+            raise DispatchError(tr('The image is not in the uploads directory'))
         if not os.path.isfile(real):
-            raise DispatchError(f'找不到图片：{os.path.basename(p)}')
+            raise DispatchError(tr('Image not found: {v0}', v0=os.path.basename(p)))
         out.append(real)
     return out
 
 
 def image_lines(images):
     """One "附图：<path>" line per image; Claude Code reads local image paths named in the prompt."""
-    return '\n'.join(f'附图：{p}' for p in images or [])
+    return '\n'.join(tr('Attached image: {p}', p=p) for p in images or [])
 
 
 # ---------------------------------------------------------------- repos
@@ -420,26 +422,26 @@ def prepare_worktree(repo, slug, fetch_timeout=90, wt=None, base_ref=None):
     note = ''
     if base_ref:
         if _git(['rev-parse', '--verify', '--quiet', 'refs/heads/' + base_ref], repo).returncode != 0:
-            raise DispatchError(f'父任务的分支 {base_ref} 不在了')
+            raise DispatchError(tr("The parent task's branch {base_ref} is gone", base_ref=base_ref))
         os.makedirs(os.path.dirname(wt), exist_ok=True)
         r = _git(['worktree', 'add', '--no-track', '-b', branch, wt, base_ref], repo, timeout=120)
         if r.returncode != 0:
             last = (r.stderr or r.stdout or '').strip().splitlines()[-1:] or ['']
-            raise DispatchError(f'建 worktree 失败：{last[0][:200]}')
-        return wt, branch, base_ref, f'从父任务的分支 {base_ref} 开始'
+            raise DispatchError(tr('Could not create the worktree: {v0}', v0=last[0][:200]))
+        return wt, branch, base_ref, tr("Starting from the parent task's branch {base_ref}", base_ref=base_ref)
     if _git(['remote', 'get-url', 'origin'], repo).returncode == 0:
         default = _default_branch(repo)
         if not default:
             _git(['fetch', 'origin'], repo, timeout=fetch_timeout)
             default = _default_branch(repo)
         if not default:
-            raise DispatchError('找不到 origin 的默认分支（main / master / dev 都没有）')
+            raise DispatchError(tr('No default branch on origin (none of main / master / dev)'))
         f = _git(['fetch', 'origin', default], repo, timeout=fetch_timeout)
         if f.returncode != 0:
-            note = f'拉取 origin/{default} 失败，用本地已有的 origin/{default}'
+            note = tr('Could not fetch origin/{default}; using the local origin/{default}', default=default)
         base = f'origin/{default}'
         if _git(['rev-parse', '--verify', '--quiet', f'refs/remotes/{base}'], repo).returncode != 0:
-            raise DispatchError(f'取不到 {base}')
+            raise DispatchError(tr('Cannot get {base}', base=base))
     else:
         base = next((b for b in ('main', 'master', 'dev')
                      if _git(['rev-parse', '--verify', '--quiet', f'refs/heads/{b}'], repo).returncode == 0), None)
@@ -450,7 +452,7 @@ def prepare_worktree(repo, slug, fetch_timeout=90, wt=None, base_ref=None):
     r = _git(['worktree', 'add', '--no-track', '-b', branch, wt, base], repo, timeout=120)
     if r.returncode != 0:
         last = (r.stderr or r.stdout or '').strip().splitlines()[-1:] or ['']
-        raise DispatchError(f'建 worktree 失败：{last[0][:200]}')
+        raise DispatchError(tr('Could not create the worktree: {v0}', v0=last[0][:200]))
     return wt, branch, base, note
 
 
@@ -485,6 +487,9 @@ def _template_text(cfg):
     p = os.path.expanduser(p)
     if not os.path.isabs(p):
         p = os.path.join(REPO_DIR, p)
+    zh = os.path.splitext(p)[0] + '.zh.md'
+    if lang(cfg) == 'zh' and os.path.isfile(zh):     # ui.lang = zh: the Chinese template next to the configured one
+        p = zh
     with open(p, encoding='utf-8') as fh:
         text = fh.read()
     return re.sub(r'\A\s*<!--.*?-->\s*', '', text, flags=re.S)
@@ -497,8 +502,8 @@ def fill_prompt(template, values):
 
 
 def budget_text(budget):
-    """'上限 $3' for a run with a budget cap, '不限' for one without (budget_usd null)."""
-    return f'上限 ${float(budget):g}' if has_budget(budget) else '不限'
+    """'cap $3' for a run with a budget cap, 'no cap' for one without (budget_usd null), in the interface language."""
+    return tr('cap ${v0:g}', v0=float(budget)) if has_budget(budget) else tr('no cap')
 
 
 def has_budget(budget):
@@ -511,23 +516,22 @@ def title_rule(run):
         return ''
     ref = run.get('issue_key') or run.get('issue_id') or ''
     hub = os.path.join(REPO_DIR, 'bin', 'hub')
-    return ('\n这个任务还没有标题。读完说明后先给它起一个简短的中文标题（不超过 20 字），用 MCP 工具 set_meta 写回'
-            f'（task={ref}，title=<标题>；没有 MCP 时运行 {hub} meta --task {ref} --title "<标题>"），然后再开始干活。')
+    return (tr('\nThis task has no title yet. After reading the description, first give it a short title (at most 20 characters) and write it back with the MCP tool set_meta (task={ref}, title=<title>; without MCP run {hub} meta --task {ref} --title "<title>"), then start the work.', ref=ref, hub=hub))
 
 
 def build_prompt(cfg, run, issue_body):
     open_pr = _disp(cfg).get('open_pr_needs_approval', True)
-    body = (issue_body or '').strip() or '（没有更多说明，按标题做；不清楚就按规矩 5 停下问。）'
+    body = (issue_body or '').strip() or tr('(No more description; work from the title. If anything is unclear, stop and ask as rule 5 says.)')
     if run.get('note'):
-        body += '\n\n补充说明：' + run['note'].strip()
+        body += tr('\n\nMore details:') + run['note'].strip()
     if run.get('images'):
         body += '\n\n' + image_lines(run['images'])
     values = {
-        'key': run.get('issue_key') or '（无）', 'title': run.get('title') or '', 'project': run.get('project') or '未归类',
+        'key': run.get('issue_key') or tr('(none)'), 'title': run.get('title') or '', 'project': run.get('project') or tr('Unsorted'),
         'repo': run.get('repo') or '', 'worktree': run.get('worktree') or '', 'branch': run.get('branch') or '',
         'base': run.get('base') or '', 'body': body,
         'progress_dir': os.path.join(run.get('worktree') or '', '.live-progress'),
-        'open_pr_rule': '这次的设置：推送和开 PR 都要先等人同意' if open_pr else '这次的设置：测试通过后可以自己推送、开 PR，但不能合并',
+        'open_pr_rule': tr("Settings for this run: pushing and opening a PR both wait for a person's approval") if open_pr else tr('Settings for this run: once the tests pass you may push and open a PR yourself, but never merge'),
         'budget_usd': budget_text(run.get('budget_usd')),
         'title_rule': title_rule(run),
     }
@@ -684,7 +688,7 @@ def scan_run(run):
 
 def _needs_of(text):
     t = (text or '').strip()
-    if NEEDS_RX.match(t) and t.startswith('需要你'):
+    if NEEDS_RX.match(t):
         return NEEDS_RX.sub('', t, count=1).strip()[:400] or t[:400]
     return ''
 
@@ -730,56 +734,56 @@ def summarize_line(j, ts=None):
     if t == 'hub':
         out.append({'ts': j.get('ts') or ts, 'kind': 'system', 'text': _short(j.get('text'))})
     elif t == 'system' and j.get('subtype') == 'init':
-        out.append({'ts': ts, 'kind': 'system', 'text': _short(f"会话开始 · 模型 {j.get('model') or '?'} · 权限 {j.get('permissionMode') or '?'}")})
+        out.append({'ts': ts, 'kind': 'system', 'text': _short(tr('Session started · model {v0} · permissions {v1}', v0=j.get('model') or '?', v1=j.get('permissionMode') or '?'))})
     elif t == 'assistant':
         for b in _content(j):
             if b.get('type') == 'text' and (b.get('text') or '').strip():
                 out.append({'ts': ts, 'kind': 'text', 'text': _short(b['text'])})
             elif b.get('type') == 'tool_use':
-                out.append({'ts': ts, 'kind': 'tool', 'text': _short(f"{b.get('name') or '工具'} · {_tool_input(b.get('name'), b.get('input'))}")})
+                out.append({'ts': ts, 'kind': 'tool', 'text': _short(tr('{v0} · {v1}', v0=b.get('name') or tr('Tool'), v1=_tool_input(b.get('name'), b.get('input'))))})
     elif t == 'user':
         for b in _content(j):
             if b.get('type') == 'tool_result' and b.get('is_error'):
                 c = b.get('content')
                 if isinstance(c, list):
                     c = ' '.join(x.get('text') or '' for x in c if isinstance(x, dict))
-                out.append({'ts': ts, 'kind': 'error', 'text': _short('工具出错：' + str(c or ''), 300)})
+                out.append({'ts': ts, 'kind': 'error', 'text': _short(tr('Tool error: ') + str(c or ''), 300)})
     elif t == 'result':
         cost = j.get('total_cost_usd')
-        bits = ['出错 ' + str(j.get('subtype') or '') if j.get('is_error') else '完成']
+        bits = [tr('error ') + str(j.get('subtype') or '') if j.get('is_error') else tr('done')]
         if isinstance(cost, (int, float)):
-            bits.append(f'花费 ${cost:.2f}')
+            bits.append(tr('cost ${cost:.2f}', cost=cost))
         if j.get('num_turns'):
-            bits.append(f"{j['num_turns']} 轮")
+            bits.append(tr('{v0} turns', v0=j['num_turns']))
         if j.get('duration_ms'):
-            bits.append(f"{int(j['duration_ms']) // 1000} 秒")
-        out.append({'ts': ts, 'kind': 'result' if not j.get('is_error') else 'error', 'text': _short('结束：' + '，'.join(bits))})
+            bits.append(tr('{v0} s', v0=int(j['duration_ms']) // 1000))
+        out.append({'ts': ts, 'kind': 'result' if not j.get('is_error') else 'error', 'text': _short(tr('Finished: ') + punct('comma').join(bits))})
     elif t == 'thread.started':
-        out.append({'ts': ts, 'kind': 'system', 'text': _short(f"Codex 会话开始 · {j.get('thread_id') or ''}")})
+        out.append({'ts': ts, 'kind': 'system', 'text': _short(tr('Codex session started · {v0}', v0=j.get('thread_id') or ''))})
     elif t == 'item.completed':
         it = j.get('item') or {}
         ty = it.get('type')
         if ty in ('agent_message', 'assistant_message'):
             out.append({'ts': ts, 'kind': 'text', 'text': _short(it.get('text'))})
         elif ty == 'command_execution':
-            out.append({'ts': ts, 'kind': 'tool', 'text': _short(f"命令 · {it.get('command') or ''}" +
-                                                                 (f"（退出码 {it['exit_code']}）" if it.get('exit_code') else ''))})
+            out.append({'ts': ts, 'kind': 'tool', 'text': _short(tr('Command · {v0}', v0=it.get('command') or '') +
+                                                                 (tr(' (exit code {v0})', v0=it['exit_code']) if it.get('exit_code') else ''))})
         elif ty == 'file_change':
             paths = [c.get('path') for c in it.get('changes') or [] if isinstance(c, dict)]
-            out.append({'ts': ts, 'kind': 'tool', 'text': _short('改文件 · ' + ', '.join(p for p in paths if p))})
+            out.append({'ts': ts, 'kind': 'tool', 'text': _short(tr('Edit files · ') + ', '.join(p for p in paths if p))})
         elif ty == 'mcp_tool_call':
             out.append({'ts': ts, 'kind': 'tool', 'text': _short(f"{it.get('server') or ''} {it.get('tool') or ''}".strip())})
         elif ty == 'web_search':
-            out.append({'ts': ts, 'kind': 'tool', 'text': _short('搜索 · ' + str(it.get('query') or ''))})
+            out.append({'ts': ts, 'kind': 'tool', 'text': _short(tr('Search · ') + str(it.get('query') or ''))})
         elif ty == 'error':
             out.append({'ts': ts, 'kind': 'error', 'text': _short(it.get('message'))})
     elif t == 'turn.completed':
         u = j.get('usage') or {}
-        out.append({'ts': ts, 'kind': 'result', 'text': _short(f"结束：完成，输入 {u.get('input_tokens', 0)} token，输出 {u.get('output_tokens', 0)} token")})
+        out.append({'ts': ts, 'kind': 'result', 'text': _short(tr('Finished: done, {v0} input tokens, {v1} output tokens', v0=u.get('input_tokens', 0), v1=u.get('output_tokens', 0)))})
     elif t in ('turn.failed', 'error'):
         e = j.get('error')
         msg = e.get('message') if isinstance(e, dict) else (e or j.get('message'))
-        out.append({'ts': ts, 'kind': 'error', 'text': _short('出错：' + str(msg or ''))})
+        out.append({'ts': ts, 'kind': 'error', 'text': _short(tr('Error: ') + str(msg or ''))})
     return out
 
 
@@ -900,7 +904,7 @@ def _title(run, n=40):
 
 def _fail(store, run, error, only_state=('starting', 'running')):
     if R.update(store, run['id'], only_state=only_state, state='failed', error=error, ended_at=time.time()):
-        _event(store, 'run_failed', run, f'失败 · {_title(run)}：{error}'[:200])
+        _event(store, 'run_failed', run, tr('Failed · {v0}: {error}', v0=_title(run), error=error)[:200])
 
 
 def _bin(cfg, run):
@@ -945,14 +949,14 @@ def _prepare(store, cfg, run, rd):
             for f in written:                 # never committed by `git add -A`
                 W.ensure_excluded(wt, '/' + f.replace(os.sep, '/'))
             if copied:
-                notes.append(f"从主仓库复制了 {', '.join(copied)}")
+                notes.append(tr('Copied {v0} from the main checkout', v0=', '.join(copied)))
             if missing:
-                notes.append(f"主仓库里没有 {', '.join(missing)}，没复制")
+                notes.append(tr('{v0} not in the main checkout; not copied', v0=', '.join(missing)))
             if failed:
-                notes.append('没复制：' + '，'.join(f'{p}（{why}）' for p, why in failed))
+                notes.append(tr('Not copied: ') + punct('comma').join(p + punct('lparen') + why + punct('rparen') for p, why in failed))
     first = entries[0]
     wt, branch, base = first['worktree'], first['branch'], first['base']
-    kind = 'ui' if (run.get('side') or '') == '前端' else 'backend'
+    kind = 'ui' if (run.get('side') or '').lower() in FRONT_SIDES else 'backend'
     prepare_progress(wt, f"{run.get('issue_key') or ''} {run.get('title') or ''}".strip(), kind,
                      _disp(cfg).get('progress_template'))
     fields = dict(worktree=wt, branch=branch, base=base, run_dir=rd)
@@ -962,12 +966,12 @@ def _prepare(store, cfg, run, rd):
     R.update(store, run['id'], **fields)
     prompt = build_prompt(cfg, run, issue.get('body') or '')
     if multi:
-        prompt += '\n\n这次涉及多个仓库，各自的 worktree：\n' + '\n'.join(
-            f"- {e['repo']}：{e['worktree']}（分支 {e['branch']}）" for e in entries)
+        prompt += tr('\n\nThis run spans several repos, each with its own worktree:\n') + '\n'.join(
+            tr('- {v0}: {v1} (branch {v2})', v0=e['repo'], v1=e['worktree'], v2=e['branch']) for e in entries)
     with open(os.path.join(rd, 'prompt.md'), 'w', encoding='utf-8') as fh:
         fh.write(prompt)
     if notes:
-        run['_note'] = '；'.join(notes)
+        run['_note'] = punct('semi').join(notes)
 
 
 def _record_worktrees(store, run, entries, multi):
@@ -985,7 +989,7 @@ def _launch(store, cfg, run):
     resume the stored session (or start a fresh one for new-session) with the queued message."""
     turn = int(run.get('turn') or 1)
     if not _bin(cfg, run):
-        return _fail(store, run, '找不到 ' + _bin_name(run) + ' 命令')
+        return _fail(store, run, tr('Cannot find the ') + _bin_name(run) + tr(' command'))
     rd = run.get('run_dir') or R.run_dir(_data_dir(cfg), run['id'])
     os.makedirs(rd, exist_ok=True)
     run['run_dir'] = rd
@@ -993,15 +997,15 @@ def _launch(store, cfg, run):
         try:
             _prepare(store, cfg, run, rd)
             if run.get('_note'):
-                _hub_line(rd, '准备 · ' + run['_note'])
+                _hub_line(rd, tr('Preparing · ') + run['_note'])
             setups = W.start_scripts(store, cfg, run, 'setup', _child_env(run))
         except DispatchError as e:
             return _fail(store, run, e.message)
         except Exception as e:
-            return _fail(store, run, f'准备失败：{type(e).__name__}: {str(e)[:160]}')
+            return _fail(store, run, tr('Preparation failed: {v0}: {v1}', v0=type(e).__name__, v1=str(e)[:160]))
         if setups:
             R.update(store, run['id'], only_state='starting', phase='setup')
-            _hub_line(rd, '运行准备脚本（setup）· ' + '、'.join(_short(_proc_repo(p), 40) for p in setups))
+            _hub_line(rd, tr('Running the setup script · ') + punct('list').join(_short(_proc_repo(p), 40) for p in setups))
             return
     _start_agent(store, cfg, run)
 
@@ -1023,7 +1027,7 @@ def _start_agent(store, cfg, run):
     resume = turn > 1 and not fresh
     binary = _bin(cfg, run)
     if not binary:
-        return _fail(store, run, '找不到 ' + _bin_name(run) + ' 命令')
+        return _fail(store, run, tr('Cannot find the ') + _bin_name(run) + tr(' command'))
     rd = run['run_dir']
     try:
         if turn == 1:
@@ -1032,7 +1036,7 @@ def _start_agent(store, cfg, run):
                 prompt = fh.read()
         else:
             if not run.get('worktree') or not os.path.isdir(run['worktree']):
-                raise DispatchError('worktree 不在了，没法接着做')
+                raise DispatchError(tr('The worktree is gone; cannot continue'))
             prompt = run.get('message') or ''
             pfile = os.path.join(rd, f"prompt-{turn}.md")
             with open(pfile, 'w', encoding='utf-8') as fh:
@@ -1048,9 +1052,8 @@ def _start_agent(store, cfg, run):
         offset = os.path.getsize(stream) if os.path.exists(stream) else 0
         marker = {'type': 'hub', 'subtype': 'turn', 'turn': turn, 'ts': time.time(),
                   **({'message': prompt, 'fresh': bool(fresh)} if turn > 1 else {}),
-                  'text': ((f"新会话 · 第 {turn} 轮 · 你说：{prompt}" if fresh else f"第 {turn} 轮 · 你说：{prompt}") if turn > 1
-                           else f"派发 · {run.get('label') or run['profile']}"
-                           f" · 预算 {budget_text(run.get('budget_usd'))} · 权限 {run['permission_mode']}"
+                  'text': ((tr('New session · turn {turn} · you said: {prompt}', turn=turn, prompt=prompt) if fresh else tr('Turn {turn} · you said: {prompt}', turn=turn, prompt=prompt)) if turn > 1
+                           else tr('Dispatch · {v0} · budget {v1} · permissions {v2}', v0=run.get('label') or run['profile'], v1=budget_text(run.get('budget_usd')), v2=run['permission_mode'])
                            + (f" · {run['_note']}" if run.get('_note') else ''))}
         with open(stream, 'ab') as fh:
             fh.write((json.dumps(marker, ensure_ascii=False) + '\n').encode())
@@ -1065,7 +1068,7 @@ def _start_agent(store, cfg, run):
     except DispatchError as e:
         return _fail(store, run, e.message)
     except Exception as e:
-        return _fail(store, run, f'启动失败：{type(e).__name__}: {str(e)[:160]}')
+        return _fail(store, run, tr('Could not start: {v0}: {v1}', v0=type(e).__name__, v1=str(e)[:160]))
     _procs[run['id']] = p
     now = time.time()
     sess = [dict(x) for x in (run.get('sessions') or []) if isinstance(x, dict)]
@@ -1086,7 +1089,7 @@ def _start_agent(store, cfg, run):
                           'cmd': json.dumps([os.path.basename(argv[0])] + argv[1:], ensure_ascii=False),
                           'cwd': run['worktree'], 'log': stream, 'note': json.dumps({'turn': turn})})
     if turn == 1:
-        _event(store, 'major', run, f"开始跑 · {_title(run)}（{run.get('label') or run['profile']}）", tag='start')
+        _event(store, 'major', run, tr('Started · {v0} ({v1})', v0=_title(run), v1=run.get('label') or run['profile']), tag='start')
 
 
 def _close_agent_proc(store, run, rc, state=None):
@@ -1114,17 +1117,17 @@ def _check_setup(store, cfg, run):
         p = bad[0]
         tail = [x for x in R.log_tail(p.get('log'), 20) if not x.startswith('[agent-hub]')][-1:]
         limit = W._timeout(cfg, 'setup')
-        why = f"退出码 {p.get('exit')}" if p['state'] == 'exited' else {
-            'lost': '进程丢了（服务重启？）', 'stopped': '被停止',
-            'timeout': f'超时（{limit:g} 秒）'}.get(p['state'], p['state'])
-        return _fail(store, run, f"准备脚本失败（{_proc_repo(p)}，{why}）" + (f'：{tail[0][:160]}' if tail else ''),
+        why = tr('exit code {v0}', v0=p.get('exit')) if p['state'] == 'exited' else {
+            'lost': tr('process lost (server restarted?)'), 'stopped': tr('stopped'),
+            'timeout': tr('timed out ({limit:g} s)', limit=limit)}.get(p['state'], p['state'])
+        return _fail(store, run, tr('Setup script failed ({v0}, {why})', v0=_proc_repo(p), why=why) + (punct('colon') + tail[0][:160] if tail else ''),
                      only_state='starting')
     if R.update(store, run['id'], only_state='starting', phase='agent'):
         run = R.get(store, run['id'])
         _start_agent(store, cfg, run)
 
 
-def _finish(store, cfg, run, rc, lost='进程退出了，没有留下结果'):
+def _finish(store, cfg, run, rc, lost=tr('The process exited without leaving a result')):
     sc = scan_run(run)
     res = sc.result
     turn_cost = float(res.get('total_cost_usd') or 0) if isinstance(res, dict) else 0.0
@@ -1149,15 +1152,15 @@ def _finish(store, cfg, run, rc, lost='进程退出了，没有留下结果'):
     if isinstance(res, dict) and res.get('is_error'):
         sub = str(res.get('subtype') or '')
         budget_hit = 'budget' in sub
-        err = (f"预算用完了（${cost:.2f} / {budget_text(run.get('budget_usd'))}）" if budget_hit
-               else f"agent 报错：{sub or '未知'}")
+        err = (tr('The budget ran out (${cost:.2f} / {v1})', cost=cost, v1=budget_text(run.get('budget_usd'))) if budget_hit
+               else tr('Agent error: {v0}', v0=sub or tr('unknown')))
         state = 'failed'
     elif sc.failed:
-        state, err = 'failed', f'Codex 报错：{sc.failed[:200]}'
+        state, err = 'failed', tr('Codex error: {v0}', v0=sc.failed[:200])
     elif rc not in (0, None):
         lines = _stderr_tail(run, 20)
         tail = ([x for x in lines if not _STDERR_NOISE.search(x)] or lines)[-1:]   # skip CLI start-up noise
-        state, err = 'failed', f'进程退出码 {rc}' + (f'：{tail[0][:160]}' if tail else '')
+        state, err = 'failed', tr('Process exit code {rc}', rc=rc) + (punct('colon') + tail[0][:160] if tail else '')
     elif rc is None and res is None and not (run['runner'] == 'codex-exec' and (sc.tokens or text)):
         state, err = 'failed', lost
     else:
@@ -1174,11 +1177,11 @@ def _finish(store, cfg, run, rc, lost='进程退出了，没有留下结果'):
     run = dict(run, **fields)
     _after_agent(store, cfg, run)
     if state == 'failed':
-        _event(store, 'run_failed', run, (f'预算用完 · {_title(run)}' if budget_hit else f'失败 · {_title(run)}：{err}')[:200])
+        _event(store, 'run_failed', run, (tr('Budget used up · {v0}', v0=_title(run)) if budget_hit else tr('Failed · {v0}: {err}', v0=_title(run), err=err))[:200])
     elif needs:
-        _event(store, 'needs_attention', run, f'等你处理 · {_title(run)}：{_short(needs, 60)}', tag='needs')
+        _event(store, 'needs_attention', run, tr('Needs you · {v0}: {v1}', v0=_title(run), v1=_short(needs, 60)), tag='needs')
     else:
-        _event(store, 'run_done', run, f'跑完了 · {_title(run)}' + (f'（${cost:.2f}）' if cost else ''))
+        _event(store, 'run_done', run, tr('Finished · {v0}', v0=_title(run)) + (punct('lparen') + f'${cost:.2f}' + punct('rparen') if cost else ''))
 
 
 def _live_update(store, run):
@@ -1192,7 +1195,7 @@ def _live_update(store, run):
         if needs != (run.get('needs') or ''):
             fields['needs'] = needs
             if needs:
-                _event(store, 'needs_attention', run, f'等你处理 · {_title(run)}：{_short(needs, 60)}', tag='needs')
+                _event(store, 'needs_attention', run, tr('Needs you · {v0}: {v1}', v0=_title(run), v1=_short(needs, 60)), tag='needs')
     if fields:
         R.update(store, run['id'], only_state='running', **fields)
 
@@ -1204,12 +1207,12 @@ def recover(store, cfg):
     for run in R.all_runs(store, states=('running',)):
         if run['id'] in _procs or _alive(run):
             continue
-        _finish(store, cfg, run, None, lost='服务重启时进程已不在')
+        _finish(store, cfg, run, None, lost=tr('The process was gone when the server restarted'))
     for run in R.all_runs(store, states=('starting',)):
         if run.get('phase') in ('setup', 'cleanup_wait'):
             continue            # tick() checks its setup / cleanup processes (a lost one fails the run)
         if run['id'] not in _procs and now - float(run.get('updated_at') or 0) > 120:
-            _fail(store, run, '启动被打断（服务重启）', only_state='starting')
+            _fail(store, run, tr('Start interrupted (server restarted)'), only_state='starting')
 
 
 def _is_writer(run):
@@ -1349,7 +1352,7 @@ def capabilities(cfg=None, records=None):
              for k, r in (cfg.get('repos') or {}).items()]
     has_bin = any(p['available'] for p in profiles)
     has_repo = any(r['path'] for r in repos)
-    note = '' if has_bin and has_repo else ('没找到 claude / codex 命令' if not has_bin else '没找到任何仓库的本地路径')
+    note = '' if has_bin and has_repo else (tr('No claude / codex command found') if not has_bin else tr('No local path found for any repo'))
     mode = disp.get('permission_mode') or 'acceptEdits'
     return {
         'write': True, 'dispatch': bool(has_bin and has_repo), 'dispatch_note': note, 'profiles': profiles,
@@ -1373,37 +1376,37 @@ def _budget(cfg, budget_usd):
     if budget_usd is None or budget_usd == '':
         return None
     if isinstance(budget_usd, bool):
-        raise DispatchError('预算要填数字（美元）')
+        raise DispatchError(tr('The budget must be a number (dollars)'))
     try:
         b = float(budget_usd)
     except (TypeError, ValueError):
-        raise DispatchError('预算要填数字（美元）')
+        raise DispatchError(tr('The budget must be a number (dollars)'))
     if b != b or b <= 0:
-        raise DispatchError('预算要大于 0')
+        raise DispatchError(tr('The budget must be greater than 0'))
     mx = _max_budget(cfg)
     if b > mx:
-        raise DispatchError(f'预算不能超过 ${mx:g}（dispatch.max_budget_usd）')
+        raise DispatchError(tr('The budget cannot be more than ${mx:g} (dispatch.max_budget_usd)', mx=mx))
     return round(b, 2)
 
 
 def _permission(cfg, mode):
     mode = mode or _disp(cfg).get('permission_mode') or 'acceptEdits'
     if mode == 'bypassPermissions':
-        raise DispatchError('不允许 bypassPermissions（跳过所有权限检查）')
+        raise DispatchError(tr('bypassPermissions (skipping every permission check) is not allowed'))
     if mode not in PERMISSION_MODES:
-        raise DispatchError(f'不支持的权限模式：{mode}（可选 {" / ".join(PERMISSION_MODES)}）')
+        raise DispatchError(tr('Unsupported permission mode: {mode} (choose from {v1})', mode=mode, v1=" / ".join(PERMISSION_MODES)))
     if mode == 'approve' and approvals_module() is None:
-        raise DispatchError('批准模式还没装上（agent_hub.approvals）', 501)
+        raise DispatchError(tr('Approval mode is not installed yet (agent_hub.approvals)'), 501)
     return mode
 
 
 def _repo_entry(cfg, store, name):
     key = repo_key(cfg, name)
     if not key:
-        raise DispatchError(f'找不到 {name} 的本地仓库')
+        raise DispatchError(tr('No local checkout of {name} found', name=name))
     path = repo_paths(cfg, store).get(key) or repo_paths(cfg, store, infer=True).get(key)
     if not path:
-        raise DispatchError(f'找不到 {name} 的本地仓库')
+        raise DispatchError(tr('No local checkout of {name} found', name=name))
     return {'repo': key, 'path': path}
 
 
@@ -1416,42 +1419,42 @@ def start(issue_id, profile, budget_usd=None, permission_mode=None, repo=None, n
     store = _store(cfg)
     prof = (_disp(cfg).get('profiles') or {}).get(profile or '')
     if not isinstance(prof, dict) or not prof:
-        raise DispatchError(f'没有这个 agent 档位：{profile}')
+        raise DispatchError(tr('No such agent profile: {profile}', profile=profile))
     executor = E.executor_of(prof)
     runner = prof.get('runner') or E.EXECUTOR_RUNNER.get(executor, executor)
     if runner in E.RUNNER_EXECUTOR:
         executor = E.RUNNER_EXECUTOR[runner]
     if not E.known(executor) or (runner not in E.RUNNER_EXECUTOR and runner != executor):
-        raise DispatchError(f'档位 {profile} 的 runner 不支持：{runner}', 501)
+        raise DispatchError(tr('Profile {profile} has an unsupported runner: {runner}', profile=profile, runner=runner), 501)
     mode = _permission(cfg, permission_mode)
     if mode == 'approve' and executor != 'claude':
-        raise DispatchError('批准模式只支持 Claude 档位')
+        raise DispatchError(tr('Approval mode works with Claude profiles only'))
     budget = _budget(cfg, budget_usd)
     imgs = check_images(cfg, images)
     if not (runner_bin(cfg, runner) if runner in E.RUNNER_EXECUTOR else E.find_bin(cfg, executor)):
-        raise DispatchError('找不到 ' + (_bin_name({'runner': runner, 'executor': executor})) + ' 命令，没法派发')
+        raise DispatchError(tr('Cannot find the ') + (_bin_name({'runner': runner, 'executor': executor})) + tr(' command; cannot dispatch'))
     if repos is not None:
         if not isinstance(repos, (list, tuple)) or not repos or not all(isinstance(x, str) and x for x in repos):
-            raise DispatchError('repos 要是仓库名列表')
+            raise DispatchError(tr('repos must be a list of repo names'))
         if len(set(repos)) != len(repos):
-            raise DispatchError('repos 里有重复的仓库')
+            raise DispatchError(tr('repos has a repo twice'))
         if len(repos) > 1 and executor not in ('claude', 'codex') and not E.EXECUTORS[executor].get('add_dir'):
-            raise DispatchError(f'{E.EXECUTORS[executor]["label"]} 不支持多仓库（没有 add-dir 参数）')
+            raise DispatchError(tr('{v0} does not support several repos (no add-dir option)', v0=E.EXECUTORS[executor]["label"]))
     issue = _issue_info(store, cfg, issue_id, board_fallback=not (repo or repos))
     if not issue:
-        raise DispatchError('找不到这个任务', 404)
+        raise DispatchError(tr('Task not found'), 404)
     names = list(repos) if repos else [repo or issue.get('repo')]
     if not names[0]:
-        raise DispatchError('这个任务没有指定仓库，请选一个仓库')
+        raise DispatchError(tr('This task has no repo; choose one'))
     entries = [_repo_entry(cfg, store, n) for n in names]
     if len({e['repo'] for e in entries}) != len(entries):
-        raise DispatchError('repos 里有重复的仓库')
+        raise DispatchError(tr('repos has a repo twice'))
     key, path = entries[0]['repo'], entries[0]['path']
     try:
         extra = E.check_extra_args(executor, prof.get('extra_args') or [],
                                    roots=_arg_roots(cfg, {'repos': entries}))
     except E.ExecutorError as e:
-        raise DispatchError(f'档位 {profile} 的额外参数不合规：{e.message}')
+        raise DispatchError(tr('Profile {profile} has disallowed extra arguments: {message}', profile=profile, message=e.message))
     rid = 'r_' + uuid.uuid4().hex[:10]
     slug = '-'.join(x for x in (_slugify(issue.get('key') or '') or _slugify(issue.get('title') or '', 20) or 'task',
                                 rid[2:8]) if x)
@@ -1467,7 +1470,7 @@ def start(issue_id, profile, budget_usd=None, permission_mode=None, repo=None, n
         'extra_args': extra or None, 'profile_mcp_config': prof.get('mcp_config') or None,
         'run_dir': R.run_dir(_data_dir(cfg), rid), 'duplicate_of': duplicate_of, 'images': imgs or None,
     })
-    store.lock_membership(f'hub-run:{rid}', f'issue:{issue_id}', '派发到这个任务')
+    store.lock_membership(f'hub-run:{rid}', f'issue:{issue_id}', tr('Dispatched to this task'))
     ensure_scheduler(given)
     tick(cfg)
     return R.to_json(R.get(store, run['id']), store)
@@ -1480,10 +1483,10 @@ def stop(run_id, cfg=None):
     store = _store(cfg)
     run = R.get(store, run_id)
     if not run:
-        raise DispatchError('找不到这个运行', 404)
+        raise DispatchError(tr('Run not found'), 404)
     if run['state'] in R.ACTIVE:
         was = run['state']
-        if R.update(store, run_id, only_state=R.ACTIVE, state='stopped', error='手动停止', ended_at=time.time(),
+        if R.update(store, run_id, only_state=R.ACTIVE, state='stopped', error=tr('stopped by hand'), ended_at=time.time(),
                     pending=None):
             for p in R.processes(store, run_id=run_id, kind='setup', states=('running',)):
                 W.stop_process(store, p)
@@ -1514,7 +1517,7 @@ def _queue_message(store, run, text, imgs):
     if not R.update(store, run['id'], only_state=R.ACTIVE, pending=q):
         return False
     if run.get('run_dir') and os.path.isdir(run['run_dir']):
-        _hub_line(run['run_dir'], '排队 · 这一轮结束后接着发：' + _short(text, 200))
+        _hub_line(run['run_dir'], tr('Queued · sent when this turn ends: ') + _short(text, 200))
     return True
 
 
@@ -1528,28 +1531,27 @@ def _send_pending(store, cfg, run):
         _next_turn(run['id'], text, cfg, fresh=False, images=imgs or None, kick=False)
     except DispatchError as e:
         if run.get('run_dir') and os.path.isdir(run['run_dir']):
-            _hub_line(run['run_dir'], f'排队的消息没发出去：{e.message}')
+            _hub_line(run['run_dir'], tr('The queued message was not sent: {message}', message=e.message))
 
 
 def _continue_checks(cfg, run, fresh):
     if run['state'] in R.ACTIVE:
-        raise DispatchError('它还在跑，等它停下再发消息', 409)
+        raise DispatchError(tr('It is still running; wait until it stops to send a message'), 409)
     if run.get('deleted_at'):
-        raise DispatchError('这个工作区已经删除了', 409)
+        raise DispatchError(tr('This workspace was deleted'), 409)
     if run['runner'] == 'codex-exec' and not fresh:
         b = runner_bin(cfg, 'codex-exec')
         if not b or not codex_features(b)['resume']:
-            raise DispatchError('这个版本的 codex 不支持接着聊（没有 exec resume）', 501)
+            raise DispatchError(tr('This codex version cannot continue a conversation (no exec resume)'), 501)
         if not run.get('session_id'):
-            raise DispatchError('没拿到 Codex 的会话 id，没法接着聊', 409)
+            raise DispatchError(tr('No Codex session id; cannot continue'), 409)
     elif not fresh and not run.get('session_id'):
-        raise DispatchError('没拿到会话 id，没法接着聊', 409)
+        raise DispatchError(tr('No session id; cannot continue'), 409)
     if not run.get('worktree') or not os.path.isdir(run['worktree']):
-        raise DispatchError('worktree 不在了，没法接着做', 409)
+        raise DispatchError(tr('The worktree is gone; cannot continue'), 409)
     if (run['runner'] == 'claude-print' and has_budget(run.get('budget_usd'))
             and float(run.get('cost_usd') or 0) >= float(run['budget_usd'])):
-        raise DispatchError(f"预算已经用完（${float(run.get('cost_usd') or 0):.2f} / ${float(run.get('budget_usd') or 0):g}），"
-                            '请重新派发并给新预算', 409)
+        raise DispatchError(tr('The budget is used up (${v0:.2f} / ${v1:g}); dispatch again with a new budget', v0=float(run.get('cost_usd') or 0), v1=float(run.get('budget_usd') or 0)), 409)
 
 
 def message(run_id, text, cfg=None, images=None):
@@ -1571,10 +1573,10 @@ def _next_turn(run_id, text, cfg, fresh, images=None, kick=True):
     store = _store(cfg)
     run = R.get(store, run_id)
     if not run:
-        raise DispatchError('找不到这个运行', 404)
+        raise DispatchError(tr('Run not found'), 404)
     text = (text or '').strip()
     if not text:
-        raise DispatchError('消息不能为空')
+        raise DispatchError(tr('The message cannot be empty'))
     imgs = check_images(cfg, images)
     if not fresh and run['state'] in R.ACTIVE and not run.get('deleted_at'):
         if _queue_message(store, run, text, imgs):        # it is working: the message waits for this turn's end
@@ -1590,7 +1592,7 @@ def _next_turn(run_id, text, cfg, fresh, images=None, kick=True):
                   turn=int(run.get('turn') or 1) + 1, message=text, needs='', error=None, exit_code=None,
                   ended_at=None, pid=None, pgid=None, phase='agent', **extra)
     if not ok:
-        raise DispatchError('它还在跑，等它停下再发消息', 409)
+        raise DispatchError(tr('It is still running; wait until it stops to send a message'), 409)
     if kick:
         ensure_scheduler(given)
         tick(cfg)
@@ -1603,11 +1605,11 @@ def get(run_id, tail=200, cfg=None):
     store = _store(cfg)
     run = R.get(store, run_id)
     if not run:
-        raise DispatchError('找不到这个运行', 404)
+        raise DispatchError(tr('Run not found'), 404)
     log = summarize_stream(os.path.join(run.get('run_dir') or '', 'stream.jsonl'))
     if run['state'] == 'failed':
         for line in _stderr_tail(run):
-            log.append({'ts': run.get('ended_at'), 'kind': 'error', 'text': _short('stderr：' + line)})
+            log.append({'ts': run.get('ended_at'), 'kind': 'error', 'text': _short('stderr' + punct('colon') + line)})
         if run.get('error'):
             log.append({'ts': run.get('ended_at'), 'kind': 'error', 'text': _short(run['error'])})
     try:

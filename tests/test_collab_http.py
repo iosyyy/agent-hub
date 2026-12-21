@@ -132,7 +132,7 @@ class CollabHttp(Env, unittest.TestCase):
         s, _ = m.call('set_status', {'text': '写完了', 'state': 'done'})
         self.assertEqual((s['claim']['text'], s['claim']['state']), ('写完了', 'done'))
         u, _ = m.call('list_unclaimed', {})
-        self.assertIn('不会自动派发', u['note'])
+        self.assertIn('nothing is dispatched automatically', u['note'])   # the CLI / MCP side runs in English
         self.assertTrue(all(t['column'] == 'todo' for t in u['tasks']))
         r, _ = m.call('release_task', {})
         self.assertTrue(r['released'])
@@ -175,7 +175,7 @@ class CollabHttp(Env, unittest.TestCase):
         r = subprocess.run([sys.executable, HUB, 'meta', '--task', lab, '--category', 'zzz'], capture_output=True,
                            text=True, env=self.env(), timeout=20)
         self.assertEqual(r.returncode, 1)
-        self.assertIn('category 只能是', r.stderr)
+        self.assertIn('category can only be', r.stderr)
         # the requirement page's fields
         pid = self.board()['projects'][0]['id']
         st, j = self.req('PATCH', f'/api/v2/projects/{pid}', {'theme': '协作', 'status': 'running', 'eta': {'qa': '2026-12-31'}})

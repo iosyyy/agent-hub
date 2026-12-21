@@ -101,6 +101,8 @@ export type StepStatus = "RUNNING" | "PASS" | "FAIL" | "DONE" | "WARN" | "PENDIN
 
 export type SkinName = "board-v2" | "material3";
 
+export type LangName = "en" | "zh";
+
 export type ChatExecutor = "claude" | "codex";
 
 export type ApprovalState = "pending" | "allowed" | "denied" | "expired";
@@ -431,6 +433,8 @@ export type UiCap = {
   skin: SkinName;
   skins: SkinName[];
   wip?: Record<string, number>;
+  lang?: LangName;
+  langs?: LangName[];
 };
 
 export type Capabilities = {
@@ -493,6 +497,7 @@ export type Board = {
   events_24h?: number;
   spaces?: Space[];
   wip?: Record<string, number>;
+  lang?: LangName;
   _note?: string;
 };
 

@@ -56,7 +56,7 @@ class Cli(unittest.TestCase):
         self.assertIn('--title', err)
         code, _, err = self.hub('issue', 'new', '--title', 'x', '--project', 'p_nope')
         self.assertEqual(code, 1)
-        self.assertIn('没有这个需求', err)
+        self.assertIn('No such requirement', err)
 
     def test_move(self):
         iid = self.hub('issue', 'new', '--title', '收对话')[1].split()[0]
@@ -95,7 +95,7 @@ class Cli(unittest.TestCase):
                                 env={'CLAUDE_CODE_SESSION_ID': '9735b652-cli'})
         self.assertIn('session:9735b652-cli', out)
         code, out, _ = self.hub('doc', 'add', '--title', '无主', '--kind', 'note', '--stdin', stdin='x')
-        self.assertIn('没有挂到任务', out)
+        self.assertIn('Not attached to a task', out)
         code, out, _ = self.hub('doc', 'add', '--title', '指定', '--kind', 'note', '--stdin',
                                 '--session-id', 'local_bbbb', stdin='x')
         self.assertIn('session:desktop:local_bbbb', out)
@@ -115,7 +115,7 @@ class Cli(unittest.TestCase):
         self.assertEqual(self.hub('doc', 'add', '--title', 't', '--kind', 'note')[0], 1)
         code, _, err = self.hub('doc', 'add', '--title', 't', '--kind', 'note', '--file', '/etc/passwd')
         self.assertEqual(code, 1)
-        self.assertIn('只支持', err)
+        self.assertIn('files are supported', err)
         self.assertEqual(self.hub('doc', 'link', '--id', 'd_nope', '--issue', iid)[0], 1)
 
     def test_dispatch_verbs_reach_track_e(self):

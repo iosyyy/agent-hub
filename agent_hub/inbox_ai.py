@@ -16,6 +16,7 @@ import threading
 import time
 
 from .categories import CATEGORIES, menu
+from .i18n import N_, punct, tr
 
 KEY = 'inbox.ai'
 MAX_ITEMS = 80
@@ -42,27 +43,7 @@ SCHEMA = {
     'required': ['items'],
 }
 
-PROMPT = """你在整理一个本地 agent 工作台的「未归类」任务。每个任务是一个或几个 AI 编程对话；需求是一组相关任务。
-只根据下面给的标题、来源、仓库、分支、目录名和时间判断，不要编造。
-
-对每个未归类任务给一个建议（action）：
-- project：明显属于某个已有需求，给出 project_id（只能用下面列出的 id）
-- new：和已有需求都不相关，但值得单独成一个需求，给出简短中文 new_title（不超过 20 个字）
-- archive：一次性的小事、测试、闲聊、已经没有意义的探索
-- keep：拿不准，先放着
-reason 用中文写一句依据，不超过 30 个字。拿不准就用 keep，宁可少给建议。
-每个任务（包括下面「还没定类别的任务」）都给一个 category（工作类别），只能是：{menu}。
-「还没定类别的任务」只要 category，action 一律写 keep。
-
-已有需求（JSON）：
-{projects}
-
-未归类任务（JSON）：
-{items}
-
-还没定类别的任务（JSON）：
-{categorize}
-"""
+PROMPT = N_('You are sorting the "Unsorted" tasks of a local agent workspace. Each task is one or a few AI coding conversations; a requirement is a group of related tasks.\nJudge only from the titles, sources, repos, branches, directory names and times given below; do not make anything up.\n\nGive each unsorted task one suggestion (action):\n- project: it clearly belongs to an existing requirement; give its project_id (only ids listed below)\n- new: it fits no existing requirement but deserves one of its own; give a short new_title (at most 8 words)\n- archive: a one-off small thing, a test, small talk, or an exploration that no longer matters\n- keep: not sure; leave it\nreason: one sentence of evidence, at most 20 words. When unsure, use keep; fewer suggestions are better.\nGive every task (including the "tasks without a category" below) a category (kind of work), one of: {menu}.\nFor the "tasks without a category" give only the category; action is always keep.\n\nExisting requirements (JSON):\n{projects}\n\nUnsorted tasks (JSON):\n{items}\n\nTasks without a category (JSON):\n{categorize}\n')
 
 _lock = threading.Lock()
 
@@ -156,22 +137,22 @@ def start(store, board, cfg, binary, run=subprocess.run):
     with _lock:
         cur = state(store)
         if cur.get('state') == 'running' and time.time() - float(cur.get('at') or 0) < STALE_RUNNING_S:
-            return False, 'AI 正在分类，等它跑完'
+            return False, tr('The AI is sorting; wait for it to finish')
         items, projects = inputs(board)
         if not items:
-            return False, '没有未归类或没定类别的任务'
+            return False, tr('No unsorted or uncategorised tasks')
         if not binary:
-            return False, '没找到 claude 命令，分不了类'
+            return False, tr('No claude command found; cannot sort')
         store.kv_set(KEY, {**cur, 'state': 'running', 'at': time.time(), 'error': '', 'count': len(items)})
     t = threading.Thread(target=_run, args=(store, items, projects, cfg, binary, run), daemon=True)
     t.start()
-    return True, f'AI 开始分类 {len(items)} 个任务'
+    return True, tr('The AI started sorting {n_items} tasks', n_items=len(items))
 
 
 def _run(store, items, projects, cfg, binary, run):
     inbox = [{k: v for k, v in x.items()} for x in items if not x.get('categorize_only')]
     rest = [{k: v for k, v in x.items() if k != 'categorize_only'} for x in items if x.get('categorize_only')]
-    prompt = PROMPT.format(projects=json.dumps(projects, ensure_ascii=False), menu=menu(),
+    prompt = tr(PROMPT).format(projects=json.dumps(projects, ensure_ascii=False), menu=menu(),
                            items=json.dumps(inbox, ensure_ascii=False), categorize=json.dumps(rest, ensure_ascii=False))
     out = {'state': 'failed', 'at': time.time(), 'finished_at': 0, 'cost': 0.0, 'error': '', 'items': {},
            'count': len(items)}
@@ -181,7 +162,7 @@ def _run(store, items, projects, cfg, binary, run):
         d = json.loads(r.stdout or '{}') if (r.stdout or '').strip().startswith('{') else {}
         out['cost'] = float(d.get('total_cost_usd') or 0)
         if r.returncode != 0 or d.get('is_error') or not isinstance(d.get('structured_output'), dict):
-            msg = d.get('result') or (r.stderr or '').strip().splitlines()[-1:] or ['没有结果']
+            msg = d.get('result') or (r.stderr or '').strip().splitlines()[-1:] or [tr('No result')]
             out['error'] = (msg if isinstance(msg, str) else msg[0])[:200]
             try:
                 from . import health
@@ -192,7 +173,7 @@ def _run(store, items, projects, cfg, binary, run):
             out['items'] = clean(d['structured_output'], items, projects)
             out['state'] = 'done'
     except subprocess.TimeoutExpired:
-        out['error'] = f'超过 {TIMEOUT_S} 秒没有结果'
+        out['error'] = tr('No result after {TIMEOUT_S} seconds', TIMEOUT_S=TIMEOUT_S)
     except Exception as e:                      # never leave the state on running
         out['error'] = str(e)[:200]
     out['finished_at'] = time.time()
@@ -225,7 +206,7 @@ def merge(board_suggestions, store, board_issues, projects=()):
     for iid, a in (s.get('items') or {}).items():
         if iid in have or iid not in inbox or a.get('action') == 'keep':
             continue
-        rec = {'issue_id': iid, 'project_id': a.get('project_id') or '', 'evidence': 'AI：' + (a.get('reason') or ''),
+        rec = {'issue_id': iid, 'project_id': a.get('project_id') or '', 'evidence': 'AI' + punct('colon') + (a.get('reason') or ''),
                'source': 'ai', 'action': a.get('action')}
         if a.get('new_title'):
             rec['new_title'] = a['new_title']

@@ -23,6 +23,7 @@ import time
 from . import doc_scan as S
 from . import docs as D
 from .discover import _util as U
+from .i18n import tr
 
 COPIED_TYPE = {'design': 'design', 'spec': 'spec', 'report': 'report', 'note': 'report'}
 SIBLINGS = 20
@@ -91,25 +92,25 @@ class Ctx:
         """(project_id or None, how, evidence)."""
         for t in self.links.get(doc_id, []):
             if t == 'inbox':
-                return None, 'manual', '手动放回未归类'
+                return None, 'manual', tr('moved back to Unsorted by hand')
             if t.startswith('project:'):
-                return t[8:], 'manual', '手动挂到需求'
+                return t[8:], 'manual', tr('linked to the requirement by hand')
             if t.startswith('issue:'):
                 it = self.issues.get(t[6:]) or {}
-                return it.get('project_id'), 'manual', f"手动挂到任务「{it.get('title') or t[6:]}」"
+                return it.get('project_id'), 'manual', tr('linked to task "{v0}" by hand', v0=it.get('title') or t[6:])
             if t.startswith('session:'):
                 iid = self.issue_of_session(t[8:])
                 if iid:
-                    return (self.issues.get(iid) or {}).get('project_id'), 'manual', '手动挂到对话'
+                    return (self.issues.get(iid) or {}).get('project_id'), 'manual', tr('linked to the conversation by hand')
         for k in keys or ():
             pid = 'p_' + k
             if pid in self.projects:
-                return pid, 'ticket', f'单号 {k}'
+                return pid, 'ticket', tr('ticket {k}', k=k)
         if author:
             iid = self.issue_of_session(author)
             pid = (self.issues.get(iid) or {}).get('project_id') if iid else None
             if pid:
-                return pid, 'author', '写它的对话属于这个需求'
+                return pid, 'author', tr('the conversation that wrote it belongs to this requirement')
         if path:
             best, depth = set(), -1
             for d, pid in self.cwd_projects:
@@ -121,7 +122,7 @@ class Ctx:
                 elif n == depth:
                     best.add(pid)
             if len(best) == 1:
-                return best.pop(), 'cwd', '在这个需求的对话目录里'
+                return best.pop(), 'cwd', tr("in a directory of this requirement's conversations")
         return None, None, ''
 
     def space(self, pid, repo=None, author=None):
@@ -164,7 +165,7 @@ def _author(row):
         return {'name': row.get('author_model') or 'agent', 'model': row.get('author_model') or '',
                 'session_title': row.get('author_title') or '', 'session_id': row['author_session'],
                 'source': row.get('author_source') or '', 'at': row.get('author_ts')}
-    return {'name': '你', 'model': '', 'session_title': '', 'session_id': '', 'source': '', 'at': None}
+    return {'name': tr('you'), 'model': '', 'session_title': '', 'session_id': '', 'source': '', 'at': None}
 
 
 def found_item(row, ctx, cfg):
@@ -172,7 +173,7 @@ def found_item(row, ctx, cfg):
     pid, how, ev = ctx.requirement(row['id'], _json_list(row.get('keys')), row.get('author_session'), row['path'])
     refs = ctx.ref_issues(row['id'], readers, writers)
     return {'id': row['id'], 'title': row.get('title') or os.path.basename(row['path']), 'type': row['type'],
-            'type_label': S.TYPE_LABEL.get(row['type'], row['type']), 'source': 'found', 'path': row['path'],
+            'type_label': tr(S.TYPE_LABEL.get(row['type'], row['type'])), 'source': 'found', 'path': row['path'],
             'rel': row.get('rel') or '', 'root': row.get('root') or '', 'format': row.get('fmt') or '',
             'date': row.get('mtime') or 0, 'url': D.doc_url(row['id'], cfg), 'author': _author(row),
             'project_id': pid, 'requirement': {'how': how, 'evidence': ev}, 'space': ctx.space(pid, row.get('repo'), row.get('author_session')),
@@ -183,10 +184,10 @@ def copied_item(d, ctx, cfg):
     pid, how, ev = ctx.requirement(d['id'])
     refs = ctx.ref_issues(d['id'])
     typ = COPIED_TYPE.get(d.get('kind'), 'report')
-    return {'id': d['id'], 'title': d.get('title') or d['id'], 'type': typ, 'type_label': S.TYPE_LABEL[typ],
+    return {'id': d['id'], 'title': d.get('title') or d['id'], 'type': typ, 'type_label': tr(S.TYPE_LABEL[typ]),
             'source': 'copied', 'path': '', 'rel': d.get('path') or '', 'root': '', 'format': d.get('format') or '',
             'date': d.get('created_at') or 0, 'url': D.doc_url(d['id'], cfg),
-            'author': {'name': '你', 'model': '', 'session_title': '', 'session_id': '', 'source': '', 'at': None},
+            'author': {'name': tr('you'), 'model': '', 'session_title': '', 'session_id': '', 'source': '', 'at': None},
             'project_id': pid, 'requirement': {'how': how, 'evidence': ev}, 'space': ctx.space(pid),
             'ref_count': sum(1 for _, h in refs if h != 'wrote')}
 
@@ -207,7 +208,7 @@ def scan_state(store):
 
 
 def types_json():
-    return [{'id': t[0], 'label': t[1], 'bg': t[2], 'fg': t[3]} for t in S.TYPES]
+    return [{'id': t[0], 'label': tr(t[1]), 'bg': t[2], 'fg': t[3]} for t in S.TYPES]
 
 
 # ---------------------------------------------------------------- GET /api/v2/docs
@@ -228,7 +229,7 @@ def tree(cfg, store, board):
         pid = gk[0]
         docs = sorted(groups[gk], key=lambda d: -(d['date'] or 0))
         p = ctx.projects.get(pid) or {}
-        out.append({'project_id': pid, 'key': p.get('key') or '', 'title': p.get('title') or ('未归类' if pid is None else pid),
+        out.append({'project_id': pid, 'key': p.get('key') or '', 'title': p.get('title') or (tr('Unsorted') if pid is None else pid),
                     'color': p.get('color') or '', 'count': len(docs), 'docs': docs,
                     'space': gk[1] if pid is None else ctx.space(pid)})
     return {'scan': scan_state(store), 'types': types_json(), 'total': len(items), 'groups': out,
@@ -329,7 +330,7 @@ def history(path, repo, mtime):
         except (OSError, subprocess.SubprocessError, ValueError):
             out = []
     if not out:
-        out = [{'kind': 'mtime', 'at': mtime or 0, 'sha': '', 'who': '', 'text': '最后修改'}]
+        out = [{'kind': 'mtime', 'at': mtime or 0, 'sha': '', 'who': '', 'text': tr('last modified')}]
     with _hist_lock:
         if len(_hist_cache) > 500:
             _hist_cache.clear()
@@ -365,7 +366,7 @@ def detail(did, cfg, store, board):
             if os.path.isfile(md):
                 body, toc = render_body(md, 'md', item['title'], base)
         copies = []
-        hist = [{'kind': 'mtime', 'at': d.get('created_at') or 0, 'sha': '', 'who': '', 'text': '加进 Agent Hub'}]
+        hist = [{'kind': 'mtime', 'at': d.get('created_at') or 0, 'sha': '', 'who': '', 'text': tr('added to Agent Hub')}]
         refs = ctx.ref_issues(did)
     linked = [{'id': iid, 'title': (ctx.issues.get(iid) or {}).get('title') or iid,
                'column': (ctx.issues.get(iid) or {}).get('column') or '',
@@ -386,23 +387,23 @@ def content(did, rel, cfg, store):
     """('page', html) | ('file', path) | ('error', status, message) for the sandboxed content port."""
     row = store.found_doc(did)
     if not row:
-        return ('error', 404, '没有这个文档')
+        return ('error', 404, tr('No such doc'))
     roots = S.allowed_roots(cfg, store)
     path = os.path.realpath(row['path'])
     root = next((r for r in sorted(roots, key=len, reverse=True) if S.under(path, r)), None)
     if root is None or not os.path.isfile(path):
-        return ('error', 403 if root is None else 404, '这个文件不在文档目录里' if root is None else '文件已经不在了')
+        return ('error', 403 if root is None else 404, tr('This file is not in a docs directory') if root is None else tr('The file is gone'))
     if rel:
         f = os.path.realpath(os.path.join(os.path.dirname(path), rel))
         if not S.under(f, root) or f == root:
-            return ('error', 403, '只能看文档目录里的文件')
+            return ('error', 403, tr('Only files in the docs directories can be viewed'))
         inner = os.path.relpath(f, root).split(os.sep)
         if any(p.startswith('.') for p in inner):
-            return ('error', 403, '只能看文档目录里的文件')
+            return ('error', 403, tr('Only files in the docs directories can be viewed'))
         if os.path.isdir(f):
             f = os.path.join(f, 'index.html')
         if not os.path.isfile(f):
-            return ('error', 404, '没有这个文件')
+            return ('error', 404, tr('No such file'))
     else:
         f = path
     fmt = S.fmt_of(f)
@@ -410,7 +411,7 @@ def content(did, rel, cfg, store):
         try:
             raw = _read(f)
         except OSError:
-            return ('error', 404, '读不了这个文件')
+            return ('error', 404, tr('Cannot read this file'))
         title = row.get('title') if f == path else os.path.basename(f)
         if fmt == 'md':
             body = D.md_to_html(_drop_title(S.md_body(raw), title))
@@ -494,11 +495,11 @@ def _day_start(day):
 def _day_title(day, now):
     today = _day(now)
     if day == today:
-        return '今天 agent 做了什么'
+        return tr('What the agents did today')
     if day == _day(_day_start(today) - 43200):
-        return '昨天 agent 做了什么'
+        return tr('What the agents did yesterday')
     t = time.strptime(day, '%Y-%m-%d')
-    return f'{t.tm_mon} 月 {t.tm_mday} 日 agent 做了什么'
+    return tr('What the agents did on {tm_mday}/{tm_mon}', tm_mon=t.tm_mon, tm_mday=t.tm_mday)
 
 
 def _pr_label(url):
@@ -512,7 +513,7 @@ def blog(cfg, store, board, before=None, days=BLOG_DAYS, now=None):
         try:
             end = _day_start(before)
         except (ValueError, OverflowError):
-            raise ValueError('before 要写成 YYYY-MM-DD') from None
+            raise ValueError(tr('before must be YYYY-MM-DD')) from None
     else:
         end = _day_start(_day(now)) + 86400 * 1.5
         end = _day_start(_day(end))
@@ -563,8 +564,8 @@ def blog(cfg, store, board, before=None, days=BLOG_DAYS, now=None):
                for ts, k, u in lst if k == 'merged']
         att = [{'id': e['id'], 'text': e['text'] or '', 'ref': e['ref'] or '', 'ts': ts}
                for ts, k, e in lst if k == 'attention']
-        bits = [f'写了 {len(docs)} 份文档' if docs else '', f'开了 {len(opened)} 个 PR' if opened else '',
-                f'合并 {len(mer)} 个 PR' if mer else '', f'{len(att)} 次等你处理' if att else '']
+        bits = [tr('wrote {n_docs} docs', n_docs=len(docs)) if docs else '', tr('opened {n_opened} PRs', n_opened=len(opened)) if opened else '',
+                tr('merged {n_mer} PRs', n_mer=len(mer)) if mer else '', tr('needed you {n_att} times', n_att=len(att)) if att else '']
         posts.append({'kind': 'daily', 'id': 'day:' + day, 'date': day, 'ts': _day_start(day),
                       'title': _day_title(day, now), 'summary': ' · '.join(b for b in bits if b),
                       'counts': {'docs': len(docs), 'prs_opened': len(opened), 'prs_merged': len(mer),
@@ -598,7 +599,7 @@ def roots_list(cfg, store):
     for tok in S.configured_roots(cfg):
         paths = [r['path'] for r in resolved if r.get('token') == tok]
         if tok.startswith('@'):
-            kind, label, exists = tok[1:], S.TOKENS.get(tok, tok), True
+            kind, label, exists = tok[1:], tr(S.TOKENS.get(tok, tok)), True
         else:
             p = os.path.realpath(os.path.expanduser(tok))
             kind, label, exists = 'path', tok, os.path.isdir(p)
@@ -619,27 +620,27 @@ def _write_roots(cfg, roots):
 def roots_add(cfg, value):
     """value: an absolute dir (or ~/…), or a token @progress / @repos. Returns the new list."""
     if not isinstance(value, str) or not value.strip():
-        raise ValueError('要给一个目录')
+        raise ValueError(tr('Give a directory'))
     value = value.strip()
     cur = S.configured_roots(cfg)
     if value.startswith('@'):
         if value not in S.TOKENS:
-            raise ValueError('只认识 @progress 和 @repos')
+            raise ValueError(tr('Only @progress and @repos are known'))
         norm = value
     else:
         p = os.path.expanduser(value)
         if not os.path.isabs(p):
-            raise ValueError('目录要写绝对路径')
+            raise ValueError(tr('Write the directory as an absolute path'))
         real = os.path.realpath(p)
         if not os.path.isdir(real):
-            raise ValueError('找不到这个目录')
+            raise ValueError(tr('Directory not found'))
         if real in ('/', os.path.realpath(U.HOME)):
-            raise ValueError('不能把根目录或整个主目录当文档目录')
+            raise ValueError(tr('The root or the whole home directory cannot be a docs directory'))
         norm = os.path.normpath(p)
         if any(not c.startswith('@') and os.path.realpath(os.path.expanduser(c)) == real for c in cur):
-            raise ValueError('这个目录已经在列表里')
+            raise ValueError(tr('This directory is already in the list'))
     if norm in cur:
-        raise ValueError('这个目录已经在列表里')
+        raise ValueError(tr('This directory is already in the list'))
     roots = cur + [norm]
     _write_roots(cfg, roots)
     return roots
@@ -648,7 +649,7 @@ def roots_add(cfg, value):
 def roots_remove(cfg, value):
     cur = S.configured_roots(cfg)
     if value not in cur:
-        raise LookupError('列表里没有这一项')
+        raise LookupError(tr('That entry is not in the list'))
     roots = [c for c in cur if c != value]
     _write_roots(cfg, roots)
     return roots

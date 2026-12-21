@@ -15,6 +15,8 @@ import shutil
 import threading
 
 from . import executors as E
+from . import i18n as I
+from .i18n import tr
 
 PROFILE_RX = re.compile(r'^[A-Za-z0-9_-]{1,40}$')
 ENV_RX = re.compile(r'^[A-Z_][A-Z0-9_]{0,63}$')
@@ -39,7 +41,7 @@ _lock = threading.Lock()
 
 
 def locked_error(field, cfg=None):
-    return SettingsError(f'{field}：这一项只能在 {user_path(cfg)} 里改（防止 agent 通过接口改脚本）', 403)
+    return SettingsError(tr('{field}: this can only be changed in {v1} (so an agent cannot change scripts over the API)', field=field, v1=user_path(cfg)), 403)
 
 
 def reserved_env(name):
@@ -125,34 +127,34 @@ def profiles(cfg) -> dict:
 
 def _check_profile(name, p):
     if not isinstance(name, str) or not PROFILE_RX.match(name):
-        raise SettingsError(f'档位名字只能用字母、数字、- 和 _（1-40 个字符）：{name}')
+        raise SettingsError(tr('Profile names can only use letters, digits, - and _ (1-40 characters): {name}', name=name))
     if not isinstance(p, dict):
-        raise SettingsError(f'档位 {name} 要是一个对象')
+        raise SettingsError(tr('Profile {name} must be an object', name=name))
     for k in p:
         if k not in PROFILE_KEYS:
-            raise SettingsError(f'档位 {name} 里不认识的字段：{k}')
+            raise SettingsError(tr('Profile {name} has an unknown field: {k}', name=name, k=k))
     ex = E.executor_of(p)
     if not E.known(ex):
-        raise SettingsError(f'档位 {name} 的 agent 不认识：{ex or "（空）"}（可选 {" / ".join(E.ORDER)}）')
+        raise SettingsError(tr('Profile {name} has an unknown agent: {v1} (choose from {v2})', name=name, v1=ex or tr('(empty)'), v2=" / ".join(E.ORDER)))
     label = p.get('label') or name
     model = p.get('model') or ''
     use_for = p.get('use_for') or ''
     for k, v, n in (('label', label, 60), ('model', model, 100), ('use_for', use_for, 100)):
         if not isinstance(v, str) or len(v) > n:
-            raise SettingsError(f'档位 {name} 的 {k} 要是不超过 {n} 个字符的文字')
+            raise SettingsError(tr('Profile {name}: {k} must be text of at most {n} characters', name=name, k=k, n=n))
     cap = p.get('cap')
     if cap is not None:
         if isinstance(cap, bool) or not isinstance(cap, int) or not 1 <= cap <= 8:
-            raise SettingsError(f'档位 {name} 的 cap（同时跑几个）要是 1-8 的整数')
+            raise SettingsError(tr('Profile {name}: cap (how many run at once) must be an integer from 1 to 8', name=name))
     try:
         extra = E.check_extra_args(ex, p.get('extra_args') or [])
     except E.ExecutorError as e:
-        raise SettingsError(f'档位 {name}：{e.message}')
+        raise SettingsError(tr('Profile {name}: {message}', name=name, message=e.message))
     mcp = p.get('mcp_config')
     if mcp not in (None, ''):
         mp = os.path.expanduser(str(mcp))
         if not isinstance(mcp, str) or not mp.endswith('.json') or not os.path.isfile(mp):
-            raise SettingsError(f'档位 {name} 的 mcp_config 要是一个存在的 .json 文件：{mcp}')
+            raise SettingsError(tr('Profile {name}: mcp_config must be an existing .json file: {mcp}', name=name, mcp=mcp))
         mcp = mp
     else:
         mcp = None
@@ -206,7 +208,7 @@ def get(cfg=None) -> dict:
         'switches': {k: bool(v) for k, v in (cfg.get('switches') or {}).items() if not k.startswith('_')},
         'executors': E.list_executors(cfg),
         'ui': {'skin': ((cfg.get('ui') or {}).get('skin') or _default_skin()), 'skins': list(_skins()),
-               'wip': _wip(cfg)},
+               'wip': _wip(cfg), 'lang': I.lang(cfg), 'langs': list(I.LANGS)},
         'config_path': _config_path(),
     }
 
@@ -220,15 +222,15 @@ def _check_wip(w):
     """{column: max cards | null}: column WIP limits like Jira's column constraints (null / 0 = no limit)."""
     from .model import COLUMNS
     if not isinstance(w, dict):
-        raise SettingsError('wip 要写成 {列: 上限}')
+        raise SettingsError(tr('Write wip as {column: limit}'))
     out = {}
     for k, v in w.items():
         if k not in COLUMNS:
-            raise SettingsError(f'没有这一列：{k}')
+            raise SettingsError(tr('No such column: {k}', k=k))
         if v in (None, 0):
             continue
         if isinstance(v, bool) or not isinstance(v, int) or not (0 < v <= 999):
-            raise SettingsError('列上限要是 1 到 999 的整数，或留空')
+            raise SettingsError(tr('A column limit must be an integer from 1 to 999, or empty'))
         out[k] = v
     return out
 
@@ -258,10 +260,10 @@ def _norm_locked(k, v):
 def patch(body, cfg=None, allow_locked=False) -> dict:
     """Validates everything first, then writes once. Returns get() after the write."""
     if not isinstance(body, dict):
-        raise SettingsError('请求体要是 JSON 对象')
+        raise SettingsError(tr('The request body has to be a JSON object'))
     for k in body:
         if k not in TOP_KEYS:
-            raise SettingsError(f'不认识的设置：{k}')
+            raise SettingsError(tr('Unknown setting: {k}', k=k))
     cfg = cfg or _cfg()
     with _lock:
         raw = read_user(cfg)
@@ -270,7 +272,7 @@ def patch(body, cfg=None, allow_locked=False) -> dict:
         if 'profiles' in body:
             ps = body['profiles']
             if not isinstance(ps, dict) or not ps:
-                raise SettingsError('至少要留一个 agent 档位')
+                raise SettingsError(tr('Keep at least one agent profile'))
             cur = (cfg.get('dispatch') or {}).get('profiles') or {}
             ps = {n: dict(p) if isinstance(p, dict) else p for n, p in ps.items()}
             for n, p in ps.items():
@@ -284,7 +286,7 @@ def patch(body, cfg=None, allow_locked=False) -> dict:
                         if old.get(k):
                             p[k] = old[k]            # omitted: keep the file's value
                     elif not allow_locked and _norm_locked(k, p[k]) != _norm_locked(k, old.get(k)):
-                        raise locked_error(f'档位 {n} 的 {k}', cfg)
+                        raise locked_error(tr('{k} of profile {n}', n=n, k=k), cfg)
             clean = {n: _check_profile(n, p) for n, p in ps.items()}
             d = new.setdefault('dispatch', {})
             dprofs = {}
@@ -298,7 +300,7 @@ def patch(body, cfg=None, allow_locked=False) -> dict:
             cur = (cfg.get('dispatch') or {}).get('default_profile') or next(iter(profiles(cfg)), '')
             dp = body.get('default_profile', cur)
             if dp not in merged_profiles:
-                raise SettingsError(f'默认档位 {dp} 不在档位列表里（{" / ".join(merged_profiles)}）')
+                raise SettingsError(tr('The default profile {dp} is not in the profile list ({v1})', dp=dp, v1=" / ".join(merged_profiles)))
             if 'default_profile' in body:
                 new.setdefault('dispatch', {})['default_profile'] = dp
         for k in LOCKED_SETTINGS:
@@ -308,37 +310,41 @@ def patch(body, cfg=None, allow_locked=False) -> dict:
             ed = body['editor']
             if ed not in (None, ''):
                 if not isinstance(ed, str) or len(ed) > 200:
-                    raise SettingsError('编辑器要是 App 名字或命令路径（不超过 200 字符）')
+                    raise SettingsError(tr('The editor must be an app name or a command path (at most 200 characters)'))
                 if '/' in ed and not ed.endswith('.app'):
                     p = os.path.expanduser(ed)
                     if not (os.path.isfile(p) and os.access(p, os.X_OK)):
-                        raise SettingsError(f'编辑器命令不存在或不能执行：{ed}')
+                        raise SettingsError(tr('The editor command does not exist or cannot run: {ed}', ed=ed))
             new.setdefault('workspace', {})['editor'] = ed or None
         if 'terminal_app' in body:
             t = body['terminal_app']
             if not isinstance(t, str) or not t.strip() or len(t) > 100 or '/' in t:
-                raise SettingsError('终端 App 要填名字，比如 Terminal 或 iTerm')
+                raise SettingsError(tr("Give the terminal app's name, like Terminal or iTerm"))
             new.setdefault('workspace', {})['terminal_app'] = t.strip()
         if 'ui' in body:
             ui = body['ui']
-            if not isinstance(ui, dict) or set(ui) - {'skin', 'wip'}:
-                raise SettingsError('ui 只能改 skin 和 wip（列上限）')
+            if not isinstance(ui, dict) or set(ui) - {'skin', 'wip', 'lang'}:
+                raise SettingsError(tr('ui can only change skin, wip (column limits) and lang'))
             if 'skin' in ui:
                 if ui.get('skin') not in _skins():
-                    raise SettingsError('界面只能是 ' + ' / '.join(_skins()))
+                    raise SettingsError(tr('The skin can only be ') + ' / '.join(_skins()))
                 new.setdefault('ui', {})['skin'] = ui['skin']
             if 'wip' in ui:
                 new.setdefault('ui', {})['wip'] = _check_wip(ui['wip'])
+            if 'lang' in ui:
+                if ui.get('lang') not in I.LANGS:
+                    raise SettingsError(tr('The language can only be ') + ' / '.join(I.LANGS))
+                new.setdefault('ui', {})['lang'] = ui['lang']
         if 'switches' in body:
             sw = body['switches']
             if not isinstance(sw, dict):
-                raise SettingsError('switches 要是对象')
+                raise SettingsError(tr('switches must be an object'))
             have = {k for k in (cfg.get('switches') or {}) if not k.startswith('_')}
             for k, v in sw.items():
                 if k not in have:
-                    raise SettingsError(f'没有这个开关：{k}（新开关要先问过你才能加）')
+                    raise SettingsError(tr('No such switch: {k} (a new switch needs your agreement first)', k=k))
                 if not isinstance(v, bool):
-                    raise SettingsError(f'开关 {k} 只能是 true / false')
+                    raise SettingsError(tr('Switch {k} can only be true / false', k=k))
                 new.setdefault('switches', {})[k] = v
         write_user(new, cfg)
     return get(_cfg())
@@ -350,7 +356,7 @@ def _repo_key(cfg, name):
     from .dispatch import repo_key
     key = repo_key(cfg, name)
     if not key:
-        raise SettingsError(f'没有这个仓库：{name}', 404)
+        raise SettingsError(tr('No such repo: {name}', name=name), 404)
     return key
 
 
@@ -380,21 +386,21 @@ def repo_get(name, cfg=None) -> dict:
 
 def repo_patch(name, body, cfg=None, allow_locked=False) -> dict:
     if not isinstance(body, dict):
-        raise SettingsError('请求体要是 JSON 对象')
+        raise SettingsError(tr('The request body has to be a JSON object'))
     cfg = cfg or _cfg()
     key = _repo_key(cfg, name)
     cur = (cfg.get('repos') or {}).get(key) or {}
     upd = {}
     for k, v in body.items():
         if k not in REPO_KEYS:
-            raise SettingsError(f'仓库设置里不能改 {k}（可改：{", ".join(REPO_KEYS)}）')
+            raise SettingsError(tr('{k} cannot be changed in repo settings (changeable: {v1})', k=k, v1=", ".join(REPO_KEYS)))
         if k in LOCKED_REPO and not allow_locked:
             now = cur.get(k)
             same = (list(v or []) == list(now or [])) if k == 'copy_files' else (
                 (os.path.abspath(os.path.expanduser(v)) if k == 'path' and v else (v or None)) ==
                 (os.path.abspath(os.path.expanduser(now)) if k == 'path' and now else (now or None)))
             if not same:
-                raise locked_error(f'仓库 {key} 的 {k}', cfg)
+                raise locked_error(tr('{k} of repo {key}', key=key, k=k), cfg)
             continue
         if k == 'path':
             if v in (None, ''):
@@ -402,32 +408,32 @@ def repo_patch(name, body, cfg=None, allow_locked=False) -> dict:
             else:
                 p = os.path.abspath(os.path.expanduser(str(v)))
                 if not os.path.isdir(p):
-                    raise SettingsError(f'仓库目录不存在：{v}')
+                    raise SettingsError(tr('Repo directory not found: {v}', v=v))
                 upd[k] = p
         elif k in ('setup_script', 'cleanup_script', 'dev_script'):
             if v in (None, ''):
                 upd[k] = None
             elif not isinstance(v, str) or len(v) > MAX_SCRIPT:
-                raise SettingsError(f'{k} 要是不超过 {MAX_SCRIPT} 字符的命令')
+                raise SettingsError(tr('{k} must be a command of at most {MAX_SCRIPT} characters', k=k, MAX_SCRIPT=MAX_SCRIPT))
             else:
                 upd[k] = v
         elif k == 'dev_port_env':
             v = v or 'PORT'
             if not isinstance(v, str) or not ENV_RX.match(v):
-                raise SettingsError('dev_port_env 要是环境变量名（大写字母、数字、下划线），比如 PORT')
+                raise SettingsError(tr('dev_port_env must be an environment variable name (capital letters, digits, underscores), like PORT'))
             if reserved_env(v):
-                raise SettingsError(f'dev_port_env 不能用系统保留的变量 {v}')
+                raise SettingsError(tr('dev_port_env cannot be the reserved variable {v}', v=v))
             upd[k] = v
         elif k == 'copy_files':
             if v is None:
                 v = []
             if not isinstance(v, list) or len(v) > 50 or not all(isinstance(x, str) and x.strip() for x in v):
-                raise SettingsError('copy_files 要是文件路径列表（最多 50 个）')
+                raise SettingsError(tr('copy_files must be a list of file paths (at most 50)'))
             for x in v:
                 if os.path.isabs(x) or x.startswith('~'):
-                    raise SettingsError(f'copy_files 只能写仓库里的相对路径：{x}')
+                    raise SettingsError(tr('copy_files can only hold paths relative to the repo: {x}', x=x))
                 if '..' in x.replace('\\', '/').split('/'):
-                    raise SettingsError(f'copy_files 不能用 ..：{x}')
+                    raise SettingsError(tr('copy_files cannot use ..: {x}', x=x))
             upd[k] = [x.strip() for x in v]
     with _lock:
         raw = read_user(cfg)

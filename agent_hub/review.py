@@ -10,6 +10,7 @@ import secrets
 import time
 
 from .store import Missing
+from .i18n import tr
 
 MAX_TEXT = 5000
 MAX_PATH = 1000
@@ -35,19 +36,19 @@ def validate(body):
     """{path, line, side?, text} -> (path, line, side, text). ValueError with a Chinese message when malformed."""
     path = body.get('path')
     if not isinstance(path, str) or not path.strip() or len(path) > MAX_PATH:
-        raise ValueError('缺少文件路径（path）')
+        raise ValueError(tr('The file path (path) is missing'))
     line = body.get('line')
     if isinstance(line, bool) or not isinstance(line, int) or line < 1:
-        raise ValueError('行号（line）必须是正整数')
+        raise ValueError(tr('The line number (line) must be a positive integer'))
     side = body.get('side') or 'new'
     if side not in SIDES:
-        raise ValueError('side 只能是 new 或 old')
+        raise ValueError(tr('side can only be new or old'))
     text = body.get('text')
     if not isinstance(text, str) or not text.strip():
-        raise ValueError('评审意见（text）不能为空')
+        raise ValueError(tr('The review comment (text) cannot be empty'))
     text = text.strip()
     if len(text) > MAX_TEXT:
-        raise ValueError(f'评审意见太长（上限 {MAX_TEXT} 字）')
+        raise ValueError(tr('The review comment is too long (at most {MAX_TEXT} characters)', MAX_TEXT=MAX_TEXT))
     return path.strip(), line, side, text
 
 
@@ -81,7 +82,7 @@ def delete(store, wid, cid):
     ensure(store)
     cur = store.db.execute('DELETE FROM review_comment WHERE id=? AND wid=?', (cid, wid))
     if not cur.rowcount:
-        raise Missing(f'没有这条评审意见：{cid}')
+        raise Missing(tr('No such review comment: {cid}', cid=cid))
 
 
 def mark_sent(store, ids):
@@ -94,17 +95,17 @@ def mark_sent(store, ids):
 
 def compose(comments, extra=None):
     """The message for the agent: one numbered entry per comment (file:line, the quoted line, the comment)."""
-    out = [f'代码评审意见（共 {len(comments)} 条）：', '']
+    out = [tr('Code review comments ({n_comments} in all):', n_comments=len(comments)), '']
     for n, c in enumerate(comments, 1):
-        where = f"{c['path']}:{c['line']}" + ('（旧版本）' if c.get('side') == 'old' else '')
+        where = f"{c['path']}:{c['line']}" + (tr(' (old version)') if c.get('side') == 'old' else '')
         out.append(f'{n}. {where}')
         q = (c.get('quote') or '').strip()
         if q:
             out.append(f'   > {q}')
         for i, ln in enumerate((c.get('text') or '').splitlines() or ['']):
-            out.append(('   意见：' if i == 0 else '   ') + ln)
+            out.append((tr('   comment: ') if i == 0 else '   ') + ln)
         out.append('')
     extra = (extra or '').strip()
     if extra:
-        out += ['补充：' + extra, '']
+        out += [tr('More: ') + extra, '']
     return '\n'.join(out).rstrip() + '\n'

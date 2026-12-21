@@ -21,8 +21,9 @@ import re
 import time
 
 from .discover import _util as U
+from .i18n import N_, tr
 
-MISC = {'key': 'MISC', 'name': '其他', 'color': '#8c8f94'}
+MISC = {'key': 'MISC', 'name': N_('Other'), 'color': '#8c8f94'}
 # No spaces are configured out of the box: every repo becomes its own space (key from its name). Add
 # [{key, name, color, repos: [globs]}] under config `spaces` (or on the settings page) to group several repos.
 DEFAULT_SPACES = []
@@ -69,38 +70,38 @@ def _color(key):
 def validate(spaces):
     """PUT /api/v2/settings/spaces body -> the list to store. Raises ValueError (Chinese)."""
     if not isinstance(spaces, list):
-        raise ValueError('spaces 必须是列表')
+        raise ValueError(tr('spaces must be a list'))
     if len(spaces) > MAX_SPACES:
-        raise ValueError(f'最多 {MAX_SPACES} 个项目')
+        raise ValueError(tr('At most {MAX_SPACES} projects', MAX_SPACES=MAX_SPACES))
     out, seen = [], set()
     for n, s in enumerate(spaces, 1):
         if not isinstance(s, dict):
-            raise ValueError(f'第 {n} 项必须是对象')
+            raise ValueError(tr('Item {n} must be an object', n=n))
         key = s.get('key')
         if not isinstance(key, str) or not KEY_RX.match(key.strip().upper()):
-            raise ValueError(f'第 {n} 项：key 要 2–10 个大写字母或数字，字母开头')
+            raise ValueError(tr('Item {n}: key must be 2–10 capital letters or digits, starting with a letter', n=n))
         key = key.strip().upper()
         if key == MISC['key']:
-            raise ValueError('MISC 留给没有仓库的任务，不能用')
+            raise ValueError(tr('MISC is kept for tasks without a repo and cannot be used'))
         if key in seen:
-            raise ValueError(f'key {key} 重复了')
+            raise ValueError(tr('key {key} is used twice', key=key))
         seen.add(key)
         name = s.get('name')
         if not isinstance(name, str) or not name.strip() or len(name) > 60:
-            raise ValueError(f'{key}：name 不能为空，最长 60 字')
+            raise ValueError(tr('{key}: name cannot be empty and is at most 60 characters', key=key))
         color = s.get('color')
         if color is not None and not (isinstance(color, str) and COLOR_RX.match(color)):
-            raise ValueError(f'{key}：color 要写成 #rrggbb')
+            raise ValueError(tr('{key}: write color as #rrggbb', key=key))
         repos = s.get('repos')
         if not isinstance(repos, list) or len(repos) > MAX_GLOBS:
-            raise ValueError(f'{key}：repos 必须是路径列表（最多 {MAX_GLOBS} 个）')
+            raise ValueError(tr('{key}: repos must be a list of paths (at most {MAX_GLOBS})', key=key, MAX_GLOBS=MAX_GLOBS))
         clean = []
         for r in repos:
             if not isinstance(r, str) or not r.strip():
-                raise ValueError(f'{key}：repos 里有空项')
+                raise ValueError(tr('{key}: repos has an empty entry', key=key))
             r = r.strip()
             if not (r.startswith('/') or r.startswith('~/')):
-                raise ValueError(f'{key}：{r} 要写绝对路径（可以用 ~/ 和 *）')
+                raise ValueError(tr('{key}: {r} must be an absolute path (~/ and * are fine)', key=key, r=r))
             clean.append(r)
         item = {'key': key, 'name': name.strip(), 'repos': clean}
         if color:
@@ -268,7 +269,7 @@ def issue_space(issue, edits, mapper, order):
                 by_space[k] = by_space.get(k, 0) + n
     k = _pick(by_space, order)
     if k:
-        return k, f'改动的文件（{by_space[k]} 次在这个项目的仓库里）'
+        return k, tr("changed files ({v0} times in this project's repos)", v0=by_space[k])
     from .doc_scan import git_repo
     by_cwd = {}
     for w in issue.get('workspaces') or []:
@@ -279,11 +280,11 @@ def issue_space(issue, edits, mapper, order):
             by_cwd[k] = by_cwd.get(k, 0) + 1
     k = _pick(by_cwd, order)
     if k:
-        return k, '对话的工作目录在这个项目的仓库里'
+        return k, tr("the conversation's working directory is in this project's repos")
     if issue.get('repo'):
         k = mapper.key(issue['repo'])
         if k:
-            return k, f"任务指定的仓库 {issue['repo']}"
+            return k, tr("the task's repo {v0}", v0=issue['repo'])
     return None, ''
 
 
@@ -309,7 +310,7 @@ def assign(issues, projects, store, cfg, now=None):
         if not by_id[i['id']]:
             k = proj_space.get(i.get('project_id'))
             by_id[i['id']] = k or MISC['key']
-            i['space_evidence'] = '跟随所属需求' if k else '没有仓库'
+            i['space_evidence'] = tr('follows its requirement') if k else tr('no repo')
         i['space'] = by_id[i['id']]
     for p in projects:
         p['space'] = proj_space.get(p['id']) or MISC['key']
@@ -399,7 +400,7 @@ def spaces_json(mapper, issues):
         out.append({'key': k, 'name': s['name'], 'color': s['color'],
                     'logo': _logo_flag(k, s['name'], s.get('repos') or []), **counts[k]})
     if MISC['key'] in counts:
-        out.append({'key': MISC['key'], 'name': MISC['name'], 'color': MISC['color'], **counts[MISC['key']]})
+        out.append({'key': MISC['key'], 'name': tr(MISC['name']), 'color': MISC['color'], **counts[MISC['key']]})
     return out
 
 
@@ -456,7 +457,7 @@ def settings_json(cfg, store):
     user = (cfg or {}).get('spaces')
     auto = [{'key': v['key'], 'name': v.get('name') or v['key'], 'repo': repo, 'color': _color(v['key'])}
             for repo, v in sorted(mapper.auto.items(), key=lambda kv: kv[1]['key'])]
-    return {'spaces': mapper.spaces, 'auto': auto, 'misc': {**MISC, 'repos': []}, 'defaults': DEFAULT_SPACES,
+    return {'spaces': mapper.spaces, 'auto': auto, 'misc': {**MISC, 'name': tr(MISC['name']), 'repos': []}, 'defaults': DEFAULT_SPACES,
             'is_default': not isinstance(user, list)}
 
 

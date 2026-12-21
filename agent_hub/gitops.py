@@ -16,6 +16,7 @@ import signal
 import subprocess
 import threading
 import time
+from .i18n import punct, tr
 
 READ_TIMEOUT = 20
 WRITE_TIMEOUT = 120
@@ -81,7 +82,7 @@ def git(d, *args, timeout=None, text=True, input=None):
     try:
         return _run(['git', '-C', d, *args], timeout=timeout, text=text, input=input)
     except subprocess.TimeoutExpired:
-        r = subprocess.CompletedProcess(args, -9, '' if text else b'', '超时' if text else b'timeout')
+        r = subprocess.CompletedProcess(args, -9, '' if text else b'', tr('timed out') if text else b'timeout')
         r.timed_out = True
         return r
     except OSError as e:
@@ -91,9 +92,9 @@ def git(d, *args, timeout=None, text=True, input=None):
 def _must(r, what):
     """A read whose result decides something: a timeout is 504, a failure 502 — never an empty "clean" answer."""
     if getattr(r, 'timed_out', False):
-        raise GitOpError(504, f'git 超时：{what}')
+        raise GitOpError(504, tr('git timed out: {what}', what=what))
     if r.returncode != 0:
-        raise GitOpError(502, f'git {what} 失败：{_last_err(r)}')
+        raise GitOpError(502, tr('git {what} failed: {v1}', what=what, v1=_last_err(r)))
     return r
 
 
@@ -126,13 +127,13 @@ def gh_bin():
 def gh(d, *args, timeout=GH_TIMEOUT, input=None):
     b = gh_bin()
     if not b:
-        raise GitOpError(501, '这台电脑没装 gh（GitHub CLI），没法操作 PR')
+        raise GitOpError(501, tr('gh (GitHub CLI) is not installed on this computer, so PRs cannot be handled'))
     try:
         return _run([b, *args], cwd=d, timeout=timeout, input=input)
     except subprocess.TimeoutExpired:
-        raise GitOpError(504, 'gh 超时没有回应')
+        raise GitOpError(504, tr('gh did not answer in time'))
     except OSError as e:
-        raise GitOpError(500, f'gh 启动失败：{e}')
+        raise GitOpError(500, tr('gh failed to start: {e}', e=e))
 
 
 # ---------------------------------------------------------------- per-directory write lock
@@ -145,7 +146,7 @@ class busy:
     """`with busy(key):` — one write per directory (or other key) at a time; a second request gets 409 instead of
     waiting. Re-entrant in the same thread, so a route can hold it across several steps that take it again."""
 
-    def __init__(self, key, msg='这个工作区正在执行另一个 git 操作，稍后再试'):
+    def __init__(self, key, msg=tr('Another git operation is running in this workspace; try again shortly')):
         self.msg = msg
         with _locks_guard:
             self.lock = _locks.setdefault(key, threading.RLock())
@@ -164,11 +165,11 @@ class busy:
 def repo_root(path):
     """Top level of the checkout `path` is in; 400 when it is not inside a git checkout."""
     if not path or not isinstance(path, str) or not os.path.isdir(path):
-        raise GitOpError(400, '这个工作区的目录不存在，或不在 git 仓库里')
+        raise GitOpError(400, tr("This workspace's directory does not exist or is not in a git repo"))
     r = git(path, 'rev-parse', '--show-toplevel')
     top = _out(r)
     if not _ok(r) or not top:
-        raise GitOpError(400, '这个工作区的目录不在 git 仓库里')
+        raise GitOpError(400, tr("This workspace's directory is not in a git repo"))
     return os.path.realpath(top)
 
 
@@ -228,10 +229,10 @@ def check_target(d, base):
     """A user-chosen target branch -> (name, ref). 400 when the name is malformed or no such branch exists."""
     name = _norm_base(base if isinstance(base, str) else '')
     if not valid_branch_name(d, name):
-        raise GitOpError(400, f'分支名不合法：{base}')
+        raise GitOpError(400, tr('Invalid branch name: {base}', base=base))
     ref = _base_ref(d, name)
     if not ref:
-        raise GitOpError(400, f'找不到目标分支 {name}（本地和 origin 都没有）')
+        raise GitOpError(400, tr('Target branch {name} not found (neither locally nor on origin)', name=name))
     return name, ref
 
 
@@ -242,15 +243,15 @@ def resolve_base(d, stored=None):
             ref = _base_ref(d, cand)
             if ref:
                 return cand, ref
-    raise GitOpError(400, '找不到目标分支（origin 默认分支、main、master 都没有）')
+    raise GitOpError(400, tr('No target branch found (no origin default branch, main or master)'))
 
 
 def merge_base(d, ref):
     r = git(d, 'merge-base', ref, 'HEAD')
     if getattr(r, 'timed_out', False):
-        raise GitOpError(504, 'git 超时：merge-base')
+        raise GitOpError(504, tr('git timed out: merge-base'))
     if not _ok(r):
-        raise GitOpError(400, f'{ref} 和当前分支没有共同祖先')
+        raise GitOpError(400, tr('{ref} has no common ancestor with the current branch', ref=ref))
     return _out(r)
 
 
@@ -266,7 +267,7 @@ def rebase_in_progress(d):
 
 
 def conflicts(d):
-    r = _must(git(d, 'diff', '--name-only', '--diff-filter=U', '-z'), 'diff（冲突列表）')
+    r = _must(git(d, 'diff', '--name-only', '--diff-filter=U', '-z'), tr('diff (conflict list)'))
     return sorted({p for p in (r.stdout or '').split('\0') if p})
 
 
@@ -287,12 +288,12 @@ def dirty(d):
 
 
 def ahead_behind(d, ref):
-    r = _must(git(d, 'rev-list', '--left-right', '--count', f'{ref}...HEAD'), 'rev-list（领先落后）')
+    r = _must(git(d, 'rev-list', '--left-right', '--count', f'{ref}...HEAD'), tr('rev-list (ahead / behind)'))
     try:
         behind, ahead = (int(x) for x in _out(r).split())
         return ahead, behind
     except ValueError:
-        raise GitOpError(502, f'git rev-list 输出看不懂：{_out(r)[:100]}')
+        raise GitOpError(502, tr('Cannot read the git rev-list output: {v0}', v0=_out(r)[:100]))
 
 
 def status(d, stored_base=None, pr_lookup=None):
@@ -334,13 +335,13 @@ def status(d, stored_base=None, pr_lookup=None):
 
 def safe_rel(d, path):
     if not isinstance(path, str) or not path or '\0' in path or os.path.isabs(path) or len(path) > 4096:
-        raise GitOpError(400, f'文件路径不合法：{path!r}')
+        raise GitOpError(400, tr('Invalid file path: {path!r}', path=path))
     parts = path.replace('\\', '/').split('/')
     if any(p == '..' for p in parts):
-        raise GitOpError(400, f'文件路径不合法：{path}')
+        raise GitOpError(400, tr('Invalid file path: {path}', path=path))
     full = os.path.realpath(os.path.join(d, path))
     if os.path.commonpath([full, os.path.realpath(d)]) != os.path.realpath(d) and not os.path.islink(os.path.join(d, path)):
-        raise GitOpError(400, f'文件路径不在仓库里：{path}')
+        raise GitOpError(400, tr('The file path is outside the repo: {path}', path=path))
     return path
 
 
@@ -594,20 +595,20 @@ def line_text(d, base_ref, path, line, side='new'):
 def commit(d, message):
     msg = (message or '').strip() if isinstance(message, str) else ''
     if not msg:
-        raise GitOpError(400, '提交说明不能为空')
+        raise GitOpError(400, tr('The commit message cannot be empty'))
     if len(msg) > 5000:
-        raise GitOpError(400, '提交说明太长（上限 5000 字）')
+        raise GitOpError(400, tr('The commit message is too long (at most 5000 characters)'))
     with busy(d):
         if rebase_in_progress(d):
-            raise GitOpError(409, 'rebase 还没结束，先解决冲突或放弃 rebase')
+            raise GitOpError(409, tr('A rebase is not finished; resolve the conflicts or abort the rebase first'))
         _must(git(d, 'add', '-A', timeout=WRITE_TIMEOUT), 'add')
         if _ok(git(d, 'diff', '--cached', '--quiet')):
-            raise GitOpError(400, '没有要提交的改动')
+            raise GitOpError(400, tr('Nothing to commit'))
         r = git(d, 'commit', '-q', '-F', '-', input=msg, timeout=WRITE_TIMEOUT)
         if getattr(r, 'timed_out', False):
-            raise GitOpError(504, 'git commit 超时（可能是提交钩子太慢）')
+            raise GitOpError(504, tr('git commit timed out (a commit hook may be slow)'))
         if not _ok(r):
-            raise GitOpError(500, f'提交失败：{_last_err(r)}')
+            raise GitOpError(500, tr('Commit failed: {v0}', v0=_last_err(r)))
     sha = _out(git(d, 'rev-parse', 'HEAD'))
     return {'commit': sha, 'summary': msg.splitlines()[0][:200]}
 
@@ -617,16 +618,16 @@ def push(d, base=None):
     with busy(d):
         branch = current_branch(d)
         if not branch:
-            raise GitOpError(400, '当前不在任何分支上（detached HEAD），没法推送')
+            raise GitOpError(400, tr('Not on any branch (detached HEAD); cannot push'))
         if not has_remote(d):
-            raise GitOpError(400, '这个仓库没有 origin 远端')
+            raise GitOpError(400, tr('This repo has no origin remote'))
         if base and branch == _norm_base(base):
-            raise GitOpError(400, f'当前就在目标分支 {branch} 上，不直接推送；请先建自己的分支')
+            raise GitOpError(400, tr('You are on the target branch {branch}; not pushing to it directly — create your own branch first', branch=branch))
         if rebase_in_progress(d):
-            raise GitOpError(409, 'rebase 还没结束，先解决冲突或放弃 rebase')
+            raise GitOpError(409, tr('A rebase is not finished; resolve the conflicts or abort the rebase first'))
         r = git(d, 'push', '--porcelain', '-u', 'origin', f'refs/heads/{branch}:refs/heads/{branch}', timeout=NET_TIMEOUT)
         if getattr(r, 'timed_out', False):
-            raise GitOpError(504, 'git push 超时')
+            raise GitOpError(504, tr('git push timed out'))
         if not _ok(r):
             raise _push_error(r)
         return {'branch': branch, 'remote': 'origin', 'head': _out(git(d, 'rev-parse', 'HEAD'))}
@@ -639,44 +640,44 @@ def _push_error(r):
     refs = [ln.split('\t')[-1].strip() for ln in out.splitlines() if ln.startswith('!')]
     text = ' '.join(refs) + '\n' + err
     if '[remote rejected]' not in text and ('[rejected]' in text or 'non-fast-forward' in text or 'fetch first' in text):
-        return GitOpError(409, '远端分支上有本地没有的提交，被拒绝了（看板不会强推）；先 rebase 再推')
+        return GitOpError(409, tr('The remote branch has commits that are not here, so the push was refused (the board never force-pushes); rebase, then push'))
     remote = [ln[len('remote:'):].strip() for ln in err.splitlines() if ln.startswith('remote:') and ln[7:].strip()]
-    detail = '；'.join(dict.fromkeys(remote + refs)) or _last_err(r)
-    return GitOpError(502, f'推送失败：{detail[:600]}')
+    detail = punct('semi').join(dict.fromkeys(remote + refs)) or _last_err(r)
+    return GitOpError(502, tr('Push failed: {v0}', v0=detail[:600]))
 
 
 def rebase(d, base_name, base_ref):
     with busy(d):
         if rebase_in_progress(d):
-            raise GitOpError(409, '已经有一个 rebase 没结束，先解决冲突或放弃')
+            raise GitOpError(409, tr('A rebase is already unfinished; resolve the conflicts or abort it first'))
         if any(x['status'] != '??' for x in dirty(d)):
-            raise GitOpError(409, '有没提交的改动，先提交再 rebase')
+            raise GitOpError(409, tr('There are uncommitted changes; commit them before rebasing'))
         if not current_branch(d):
-            raise GitOpError(400, '当前不在任何分支上（detached HEAD），没法 rebase')
+            raise GitOpError(400, tr('Not on any branch (detached HEAD); cannot rebase'))
         note = ''
         if base_ref.startswith('origin/') and has_remote(d):
             f = git(d, 'fetch', '--quiet', 'origin', base_name, timeout=NET_TIMEOUT)
             if not _ok(f):
-                note = f'拉取 origin/{base_name} 失败，用本地已有的版本：{_last_err(f, 120)}'
+                note = tr('Could not fetch origin/{base_name}; using the local version: {v1}', base_name=base_name, v1=_last_err(f, 120))
         r = git(d, 'rebase', base_ref, timeout=WRITE_TIMEOUT)
     if getattr(r, 'timed_out', False):
-        raise GitOpError(504, 'git rebase 超时；请看一下工作区是否停在 rebase 中间')
+        raise GitOpError(504, tr('git rebase timed out; check whether the workspace stopped in the middle of a rebase'))
     if _ok(r):
         return {'ok': True, 'head': _out(git(d, 'rev-parse', 'HEAD')), 'onto': base_ref, 'note': note}
     if rebase_in_progress(d):
         cs = conflicts(d)
         return {'ok': False, 'conflicts': cs, 'onto': base_ref, 'note': note,
-                'error': f'rebase 到 {base_ref} 时有 {len(cs)} 个文件冲突，rebase 停在中间：可以让 agent 解决，或放弃 rebase'}
-    raise GitOpError(500, f'rebase 失败：{_last_err(r)}')
+                'error': tr('Rebasing onto {base_ref} hit conflicts in {n_cs} files and stopped in the middle: let an agent resolve them, or abort the rebase', base_ref=base_ref, n_cs=len(cs))}
+    raise GitOpError(500, tr('Rebase failed: {v0}', v0=_last_err(r)))
 
 
 def rebase_abort(d):
     with busy(d):
         if not rebase_in_progress(d):
-            raise GitOpError(409, '现在没有进行中的 rebase')
+            raise GitOpError(409, tr('No rebase in progress'))
         r = git(d, 'rebase', '--abort', timeout=WRITE_TIMEOUT)
     if not _ok(r):
-        raise GitOpError(500, f'放弃 rebase 失败：{_last_err(r)}')
+        raise GitOpError(500, tr('Could not abort the rebase: {v0}', v0=_last_err(r)))
     return {'head': _out(git(d, 'rev-parse', 'HEAD'))}
 
 
@@ -741,7 +742,7 @@ def pr_create(d, base, branch, title, body):
     r = gh(d, 'pr', 'create', '--draft', '--base', base, '--head', branch, '--title', title, '--body-file', '-',
            input=body, timeout=60)
     if r.returncode != 0:
-        raise GitOpError(502, f'gh 建 PR 失败：{_last_err(r)}')
+        raise GitOpError(502, tr('gh could not create the PR: {v0}', v0=_last_err(r)))
     url, number = _pr_url(r.stdout)
     forget_pr(d, branch)
     return {'url': url or _out(r), 'number': number, 'draft': True, 'state': 'OPEN'}
@@ -757,7 +758,7 @@ def pr_edit(d, number, title=None, body=None):
         args += ['--body-file', '-']
     r = gh(d, *args, input=body if body is not None else None, timeout=60)
     if r.returncode != 0:
-        raise GitOpError(502, f'gh 改 PR 失败：{_last_err(r)}')
+        raise GitOpError(502, tr('gh could not edit the PR: {v0}', v0=_last_err(r)))
     forget_pr(d)
     return True
 
@@ -781,11 +782,11 @@ def pr_comments(d, number):
     for kind in ('pulls', 'issues'):
         r = gh(d, 'api', '--paginate', f'repos/{{owner}}/{{repo}}/{kind}/{n}/comments', timeout=45)
         if r.returncode != 0:
-            raise GitOpError(502, f'gh 读 PR 评论失败：{_last_err(r)}')
+            raise GitOpError(502, tr('gh could not read the PR comments: {v0}', v0=_last_err(r)))
         try:
             items = _json_stream(r.stdout)
         except ValueError:
-            raise GitOpError(502, 'gh 返回的 PR 评论不是 JSON')
+            raise GitOpError(502, tr('The PR comments gh returned are not JSON'))
         for c in items:
             if not isinstance(c, dict):
                 continue

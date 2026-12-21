@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from .. import spaces as SP
 from . import writes as W
+from ..i18n import tr
 
 
 def spaces_get(m, q):
@@ -18,7 +19,7 @@ def spaces_get(m, q):
 
 def spaces_put(m, body):
     if 'spaces' not in body:
-        raise W.WriteError(400, '缺少 spaces（项目列表）')
+        raise W.WriteError(400, tr('spaces (the project list) is missing'))
     try:
         clean = SP.write_settings(W.cfg(), body['spaces'])
     except ValueError as e:

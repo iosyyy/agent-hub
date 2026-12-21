@@ -52,6 +52,7 @@ from . import health as H
 from . import events
 from .discover import _util as U
 from .store import Store
+from .i18n import N_, punct, tr
 
 EXECUTORS = {'claude': 'claude-print', 'codex': 'codex-exec'}
 STATES = ('idle', 'running', 'closed', 'failed')
@@ -193,15 +194,15 @@ def _short(s, n=TOOL_CHARS):
 def _str(v, label, max_len=200, required=False):
     if v is None or v == '':
         if required:
-            raise ChatError(400, f'缺少 {label}')
+            raise ChatError(400, tr('{label} is missing', label=label))
         return None
     if not isinstance(v, str):
-        raise ChatError(400, f'{label} 必须是文字')
+        raise ChatError(400, tr('{label} must be text', label=label))
     v = v.strip()
     if required and not v:
-        raise ChatError(400, f'{label} 不能为空')
+        raise ChatError(400, tr('{label} cannot be empty', label=label))
     if len(v) > max_len:
-        raise ChatError(400, f'{label} 太长（上限 {max_len} 字）')
+        raise ChatError(400, tr('{label} is too long (at most {max_len} characters)', label=label, max_len=max_len))
     return v or None
 
 
@@ -294,7 +295,7 @@ def read_claude_messages(sid, cfg, cwd=None, limit=1000):
                     if not b['text'].lstrip().startswith(SKIP_USER):
                         texts.append(b['text'])
                 elif b.get('type') == 'image':
-                    texts.append('[图片]')
+                    texts.append(tr('[image]'))
                 elif b.get('type') == 'tool_result':
                     e = {'role': 'tool_result', 'text': _short(_content_text(b.get('content'))), 'ts': ts,
                          'tool_use_id': b.get('tool_use_id')}
@@ -314,7 +315,7 @@ def read_claude_messages(sid, cfg, cwd=None, limit=1000):
                     if buf:
                         out.append({'role': 'assistant', 'text': '\n'.join(buf), 'ts': ts})
                         buf = []
-                    name = b.get('name') or '工具'
+                    name = b.get('name') or tr('Tool')
                     out.append({'role': 'tool', 'name': name, 'id': b.get('id'), 'ts': ts,
                                 'text': _short(f'{name} · {D._tool_input(name, b.get("input"))}')})
             if buf:
@@ -325,8 +326,7 @@ def read_claude_messages(sid, cfg, cwd=None, limit=1000):
 # A user PermissionRequest hook (e.g. a desktop notifier app) can deny a headless session's prompt before the
 # approve tool is asked; the CLI then reports this text as the tool result. Seen with another permission hook installed.
 HOOK_DENY = re.compile(r'non-interactive session; auto-denied', re.I)
-HOOK_DENY_HINT = ('这次工具调用没走到 Agent Hub 的批准：本机 Claude Code 设置里的 PermissionRequest hook 先把它拒了'
-                  '（它对后台会话一律拒绝）。要用“逐个批准”，需要让那个 hook 放行后台会话，或换用 auto / acceptEdits。')
+HOOK_DENY_HINT = (N_("This tool call never reached Agent Hub's approval: a PermissionRequest hook in this machine's Claude Code settings refused it first (it refuses every background session). To approve one by one, let that hook pass background sessions, or use auto / acceptEdits."))
 _NOISE = re.compile(r'\bWARN(ING)?\b|codex_mcp_startup|failed to load skill|^- To |approval', re.I)
 
 
@@ -365,7 +365,7 @@ def read_codex_messages(tid, cfg, limit=1000):
                 continue
             out.append({'role': p['role'], 'text': text, 'ts': ts})
         elif ty in ('function_call', 'custom_tool_call'):
-            name = p.get('name') or '工具'
+            name = p.get('name') or tr('Tool')
             out.append({'role': 'tool', 'name': name, 'id': p.get('call_id'), 'ts': ts,
                         'text': _short(f'{name} · {_codex_args(name, p.get("arguments", p.get("input")))}')})
         elif ty == 'local_shell_call':
@@ -536,10 +536,10 @@ class ChatManager:
 
     def _need(self, st, cid):
         if not isinstance(cid, str) or not SID_RX.match(cid):
-            raise ChatError(404, f'没有这个对话：{cid}')
+            raise ChatError(404, tr('No such conversation: {cid}', cid=cid))
         row = _row(st, cid)
         if not row:
-            raise ChatError(404, f'没有这个对话：{cid}')
+            raise ChatError(404, tr('No such conversation: {cid}', cid=cid))
         return row
 
     def _json(self, row):
@@ -563,18 +563,18 @@ class ChatManager:
         executor = _str(executor, 'executor', 20)
         profile = _str(profile, 'profile', 40)
         if executor is not None and executor not in EXECUTORS:
-            raise ChatError(400, 'executor 只能是 claude 或 codex')
+            raise ChatError(400, tr('executor can only be claude or codex'))
         profiles = disp.get('profiles') or {}
         if profile:
             prof = profiles.get(profile)
             if not prof:
-                raise ChatError(400, f'没有这个 agent 档位：{profile}')
+                raise ChatError(400, tr('No such agent profile: {profile}', profile=profile))
             runner = prof.get('runner')
             ex = next((k for k, v in EXECUTORS.items() if v == runner), None)
             if not ex:
-                raise ChatError(400, f'档位 {profile} 不能聊天（runner {runner}）')
+                raise ChatError(400, tr('Profile {profile} cannot chat (runner {runner})', profile=profile, runner=runner))
             if executor and executor != ex:
-                raise ChatError(400, f'档位 {profile} 是 {ex}，不是 {executor}')
+                raise ChatError(400, tr('Profile {profile} is {ex}, not {executor}', profile=profile, ex=ex, executor=executor))
             executor = ex
         elif executor:
             want = EXECUTORS[executor]
@@ -582,45 +582,45 @@ class ChatManager:
             profile = next((n for n in names if n and (profiles.get(n) or {}).get('runner') == want), None)
             prof = profiles.get(profile) or {}
         else:
-            raise ChatError(400, '请选 claude 或 codex')
+            raise ChatError(400, tr('Choose claude or codex'))
         model = _str(model, 'model', 80) or prof.get('model')
         if not model or not MODEL_RX.match(model):
-            raise ChatError(400, '没有可用的模型（档位里没写 model）')
+            raise ChatError(400, tr('No model available (the profile has no model)'))
         mode = permission_mode if permission_mode not in (None, '') else (disp.get('permission_mode') or 'auto')
         if mode == 'bypassPermissions':
-            raise ChatError(400, '不允许 bypassPermissions（跳过所有权限检查）')
+            raise ChatError(400, tr('bypassPermissions (skipping every permission check) is not allowed'))
         if mode not in MODES:
-            raise ChatError(400, f'不支持的权限模式：{mode}（可选 {" / ".join(MODES)}）')
+            raise ChatError(400, tr('Unsupported permission mode: {mode} (choose from {v1})', mode=mode, v1=" / ".join(MODES)))
         if mode == 'approve' and executor == 'codex':
-            raise ChatError(400, 'Codex 不支持“逐个批准”模式')
+            raise ChatError(400, tr('Codex does not support approving one by one'))
         try:
             if budget_usd is not None and (isinstance(budget_usd, bool) or not isinstance(budget_usd, (int, float))):
-                raise ChatError(400, '预算要填数字（美元）')
+                raise ChatError(400, tr('The budget must be a number (dollars)'))
             budget = D._budget(cfg, budget_usd if budget_usd is not None
                                else (prof.get('budget_usd') or disp.get('default_budget_usd')))
         except D.DispatchError as e:
             raise ChatError(e.status, e.message)
         if issue_id is not None:
             if not isinstance(issue_id, str) or not issue_id or not st.has_issue(issue_id):
-                raise ChatError(404, f'没有这个任务：{issue_id}')
+                raise ChatError(404, tr('No such task: {issue_id}', issue_id=issue_id))
         if fork is not None and not isinstance(fork, bool):
-            raise ChatError(400, 'fork 只能是 true / false')
+            raise ChatError(400, tr('fork can only be true / false'))
         given = [k for k, v in (('dir', dir), ('wid', wid), ('repo', repo)) if v]
         if len(given) > 1:
-            raise ChatError(400, 'dir / wid / repo 只能给一个')
+            raise ChatError(400, tr('Give only one of dir / wid / repo'))
         cwd = None
         if dir:
             d = _str(dir, 'dir', 1000)
             d = os.path.expanduser(d)
             if not os.path.isabs(d) or not os.path.isdir(d):
-                raise ChatError(400, f'目录不存在：{dir}')
+                raise ChatError(400, tr('Directory not found: {dir}', dir=dir))
             cwd = os.path.realpath(d)
             self._check_dir(cfg, cwd)
         elif repo:
             key = D.repo_key(cfg, _str(repo, 'repo', 100))
             path = D.repo_paths(cfg, D._store(cfg)).get(key) if key else None
             if not path:
-                raise ChatError(400, f'找不到 {repo} 的本地仓库')
+                raise ChatError(400, tr('No local checkout of {repo} found', repo=repo))
             cwd = os.path.realpath(path)
         elif wid:
             cwd = self._wid_dir(cfg, _str(wid, 'wid', 100))
@@ -630,19 +630,19 @@ class ChatManager:
         if resume_session:
             sid = resume_session
             if fork is False and sid.startswith('local_'):
-                raise ChatError(400, 'Desktop 的对话只能复制一份接着聊（fork）')
+                raise ChatError(400, tr('A Desktop conversation can only be continued as a copy (fork)'))
             if not SID_RX.match(sid):
-                raise ChatError(400, f'对话 id 不对：{resume_session}')
+                raise ChatError(400, tr('Bad conversation id: {resume_session}', resume_session=resume_session))
             if executor == 'claude':
                 if sid.startswith('local_'):
                     sid = self._desktop_cli_id(cfg, sid)
                 f = claude_file(sid, cfg)
                 if not f:
-                    raise ChatError(404, f'找不到这个 Claude 对话：{resume_session}')
+                    raise ChatError(404, tr('Claude conversation not found: {resume_session}', resume_session=resume_session))
             else:
                 f = codex_file(sid, cfg)
                 if not f:
-                    raise ChatError(404, f'找不到这个 Codex 对话：{resume_session}')
+                    raise ChatError(404, tr('Codex conversation not found: {resume_session}', resume_session=resume_session))
             if not cwd:
                 c = _first_cwd(f)
                 cwd = os.path.realpath(c) if c and os.path.isdir(c) else None
@@ -653,9 +653,9 @@ class ChatManager:
             else:
                 forked_from = sid
         if not cwd:
-            raise ChatError(400, '请选目录、工作区或仓库')
+            raise ChatError(400, tr('Choose a directory, workspace or repo'))
         if _refused_dir(cwd):
-            raise ChatError(400, f'不能在这个目录里聊：{cwd}（请选一个仓库或工作区）')
+            raise ChatError(400, tr('Cannot chat in this directory: {cwd} (choose a repo or workspace)', cwd=cwd))
         cid = 'c_' + uuid.uuid4().hex[:10]
         now = time.time()
         row = {'id': cid, 'executor': executor, 'profile': profile, 'model': model, 'dir': cwd,
@@ -667,7 +667,7 @@ class ChatManager:
         st.db.execute(f'INSERT INTO chat ({", ".join(keys)}) VALUES ({", ".join("?" for _ in keys)})',
                       [row[k] for k in keys])
         if issue_id:
-            st.lock_membership(f'hub-chat:{cid}', f'issue:{issue_id}', '在看板里聊')
+            st.lock_membership(f'hub-chat:{cid}', f'issue:{issue_id}', tr('Chat on the board'))
         return self._json(_row(st, cid))
 
     def _in_place(self, cfg, st, executor, given, sid):
@@ -676,10 +676,10 @@ class ChatManager:
         continues in its run) or a session a process is working in. Returns the session id, or the hub chat row
         that already continues it."""
         if given.startswith('local_'):
-            raise ChatError(400, 'Desktop 的对话只能复制一份接着聊（fork）')
+            raise ChatError(400, tr('A Desktop conversation can only be continued as a copy (fork)'))
         from . import runs as R
         if sid in R.session_ids(D._store(cfg)):
-            raise ChatError(409, '这是 Agent Hub 派发的对话，请在它的工作区里接着聊')
+            raise ChatError(409, tr('This conversation was dispatched by Agent Hub; continue it in its workspace'))
         r = st.db.execute('SELECT * FROM chat WHERE session_id=? AND executor=? ORDER BY last_at DESC',
                           (sid, executor)).fetchone()
         if r:
@@ -691,16 +691,16 @@ class ChatManager:
             if sid not in ids:
                 continue
             if rec.source == 'desktop':
-                raise ChatError(400, 'Desktop 的对话只能复制一份接着聊（fork）')
+                raise ChatError(400, tr('A Desktop conversation can only be continued as a copy (fork)'))
             if rec.state in ('running', 'waiting'):
-                raise ChatError(409, '这个对话还在别处运行，不能直接接着写；可以复制一份接着聊')
+                raise ChatError(409, tr('This conversation is still running elsewhere and cannot be continued directly; continue a copy instead'))
         return sid
 
     def _check_dir(self, cfg, d):
         """A dir given by hand must be a configured repo (or inside one: its worktrees), a hub workspace, or the cwd
         (or inside the cwd) of a discovered session. Root, home itself and system trees never are."""
         if _refused_dir(d):
-            raise ChatError(400, f'不能在这个目录里聊：{d}（请选一个仓库或工作区）')
+            raise ChatError(400, tr('Cannot chat in this directory: {d} (choose a repo or workspace)', d=d))
         roots = [p for p in D.repo_paths(cfg, D._store(cfg)).values() if p]
         roots.append(os.path.expanduser(WORKSPACES_ROOT))
         if any(_inside(d, r) for r in roots):
@@ -711,7 +711,7 @@ class ChatManager:
             for c in (r.cwd, r.worktree):
                 if c and not _refused_dir(os.path.realpath(c)) and _inside(d, c):
                     return
-        raise ChatError(400, f'这个目录不是已配置的仓库、工作区或某个对话的目录：{d}')
+        raise ChatError(400, tr("This directory is not a configured repo, a workspace or a conversation's directory: {d}", d=d))
 
     def _wid_dir(self, cfg, wid):
         from . import grouping as G
@@ -722,8 +722,8 @@ class ChatManager:
                 for d in (r.worktree, r.cwd):
                     if d and os.path.isdir(d):
                         return os.path.realpath(d)
-                raise ChatError(400, '这个工作区的目录不在了')
-        raise ChatError(404, f'没有这个工作区：{wid}')
+                raise ChatError(400, tr("This workspace's directory is gone"))
+        raise ChatError(404, tr('No such workspace: {wid}', wid=wid))
 
     def _desktop_cli_id(self, cfg, local_id):
         from .discover import desktop
@@ -734,7 +734,7 @@ class ChatManager:
                 if ids:
                     return ids[-1]
                 break
-        raise ChatError(404, f'这个 Desktop 对话没有可接着聊的 Claude 会话：{local_id}')
+        raise ChatError(404, tr('This Desktop conversation has no Claude session to continue: {local_id}', local_id=local_id))
 
     def list(self, issue_id=None, cfg=None):
         st = store(cfg)
@@ -773,26 +773,26 @@ class ChatManager:
         if images is None:
             return []
         if not isinstance(images, list) or len(images) > MAX_IMAGES:
-            raise ChatError(400, f'images 要是路径列表（最多 {MAX_IMAGES} 张）')
+            raise ChatError(400, tr('images must be a list of paths (at most {MAX_IMAGES})', MAX_IMAGES=MAX_IMAGES))
         root = os.path.realpath(os.path.join(U.data_dir(cfg), 'uploads'))
         out, total = [], 0
         for p in images:
             if not isinstance(p, str) or not p:
-                raise ChatError(400, '图片路径必须是文字')
+                raise ChatError(400, tr('An image path must be text'))
             rp = os.path.realpath(os.path.expanduser(p))
             if not rp.startswith(root + os.sep):
-                raise ChatError(400, '图片要先上传到看板（只认 uploads 目录里的文件）')
+                raise ChatError(400, tr('Upload images to the board first (only files in the uploads directory are accepted)'))
             ext = os.path.splitext(rp)[1].lower()
             if ext not in IMAGE_TYPES:
-                raise ChatError(400, '只支持 png / jpg / gif / webp 图片')
+                raise ChatError(400, tr('Only png / jpg / gif / webp images are supported'))
             if not os.path.isfile(rp):
-                raise ChatError(400, f'图片不在了：{os.path.basename(rp)}')
+                raise ChatError(400, tr('Image is gone: {v0}', v0=os.path.basename(rp)))
             size = os.path.getsize(rp)
             if size > MAX_IMAGE:
-                raise ChatError(400, '图片太大（单张上限 10 MB）')
+                raise ChatError(400, tr('Image too large (10 MB each at most)'))
             total += size
             if total > MAX_IMAGES_BYTES:
-                raise ChatError(400, '图片合计太大（一条消息上限 20 MB）')
+                raise ChatError(400, tr('Images too large in total (20 MB per message at most)'))
             out.append(rp)
         return out
 
@@ -815,17 +815,17 @@ class ChatManager:
         cfg = cfg or load_cfg()
         self.cfg = cfg
         st = store(cfg)
-        text = _str(text, '消息', MAX_TEXT, required=True)
+        text = _str(text, tr('Message'), MAX_TEXT, required=True)
         imgs = self._images(images, cfg)
         row = self._need(st, cid)
         live = self._live(cid)
         if live.running:
-            raise ChatError(409, '它还在回答，等它说完或先点停止')
+            raise ChatError(409, tr('It is still answering; wait for it to finish or press Stop first'))
         if row['executor'] == 'claude':
             payload = self.claude_line(text, imgs)
             binary = D.runner_bin(cfg, 'claude-print')
             if not binary:
-                raise ChatError(501, '找不到 claude 命令')
+                raise ChatError(501, tr('claude command not found'))
             D.claude_features(binary)                      # cached `--help` probe
             approve = row.get('permission_mode') == 'approve' and not _alive(live.proc)
             mcp = self._approve_config(row, cfg) if approve else None
@@ -833,22 +833,21 @@ class ChatManager:
             payload = text.encode()
             binary = D.runner_bin(cfg, 'codex-exec')
             if not binary:
-                raise ChatError(501, '找不到 codex 命令')
+                raise ChatError(501, tr('codex command not found'))
             if row.get('session_id') and not D.codex_features(binary)['resume']:
-                raise ChatError(501, '这个版本的 codex 不支持接着聊（没有 exec resume）')
+                raise ChatError(501, tr('This codex version cannot continue a conversation (no exec resume)'))
             mcp = None
         with live.lock:
             row = _row(st, cid)
             if live.running:
-                raise ChatError(409, '它还在回答，等它说完或先点停止')
+                raise ChatError(409, tr('It is still answering; wait for it to finish or press Stop first'))
             if (row['executor'] == 'claude' and D.has_budget(row.get('budget_usd'))
                     and float(row.get('cost_usd') or 0) >= float(row['budget_usd'])):
-                raise ChatError(409, f"预算已经用完（${float(row.get('cost_usd') or 0):.2f} / "
-                                     f"${float(row.get('budget_usd') or 0):g}），请开个新对话")
+                raise ChatError(409, tr('The budget is used up (${v0:.2f} / ${v1:g}); start a new conversation', v0=float(row.get('cost_usd') or 0), v1=float(row.get('budget_usd') or 0)))
             if row['executor'] == 'claude':
                 if not _alive(live.proc):
                     if row.get('permission_mode') == 'approve' and mcp is None:
-                        raise ChatError(409, '进程刚好关了，请再发一次')
+                        raise ChatError(409, tr('The process just closed; send it again'))
                     self._spawn_claude(live, row, cfg, st, binary, mcp)
             else:
                 self._spawn_codex(live, row, cfg, st, binary, imgs)
@@ -880,13 +879,13 @@ class ChatManager:
                     p.stdin.close()
         except (BrokenPipeError, OSError, ValueError):
             _stop_proc(p, grace=1, close_stdin=False)
-            raise ChatError(500, '进程收不到消息，这一轮没发出去')
+            raise ChatError(500, tr('The process did not take the message; this turn was not sent'))
 
     def _approve_config(self, row, cfg):
         try:
             from .approvals import run_mcp_config
         except ImportError:
-            raise ChatError(501, '“逐个批准”模式还没装上（agent_hub.approvals）')
+            raise ChatError(501, tr('Approving one by one is not installed yet (agent_hub.approvals)'))
         rid = 'chat:' + row['id']
         try:
             params = list(inspect.signature(run_mcp_config).parameters.values())
@@ -897,7 +896,7 @@ class ChatManager:
         try:
             res = run_mcp_config(rid, cfg) if takes_cfg else run_mcp_config(rid)
         except Exception as e:
-            raise ChatError(500, f'批准模式的 MCP 配置生成失败：{type(e).__name__}: {_short(e, 160)}')
+            raise ChatError(500, tr('Could not make the MCP config for approval mode: {v0}: {v1}', v0=type(e).__name__, v1=_short(e, 160)))
         if isinstance(res, dict):
             d = os.path.join(U.data_dir(cfg), 'chats', row['id'])
             os.makedirs(d, exist_ok=True)
@@ -908,7 +907,7 @@ class ChatManager:
             os.chmod(path, 0o600)
             return path
         if not res:
-            raise ChatError(500, '批准模式的 MCP 配置没生成出来')
+            raise ChatError(500, tr('The MCP config for approval mode was not made'))
         return str(res)
 
     def claude_argv(self, row, cfg, binary, mcp=None):
@@ -930,7 +929,7 @@ class ChatManager:
         elif sid:
             argv += ['--session-id', sid]
         else:
-            raise ChatError(409, '这个对话没有会话 id，没法打开')
+            raise ChatError(409, tr('This conversation has no session id; cannot open it'))
         env = D._child_env()
         if mode == 'approve':
             argv += ['--permission-prompt-tool', 'mcp__agent_hub__approve',
@@ -944,7 +943,7 @@ class ChatManager:
 
     def _popen(self, argv, row, cfg, env):
         if not os.path.isdir(row['dir'] or ''):
-            raise ChatError(409, f"目录不在了：{row['dir']}")
+            raise ChatError(409, tr('Directory is gone: {v0}', v0=row['dir']))
         d = os.path.join(U.data_dir(cfg), 'chats', row['id'])
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, 'stderr.log'), 'ab') as ferr:
@@ -952,7 +951,7 @@ class ChatManager:
                 return subprocess.Popen(argv, cwd=row['dir'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=ferr, start_new_session=True, env=env, close_fds=True)
             except OSError as e:
-                raise ChatError(500, f'启动失败：{type(e).__name__}: {str(e)[:160]}')
+                raise ChatError(500, tr('Could not start: {v0}: {v1}', v0=type(e).__name__, v1=str(e)[:160]))
 
     def _spawn_claude(self, live, row, cfg, st, binary, mcp=None):
         argv, env = self.claude_argv(row, cfg, binary, mcp)
@@ -1049,8 +1048,8 @@ class ChatManager:
                 else:
                     reason = live.fail_msg
                     live.fail_msg = ''
-                    msg = (f"{row['executor']} 报错：" + _short(reason, 300) if reason else
-                           f"{row['executor']} 进程意外退出（退出码 {rc}）" + self._stderr_hint(row, cfg))
+                    msg = (tr('{v0} error: ', v0=row['executor']) + _short(reason, 300) if reason else
+                           tr('{v0} exited unexpectedly (exit code {rc})', v0=row['executor'], rc=rc) + self._stderr_hint(row, cfg))
                     _update(st, live.cid, state='failed', error=msg, last_at=time.time())
                     H.note_failure(st, row['executor'], reason or msg)
                     if not reason:                 # a turn.failed reason was already said in the chat
@@ -1071,7 +1070,7 @@ class ChatManager:
         # CLI start-up noise (MCP servers that did not start, skill files it could not parse) is not the cause
         useful = [x for x in lines if not _NOISE.search(x)]
         pick = (useful or lines)[-1:]
-        return '：' + _short(pick[0], 200) if pick else ''
+        return punct('colon') + _short(pick[0], 200) if pick else ''
 
     def _turn_done(self, live, st, result):
         row = _row(st, live.cid)
@@ -1116,7 +1115,7 @@ class ChatManager:
                     if b.get('type') == 'text' and b.get('text') and not live.partial:
                         live.emit('delta', {'text': b['text'], 'new': True})
                     elif b.get('type') == 'tool_use':
-                        live.emit('tool', {'id': b.get('id'), 'name': b.get('name') or '工具',
+                        live.emit('tool', {'id': b.get('id'), 'name': b.get('name') or tr('Tool'),
                                            'input_summary': D._tool_input(b.get('name'), b.get('input'))})
                 return
             if t == 'user':
@@ -1130,7 +1129,7 @@ class ChatManager:
                             live.hook_deny_said = True
                             row = _row(st, live.cid)
                             if row and row.get('permission_mode') == 'approve':
-                                live.emit('error', {'message': HOOK_DENY_HINT})
+                                live.emit('error', {'message': tr(HOOK_DENY_HINT)})
                 return
             if t == 'result':
                 total = j.get('total_cost_usd')
@@ -1158,9 +1157,9 @@ class ChatManager:
                        'interrupted': live.interrupting}
                 if j.get('is_error') and not live.interrupting:
                     sub = j.get('subtype') or ''
-                    msg = '预算用完了，这轮被停下' if 'budget' in sub else f'这一轮出错了（{sub or "error"}）'
+                    msg = tr('The budget ran out; this turn was stopped') if 'budget' in sub else tr('This turn failed ({v0})', v0=sub or "error")
                     if isinstance(j.get('result'), str) and j['result'].strip():
-                        msg += '：' + _short(j['result'], 200)
+                        msg += punct('colon') + _short(j['result'], 200)
                     live.emit('error', {'message': msg})
                 self._turn_done(live, st, res)
 
@@ -1177,15 +1176,15 @@ class ChatManager:
                 ty, iid = it.get('type'), it.get('id')
                 tool = None
                 if ty == 'command_execution':
-                    tool = ('命令', _short(it.get('command'), 160))
+                    tool = (tr('Command'), _short(it.get('command'), 160))
                 elif ty == 'mcp_tool_call':
                     name = f"{it.get('server') or ''} {it.get('tool') or ''}".strip() or 'MCP'
                     tool = (name, _short(it.get('arguments'), 160))
                 elif ty == 'web_search':
-                    tool = ('搜索', _short(it.get('query'), 160))
+                    tool = (tr('Search'), _short(it.get('query'), 160))
                 elif ty == 'file_change':
                     paths = [c.get('path') for c in it.get('changes') or [] if isinstance(c, dict) and c.get('path')]
-                    tool = ('改文件', _short(', '.join(paths), 160))
+                    tool = (tr('Edit files'), _short(', '.join(paths), 160))
                 if tool and iid not in live.seen_items:
                     live.seen_items.add(iid)
                     live.emit('tool', {'id': iid, 'name': tool[0], 'input_summary': tool[1]})
@@ -1197,7 +1196,7 @@ class ChatManager:
                     code = it.get('exit_code')
                     out = _short(it.get('aggregated_output'))
                     if code not in (None, 0):
-                        out = _short(f'退出码 {code} · {out}')
+                        out = _short(tr('exit code {code} · {out}', code=code, out=out))
                     live.emit('tool_result', {'tool_use_id': iid, 'is_error': code not in (None, 0), 'summary': out})
                 elif ty == 'mcp_tool_call':
                     live.emit('tool_result', {'tool_use_id': iid, 'is_error': bool(it.get('error')),
@@ -1215,7 +1214,7 @@ class ChatManager:
                 if msg:
                     live.fail_msg = str(msg)
                 if not live.interrupting and not repeat:
-                    live.emit('error', {'message': _short('出错：' + str(msg or ''))})
+                    live.emit('error', {'message': _short(tr('Error: ') + str(msg or ''))})
 
     # -------------------------------------------------------------- interrupt / close / idle
     def interrupt(self, cid, grace_s=None, cfg=None):

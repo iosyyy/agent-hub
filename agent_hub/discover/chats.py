@@ -12,6 +12,7 @@ from __future__ import annotations
 from ..model import SessionRecord, SourceHealth
 from . import _util as U
 from .runs import store_for
+from ..i18n import tr
 
 STATE = {'running': 'running', 'failed': 'failed'}
 
@@ -28,7 +29,7 @@ def to_record(row) -> SessionRecord:
     from .. import chat as C
     j = C.row_json(row)
     model = row.get('model') or ''
-    title = row.get('title') or ('Codex 对话' if row.get('executor') == 'codex' else 'Claude 对话')
+    title = row.get('title') or (tr('Codex conversation') if row.get('executor') == 'codex' else tr('Claude conversation'))
     report = (row.get('error') or '')[:300]
     return SessionRecord(
         source='hub-chat', native_id=row['id'], title=title,
@@ -42,7 +43,7 @@ def discover(cfg):
     try:
         rows = _rows(cfg)
     except Exception as e:
-        return [], SourceHealth('hub-chat', False, 0, f'看板对话读取出错：{type(e).__name__}')
+        return [], SourceHealth('hub-chat', False, 0, tr('Board chat read error: {v0}', v0=type(e).__name__))
     now = U.now(cfg)
     window = U.window_s(cfg)
     out = []
@@ -53,7 +54,7 @@ def discover(cfg):
             continue
         out.append(to_record(r))
     running = sum(1 for r in out if r.state == 'running')
-    return out, SourceHealth('hub-chat', True, len(out), f'看板里的对话 {len(out)} 个（{running} 个在回答）')
+    return out, SourceHealth('hub-chat', True, len(out), tr('{n_out} board chats ({running} answering)', n_out=len(out), running=running))
 
 
 def session_ids(cfg) -> set:

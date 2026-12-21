@@ -139,6 +139,7 @@ class Env:
         with open(os.path.join(REPO, 'config', 'defaults.json'), encoding='utf-8') as f:
             c = json.load(f)
         c['ports']['live'] = list(live_range)
+        c['ui']['lang'] = 'zh'           # parity with the old hub, whose texts are Chinese
         _write(cfg, c)
         self.homes.append(h)
         return h

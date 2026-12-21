@@ -39,7 +39,7 @@ class Ensure(unittest.TestCase):
                                          f'http://127.0.0.1:{self.app}/api/version'],
                                         capture_output=True, text=True).stdout, '404')   # the old hub has no version
         r = self.w.run(['ensure'], self.home, check=True, **self.ports)
-        self.assertIn('旧版统筹页', r.stderr)
+        self.assertIn('旧版统筹页', r.stderr)   # the fixture home has ui.lang = zh
         old.wait(5)
         self.assertIsNotNone(old.returncode)
         self.assertEqual(get_json(self.app, '/api/version')['version'], __version__)

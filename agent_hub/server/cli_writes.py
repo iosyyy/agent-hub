@@ -24,6 +24,7 @@ import sys
 
 from .. import config
 from . import writes as W
+from ..i18n import tr
 
 DISPATCH_CMDS = ('dispatch', 'runs', 'stop', 'message')
 CMDS = ('issue', 'move', 'doc', 'mcp') + DISPATCH_CMDS
@@ -92,7 +93,7 @@ def cmd_issue(argv):
     a = ap.parse_args(argv)
     if a.action == 'new':
         if not a.title:
-            _die('issue new: 需要 --title')
+            _die(tr('issue new: needs --title'))
         res = _run(W.create_issue, {'title': a.title, 'body': a.body, 'project_id': a.project, 'repo': a.repo})
         print(res['issue_id'])
         print(_board_url('#/i/' + res['issue_id']))
@@ -104,13 +105,13 @@ def cmd_issue(argv):
         q += " WHERE created_by='user'"
     rows = st.db.execute(q + ' ORDER BY COALESCE(last_at, created_at) DESC LIMIT 200').fetchall()
     if not rows:
-        print('还没有手动新建的任务（hub issue new --title …）' if not a.all else '还没有任务')
+        print(tr('No hand-made tasks yet (hub issue new --title …)') if not a.all else tr('No tasks yet'))
         return 0
     for r in rows:
         col = r['column_manual'] or r['column_derived'] or ''
         proj = r['project_manual'] if r['project_manual'] is not None else r['project_id']
-        flags = ('手动' if r['created_by'] == 'user' else '自动') + (' 已归档' if r['archived_manual'] else '')
-        print(f"{r['id']:<22} {col + ('*' if r['column_manual'] else ''):<10} {(proj or '未归类'):<18} "
+        flags = (tr('manual') if r['created_by'] == 'user' else tr('auto')) + (tr(' archived') if r['archived_manual'] else '')
+        print(f"{r['id']:<22} {col + ('*' if r['column_manual'] else ''):<10} {(proj or tr('Unsorted')):<18} "
               f"{flags:<8} {r['title_manual'] or r['title'] or ''}")
     return 0
 
@@ -124,10 +125,10 @@ def cmd_move(argv):
     a = ap.parse_args(argv)
     key = W.session_ref(a.session) if a.session else a.session
     if ':' not in key:
-        _die('move: --session 要写成 <来源>:<对话 id>，例如 desktop:local_… 或 claude-cli:<uuid>')
+        _die(tr('move: write --session as <source>:<conversation id>, e.g. desktop:local_… or claude-cli:<uuid>'))
     target = None if a.to == 'release' else a.to
     _run(W.move_session, {'session': key, 'target': target})
-    print('已放回自动归类' if target is None else f'已移到 {target}')
+    print(tr('Back to automatic grouping') if target is None else tr('Moved to {target}', target=target))
     return 0
 
 
@@ -148,9 +149,9 @@ def cmd_doc(argv):
     a = ap.parse_args(argv)
     if a.action == 'add':
         if not a.title or not a.kind:
-            _die('doc add: 需要 --title 和 --kind')
+            _die(tr('doc add: needs --title and --kind'))
         if bool(a.file) == bool(a.stdin):
-            _die('doc add: --file 和 --stdin 要给且只给一个')
+            _die(tr('doc add: give exactly one of --file and --stdin'))
         body = {'title': a.title, 'kind': a.kind, **_target_body(a, default_env=True)}
         if a.file:
             body['path'] = os.path.abspath(os.path.expanduser(a.file))
@@ -162,27 +163,27 @@ def cmd_doc(argv):
         res = _run(W.add_doc, body)
         print(res['doc_id'])
         print(res['url'])
-        how = {'hardlink': '存的是原文件的硬链接（没有复制）', 'symlink': '存的是指向原文件的软链接（没有复制）',
-               'mixed': '存的是原文件的链接（硬链接和软链接都有，没有复制）'}.get(res.get('storage'))
+        how = {'hardlink': tr('Stored as a hard link to the original file (not copied)'), 'symlink': tr('Stored as a symbolic link to the original file (not copied)'),
+               'mixed': tr('Stored as links to the original files (hard and symbolic links, not copied)')}.get(res.get('storage'))
         if how:
             print(how)
         if res.get('note'):
             print(res['note'])
         if res.get('linked'):
-            print(f"已挂到 {res['linked']}")
+            print(tr('Attached to {v0}', v0=res['linked']))
         else:
-            print('没有挂到任务（用 --issue / --project / --session 挂上，或之后 hub doc link）')
+            print(tr('Not attached to a task (attach with --issue / --project / --session, or later with hub doc link)'))
         return 0
     if a.action == 'link':
         if not a.id:
-            _die('doc link: 需要 --id')
+            _die(tr('doc link: needs --id'))
         res = _run(W.link_doc, a.id, {**_target_body(a), 'unlink': a.unlink})
-        print(('已取下 ' if res['unlinked'] else '已挂到 ') + res['target'])
+        print((tr('Detached from ') if res['unlinked'] else tr('Attached to ')) + res['target'])
         return 0
     st = W.get_store()
     docs = st.docs()
     if not docs:
-        print('还没有文档（hub doc add …）')
+        print(tr('No docs yet (hub doc add …)'))
         return 0
     from ..docs import doc_url
     links = {}
@@ -190,7 +191,7 @@ def cmd_doc(argv):
         links.setdefault(ln['doc_id'], []).append(ln['target'])
     for d in docs:
         print(f"{d['id']:<12} {d['kind']:<7} {d['title']}")
-        print(f"{'':12} {doc_url(d['id'], W.cfg())}  {'、'.join(links.get(d['id'], [])) or '未挂到任务'}")
+        print(f"{'':12} {doc_url(d['id'], W.cfg())}  {', '.join(links.get(d['id'], [])) or tr('not attached to a task')}")
     return 0
 
 
@@ -204,7 +205,7 @@ def cmd_dispatch(argv):
     try:
         from .. import dispatch_cli    # type: ignore
     except ImportError:
-        _die('派发模块还没装上', 2)
+        _die(tr('The dispatch module is not installed'), 2)
     verb, rest = argv[0], argv[1:]
     if verb == 'runs':
         return dispatch_cli.main(['get'] + rest if rest and not rest[0].startswith('-') else ['list'] + rest)

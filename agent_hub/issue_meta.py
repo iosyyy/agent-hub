@@ -16,10 +16,11 @@ import time
 from .grouping import color_for
 from .model import PRIORITIES, RELATION_INVERSE, RELATION_TYPES
 from .store import Missing, new_id
+from .i18n import N_, tr
 
 COLOR_RX = re.compile(r'^#[0-9a-fA-F]{6}$')
 MAX_TAG = 40
-PRIORITY_ZH = {'urgent': '紧急', 'high': '高', 'medium': '中', 'low': '低'}
+PRIORITY_ZH = {'urgent': N_('Urgent'), 'high': N_('High'), 'medium': N_('Medium'), 'low': N_('Low')}
 
 
 class Conflict(ValueError):
@@ -28,7 +29,7 @@ class Conflict(ValueError):
 
 def _need_issue(st, iid):
     if not isinstance(iid, str) or not iid or not st.has_issue(iid):
-        raise Missing(f'没有这个任务：{iid}')
+        raise Missing(tr('No such task: {iid}', iid=iid))
 
 
 # ---------------------------------------------------------------- priority / parent
@@ -38,7 +39,7 @@ BY = ('user', 'agent')
 
 def _by(by):
     if by not in BY:
-        raise ValueError('by 只能是 user / agent')
+        raise ValueError(tr('by can only be user / agent'))
     return by
 
 
@@ -46,7 +47,7 @@ def set_priority(st, iid, priority, by='user'):
     """priority one of PRIORITIES, or None to clear. `by` records who chose it (a user's choice beats an agent's)."""
     _need_issue(st, iid)
     if priority is not None and priority not in PRIORITIES:
-        raise ValueError('priority 只能是 ' + ' / '.join(PRIORITIES) + ' 或 null')
+        raise ValueError(tr('priority can only be ') + ' / '.join(PRIORITIES) + tr(' or null'))
     st.db.execute('UPDATE issue SET priority=?, priority_by=? WHERE id=?',
                   (priority, _by(by) if priority is not None else None, iid))
     st._bump()
@@ -68,7 +69,7 @@ def set_estimate(st, iid, estimate):
     _need_issue(st, iid)
     if estimate is not None:
         if isinstance(estimate, bool) or not isinstance(estimate, (int, float)) or not (0 <= estimate <= 1000):
-            raise ValueError('estimate 要是 0 到 1000 的数字，或 null')
+            raise ValueError(tr('estimate must be a number from 0 to 1000, or null'))
         estimate = float(estimate)
     st.db.execute('UPDATE issue SET estimate=? WHERE id=?', (estimate, iid))
     st._bump()
@@ -87,11 +88,11 @@ def set_parent(st, iid, parent_id):
     if parent_id is not None:
         _need_issue(st, parent_id)
         if parent_id == iid:
-            raise ValueError('任务不能是自己的子任务')
+            raise ValueError(tr('A task cannot be its own subtask'))
         seen, cur = set(), parent_id
         while cur:
             if cur == iid:
-                raise ValueError('这样会形成循环：父任务已经是它的子任务')
+                raise ValueError(tr('That would make a loop: the parent is already its subtask'))
             if cur in seen:
                 break
             seen.add(cur)
@@ -105,10 +106,10 @@ def set_parent(st, iid, parent_id):
 
 def _tag_name(name):
     if not isinstance(name, str) or not name.strip():
-        raise ValueError('标签名不能为空')
+        raise ValueError(tr('The tag name cannot be empty'))
     name = ' '.join(name.split())
     if len(name) > MAX_TAG:
-        raise ValueError(f'标签名太长（上限 {MAX_TAG} 字）')
+        raise ValueError(tr('The tag name is too long (at most {MAX_TAG} characters)', MAX_TAG=MAX_TAG))
     return name
 
 
@@ -116,7 +117,7 @@ def _color(color, name):
     if color is None or color == '':
         return color_for('tag:' + name).lower()
     if not isinstance(color, str) or not COLOR_RX.match(color):
-        raise ValueError('颜色要写成 #rrggbb')
+        raise ValueError(tr('Write the colour as #rrggbb'))
     return color.lower()
 
 
@@ -141,12 +142,12 @@ def create_tag(st, name, color=None):
     name = _tag_name(name)
     color = _color(color, name)
     if tag_by_name(st, name):
-        raise Conflict(f'已经有叫「{name}」的标签了')
+        raise Conflict(tr('A tag named "{name}" already exists', name=name))
     tid = new_id('t_')
     try:
         st.db.execute('INSERT INTO tag(id, name, color, created_at) VALUES (?,?,?,?)', (tid, name, color, time.time()))
     except sqlite3.IntegrityError:                   # another writer took the name between the check and here
-        raise Conflict(f'已经有叫「{name}」的标签了')
+        raise Conflict(tr('A tag named "{name}" already exists', name=name))
     st._bump()
     return tag(st, tid)
 
@@ -154,16 +155,16 @@ def create_tag(st, name, color=None):
 def update_tag(st, tag_id, name=None, color=None):
     t = tag(st, tag_id)
     if not t:
-        raise Missing(f'没有这个标签：{tag_id}')
+        raise Missing(tr('No such tag: {tag_id}', tag_id=tag_id))
     if name is not None:
         name = _tag_name(name)
         other = tag_by_name(st, name)
         if other and other['id'] != tag_id:
-            raise Conflict(f'已经有叫「{name}」的标签了')
+            raise Conflict(tr('A tag named "{name}" already exists', name=name))
         try:
             st.db.execute('UPDATE tag SET name=? WHERE id=?', (name, tag_id))
         except sqlite3.IntegrityError:
-            raise Conflict(f'已经有叫「{name}」的标签了')
+            raise Conflict(tr('A tag named "{name}" already exists', name=name))
     if color is not None:
         st.db.execute('UPDATE tag SET color=? WHERE id=?', (_color(color, t['name']), tag_id))
     st._bump()
@@ -172,7 +173,7 @@ def update_tag(st, tag_id, name=None, color=None):
 
 def delete_tag(st, tag_id):
     if not tag(st, tag_id):
-        raise Missing(f'没有这个标签：{tag_id}')
+        raise Missing(tr('No such tag: {tag_id}', tag_id=tag_id))
     with st.tx() as db:
         db.execute('DELETE FROM issue_tag WHERE tag_id=?', (tag_id,))
         db.execute('DELETE FROM tag WHERE id=?', (tag_id,))
@@ -183,10 +184,10 @@ def set_issue_tags(st, iid, tag_ids, by='user'):
     """Replaces the issue's tags with tag_ids (a list of tag ids). `by` records who chose them."""
     _need_issue(st, iid)
     if not isinstance(tag_ids, list) or not all(isinstance(t, str) for t in tag_ids):
-        raise ValueError('tags 必须是标签 id 的列表')
+        raise ValueError(tr('tags must be a list of tag ids'))
     for t in tag_ids:
         if not tag(st, t):
-            raise Missing(f'没有这个标签：{t}')
+            raise Missing(tr('No such tag: {t}', t=t))
     now = time.time()
     with st.tx() as db:
         db.execute('DELETE FROM issue_tag WHERE issue_id=?', (iid,))
@@ -216,11 +217,11 @@ def create_relation(st, iid, rtype, related_id):
     """Links iid to related_id with rtype (iid's side). Returns {id, type, issue_id, related_id} of iid's row; an
     existing link (either direction) is returned as it is."""
     if rtype not in RELATION_TYPES:
-        raise ValueError('type 只能是 ' + ' / '.join(RELATION_TYPES))
+        raise ValueError(tr('type can only be ') + ' / '.join(RELATION_TYPES))
     _need_issue(st, iid)
     _need_issue(st, related_id)
     if iid == related_id:
-        raise ValueError('任务不能和自己建立关系')
+        raise ValueError(tr('A task cannot be related to itself'))
     have = st.db.execute('SELECT id FROM relation WHERE issue_id=? AND related_id=? AND type=?',
                          (iid, related_id, rtype)).fetchone()
     if have:
@@ -239,7 +240,7 @@ def create_relation(st, iid, rtype, related_id):
 def delete_relation(st, rid):
     r = st.db.execute('SELECT pair FROM relation WHERE id=?', (rid,)).fetchone()
     if not r:
-        raise Missing(f'没有这个关系：{rid}')
+        raise Missing(tr('No such relation: {rid}', rid=rid))
     st.db.execute('DELETE FROM relation WHERE pair=?', (r['pair'],))
     st._bump()
 

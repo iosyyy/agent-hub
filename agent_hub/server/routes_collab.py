@@ -25,6 +25,7 @@ from .. import config as C
 from ..store import Missing
 from . import writes as W
 from .routes_issues import CALLER_HEADER, request_headers
+from ..i18n import punct, tr
 
 CALLERS = ('mcp', 'cli', 'hook')
 CONTEXT_EVENTS = ('SessionStart', 'UserPromptSubmit')
@@ -35,13 +36,13 @@ _last_force = 0.0
 
 def _need_caller(*allowed):
     if (request_headers().get(CALLER_HEADER) or '').strip().lower() not in allowed:
-        raise W.WriteError(403, f'这个接口只给 Agent Hub 的 hook / MCP / 命令行用（缺少请求头 {CALLER_HEADER}）')
+        raise W.WriteError(403, tr("This endpoint is only for Agent Hub's hooks / MCP / command line (the {CALLER_HEADER} header is missing)", CALLER_HEADER=CALLER_HEADER))
 
 
 def _session(body):
     s = CL.norm_session(str(body.get('session') or ''))
     if not s:
-        raise W.WriteError(400, '缺少 session（哪个对话）')
+        raise W.WriteError(400, tr('session (which conversation) is missing'))
     return s
 
 
@@ -105,19 +106,19 @@ def meta_ask(st, sid, missing, hub_bin):
         return ''
     parts = []
     if 'title' in want:
-        parts.append('title=<这个任务还没有标题：读完说明后先起一个简短中文标题，不超过 20 字>')
+        parts.append(tr('title=<this task has no title yet: after reading the description, give it a short title of at most 8 words>'))
     if 'requirement_title' in want:
-        parts.append('requirement_title=<你的任务所在的需求还没有名字：起一个简短中文名称，说清这件事要做什么>')
+        parts.append(tr('requirement_title=<the requirement your task belongs to has no name yet: give it a short name that says what this work is about>'))
     if 'category' in want:
-        parts.append(f'category=<类别：{K.menu()}>')
+        parts.append(tr('category=<category: {v0}>', v0=K.menu()))
     if 'priority' in want:
         parts.append('priority=<urgent / high / medium / low>')
     if 'tags' in want:
         have = H.top_tags(st, 8)
-        parts.append('tags=<1–3 个标签' + ('，优先用已有的：' + '、'.join(have) if have else '') + '；都不合适就起简短中文标签>')
+        parts.append(tr('tags=<1–3 tags') + (tr(', preferably existing ones: ') + punct('list').join(have) if have else '') + tr('; if none fits, make up short tags>'))
     flags = ' '.join(f'--{k.replace("_", "-")} "…"' for k in want)
-    return (f'还缺{"、".join(H.MISSING_LABEL[k] for k in want)}：请用 MCP 工具 set_meta（session={sid}）自己定：'
-            + '；'.join(parts) + f'。没有 MCP 时：{hub_bin} meta --session {sid} {flags}。用户手动设过的不会被改。')
+    return (tr('Still missing {v0}: set them yourself with the MCP tool set_meta (session={sid}): ', v0=H.missing_text(want), sid=sid)
+            + punct('semi').join(parts) + tr('. Without MCP: {hub_bin} meta --session {sid} {flags}. Fields the user set by hand are never changed.', hub_bin=hub_bin, sid=sid, flags=flags))
 
 
 def _told_parts(told):
@@ -135,29 +136,26 @@ def context_text(board, entry, st, hub_bin, sid=''):
     if i is None:
         return '', ''
     from ..collab_views import label
-    lab, space, title = label(i), i.get('space') or '', (i.get('title') or '')[:40] or '未命名'
+    lab, space, title = label(i), i.get('space') or '', (i.get('title') or '')[:40] or tr('Untitled')
     pid = i.get('project_id')
     miss = [k for k in H.missing(st, iid, pid) if k != 'requirement']
     mkey = ('|m:' + ','.join(miss)) if miss else ''
     ask = meta_ask(st, sid, miss, hub_bin)
     if pid:
         p = next((x for x in board.get('projects') or [] if x['id'] == pid), {})
-        pname = p.get('title') or '未命名需求'
-        text = (f'[Agent Hub] 你的任务 {lab}「{title}」现在归在需求「{pname}」'
-                f'（{(i.get("membership") or {}).get("evidence") or "看板"}）。每轮结束前用 MCP 工具'
-                f' set_status 写一句中文进度和 progress（如 "60" 或 "3/5"）（session={sid}）。')
+        pname = p.get('title') or tr('Untitled requirement')
+        text = (tr('[Agent Hub] Your task {lab} "{title}" is now under the requirement "{pname}" ({v3}). Before each turn ends, write a one-sentence progress update and progress (like "60" or "3/5") with the MCP tool set_status (session={sid}).', lab=lab, title=title, pname=pname, v3=(i.get("membership") or {}).get("evidence") or tr('board'), sid=sid))
         return f'has:{iid}:{pid}{mkey}', text + ('\n' + ask if ask else '')
     reqs = [t for _, t, _ in CL.requirements_in_space(st, space, 6)] if space else []
-    have = '本空间已有需求：' + '；'.join(f'「{t}」' for t in reqs) + '。' if reqs else '本空间还没有需求。'
+    have = tr('Requirements in this space: ') + punct('semi').join(punct('lquote') + t + punct('rquote') for t in reqs) + punct('period') if reqs else tr('This space has no requirements yet.')
     lines = [
-        f'[Agent Hub] 你在看板上的任务是 {lab}「{title}」（空间 {space or "其他"}），还没有归到需求。',
-        f'请你自己归类：调用 MCP 工具 link_requirement（服务 agent-hub），带上 session={sid}。{have}',
-        '和你的工作对得上就传 requirement=<标题>；都不合适就传 new_requirement=<简短中文标题>，可加 theme=<大主题，如 前端>。',
-        f'没有 MCP 时用命令：{hub_bin} claim --session {sid} --requirement "<标题>"（或 --new-requirement "<标题>" --theme "<大主题>"）。']
+        tr('[Agent Hub] Your task on the board is {lab} "{title}" (space {v2}) and is not under a requirement yet.', lab=lab, title=title, v2=space or tr('Other')),
+        tr('File it yourself: call the MCP tool link_requirement (server agent-hub) with session={sid}. {have}', sid=sid, have=have),
+        tr('If one matches your work, pass requirement=<title>; if none fits, pass new_requirement=<short title>, optionally with theme=<broad theme, like frontend>.'),
+        tr('Without MCP use the command: {hub_bin} claim --session {sid} --requirement "<title>" (or --new-requirement "<title>" --theme "<theme>").', hub_bin=hub_bin, sid=sid)]
     if ask:
         lines.append(ask)
-    lines.append(f'每轮结束前用 set_status 写一句中文进度，并带 progress = 当前完成进度（百分比如 "60"，或步数如 "3/5"）'
-                 f'（命令：{hub_bin} status --session {sid} --text "…" --progress 60）。')
+    lines.append(tr('Before each turn ends, write a one-sentence progress update with set_status, with progress = how far along you are (a percentage like "60" or steps like "3/5") (command: {hub_bin} status --session {sid} --text "…" --progress 60).', hub_bin=hub_bin, sid=sid))
     return f'need:{iid}{mkey}', '\n'.join(lines)
 
 
@@ -221,10 +219,8 @@ def _unknown_note(st, row, stop):
         return ''
     CL.set_told(st, sid, (told + '#stop') if stop else ('new' + ('#stop' if '#stop' in told else '')))
     hub_bin = os.path.join(C.REPO_DIR, 'bin', 'hub')
-    text = (f'[Agent Hub] 这个对话还没有归到需求（session={sid}）。请用 MCP 工具 link_requirement 自己归类'
-            f'（传 new_requirement=<简短中文标题>，可加 theme=<大主题>；或命令 {hub_bin} claim --session {sid} '
-            '--new-requirement "<标题>" --theme "<大主题>"），再用 set_status 写一句进度。')
-    return text + ('做完后最后一条消息仍是你给用户的回答（原样重复），不要提这些。' if stop else '')
+    text = (tr('[Agent Hub] This conversation is not under a requirement yet (session={sid}). File it yourself with the MCP tool link_requirement (pass new_requirement=<short title>, optionally theme=<broad theme>; or the command {hub_bin} claim --session {sid} --new-requirement "<title>" --theme "<theme>"), then write a progress line with set_status.', sid=sid, hub_bin=hub_bin))
+    return text + (tr('When done, your last message is still your answer to the user (repeat it as it was); do not mention these steps.') if stop else '')
 
 
 def stop_nudge(st, row):
@@ -249,14 +245,13 @@ def stop_nudge(st, row):
     hub_bin = os.path.join(C.REPO_DIR, 'bin', 'hub')
     asks = []
     if 'requirement' in miss:
-        asks.append(f'用 link_requirement 归到需求（或 {hub_bin} claim --session {sid} --new-requirement "<简短中文标题>"'
-                    ' --theme "<大主题>"，有合适的已有需求就用 --requirement "<标题>"）')
+        asks.append(tr('file it under a requirement with link_requirement (or {hub_bin} claim --session {sid} --new-requirement "<short title>" --theme "<theme>"; use --requirement "<title>" when an existing requirement fits)', hub_bin=hub_bin, sid=sid))
     rest = [k for k in miss if k != 'requirement']
     if rest:
-        asks.append(f'用 set_meta 定{"、".join(H.MISSING_LABEL[k] for k in rest)}（或 {hub_bin} meta --session {sid} '
-                    + ' '.join(f'--{k.replace("_", "-")} "…"' for k in rest) + '；标签优先用已有的）')
-    return (f'[Agent Hub] 结束前请补上这个任务还缺的{"、".join(H.MISSING_LABEL[k] for k in miss)}（session={sid}）：'
-            + '；'.join(asks) + '。做完后最后一条消息仍是你给用户的回答（原样重复），不要提这些。')
+        asks.append(tr('set {v0} with set_meta (or {hub_bin} meta --session {sid} ', v0=H.missing_text(rest), hub_bin=hub_bin, sid=sid)
+                    + ' '.join(f'--{k.replace("_", "-")} "…"' for k in rest) + tr('; prefer existing tags)'))
+    return (tr('[Agent Hub] Before you finish, fill in what this task still lacks: {v0} (session={sid}): ', v0=H.missing_text(miss), sid=sid)
+            + punct('semi').join(asks) + tr('. When done, your last message is still your answer to the user (repeat it as it was); do not mention these steps.'))
 
 
 # ---------------------------------------------------------------- claims
@@ -289,7 +284,7 @@ def meta_post(m, body):
     st = W.get_store()
     sid = CL.norm_session(str(body.get('session') or ''))
     if not sid and not body.get('task'):
-        raise W.WriteError(400, '缺少 session（哪个对话）或 task')
+        raise W.WriteError(400, tr('session (which conversation) or task is missing'))
     return {'meta': _wrap(lambda: CL.set_meta(st, sid, task=body.get('task'), category=body.get('category'),
                                               priority=body.get('priority'), tags=body.get('tags'),
                                               title=body.get('title'),

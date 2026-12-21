@@ -171,7 +171,7 @@ class McpStdio(Env, unittest.TestCase):
         self.assertIn('看板上找不到你', err)
         self.assertFalse(os.path.exists(os.path.join(self.work, '.live-progress')))
         err, res = m.call('get_issue', {})
-        self.assertEqual((err, res['isError']), ('缺少参数：issue_id', True))
+        self.assertEqual((err, res['isError']), ('Missing arguments: issue_id', True))   # the MCP process runs in English (the default)
         doc, res = m.call('add_doc', {'title': '设计稿', 'kind': 'design', 'content': '# 标题', 'format': 'md',
                                       'issue_id': cid})
         self.assertNotIn('isError', res, doc)
@@ -244,7 +244,7 @@ class McpStdio(Env, unittest.TestCase):
         t = self._decide_when_pending('Write', 'deny', message='不要动配置')
         text, res = m.call('approve', {'tool_name': 'Write', 'input': {'file_path': '/tmp/x'}})
         t.join()
-        self.assertEqual(text, {'behavior': 'deny', 'message': '用户拒绝了 Write：不要动配置'})
+        self.assertEqual(text, {'behavior': 'deny', 'message': 'The user denied Write: 不要动配置'})
         self.assertEqual(set(res), {'content'})
 
     def test_cancelled_approve_expires_and_gets_no_reply(self):
@@ -285,7 +285,7 @@ class McpStdio(Env, unittest.TestCase):
             t0 = time.time()
             text, res = m.call('approve', {'tool_name': 'Edit', 'input': {'file_path': 'a.py'}}, timeout=30)
             self.assertLess(time.time() - t0, 10)
-            self.assertEqual(text, {'behavior': 'deny', 'message': '等了 1 秒没人批准，已拒绝 Edit'})
+            self.assertEqual(text, {'behavior': 'deny', 'message': '等了 1 秒没人批准; denied Edit'})  # hub in this process (zh), MCP process English
             self.assertEqual(set(res), {'content'})
         finally:
             with open(cfgp, 'w', encoding='utf-8') as fh:
@@ -346,7 +346,7 @@ class ContextCache(unittest.TestCase):
         srv = S.Server(out=None, tools=Boom(None, {}, cfg_raw={}))
         res = srv._call('get_run', {'run_id': 'r_1'})
         self.assertTrue(res['isError'])
-        self.assertNotIn('缺少参数', res['content'][0]['text'])
+        self.assertNotIn('Missing arguments', res['content'][0]['text'])
 
 
 if __name__ == '__main__':

@@ -24,6 +24,7 @@ from .discover import _util as U
 from .discover.progress import repo_of_path
 from .model import COLUMNS, SourceHealth
 from .store import Store
+from .i18n import tr
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URGENCY = {'waiting': 0, 'failed': 1, 'running': 2, 'idle': 3, 'done': 4, 'archived': 5}
@@ -269,26 +270,26 @@ def diff_events(store, prev, cur, recs_by_key, issue_of, now):
         ref = f'issue:{issue_of.get(k, "")}'
         title = _short(r.title)
         if snap['state'] == 'waiting' and old.get('state') != 'waiting':
-            n += bool(store.add_event('needs_attention', ref, f'等你处理 · {title}', dedupe=f'na|{k}|{snap["last_at"]}', ts=now))
+            n += bool(store.add_event('needs_attention', ref, tr('Needs you · {title}', title=title), dedupe=f'na|{k}|{snap["last_at"]}', ts=now))
         if old.get('state') == 'running' and snap['state'] in ('idle', 'done'):
-            n += bool(store.add_event('run_done', ref, f'跑完了 · {title}', dedupe=f'done|{k}|{snap["last_at"]}', ts=now))
+            n += bool(store.add_event('run_done', ref, tr('Finished · {title}', title=title), dedupe=f'done|{k}|{snap["last_at"]}', ts=now))
         for d, key in snap['progress_last'].items():
             if key and key != (old.get('progress_last') or {}).get(d) and snap['progress_status'].get(d) == 'FAIL':
-                n += bool(store.add_event('run_failed', ref, f'失败 · {title}', dedupe=f'fail|{key}', ts=now))
+                n += bool(store.add_event('run_failed', ref, tr('Failed · {title}', title=title), dedupe=f'fail|{key}', ts=now))
         for url, p in snap['prs'].items():
             o = (old.get('prs') or {}).get(url) or {}
             if not (o.get('known') and p.get('known')):
                 continue        # a PR whose state was not read last time (or now) cannot have changed
             label = url.rsplit('/', 3)[-3] + '#' + url.rsplit('/', 1)[-1] if url.count('/') >= 6 else url
             if p['state'] == 'OPEN' and p['fail'] > 0 and not o.get('fail'):
-                n += bool(store.add_event('ci_red', ref, f'CI 变红 · {label}', dedupe=f'ci|{url}|{now:.0f}', ts=now))
+                n += bool(store.add_event('ci_red', ref, tr('CI went red · {label}', label=label), dedupe=f'ci|{url}|{now:.0f}', ts=now))
             if p['ready'] and not o.get('ready'):
-                n += bool(store.add_event('pr_ready', ref, f'可以合并 · {label}', dedupe=f'ready|{url}|{now:.0f}', ts=now))
+                n += bool(store.add_event('pr_ready', ref, tr('Ready to merge · {label}', label=label), dedupe=f'ready|{url}|{now:.0f}', ts=now))
         old_m = set(old.get('majors') or [])
         for s in r.extra.get('progress') or []:
             for m in s.get('majors') or []:
                 if m['key'] not in old_m:
-                    n += bool(store.add_event('major', ref, f"突破 · {_short(m.get('text') or m.get('step'), 48)}",
+                    n += bool(store.add_event('major', ref, tr('Breakthrough · {v0}', v0=_short(m.get('text') or m.get('step'), 48)),
                                               major=True, dedupe=f'major|{m["key"]}', ts=now))
     return n
 
@@ -326,11 +327,11 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
                                          known=known, now=now)
     infos = {u: i for u, i in infos.items() if i}
     if fails and not infos:
-        health.append(SourceHealth('github', False, len(urls), f'gh 读不到 PR 状态（{fails} 个）'))
+        health.append(SourceHealth('github', False, len(urls), tr('gh cannot read PR state ({fails})', fails=fails)))
     elif urls:
         age = max(0, now - last_fetch) if last_fetch else None
-        when = '还没读' if age is None else (f'{int(age)} 秒前' if age < 60 else f'{int(age // 60)} 分钟前')
-        health.append(SourceHealth('github', True, len(infos), f'PR 状态 {when}' + (f'，{fails} 个读失败' if fails else '')))
+        when = tr('not read yet') if age is None else (tr('{v0} s ago', v0=int(age)) if age < 60 else tr('{v0} min ago', v0=int(age // 60)))
+        health.append(SourceHealth('github', True, len(infos), tr('PR state {when}', when=when) + (tr(', {fails} failed to read', fails=fails) if fails else '')))
     pr_titles = {u: i.get('title') for u, i in infos.items() if i.get('title')}
 
     # grouping
@@ -420,7 +421,7 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
         hand = pm.get('source') == 'manual'
         projects.append({'id': pid, 'key': pm.get('key') or '', 'title': pm.get('title') or pm.get('auto_title') or pid,
                          'color': G.color_for(pid), 'source': 'manual' if hand or not pm.get('source') else pm['source'],
-                         'evidence': '手动新建' if hand else '手动置顶' if pm.get('pinned') else '手动归入',
+                         'evidence': tr('created by hand') if hand else tr('pinned by hand') if pm.get('pinned') else tr('filed by hand'),
                          'pinned': pm.get('pinned', False), 'issue_count': len(its),
                          'repos': sorted({i['repo'] for i in its if i['repo']}),
                          'last_at': max([i['last_at'] for i in its] + [0]), 'archived': pm.get('archived', False)})
@@ -507,8 +508,14 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
         'activity_24h': activity, 'events_24h': events_24h,
         'spaces': spaces,
         'wip': wip_limits(cfg),
+        'lang': _lang(cfg),
         **extras,
     }
+
+
+def _lang(cfg):
+    from .i18n import lang
+    return lang(cfg)
 
 
 def wip_limits(cfg):
@@ -552,7 +559,7 @@ def handmade_issues(issue_manual, grouped):
             'project_id': m.get('project') or None, 'repo': m.get('repo') or '', 'created_by': 'user',
             'body': m.get('body') or '', 'column': col, 'column_source': src, 'needs': '', 'ci_red': False,
             'last_step': '', 'context': None,
-            'membership': {'source': 'manual', 'evidence': '手动新建', 'locked': True}, 'derived_from': '',
+            'membership': {'source': 'manual', 'evidence': tr('created by hand'), 'locked': True}, 'derived_from': '',
             'state_guessed': False, 'workspaces': [], 'docs': [], 'runs': [],
             'archived': bool(m['archived']) if m.get('archived') is not None else False, 'kept': False,
             'last_at': m.get('last_at') or m.get('created_at') or 0,
@@ -712,7 +719,7 @@ def attach_spaces(issues, shown, projects, store, cfg):
                 if i['id'] in folded:
                     cnt[i['space']] = cnt.get(i['space'], 0) + 1
             card['space'] = min(cnt, key=lambda k: (-cnt[k], k)) if cnt else SP.MISC['key']
-            card['space_evidence'] = '折叠的 Codex 一次性运行'
+            card['space_evidence'] = tr('folded one-off Codex runs')
             SP.number(store, [card])
         return SP.spaces_json(SP.Mapper(cfg, store), shown)
     except Exception as e:
@@ -765,12 +772,12 @@ def attach_meta(issues, store, cfg=None, auto_parents=None):
                  estimate=mm.get('estimate', {}).get(iid))
         need = ''
         if mine:
-            need = f"等你批准：{mine[0]['tool']} {mine[0].get('summary') or ''}".strip()
+            need = tr('Waiting for your approval: {v0} {v1}', v0=mine[0]['tool'], v1=mine[0].get('summary') or '').strip()
             for w in i['workspaces']:
                 if (w.get('run') or {}).get('id') in {a.get('run_id') for a in mine}:
                     w.update(state='waiting', live=True, needs=need)
         elif reqs:
-            need = f"等你批准派发：{reqs[0]['profile']} · " + (f"上限 ${float(reqs[0]['budget_usd']):g}" if reqs[0]['budget_usd'] else '预算不限')
+            need = tr('Waiting for you to approve a dispatch: {v0} · ', v0=reqs[0]['profile']) + (tr('cap ${v0:g}', v0=float(reqs[0]['budget_usd'])) if reqs[0]['budget_usd'] else tr('no budget cap'))
         if need:
             i['needs'] = need
             if i.get('column_source') != 'manual':
@@ -825,10 +832,10 @@ def collapse_codex_oneoffs(issues, keep_ws=30):
     if len(fold) < 2:
         return issues
     wss = sorted((w for i in fold for w in i['workspaces']), key=lambda w: -w['last_at'])
-    card = {'id': ONEOFF_ID, 'key': '', 'title': f'Codex 一次性运行 · {len(fold)} 个', 'type': 'task',
+    card = {'id': ONEOFF_ID, 'key': '', 'title': tr('One-off Codex runs · {n_fold}', n_fold=len(fold)), 'type': 'task',
             'project_id': None, 'repo': '', 'column': 'done', 'column_source': 'derived', 'needs': '',
             'ci_red': False, 'last_step': fold[0]['title'], 'context': None,
-            'membership': {'source': 'inbox', 'evidence': '没有分支，也查不到是哪个对话发起的', 'locked': False},
+            'membership': {'source': 'inbox', 'evidence': tr('No branch, and the conversation that started it cannot be found'), 'locked': False},
             'derived_from': '', 'state_guessed': True, 'workspaces': wss[:keep_ws], 'docs': [], 'runs': [],
             'created_by': 'auto', 'body': '',
             'archived': all(i['archived'] for i in fold), 'kept': False,
@@ -848,7 +855,7 @@ def table(board, width=None):
     rows = []
     for i in sorted(board['issues'], key=lambda i: (i['project_id'] is None, proj.get(i['project_id']) or '', -i['last_at'])):
         srcs = '+'.join(sorted({w['source'] for w in i['workspaces']}))
-        rows.append((_short(i['title'], 46), _short(proj.get(i['project_id']) or '未归类', 22),
+        rows.append((_short(i['title'], 46), _short(proj.get(i['project_id']) or tr('Unsorted'), 22),
                      f"{i['membership']['source']}/{srcs}" + (f" ×{len(i['workspaces'])}" if len(i['workspaces']) > 1 else ''),
                      i['column'] + ('*' if i['column_source'] == 'manual' else ''),
                      _short(i['membership']['evidence'], 40)))

@@ -49,6 +49,7 @@ import sqlite3
 import threading
 import time
 import weakref
+from .i18n import tr
 
 SCHEMA = [
     # v1
@@ -485,10 +486,10 @@ class Store:
         for r in rows:
             s = r['subject']
             if s.startswith('session:'):
-                out[s[8:]] = {'target': r['target'], 'evidence': r['evidence'] or '手动归入', 'locked': True}
+                out[s[8:]] = {'target': r['target'], 'evidence': r['evidence'] or tr('filed by hand'), 'locked': True}
         return out
 
-    def lock_membership(self, session_key, target, evidence='手动归入'):
+    def lock_membership(self, session_key, target, evidence=tr('filed by hand')):
         self.db.execute('INSERT INTO membership(subject, target, source, evidence, locked, created_at) '
                         'VALUES (?,?,?,?,1,?) ON CONFLICT(subject) DO UPDATE SET target=excluded.target, '
                         'evidence=excluded.evidence, locked=1', ('session:' + session_key, target, 'manual', evidence, time.time()))
@@ -561,7 +562,7 @@ class Store:
         empty title is allowed: the task shows as 未命名 until its agent names it (agent_hub.hierarchy.agent_meta)."""
         title = (title or '').strip()
         if project_id and not self.has_project(project_id):
-            raise Missing(f'没有这个需求：{project_id}')
+            raise Missing(tr('No such requirement: {project_id}', project_id=project_id))
         now = now or time.time()
         iid = new_id('i_u')
         self.db.execute('INSERT INTO issue(id, key, title, title_manual, title_by, body, repo, project_id, project_manual, '
@@ -577,13 +578,13 @@ class Store:
         (title None = back to the discovered title; column None = derived column; archived None = automatic)."""
         row = self.issue_row(issue_id)
         if not row:
-            raise Missing(f'没有这个任务：{issue_id}')
+            raise Missing(tr('No such task: {issue_id}', issue_id=issue_id))
         user = (row.get('created_by') or 'auto') == 'user'
         with self.tx() as db:
             if 'title' in fields:
                 t = (fields['title'] or '').strip() or None
                 if t is None and user:
-                    raise ValueError('任务标题不能为空')
+                    raise ValueError(tr('The task title cannot be empty'))
                 db.execute('UPDATE issue SET title_manual=?, title_by=? WHERE id=?',
                            (t, 'user' if t else None, issue_id))
                 if user:
@@ -610,9 +611,9 @@ class Store:
         None on a discovered issue releases those locks; on a hand-made issue it only clears the project."""
         row = self.issue_row(issue_id)
         if not row:
-            raise Missing(f'没有这个任务：{issue_id}')
+            raise Missing(tr('No such task: {issue_id}', issue_id=issue_id))
         if project_id not in (None, 'inbox') and not self.has_project(project_id):
-            raise Missing(f'没有这个需求：{project_id}')
+            raise Missing(tr('No such requirement: {project_id}', project_id=project_id))
         user = (row.get('created_by') or 'auto') == 'user'
         members = self.issue_members(issue_id)
         now = time.time()
@@ -625,7 +626,7 @@ class Store:
             else:
                 pid = '' if project_id == 'inbox' else project_id
                 db.execute('UPDATE issue SET project_manual=?, project_id=? WHERE id=?', (pid, pid or None, issue_id))
-                ev = '手动放回未归类' if not pid else '手动归入需求'
+                ev = tr('moved back to Unsorted by hand') if not pid else tr('filed under the requirement by hand')
                 for k in members:
                     db.execute('INSERT INTO membership(subject, target, source, evidence, locked, created_at) '
                                "VALUES (?,?,'manual',?,1,?) ON CONFLICT(subject) DO UPDATE SET target=excluded.target, "
@@ -646,13 +647,13 @@ class Store:
         """A hand-made requirement, pinned. With a key it is p_<KEY> (joins the auto ticket project of that key)."""
         title = (title or '').strip()
         if not title:
-            raise ValueError('需求标题不能为空')
+            raise ValueError(tr('The requirement title cannot be empty'))
         key = (key or '').strip()
         now = now or time.time()
         pid = ('p_' + key.upper()) if key else new_id('p_u')
         with self.tx() as db:
             db.execute("INSERT INTO project(id, key, title, source, evidence, created_at, last_seen_at) VALUES "
-                       "(?,?,?,'manual','手动新建',?,?) ON CONFLICT(id) DO NOTHING", (pid, key.upper(), title, now, now))
+                       "(?,?,?,'manual',?,?,?) ON CONFLICT(id) DO NOTHING", (pid, key.upper(), title, tr('created by hand'), now, now))
             db.execute('UPDATE project SET pinned=1, archived=0, title_manual=?, key_manual=? WHERE id=?',
                        (title, key.upper() or None, pid))
         self._bump()
@@ -693,7 +694,7 @@ class Store:
 
     def link_doc(self, doc_id, target):
         if not self.doc(doc_id):
-            raise Missing(f'没有这个文档：{doc_id}')
+            raise Missing(tr('No such doc: {doc_id}', doc_id=doc_id))
         self.db.execute('INSERT OR IGNORE INTO doc_link(doc_id, target, created_at) VALUES (?,?,?)',
                         (doc_id, target, time.time()))
         self._bump()
@@ -722,7 +723,7 @@ class Store:
         """A discovered doc belongs to one place: the new manual link replaces the old one. target 'inbox' pins it
         to 未归类."""
         if not self.found_doc(doc_id):
-            raise Missing(f'没有这个文档：{doc_id}')
+            raise Missing(tr('No such doc: {doc_id}', doc_id=doc_id))
         with self.tx() as db:
             db.execute('DELETE FROM doc_link WHERE doc_id=?', (doc_id,))
             db.execute('INSERT INTO doc_link(doc_id, target, created_at) VALUES (?,?,?)', (doc_id, target, time.time()))

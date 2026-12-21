@@ -30,13 +30,14 @@ from . import __version__
 from . import approvals as A
 from . import categories as K
 from . import config as C
+from .i18n import N_, pick, punct, tr
 
 MODERN = ['2026-07-28']
 LEGACY = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 SUPPORTED = MODERN + LEGACY
 META_VERSION = 'io.modelcontextprotocol/protocolVersion'
 SERVER_INFO = {'name': 'agent-hub', 'title': 'Agent Hub', 'version': __version__}
-INSTRUCTIONS = ('Agent Hub 是这台机器上的 agent 看板。先用 whoami（或 get_context）看你属于哪个任务；还没归到需求就用 '
+INSTRUCTIONS_ZH = ('Agent Hub 是这台机器上的 agent 看板。先用 whoami（或 get_context）看你属于哪个任务；还没归到需求就用 '
                 'link_requirement 自己归类（选本空间已有的需求，都不合适就 new_requirement 起一个简短中文标题）；用 set_meta 给任务定'
                 '类别（category）、优先级（priority）和标签（tags，优先用已有标签）；你接手（认领或被派发）的任务还没有标题时，'
                 '先用 set_meta 的 title 给它起一个简短中文标题（用户写的标题不会被改），所在需求还没有名字时用 requirement_title '
@@ -44,6 +45,24 @@ INSTRUCTIONS = ('Agent Hub 是这台机器上的 agent 看板。先用 whoami（
                 'set_status 写一句中文进度；report_progress 写进度页（每个真实步骤一行）；add_doc 把设计稿或报告挂到任务上；'
                 'board_overview / list_tasks / get_task 看各个面板；空下来可以用 list_unclaimed 找没人认领的待办，用 claim_task '
                 '认领（只是建议，不会自动派发）；start_run 只会提交派发申请，用户在看板上点批准后才开始，不会自动花钱。')
+INSTRUCTIONS_EN = ('Agent Hub is the agent board of this machine. First call whoami (or get_context) to see which task '
+                   'you belong to; if it is not under a requirement yet, file it yourself with link_requirement (pick an '
+                   'existing requirement of this space, or new_requirement with a short title when none fits); use set_meta '
+                   'to set the task\'s category, priority and tags (prefer existing tags); when a task you took (claimed or '
+                   'dispatched) has no title yet, first give it a short title with set_meta\'s title (a title the user wrote '
+                   'is never changed), and name its requirement with requirement_title while it has no name; before each turn '
+                   'ends, write a one-sentence progress update with set_status; report_progress writes the progress page (one '
+                   'line per real step); add_doc attaches a design or report to the task; board_overview / list_tasks / '
+                   'get_task read the board; when idle, list_unclaimed finds unclaimed to-dos and claim_task claims one (only '
+                   'a suggestion, nothing is dispatched automatically); start_run only files a dispatch request, which starts '
+                   'after the user approves it on the board, so no money is spent automatically.')
+
+
+def instructions():
+    """The server instructions in the interface language (config ui.lang)."""
+    return pick(INSTRUCTIONS_EN, INSTRUCTIONS_ZH)
+
+
 WAIT_S = 25
 CTX_TTL_S = 30
 CALLER_HEADER = {'X-Agent-Hub-Caller': 'mcp'}     # marks run / session scoped writes as ours (not a security boundary)
@@ -55,7 +74,7 @@ ERR_PARSE, ERR_REQUEST, ERR_METHOD, ERR_PARAMS, ERR_INTERNAL, ERR_VERSION = -327
 
 
 def _budget_text(b):
-    return f'上限 ${float(b):g}' if isinstance(b, (int, float)) and b else '不限'
+    return tr('cap ${v0:g}', v0=float(b)) if isinstance(b, (int, float)) and b else tr('no cap')
 
 class HubError(Exception):
     def __init__(self, msg, status=0):
@@ -100,13 +119,13 @@ class Client:
                 msg = j.get('error') if isinstance(j, dict) else None
             except Exception:
                 msg = None
-            raise HubError(msg or f'Agent Hub 回复 {e.code}', e.code)
+            raise HubError(msg or tr('Agent Hub answered {code}', code=e.code), e.code)
         except (urllib.error.URLError, OSError) as e:
-            raise HubError(f'连不上 Agent Hub（127.0.0.1:{self.port}）：{getattr(e, "reason", e)}')
+            raise HubError(tr('Cannot reach Agent Hub (127.0.0.1:{port}): {v1}', port=self.port, v1=getattr(e, "reason", e)))
         try:
             return json.loads(raw.decode('utf-8'))
         except ValueError:
-            raise HubError('Agent Hub 的回复不是 JSON', 502)
+            raise HubError(tr("Agent Hub's answer is not JSON"), 502)
 
     def get(self, path, params=None, timeout=15):
         q = {k: v for k, v in (params or {}).items() if v not in (None, '')}
@@ -144,110 +163,122 @@ def _obj(props, required=()):
 
 
 TOOLS = [
-    {'name': 'get_context', 'title': '我属于哪个任务',
-     'description': '返回调用方（这个对话 / 这次运行）在看板上属于哪个任务、哪个运行，以及进度目录。',
+    {'name': 'get_context', 'title': N_('Which task am I on'),
+     'description': N_('Returns which task and run the caller (this conversation / this run) belongs to on the board, and its progress directory.'),
      'inputSchema': _obj({}), 'annotations': {'readOnlyHint': True}},
-    {'name': 'list_issues', 'title': '列出任务',
-     'description': '按状态（列）、优先级、标签、关键词、父任务列出看板上的任务（默认不含已归档）。',
+    {'name': 'list_issues', 'title': N_('List tasks'),
+     'description': N_('Lists board tasks by status (column), priority, tag, keyword and parent task (archived ones left out by default).'),
      'inputSchema': _obj({'status': {'type': 'string', 'enum': ['todo', 'attention', 'running', 'review', 'done']},
                           'priority': {'type': 'string', 'enum': ['urgent', 'high', 'medium', 'low', 'none']},
-                          'tag': {**S, 'description': '标签名或标签 id'}, 'search': S,
-                          'parent_id': {**S, 'description': '父任务 id；none = 只要顶层任务'},
+                          'tag': {**S, 'description': N_('tag name or tag id')}, 'search': S,
+                          'parent_id': {**S, 'description': N_('parent task id; none = top-level tasks only')},
                           'project_id': S, 'limit': {'type': 'integer', 'minimum': 1, 'maximum': 200}}),
      'annotations': {'readOnlyHint': True}},
-    {'name': 'get_issue', 'title': '查看任务',
-     'description': '一个任务的详情：描述、列、优先级、标签、子任务、关系、对话和运行、文档、待批准事项。',
+    {'name': 'get_issue', 'title': N_('Show a task'),
+     'description': N_("One task's details: description, column, priority, tags, subtasks, relations, conversations and runs, docs, pending approvals."),
      'inputSchema': _obj({'issue_id': S}, ['issue_id']), 'annotations': {'readOnlyHint': True}},
-    {'name': 'create_issue', 'title': '新建任务',
-     'description': '在看板上新建一个任务（待办）。可带优先级、父任务（子任务）、需求、标签名。',
+    {'name': 'create_issue', 'title': N_('Create a task'),
+     'description': N_('Creates a task on the board (to do). May carry a priority, a parent task (subtask), a requirement and tag names.'),
      'inputSchema': _obj({'title': S, 'description': S, 'priority': PRIO, 'parent_id': S, 'project_id': S, 'repo': S,
-                          'tags': {'type': 'array', 'items': S, 'description': '标签名，没有的会新建'}}, ['title'])},
-    {'name': 'update_issue', 'title': '修改任务',
-     'description': '改任务的标题、描述、列（null = 回到自动）、归档、优先级（null = 清空）、父任务（null = 顶层）、标签（整组替换，用标签名）。',
+                          'tags': {'type': 'array', 'items': S, 'description': N_('tag names; missing ones are created')}}, ['title'])},
+    {'name': 'update_issue', 'title': N_('Update a task'),
+     'description': N_("Changes a task's title, description, column (null = back to automatic), archive, priority (null = clear), parent task (null = top level) and tags (replaces the whole set, by tag name)."),
      'inputSchema': _obj({'issue_id': S, 'title': S, 'description': S,
                           'column': {'type': ['string', 'null'], 'enum': ['todo', 'attention', 'running', 'review', 'done', None]},
                           'archived': {'type': ['boolean', 'null']},
                           'priority': {'type': ['string', 'null'], 'enum': ['urgent', 'high', 'medium', 'low', None]},
                           'parent_id': {'type': ['string', 'null']},
                           'tags': {'type': 'array', 'items': S}}, ['issue_id'])},
-    {'name': 'add_tag', 'title': '加标签',
-     'description': '给任务加一个标签（按名字，没有就新建）。不给 issue_id 时加到调用方所属的任务。',
+    {'name': 'add_tag', 'title': N_('Add a tag'),
+     'description': N_("Adds a tag to a task (by name; created when missing). Without issue_id it goes to the caller's task."),
      'inputSchema': _obj({'tag': S, 'issue_id': S, 'color': {**S, 'description': '#rrggbb'}}, ['tag'])},
-    {'name': 'create_relation', 'title': '建立任务关系',
-     'description': '两个任务之间建立关系：blocks（阻塞对方）/ blocked_by / related / duplicate，反向关系自动维护。不给 issue_id 时用调用方所属的任务。',
+    {'name': 'create_relation', 'title': N_('Relate two tasks'),
+     'description': N_("Relates two tasks: blocks (blocks the other) / blocked_by / related / duplicate; the reverse relation is kept in step. Without issue_id the caller's task is used."),
      'inputSchema': _obj({'type': {'type': 'string', 'enum': ['blocks', 'blocked_by', 'related', 'duplicate']},
                           'related_id': S, 'issue_id': S}, ['type', 'related_id'])},
-    {'name': 'add_doc', 'title': '挂文档',
-     'description': ('把设计稿 / 说明 / 报告 / 笔记（文件路径或内容，html 或 md）存成看板文档，默认挂到调用方所属的任务。'
-                     '给文件路径时不复制：设计稿、说明和 PRD 存硬链接（原文件移走也能看），其他存软链接。'),
+    {'name': 'add_doc', 'title': N_('Attach a doc'),
+     'description': (N_("Stores a design / description / report / note (a file path or content, html or md) as a board doc, attached to the caller's task by default. A file path is not copied: designs, descriptions and PRDs are kept as hard links (still readable when the original moves), others as symbolic links.")),
      'inputSchema': _obj({'title': S, 'kind': {'type': 'string', 'enum': ['design', 'spec', 'report', 'note']},
                           'path': S, 'content': S, 'format': {'type': 'string', 'enum': ['html', 'md']},
                           'issue_id': S}, ['title', 'kind'])},
-    {'name': 'report_progress', 'title': '写进度',
-     'description': '在调用方的进度页（progress.jsonl）追加一行真实进度；text 用中文。major = 重大突破（看板弹幕）。',
+    {'name': 'report_progress', 'title': N_('Write progress'),
+     'description': N_("Appends one real step to the caller's progress page (progress.jsonl); major = a big breakthrough (shown as a board banner)."),
      'inputSchema': _obj({'step': S, 'status': {'type': 'string', 'enum': ['RUNNING', 'PASS', 'FAIL', 'DONE', 'PENDING']},
                           'text': S, 'major': {'type': 'boolean'}}, ['step', 'status', 'text'])},
-    {'name': 'start_run', 'title': '申请派发',
-     'description': '申请让一个 agent 档位去做某个任务，可带预算上限（美元，不填 = 不限）。只提交申请：用户在看板上点批准后才开始，不会自动花钱。',
+    {'name': 'start_run', 'title': N_('Request a dispatch'),
+     'description': N_('Requests that an agent profile works on a task, with an optional budget cap (dollars; empty = no cap). It only files the request: the work starts after the user approves it on the board, so no money is spent automatically.'),
      'inputSchema': _obj({'issue_id': S, 'profile': S, 'budget_usd': {'type': 'number', 'exclusiveMinimum': 0},
                           'note': S}, ['profile'])},
-    {'name': 'message_run', 'title': '给运行发消息',
-     'description': '给一个 hub 运行发一条消息，让它在同一个 worktree、同一个会话里接着做；它还在跑时消息会排队，这一轮结束后发出。',
+    {'name': 'message_run', 'title': N_('Message a run'),
+     'description': N_('Sends a message to a hub run so it continues in the same worktree and session; while it is still running the message is queued and sent when the turn ends.'),
      'inputSchema': _obj({'run_id': S, 'text': S}, ['run_id', 'text'])},
-    {'name': 'get_run', 'title': '查看运行',
-     'description': '一个 hub 运行的状态、花费和最近的日志摘要。',
+    {'name': 'get_run', 'title': N_('Show a run'),
+     'description': N_("A hub run's state, cost and a summary of its latest log."),
      'inputSchema': _obj({'run_id': S, 'tail': {'type': 'integer', 'minimum': 1, 'maximum': 500}}, ['run_id']),
      'annotations': {'readOnlyHint': True}},
-    {'name': 'board_overview', 'title': '看板总览',
-     'description': '各个空间（项目）的任务数（按列）、等你（用户）处理的任务、正在跑的对话（模型 / agent / 状态来源）。',
+    {'name': 'board_overview', 'title': N_('Board overview'),
+     'description': N_('Task counts per space (project) and column, the tasks waiting for you (the user), and the running conversations (model / agent / where the state comes from).'),
      'inputSchema': _obj({}), 'annotations': {'readOnlyHint': True}},
-    {'name': 'list_tasks', 'title': '按条件列任务',
-     'description': '列看板任务：可按空间（HUB / SHOP …）、列、需求（标题 / 键 / id）、关键词过滤；返回 ID（如 HUB-1）、标题、列、'
-                    'agent、需求、更新时间。',
+    {'name': 'list_tasks', 'title': N_('List tasks by filter'),
+     'description': N_('Lists board tasks, filtered by space (HUB / SHOP …), column, requirement (title / key / id) and keyword; returns the ID (like HUB-1), title, column, agent, requirement and update time.'),
      'inputSchema': _obj({'space': S, 'column': {'type': 'string', 'enum': ['todo', 'attention', 'running', 'review', 'done']},
                           'requirement': S, 'text': S, 'limit': {'type': 'integer', 'minimum': 1, 'maximum': 200}}),
      'annotations': {'readOnlyHint': True}},
-    {'name': 'get_task', 'title': '看一个任务',
-     'description': '一个任务（HUB-1 或 id）的详情：对话（模型、状态、来源）、PR 和 CI、进度页最近几步、文档、agent 的声明。',
+    {'name': 'get_task', 'title': N_('Show one task'),
+     'description': N_("One task's details (HUB-1 or id): conversations (model, state, source), PRs and CI, the latest progress steps, docs, and the agents' claims."),
      'inputSchema': _obj({'task': S}, ['task']), 'annotations': {'readOnlyHint': True}},
-    {'name': 'whoami', 'title': '我是哪个任务',
-     'description': '调用方（这个对话）在看板上的任务、需求、自己的声明；按环境里的会话 id，找不到再按工作目录。',
+    {'name': 'whoami', 'title': N_('Which task am I'),
+     'description': N_("The caller's (this conversation's) task, requirement and own claims on the board; found by the session id in the environment, else by the working directory."),
      'inputSchema': _obj({'session': S}), 'annotations': {'readOnlyHint': True}},
-    {'name': 'claim_task', 'title': '认领任务',
-     'description': '声明这个对话在做某个任务（HUB-1）。另一个在跑的对话已认领时会拒绝并说是谁，force=true 才接手。',
+    {'name': 'claim_task', 'title': N_('Claim a task'),
+     'description': N_('Declares that this conversation is working on a task (HUB-1). Refused, naming who, when another running conversation has claimed it; force=true takes it over.'),
      'inputSchema': _obj({'task': S, 'session': S, 'force': {'type': 'boolean'}}, ['task'])},
-    {'name': 'release_task', 'title': '放开认领',
-     'description': '撤销这个对话的认领和需求声明（看板回到自动归类）。',
+    {'name': 'release_task', 'title': N_('Release a claim'),
+     'description': N_("Withdraws this conversation's claim and requirement declaration (the board goes back to automatic grouping)."),
      'inputSchema': _obj({'session': S})},
-    {'name': 'set_status', 'title': '报一句状态',
-     'description': '这个对话自己报一句中文状态（看板上显示），可带 state：running / waiting（等用户）/ done，'
-                    '以及 progress：当前完成进度，百分比（如 "60"）或步数（如 "3/5"），卡片上显示。',
+    {'name': 'set_status', 'title': N_('Report a status line'),
+     'description': N_('This conversation reports a one-sentence status (shown on the board), optionally with state: running / waiting (for the user) / done, and progress: how far along it is, a percentage (like "60") or steps (like "3/5"), shown on the card.'),
      'inputSchema': _obj({'text': S, 'state': {'type': 'string', 'enum': ['running', 'waiting', 'done']},
-                          'progress': {**S, 'description': '完成进度：百分比 "60" 或步数 "3/5"'}, 'session': S})},
-    {'name': 'link_requirement', 'title': '归到需求',
-     'description': '把这个对话的任务归到需求：requirement = 已有需求的标题 / 键 / id；或 new_requirement = 新需求的简短中文'
-                    '标题（同空间同名的直接复用）。theme = 大主题（如“前端”），存在需求上。',
+                          'progress': {**S, 'description': N_('progress: a percentage "60" or steps "3/5"')}, 'session': S})},
+    {'name': 'link_requirement', 'title': N_('File under a requirement'),
+     'description': N_('Files this conversation\'s task under a requirement: requirement = an existing requirement\'s title / key / id; or new_requirement = a short title for a new requirement (one with the same name in the space is reused). theme = a broad theme (like "frontend"), stored on the requirement.'),
      'inputSchema': _obj({'requirement': S, 'new_requirement': S, 'theme': S, 'session': S})},
-    {'name': 'set_meta', 'title': '定标题、类别、优先级、标签',
-     'description': '给这个对话的任务（或 task=HUB-1）定标题 title（任务还没有标题时起一个简短中文标题）、类别 category、'
-                    '优先级 priority、标签 tags（标签名：已有的直接复用，'
-                    '都不合适就起 1–3 个简短中文标签）。用户手动设过的字段（包括用户写的标题）保留不改（回复里的 kept）。类别：'
-                    + K.menu() + '。',
-     'inputSchema': _obj({'title': {**S, 'description': '简短中文标题（不超过 20 字）；只在任务还没有标题、或标题是 agent 起的时生效'},
-                          'requirement_title': {**S, 'description': '给这个任务所在的需求起名（需求还没有名字时）；用户起的名字不会被改'},
+    {'name': 'set_meta', 'title': N_('Set title, category, priority, tags'),
+     'description': N_("Sets this conversation's task (or task=HUB-1) title (a short title when the task has none yet), category, priority and tags (tag names: reuse existing ones, else make up 1–3 short tags). Fields the user set by hand (including a title the user wrote) are kept (kept in the reply). Categories: "),
+     'inputSchema': _obj({'title': {**S, 'description': N_('A short title (at most 8 words); only applies while the task has no title or the title was made by an agent')},
+                          'requirement_title': {**S, 'description': N_('Names the requirement this task belongs to (while it has no name); a name the user gave is never changed')},
                           'category': {'type': 'string', 'enum': list(K.CATEGORIES)},
                           'priority': PRIO, 'tags': {'type': 'array', 'items': S, 'maxItems': 6},
-                          'task': {**S, 'description': '任务 ID（如 HUB-1）；不给 = 这个对话的任务'}, 'session': S})},
-    {'name': 'list_unclaimed', 'title': '没人认领的待办',
-     'description': '待办列里没有在跑的对话、也没人认领的任务，供空闲的 agent 挑选。只是建议：要不要接由你自己决定，不会自动派发。',
+                          'task': {**S, 'description': N_("Task ID (like HUB-1); empty = this conversation's task")}, 'session': S})},
+    {'name': 'list_unclaimed', 'title': N_('Unclaimed to-dos'),
+     'description': N_('Tasks in the To do column with no running conversation and no claim, for an idle agent to pick from. Only a suggestion: whether to take one is up to you; nothing is dispatched automatically.'),
      'inputSchema': _obj({'space': S, 'limit': {'type': 'integer', 'minimum': 1, 'maximum': 100}}),
      'annotations': {'readOnlyHint': True}},
-    {'name': 'approve', 'title': '权限批准（Claude Code 专用）',
-     'description': 'Claude Code 的 --permission-prompt-tool：把工具调用交给用户在看板上批准，等到允许或拒绝。agent 不要自己调用。',
+    {'name': 'approve', 'title': N_('Permission approval (Claude Code only)'),
+     'description': N_("Claude Code's --permission-prompt-tool: hands a tool call to the user for approval on the board and waits for allow or deny. Agents should not call it themselves."),
      'inputSchema': {'type': 'object', 'properties': {'tool_name': S, 'input': {'type': 'object'}, 'tool_use_id': S},
                      'required': ['tool_name', 'input']}},
 ]
 TOOL_NAMES = {t['name'] for t in TOOLS}
+
+
+def _tr_schema(node):
+    """A copy of a tool / schema node with every title and description in the interface language."""
+    if isinstance(node, dict):
+        return {k: (tr(v) if k in ('title', 'description') and isinstance(v, str) else _tr_schema(v))
+                for k, v in node.items()}
+    if isinstance(node, list):
+        return [_tr_schema(x) for x in node]
+    return node
+
+
+def tools():
+    """tools/list: TOOLS translated; set_meta's description ends with the category menu."""
+    out = _tr_schema(TOOLS)
+    for t in out:
+        if t['name'] == 'set_meta':
+            t['description'] += K.menu() + tr('.')
+    return out
 
 
 class ToolError(Exception):
@@ -283,7 +314,7 @@ class Tools:
             return iid
         iid = self.ctx().get('issue_id')
         if not iid:
-            raise ToolError('不知道你属于哪个任务：请给 issue_id（get_context 查不到这个对话）')
+            raise ToolError(tr('Which task are you on? Give issue_id (get_context cannot find this conversation)'))
         return iid
 
     def tag_ids(self, names):
@@ -336,7 +367,7 @@ class Tools:
             try:
                 self.c.call('PATCH', f'/api/v2/issues/{iid}/meta', meta)
             except HubError as e:
-                raise ToolError(f'任务已建好（{iid}），但优先级 / 父任务 / 标签没设上：{e.msg}')
+                raise ToolError(tr('The task was created ({iid}), but the priority / parent / tags were not set: {v1}', iid=iid, v1=e.msg))
         return done
 
     def update_issue(self, a):
@@ -348,7 +379,7 @@ class Tools:
         if 'tags' in a:
             meta['tags'] = self.tag_ids(a['tags'] or [])
         if not core and not meta:
-            raise ToolError('没有要改的字段')
+            raise ToolError(tr('Nothing to change'))
         q = urllib.parse.quote(iid, safe='')
         if core:
             self.c.call('PATCH', f'/api/v2/issues/{q}', core)
@@ -395,7 +426,7 @@ class Tools:
                                                          'requested_by': caller_label(self.who)})
         rq = j['run_request']
         return {'run_request': rq, 'state': 'awaiting_approval',
-                'note': f"已提交派发申请 {rq['id']}：等用户在看板上批准后才会开始（预算 {_budget_text(rq.get('budget_usd'))}）"}
+                'note': tr('Dispatch request {v0} filed: it starts after the user approves it on the board (budget {v1})', v0=rq['id'], v1=_budget_text(rq.get('budget_usd')))}
 
     def message_run(self, a):
         return self.c.call('POST', f"/api/v2/runs/{urllib.parse.quote(a['run_id'], safe='')}/message", {'text': a['text']})
@@ -420,7 +451,7 @@ class Tools:
             return s
         s = (self.ctx() or {}).get('session') or ''
         if not s:
-            raise ToolError('不知道你是哪个对话：请给 session（会话 id）')
+            raise ToolError(tr('Which conversation are you? Give session (the session id)'))
         return s
 
     def agent(self):
@@ -471,7 +502,7 @@ class Tools:
         b = self.board()
         i = V.find(b, a['task'])
         if not i:
-            raise ToolError(f"看板上没有这个任务：{a['task']}")
+            raise ToolError(tr('No such task on the board: {v0}', v0=a['task']))
         return V.task_detail(b, i)
 
     def whoami(self, a):
@@ -490,7 +521,7 @@ class Tools:
             out['task'] = {k: d[k] for k in ('id', 'issue_id', 'title', 'space', 'column', 'requirement',
                                              'requirement_id', 'claims', 'state_source')}
             if not d['requirement']:
-                out['todo'] = '还没归到需求：用 link_requirement 归类'
+                out['todo'] = tr('Not under a requirement yet: file it with link_requirement')
         return out
 
     def claim_task(self, a):
@@ -507,7 +538,7 @@ class Tools:
 
     def link_requirement(self, a):
         if not (a.get('requirement') or a.get('new_requirement')):
-            raise ToolError('要给 requirement（已有需求）或 new_requirement（新需求标题）')
+            raise ToolError(tr("Give requirement (an existing requirement) or new_requirement (a new requirement's title)"))
         return self.write_claim('/api/v2/claims', {'session': self.session(a), 'requirement': a.get('requirement'),
                                                    'new_requirement': a.get('new_requirement'),
                                                    'theme': a.get('theme'), 'agent': self.agent()})
@@ -515,7 +546,7 @@ class Tools:
     def set_meta(self, a):
         keys = ('title', 'requirement_title', 'category', 'priority', 'tags')
         if not any(a.get(k) not in (None, '', []) for k in keys):
-            raise ToolError('要给 title、requirement_title、category、priority、tags 里至少一个')
+            raise ToolError(tr('Give at least one of title, requirement_title, category, priority, tags'))
         body = {'session': self.session(a) if not a.get('task') else (a.get('session') or ''),
                 **{k: a[k] for k in ('task',) + keys if a.get(k) not in (None, '', [])}}
         return self.write_claim('/api/v2/claims/meta', body)
@@ -523,7 +554,7 @@ class Tools:
     def list_unclaimed(self, a):
         from . import collab_views as V
         return {'tasks': V.unclaimed(self.board(), a.get('space'), a.get('limit') or 20),
-                'note': '只是建议：要不要接由你自己决定；认领用 claim_task，不会自动派发'}
+                'note': tr('Only a suggestion: whether to take one is up to you; claim with claim_task; nothing is dispatched automatically')}
 
     # -- approvals: reply text only
     def approve_text(self, a, flight=None):
@@ -545,7 +576,7 @@ class Tools:
                 w = self.c.get(f"/api/v2/approvals/{ap['id']}/wait", {'timeout': WAIT_S}, timeout=WAIT_S + 20)
                 ap = w['approval']
         except HubError as e:
-            return json.dumps({'behavior': 'deny', 'message': f'没法请求批准（{e.msg}），已拒绝 {tool or "这个工具"}'},
+            return json.dumps({'behavior': 'deny', 'message': tr('Cannot ask for approval ({v0}); denied {v1}', v0=e.msg, v1=tool or tr('this tool'))},
                               ensure_ascii=False)
         return A.reply_text(ap, inp)
 
@@ -569,7 +600,7 @@ def call_tool(tools, name, args, flight=None):
         return {'content': [{'type': 'text', 'text': tools.approve_text(args, flight)}]}
     miss = missing_args(name, args)
     if miss:
-        return {'content': [{'type': 'text', 'text': '缺少参数：' + '、'.join(miss)}], 'isError': True}
+        return {'content': [{'type': 'text', 'text': tr('Missing arguments: ') + punct('list').join(miss)}], 'isError': True}
     try:
         res = getattr(tools, name)(args)
         return {'content': [{'type': 'text', 'text': _dump(res)}]}
@@ -657,16 +688,16 @@ class Server:
             self.modern = False
             return self.result(mid, {'protocolVersion': req if req in LEGACY else LEGACY[0],
                                      'capabilities': {'tools': {'listChanged': False}},
-                                     'serverInfo': SERVER_INFO, 'instructions': INSTRUCTIONS})
+                                     'serverInfo': SERVER_INFO, 'instructions': instructions()})
         if method == 'server/discover':
             self.modern = True
             return self.result(mid, {'supportedVersions': SUPPORTED, 'capabilities': {'tools': {'listChanged': False}},
                                      '_meta': {'io.modelcontextprotocol/serverInfo': SERVER_INFO},
-                                     'instructions': INSTRUCTIONS, 'ttlMs': 0, 'cacheScope': 'private'})
+                                     'instructions': instructions(), 'ttlMs': 0, 'cacheScope': 'private'})
         if method == 'ping':
             return self.result(mid, {})
         if method == 'tools/list':
-            return self.result(mid, {'tools': TOOLS})
+            return self.result(mid, {'tools': tools()})
         if method == 'tools/call':
             name, args = params.get('name'), params.get('arguments') or {}
             if name not in TOOL_NAMES:
@@ -708,8 +739,8 @@ class Server:
             print(f'agent-hub mcp: {name} failed: {type(e).__name__}: {e}', file=sys.stderr)
             if name == 'approve':
                 return {'content': [{'type': 'text', 'text': json.dumps(
-                    {'behavior': 'deny', 'message': f'批准服务出错（{type(e).__name__}），已拒绝'}, ensure_ascii=False)}]}
-            return {'content': [{'type': 'text', 'text': f'Agent Hub 出错：{type(e).__name__}'}], 'isError': True}
+                    {'behavior': 'deny', 'message': tr('The approval service failed ({v0}); denied', v0=type(e).__name__)}, ensure_ascii=False)}]}
+            return {'content': [{'type': 'text', 'text': tr('Agent Hub error: {v0}', v0=type(e).__name__)}], 'isError': True}
 
     def serve(self, inp):
         for line in inp:
@@ -723,11 +754,10 @@ def main(argv=None):
     if '--print-config' in argv:
         print(json.dumps(A.mcp_config(), ensure_ascii=False, indent=2))
         e = A.server_entry()
-        print('# 也可以：claude mcp add agent_hub -- ' + ' '.join([e['command']] + e['args']), file=sys.stderr)
+        print(tr('# or: claude mcp add agent_hub -- ') + ' '.join([e['command']] + e['args']), file=sys.stderr)
         return 0
     if '-h' in argv or '--help' in argv:
-        print('hub mcp               运行 Agent Hub 的 MCP 服务（stdio）\n'
-              'hub mcp --print-config  打印要贴进 Claude / Codex 配置的 mcpServers JSON')
+        print(tr("hub mcp               run Agent Hub's MCP server (stdio)\nhub mcp --print-config  print the mcpServers JSON to paste into the Claude / Codex config"))
         return 0
     try:
         sys.stdin.reconfigure(encoding='utf-8')

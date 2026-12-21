@@ -18,6 +18,7 @@ import time
 
 from ..model import PrRef, SessionRecord, SourceHealth
 from . import _util as U
+from ..i18n import tr
 
 
 def list_agents(cfg):
@@ -41,15 +42,15 @@ def _list_agents(cmd):
     try:
         r = subprocess.run(['/bin/sh', '-lc', f'{cmd} agents --json'], capture_output=True, text=True, timeout=5)
     except subprocess.TimeoutExpired:
-        return [], 'claude agents 5 秒没响应'
+        return [], tr('claude agents did not answer within 5 seconds')
     except Exception:
-        return [], 'claude 命令不可用'
+        return [], tr('claude command not available')
     if r.returncode != 0:
-        return [], 'claude agents 出错'
+        return [], tr('claude agents failed')
     try:
         j = json.loads(r.stdout or '[]')
     except Exception:
-        return [], 'claude agents 输出不是 JSON'
+        return [], tr('claude agents output is not JSON')
     if isinstance(j, dict):
         j = j.get('agents') or []
     return [a for a in j if isinstance(a, dict)], None
@@ -156,11 +157,11 @@ def discover(cfg, desktop_cli_ids=None, skip_ids=None):
             out.append(_record(sid, f, cfg, meta=meta))
         except Exception:
             bad += 1
-    note = f'CLI {len(out)} 个会话（claude agents 列出 {listed + dup} 个，{dup} 个属于 Desktop）'
+    note = tr('CLI: {n_out} sessions (claude agents listed {v1}, {dup} belong to Desktop)', n_out=len(out), v1=listed + dup, dup=dup)
     if err:
-        note = f'CLI {len(out)} 个会话（{err}，只看了 transcript）'
+        note = tr('CLI: {n_out} sessions ({err}; transcripts only)', n_out=len(out), err=err)
     if bad:
-        note += f'，{bad} 个 transcript 读不了'
+        note += tr(', {bad} transcripts unreadable', bad=bad)
     return out, SourceHealth('claude-cli', err is None, len(out), note)
 
 

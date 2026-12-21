@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import time
+from .i18n import tr
 
 STATES = ('queued', 'starting', 'running', 'done', 'failed', 'stopped')
 ACTIVE = ('queued', 'starting', 'running')
@@ -272,7 +273,7 @@ def dev_json(p):
     err = None
     if state == 'failed':
         lines = [x for x in log_tail(p.get('log'), 30) if not x.startswith('[agent-hub]')]
-        err = note.get('error') or (lines[-1][:300] if lines else f"dev 服务器退出了（退出码 {p.get('exit')}）")
+        err = note.get('error') or (lines[-1][:300] if lines else tr('The dev server exited (exit code {v0})', v0=p.get('exit')))
     ready = state == 'running'
     return {'state': state, 'port': p.get('port'), 'url': url if ready else None,
             'preview_url': (note.get('preview_url') or url) if ready else None, 'error': err, 'process_id': p['id']}

@@ -16,6 +16,7 @@ import urllib.request
 
 from . import config, legacy
 from .legacy import listening, now, read_json
+from .i18n import tr
 
 _head_cache = {}
 
@@ -67,7 +68,7 @@ def live_status(it):
     if head and j.get('commit') and not head.startswith(j['commit'][:7]) and not j['commit'].startswith(head[:7]):
         out['stale'] = {'built': j['commit'], 'head': head}
     if not out['proxy']:
-        out['state_note'] = '固定地址的代理没有在跑：运行 hub.py ensure'
+        out['state_note'] = tr('The fixed-address proxy is not running: run hub.py ensure')
     return out
 
 
@@ -152,7 +153,7 @@ def find(a):
 def append_progress(d, status, text):
     try:
         with open(os.path.join(d, 'progress.jsonl'), 'a', encoding='utf-8') as f:
-            f.write(json.dumps({'ts': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'step': '实时页面',
+            f.write(json.dumps({'ts': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'step': tr('Live page'),
                                 'status': status, 'text': text}, ensure_ascii=False) + '\n')
     except Exception:
         pass
@@ -176,7 +177,7 @@ def reserved_upstream(urls):
 
 def cmd_live(a):
     if not a.dir:
-        sys.exit('live: --dir 是必填（进度目录）')
+        sys.exit(tr('live: --dir is required (the progress directory)'))
     d = os.path.abspath(a.dir)
     f = os.path.join(d, 'live.json')
     old = read_json(f) or {}
@@ -184,10 +185,10 @@ def cmd_live(a):
         j = {**old, 'state': 'stopped', 'updated_at': now()}
     else:
         if not a.upstream:
-            sys.exit('live: 需要 --upstream http://127.0.0.1:<port>（或 --stopped）')
+            sys.exit(tr('live: needs --upstream http://127.0.0.1:<port> (or --stopped)'))
         bad = reserved_upstream([a.upstream] + list(a.fallback or []))
         if bad:
-            sys.exit(f'live: {bad} 是统筹页或实时代理自己的端口，不能当构建地址（会把统筹页的接口暴露给实时页面）')
+            sys.exit(tr("live: {bad} is the hub's or the live proxy's own port and cannot be a build address (it would expose the hub's API to the live page)", bad=bad))
         commit, dirty = a.commit, None
         if a.source:
             commit = commit or git_head(a.source)
@@ -208,18 +209,18 @@ def cmd_live(a):
         json.dump(j, fh, ensure_ascii=False, indent=1)
     os.replace(tmp, f)
     if a.stopped:
-        append_progress(d, 'DONE', '实时页面已停止（构建者主动停止）')
+        append_progress(d, 'DONE', tr('Live page stopped (stopped by the builder)'))
     else:
-        extra = f"，提交 {j['commit']}{'（含未提交改动）' if j.get('dirty') else ''}" if j.get('commit') else ''
-        append_progress(d, 'PASS', f"实时页面登记到 {j['upstream']}{extra}；固定地址 {stable or '（目录未登记到统筹页）'}")
-    print(stable or 'live.json 已写入，但这个目录没有登记到统筹页：先运行 hub.py register')
+        extra = tr(', commit {v0}{v1}', v0=j['commit'], v1=tr(' (with uncommitted changes)') if j.get('dirty') else '') if j.get('commit') else ''
+        append_progress(d, 'PASS', tr('Live page registered at {v0}{extra}; fixed address {v2}', v0=j['upstream'], extra=extra, v2=stable or tr('(directory not registered with the hub)')))
+    print(stable or tr('live.json written, but this directory is not registered with the hub: run hub.py register first'))
 
 
 def cmd_check(a):
     ensure_proxy()
     it = find(a)
     if not it:
-        sys.exit('check: 没有这个登记项')
+        sys.exit(tr('check: no such entry'))
     st = live_status(it)
     ok = st['state'] in ('up', 'fallback') and st['proxy']
     print(json.dumps({k: v for k, v in st.items() if k != 'live'}, ensure_ascii=False))
@@ -242,6 +243,6 @@ def cmd_check(a):
         blocked = bool(xfo) or ("frame-ancestors" in csp and '127.0.0.1:*' not in csp)
         if code != 200 or blocked:
             ok = False
-        print(f"{'OK ' if code == 200 and not blocked else 'BAD'} {code} {'嵌入被拦 ' if blocked else ''}{u}")
-    print('结论：' + ('实时页面可用（仍需截图确认页面内容正确）' if ok else '实时页面不可用'))
+        print(tr('{v0} {code} {v2}{u}', v0='OK ' if code == 200 and not blocked else 'BAD', code=code, v2=tr('framing blocked ') if blocked else '', u=u))
+    print(tr('Verdict: ') + (tr('the live page works (still take a screenshot to confirm the page content is right)') if ok else tr('the live page does not work')))
     sys.exit(0 if ok else 1)

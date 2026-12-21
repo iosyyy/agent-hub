@@ -6,6 +6,7 @@ from __future__ import annotations
 from .. import doc_api as A
 from .. import doc_scan as S
 from . import writes as W
+from ..i18n import tr
 
 
 def _ctx():
@@ -47,7 +48,7 @@ def _roots_write(fn, body):
     c = W.cfg()
     v = body.get('path') if 'path' in body else body.get('value')
     if not isinstance(v, str):
-        raise W.WriteError(400, '缺少 path（目录，或 @progress / @repos）')
+        raise W.WriteError(400, tr('path is missing (a directory, or @progress / @repos)'))
     try:
         roots = fn(c, v)
     except LookupError as e:

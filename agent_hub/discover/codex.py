@@ -17,6 +17,7 @@ import os
 
 from ..model import SessionRecord, SourceHealth
 from . import _util as U
+from ..i18n import tr
 
 DEFAULT_ROOT = '~/.codex/sessions'
 META_KEYS = ('id', 'cwd', 'source', 'parent_thread_id', 'thread_source', 'cli_version', 'originator', 'model')
@@ -103,7 +104,7 @@ def parse(f):
 def discover(cfg):
     root = U.path(cfg, 'codex_sessions', DEFAULT_ROOT)
     if not os.path.isdir(root):
-        return [], SourceHealth('codex', True, 0, 'Codex 没有会话目录')
+        return [], SourceHealth('codex', True, 0, tr('Codex has no sessions directory'))
     now = U.now(cfg)
     threads, skipped = {}, 0
     for f in glob.glob(os.path.join(root, '*', '*', '*', 'rollout-*.jsonl')):
@@ -164,9 +165,9 @@ def discover(cfg):
             r.extra['running_via_subthread'] = True
         r.last_at = max(r.last_at, t['mtime'])
     out = sorted(recs.values(), key=lambda r: -r.last_at)
-    note = f'Codex {len(out)} 个会话'
+    note = tr('Codex: {n_out} sessions', n_out=len(out))
     if folded or orphans:
-        note += f'，折叠 {folded} 个子线程' + (f'（{orphans} 个找不到父线程，未显示）' if orphans else '')
+        note += tr(', {folded} sub-threads folded', folded=folded) + (tr(' ({orphans} without a parent thread, hidden)', orphans=orphans) if orphans else '')
     if skipped:
-        note = f'Codex 会话格式变了，已跳过 {skipped} 个文件；' + note
+        note = tr('Codex session format changed; skipped {skipped} files; ', skipped=skipped) + note
     return out, SourceHealth('codex', skipped == 0, len(out), note)

@@ -24,6 +24,7 @@ import sys
 
 from .. import collab as CL
 from ..store import Missing
+from ..i18n import tr
 
 CMDS = ('hook', 'claim', 'status', 'unclaim', 'claims', 'agents', 'meta')
 
@@ -41,7 +42,7 @@ def _die(msg, code=1):
 def _session(a):
     s = CL.norm_session(a.session or CL.env_session())
     if not s:
-        _die('不知道是哪个对话：请给 --session（Claude Code / Codex 里运行时会自动带上）')
+        _die(tr('Which conversation is this? Give --session (added automatically when run inside Claude Code / Codex)'))
     return s
 
 
@@ -76,7 +77,7 @@ def cmd_status(argv):
     ap.add_argument('--session', default='')
     ap.add_argument('--text', default='')
     ap.add_argument('--state', choices=('running', 'waiting', 'done'))
-    ap.add_argument('--progress', default=None, help='完成进度：百分比 60 或步数 3/5')
+    ap.add_argument('--progress', default=None, help=tr('progress: a percentage 60 or steps 3/5'))
     a = ap.parse_args(argv)
     try:
         _show(CL.set_status(_store(), _session(a), a.text, a.state, agent=CL.env_agent(), progress=a.progress))
@@ -92,13 +93,13 @@ def cmd_meta(argv):
     ap.add_argument('--task')
     ap.add_argument('--category', help=K.menu())
     ap.add_argument('--priority', choices=('urgent', 'high', 'medium', 'low'))
-    ap.add_argument('--tags', help='标签名，逗号分隔')
-    ap.add_argument('--title', help='任务还没有标题时起的简短中文标题')
-    ap.add_argument('--requirement-title', help='任务所在的需求还没有名字时给它起的简短中文名称')
+    ap.add_argument('--tags', help=tr('tag names, comma-separated'))
+    ap.add_argument('--title', help=tr('a short title for a task that has none yet'))
+    ap.add_argument('--requirement-title', help=tr("a short name for the task's requirement while it has none"))
     a = ap.parse_args(argv)
     sid = CL.norm_session(a.session or CL.env_session())
     if not sid and not a.task:
-        _die('不知道是哪个对话：请给 --session 或 --task')
+        _die(tr('Which conversation is this? Give --session or --task'))
     try:
         _show(CL.set_meta(_store(), sid, task=a.task, category=a.category, priority=a.priority, tags=a.tags,
                           title=a.title, requirement_title=a.requirement_title))
@@ -112,7 +113,7 @@ def cmd_release(argv):
     ap.add_argument('--session', default='')
     a = ap.parse_args(argv)
     r = CL.release(_store(), _session(a))
-    print('已放开' if r['released'] else '这个对话没有声明过任务或需求')
+    print(tr('Released') if r['released'] else tr('This conversation has not declared a task or requirement'))
     return 0
 
 

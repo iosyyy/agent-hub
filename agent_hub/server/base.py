@@ -4,13 +4,29 @@ from __future__ import annotations
 import json
 import mimetypes
 import os
+import re
 import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler
 
 from .. import events, legacy, live
 from .security import host_ok, safe_join
+from ..i18n import tr
 
+
+
+def stamp_lang(b: bytes) -> bytes:
+    """<html data-lang="en|zh" lang="…"> from config ui.lang, in the first 4 KB of an HTML page."""
+    from .. import i18n
+    lg = i18n.lang().encode()
+    head, rest = b[:4000], b[4000:]
+    if re.search(rb'<html[^>]*\sdata-lang="[^"]*"', head):
+        head = re.sub(rb'(<html[^>]*\sdata-lang=")[^"]*(")', rb'\g<1>' + lg + rb'\g<2>', head, count=1)
+    else:
+        head = head.replace(b'<html', b'<html data-lang="' + lg + b'"', 1)
+    html_lang = b'zh-CN' if lg == b'zh' else b'en'
+    head = re.sub(rb'(<html[^>]*\slang=")[^"]*(")', rb'\g<1>' + html_lang + rb'\g<2>', head, count=1)
+    return head + rest
 
 class Base(BaseHTTPRequestHandler):
     server_version = 'agent-hub'
@@ -80,7 +96,7 @@ class Base(BaseHTTPRequestHandler):
         self._body(body)
 
     def fail(self, code, msg=None):
-        body = (msg or {403: '禁止访问', 404: '没有这个地址', 405: '不支持的方法'}.get(code, '错误')).encode()
+        body = (msg or {403: tr('Forbidden'), 404: tr('Not found'), 405: tr('Method not supported')}.get(code, tr('Error'))).encode()
         self.send_response(code)
         self.send_header('Content-Type', 'text/plain; charset=utf-8')
         self.send_header('Content-Length', str(len(body)))
@@ -147,7 +163,21 @@ class Base(BaseHTTPRequestHandler):
             return self.fail(403)
         if os.path.isdir(f):
             f = os.path.join(f, 'index.html')
+        if f.endswith('.html') and os.path.isfile(f):
+            return self.html_lang_page(f)          # the progress page shows its own texts in config ui.lang
         return self.file(f)
+
+    def html_lang_page(self, f):
+        try:
+            with open(f, 'rb') as fh:
+                b = stamp_lang(fh.read())
+        except OSError:
+            return self.fail(404)
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(b)))
+        self.end_headers()
+        self._body(b)
 
     # -- docs: /d/<id>/<file> from <data>/docs/<id>/ (content port), sandboxed
     def doc_page(self, path):
@@ -159,7 +189,7 @@ class Base(BaseHTTPRequestHandler):
         root = D.doc_dir(parts[0])
         doc = get_store().doc(parts[0]) if root else None
         if not doc or not os.path.isdir(root):
-            return self.fail(404, '没有这个文档')
+            return self.fail(404, tr('No such doc'))
         if len(parts) == 1:
             return self.redirect(path + '/')
         rel = urllib.parse.unquote(parts[1]) or doc.get('path') or 'index.html'
@@ -201,7 +231,7 @@ class Base(BaseHTTPRequestHandler):
         from . import reqctx
         reqctx.set_headers(self.headers)
         if not host_ok(self.headers, self.port):
-            return self.fail(403, '禁止访问：Host 不在白名单内')
+            return self.fail(403, tr('Forbidden: the Host is not on the allow list'))
         path = urllib.parse.urlparse(self.path).path
         try:
             return self.route(path)
@@ -210,7 +240,7 @@ class Base(BaseHTTPRequestHandler):
         except Exception:                  # never drop the connection silently: log and answer 500
             log_exception(f'GET {path}')
             try:
-                self.fail(500, '服务内部出错，详情在 hub.log')
+                self.fail(500, tr('Internal server error; details in hub.log'))
             except Exception:
                 pass
 
@@ -224,7 +254,7 @@ class Base(BaseHTTPRequestHandler):
 
     def _not_allowed(self):
         if not host_ok(self.headers, self.port):
-            return self.fail(403, '禁止访问：Host 不在白名单内')
+            return self.fail(403, tr('Forbidden: the Host is not on the allow list'))
         self.fail(405)
 
     do_POST = do_PUT = do_DELETE = do_PATCH = do_OPTIONS = _not_allowed

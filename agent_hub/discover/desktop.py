@@ -11,6 +11,7 @@ import os
 
 from ..model import PrRef, SessionRecord, SourceHealth
 from . import _util as U
+from ..i18n import tr
 
 DEFAULT_ROOT = '~/Library/Application Support/Claude/claude-code-sessions'
 
@@ -101,7 +102,7 @@ KEYS = ('recordKind', 'sessionId', 'title', 'cwd', 'worktreePath', 'worktreeName
 def discover(cfg):
     root = U.path(cfg, 'desktop_sessions', DEFAULT_ROOT)
     if not os.path.isdir(root):
-        return [], SourceHealth('desktop', False, 0, '没找到 Desktop 会话目录')
+        return [], SourceHealth('desktop', False, 0, tr('No Desktop sessions directory found'))
     out, bad = [], 0
     files = glob.glob(os.path.join(root, '*', '*', 'local_*.json'))
     U.prune_stamp_cache(root, files)
@@ -117,5 +118,5 @@ def discover(cfg):
             continue
         if r:
             out.append(r)
-    note = f'Desktop {len(out)} 个对话' + (f'，{bad} 个文件读不了' if bad else '')
+    note = tr('Desktop: {n_out} conversations', n_out=len(out)) + (tr(', {bad} files unreadable', bad=bad) if bad else '')
     return out, SourceHealth('desktop', True, len(out), note)

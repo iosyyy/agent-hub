@@ -3,7 +3,7 @@
   "ports": {"app": 18800, "content": 18801, "dev": 18900, "live": [18810, 18889]},
   "data_dir": "~/.claude/live-hub",
   "ticket_prefixes": [],
-  "_repos_doc": "Optional per-repo settings keyed by directory name, e.g. {\"my-app\": {\"short\": \"app\", \"github\": \"me/my-app\", \"side\": \"前端\"}}.",
+  "_repos_doc": "Optional per-repo settings keyed by directory name, e.g. {\"my-app\": {\"short\": \"app\", \"github\": \"me/my-app\", \"side\": \"frontend\"}}.",
   "repos": {},
   "discovery": {
     "session_window_days": 7,
@@ -11,7 +11,7 @@
     "running_max_minutes": 45,
     "sources": {"desktop": true, "claude_cli": true, "codex": true, "manual": true, "progress_dirs": true}
   },
-  "ui": {"_doc": "skin: material3 (Material Design 3 with the board-v2 colours, default) or board-v2. `bin/hub install --skin` and the settings page change it.", "skin": "material3"},
+  "ui": {"_doc": "skin: material3 (Material Design 3 with the board-v2 colours, default) or board-v2. `bin/hub install --skin` and the settings page change it. lang: the interface language, en (default) or zh; it also sets the language of the notes and prompts the hub sends to agents.", "skin": "material3", "lang": "en"},
   "archive_idle_hours": 24,
   "idle_exit_minutes": 10,
   "pr_ttl_seconds": 90,
@@ -31,9 +31,9 @@
     "worktree_base": "origin/main",
     "worktree_dir": "<repo>/.claude/worktrees/hub-<key>",
     "profiles": {
-      "opus": {"executor": "claude", "runner": "claude-print", "model": "claude-opus-5-5", "label": "Claude Opus 5.5", "use_for": "设计、跨仓库、难题"},
-      "sonnet": {"executor": "claude", "runner": "claude-print", "model": "claude-sonnet-5-5", "label": "Claude Sonnet 5.5", "use_for": "小修小改、审查"},
-      "codex": {"executor": "codex", "runner": "codex-exec", "model": "gpt-6.3-astra", "label": "Codex gpt-6.3", "use_for": "并行切片、复核"}
+      "opus": {"executor": "claude", "runner": "claude-print", "model": "claude-opus-5-5", "label": "Claude Opus 5.5", "use_for": "design, cross-repo work, hard problems"},
+      "sonnet": {"executor": "claude", "runner": "claude-print", "model": "claude-sonnet-5-5", "label": "Claude Sonnet 5.5", "use_for": "small fixes, reviews"},
+      "codex": {"executor": "codex", "runner": "codex-exec", "model": "gpt-6.3-astra", "label": "Codex gpt-6.3", "use_for": "parallel slices, second checks"}
     },
     "prompt_template": "config/runner-prompt.md"
   },

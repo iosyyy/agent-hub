@@ -17,6 +17,7 @@ import re
 from ..model import SessionRecord, SourceHealth
 from . import _util as U
 from .manual import registry, _ts
+from ..i18n import tr
 
 PR_REF = re.compile(r'(?:\b([A-Za-z][\w-]*)\s*)?#(\d{2,5})\b')
 OPEN_WORDS = ('未合并', '待合并', '已提', 'PENDING', 'WARN', 'RUNNING', '待做', 'open')
@@ -194,6 +195,6 @@ def attach(records, cfg):
         target.extra.setdefault('progress', []).append(summ)
         if summ['last_at'] > target.last_at and target.extra.get('page_only'):
             target.last_at = summ['last_at']
-    note = f'进度页 {attached + orphans} 个' + (f'（{orphans} 个没有对应对话）' if orphans else '') + \
-           (f'，{bad} 个读不了' if bad else '')
+    note = tr('{v0} progress pages', v0=attached + orphans) + (tr(' ({orphans} without a conversation)', orphans=orphans) if orphans else '') + \
+           (tr(', {bad} unreadable', bad=bad) if bad else '')
     return SourceHealth('progress', bad == 0, attached + orphans, note)

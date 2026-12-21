@@ -28,6 +28,7 @@ import re
 import shutil
 
 from .store import new_id
+from .i18n import tr
 
 KINDS = ('design', 'spec', 'report', 'note')
 FILE_EXTS = ('.html', '.htm', '.md', '.txt', '.png', '.jpg', '.svg')
@@ -85,13 +86,13 @@ def doc_dir(doc_id, cfg=None):
 
 def _check_kind(kind):
     if kind not in KINDS:
-        raise DocError('文档类型只能是 design / spec / report / note')
+        raise DocError(tr('The doc kind can only be design / spec / report / note'))
 
 
 def _check_title(title):
     title = (title or '').strip()
     if not title:
-        raise DocError('文档标题不能为空')
+        raise DocError(tr('The doc title cannot be empty'))
     return title[:200]
 
 
@@ -112,8 +113,7 @@ def _storage(links):
     storage = 'generated' if not hows else ('mixed' if len(hows) > 1 else ('hardlink' if hows == {'hard'} else 'symlink'))
     out = {'storage': storage}
     if fell:
-        out['note'] = (f'{fell} 个文件和文档库不在同一个磁盘上，建不了硬链接，改存了软链接：'
-                       '原文件移走或删掉后这个文档会打不开')
+        out['note'] = (tr('{fell} files are not on the same disk as the doc library, so no hard link could be made and a symbolic link was kept instead: the doc stops opening once the original file is moved or deleted', fell=fell))
     return out
 
 
@@ -174,8 +174,7 @@ def _link_dir(src, dst, hard, links):
             total += os.path.getsize(f)
             count += 1
             if total > MAX_DIR or count > MAX_DIR_FILES:
-                raise DocError(f'目录太大（上限 {MAX_DIR // 1024 // 1024} MB、{MAX_DIR_FILES} 个文件），'
-                               '去掉 --with-dir 只放这一个文件')
+                raise DocError(tr('The directory is too large (at most {v0} MB, {MAX_DIR_FILES} files); drop --with-dir to add just this file', v0=MAX_DIR // 1024 // 1024, MAX_DIR_FILES=MAX_DIR_FILES))
             plan.append(f)
     for f in plan:
         rel = os.path.relpath(f, src)
@@ -186,14 +185,14 @@ def add_file(store, cfg, path, title, kind, with_dir=False):
     _check_kind(kind)
     title = _check_title(title)
     if not path or not os.path.isabs(path):
-        raise DocError('文件路径必须是绝对路径')
+        raise DocError(tr('The file path must be absolute'))
     if not os.path.isfile(path) or os.path.islink(path):
-        raise DocError('找不到这个文件，或它不是普通文件')
+        raise DocError(tr('File not found, or not a regular file'))
     ext = os.path.splitext(path)[1].lower()
     if ext not in FILE_EXTS:
-        raise DocError('只支持 ' + ' '.join(FILE_EXTS) + ' 文件')
+        raise DocError(tr('Only ') + ' '.join(FILE_EXTS) + tr(' files are supported'))
     if os.path.getsize(path) > MAX_FILE:
-        raise DocError(f'文件太大（上限 {MAX_FILE // 1024 // 1024} MB）')
+        raise DocError(tr('File too large (at most {v0} MB)', v0=MAX_FILE // 1024 // 1024))
     doc_id = new_id('d_')
     tmp = _tmp_dir(cfg, doc_id)
     hard = wants_hard_link(kind, title, path)
@@ -245,13 +244,13 @@ def add_content(store, cfg, content, title, kind, fmt=None):
     _check_kind(kind)
     title = _check_title(title)
     if not isinstance(content, str) or not content.strip():
-        raise DocError('文档内容不能为空')
+        raise DocError(tr('The doc content cannot be empty'))
     if len(content.encode('utf-8')) > MAX_FILE:
-        raise DocError(f'内容太大（上限 {MAX_FILE // 1024 // 1024} MB）')
+        raise DocError(tr('Content too large (at most {v0} MB)', v0=MAX_FILE // 1024 // 1024))
     if fmt is None:
         fmt = 'html' if content.lstrip()[:1] == '<' else 'md'
     if fmt not in ('html', 'md'):
-        raise DocError('format 只能是 html 或 md')
+        raise DocError(tr('format can only be html or md'))
     doc_id = new_id('d_')
     tmp = _tmp_dir(cfg, doc_id)
     try:
@@ -308,7 +307,7 @@ def delete(store, cfg, doc_id):
     """Drop a doc: its row, its links and its folder. Linked originals stay where they are."""
     d = doc_dir(doc_id, cfg)
     if not d or not store.doc(doc_id):
-        raise DocError(f'没有这个文档：{doc_id}')
+        raise DocError(tr('No such doc: {doc_id}', doc_id=doc_id))
     store.delete_doc(doc_id)
     _remove_tree(d)
 

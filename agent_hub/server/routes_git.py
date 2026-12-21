@@ -19,17 +19,18 @@ from ..discover import _util as U
 from ..store import Missing
 from . import writes as W
 from .writes import WriteError
+from ..i18n import N_, tr
 
 WS = r'(w_[^/]+)'
-NEVER_MERGE_MSG = '按你的规矩不合并 PR'
+NEVER_MERGE_MSG = N_('By your rules, PRs are not merged')
 TARGET_KEY = 'git_target:'
 MAX_EXTRA = 5000
-SEND_BUSY = '上一次发送还没完成，别重复点'
+SEND_BUSY = N_('The last send has not finished; do not click again')
 
 
 def _send_lock(wid):
     """Held across "send -> mark sent" so a double click cannot send the same comments twice."""
-    return G.busy('send:' + wid, msg=SEND_BUSY)
+    return G.busy('send:' + wid, msg=tr(SEND_BUSY))
 DISCOVER_TTL = 60.0
 
 
@@ -64,7 +65,7 @@ def _find(wid):
     for w in b.get('workspaces') or []:
         if isinstance(w, dict) and w.get('id') == wid:
             return w, None
-    raise WriteError(404, f'没有这个工作区：{wid}')
+    raise WriteError(404, tr('No such workspace: {wid}', wid=wid))
 
 
 def _ctx(wid):
@@ -77,7 +78,7 @@ def _ctx(wid):
         if c:
             cands = [c]
     if not cands:
-        raise WriteError(400, '这个工作区没有记录目录，没法做 git 操作')
+        raise WriteError(400, tr('This workspace has no recorded directory; git operations are not possible'))
     err = None
     for c in cands:
         try:
@@ -120,7 +121,7 @@ def handles(fn):
 def _send_to_run(run_id, text):
     disp = B.dispatch_module()
     if disp is None or not hasattr(disp, 'message'):
-        raise WriteError(501, '派发模块还没装上，没法把消息发给这次运行')
+        raise WriteError(501, tr('The dispatch module is not installed; cannot send the message to this run'))
     try:
         return disp.message(run_id, text)
     except WriteError:
@@ -134,7 +135,7 @@ def _send_to_run(run_id, text):
             raise WriteError(400, msg)
         if isinstance(e, LookupError):
             raise WriteError(404, msg)
-        raise WriteError(500, f'发给运行出错：{msg}')
+        raise WriteError(500, tr('Could not send to the run: {v0}', v0=msg))
 
 
 def _deliver(ctx, text):
@@ -150,9 +151,9 @@ def _extra(body, key='extra'):
     if v is None:
         return None
     if not isinstance(v, str):
-        raise WriteError(400, f'{key} 必须是文字')
+        raise WriteError(400, tr('{key} must be text', key=key))
     if len(v) > MAX_EXTRA:
-        raise WriteError(400, f'{key} 太长（上限 {MAX_EXTRA} 字）')
+        raise WriteError(400, tr('{key} is too long (at most {MAX_EXTRA} characters)', key=key, MAX_EXTRA=MAX_EXTRA))
     return v.strip() or None
 
 
@@ -165,7 +166,7 @@ def get_git(m, q):
     st['workspace'] = ctx['wid']
     if ctx['ws'].get('repo'):
         st['repo'] = ctx['ws']['repo']
-    st['merge_blocked'] = NEVER_MERGE_MSG if _never_merge() else '看板不做合并，请到 GitHub 上合并'
+    st['merge_blocked'] = tr(NEVER_MERGE_MSG) if _never_merge() else tr('The board does not merge; merge on GitHub')
     return st
 
 
@@ -194,7 +195,7 @@ def get_pr_comments(m, q):
     branch = G.current_branch(ctx['dir'])
     pr = G.pr_for_branch(ctx['dir'], branch) if branch else None
     if not pr:
-        raise WriteError(404, '这个分支还没有 PR')
+        raise WriteError(404, tr('This branch has no PR yet'))
     return {'pr': {'url': pr['url'], 'number': pr['number']}, 'comments': G.pr_comments(ctx['dir'], pr['number'])}
 
 
@@ -227,7 +228,7 @@ def review_send(m, body):
     with _send_lock(ctx['wid']):
         pending = RV.list_comments(st, ctx['wid'], unsent_only=True)
         if not pending and not extra:
-            raise WriteError(400, '没有还没发出的评审意见')
+            raise WriteError(400, tr('No unsent review comments'))
         text = RV.compose(pending, extra)
         out = _deliver(ctx, text)
         RV.mark_sent(st, [c['id'] for c in pending])
@@ -257,7 +258,7 @@ def git_rebase(m, body):
     onto = body.get('onto')
     if onto is not None:
         if not isinstance(onto, str):
-            raise WriteError(400, 'onto 必须是分支名')
+            raise WriteError(400, tr('onto must be a branch name'))
         name, ref = G.check_target(ctx['dir'], onto)
     else:
         name, ref = _base(ctx)
@@ -276,15 +277,15 @@ def git_resolve_with_agent(m, body):
     d = ctx['dir']
     with _send_lock(ctx['wid']):
         if not G.rebase_in_progress(d):
-            raise WriteError(409, '现在没有进行中的 rebase')
+            raise WriteError(409, tr('No rebase in progress'))
         cs = G.conflicts(d)
         try:
             base, _ = _base(ctx)
         except G.GitOpError:
-            base = '目标分支'
-        text = '\n'.join([f'解决 rebase 冲突：正在把当前分支 rebase 到 {base}，下面 {len(cs)} 个文件有冲突：', '']
+            base = tr('the target branch')
+        text = '\n'.join([tr('Resolve the rebase conflicts: the current branch is being rebased onto {base}, and these {n_cs} files conflict:', base=base, n_cs=len(cs)), '']
                          + [f'- {p}' for p in cs]
-                         + ['', '逐个解决冲突后 git add，再 git rebase --continue，直到 rebase 完成；不要推送。']) + '\n'
+                         + ['', tr('Resolve the conflicts one by one, git add, then git rebase --continue until the rebase is done; do not push.')]) + '\n'
         return {**_deliver(ctx, text), 'conflicts': cs}
 
 
@@ -293,7 +294,7 @@ def git_target(m, body):
     ctx = _ctx(m.group(1))
     base = body.get('base')
     if not isinstance(base, str) or not base.strip():
-        raise WriteError(400, '缺少目标分支（base）')
+        raise WriteError(400, tr('The target branch (base) is missing'))
     name, ref = G.check_target(ctx['dir'], base)
     W.get_store().kv_set(TARGET_KEY + ctx['wid'], name)
     G.forget_pr(ctx['dir'])
@@ -307,10 +308,10 @@ def _pr_text(ctx, base_ref):
     log = G.log_oneline(ctx['dir'], base_ref)
     parts = []
     if issue_title:
-        parts += ['## 任务', issue_title, '']
+        parts += [tr('## Task'), issue_title, '']
     if report:
-        parts += ['## 最近一次汇报', report, '']
-    parts += ['## 提交', '```', log or '（没有新提交）', '```']
+        parts += [tr('## Latest report'), report, '']
+    parts += [tr('## Commits'), '```', log or tr('(no new commits)'), '```']
     return title[:200], '\n'.join(parts) + '\n'
 
 
@@ -319,31 +320,31 @@ def _str_field(body, key, max_len):
     if v is None:
         return None
     if not isinstance(v, str):
-        raise WriteError(400, f'{key} 必须是文字')
+        raise WriteError(400, tr('{key} must be text', key=key))
     v = v.strip()
     if len(v) > max_len:
-        raise WriteError(400, f'{key} 太长（上限 {max_len} 字）')
+        raise WriteError(400, tr('{key} is too long (at most {max_len} characters)', key=key, max_len=max_len))
     return v or None
 
 
 @handles
 def git_pr_create(m, body):
     if body.get('draft', True) is not True:
-        raise WriteError(400, '看板只建草稿 PR（draft: true）')
+        raise WriteError(400, tr('The board only creates draft PRs (draft: true)'))
     title = _str_field(body, 'title', 200)
     text = _str_field(body, 'body', 60000)
     ctx = _ctx(m.group(1))
     d = ctx['dir']
     if not G.gh_bin():
-        raise WriteError(501, '这台电脑没装 gh（GitHub CLI），没法建 PR')
+        raise WriteError(501, tr('gh (GitHub CLI) is not installed on this computer, so no PR can be created'))
     base, ref = _base(ctx)
     with G.busy(d):                 # check existing PR -> push -> gh pr create, one at a time per directory
         branch = G.current_branch(d)
         if not branch:
-            raise WriteError(400, '当前不在任何分支上（detached HEAD），没法建 PR')
+            raise WriteError(400, tr('Not on any branch (detached HEAD); cannot create a PR'))
         existing = G.pr_for_branch(d, branch, ttl=0)
         if existing and existing.get('state') == 'OPEN':
-            raise WriteError(409, f"这个分支已经有 PR：{existing.get('url')}")
+            raise WriteError(409, tr('This branch already has a PR: {v0}', v0=existing.get('url')))
         G.push(d, base)
         auto_title, auto_body = _pr_text(ctx, ref)
         pr = G.pr_create(d, base, branch, title or auto_title or branch, text or auto_body)
@@ -361,7 +362,7 @@ def git_pr_update(m, body):
         branch = G.current_branch(d)
         pr = G.pr_for_branch(d, branch, ttl=0) if branch else None
         if not pr or pr.get('state') != 'OPEN':
-            raise WriteError(404, '这个分支还没有打开的 PR')
+            raise WriteError(404, tr('This branch has no open PR'))
         pushed = G.push(d, base)
         G.pr_edit(d, pr['number'], title, text)
         return {'pr': G.pr_for_branch(d, branch, ttl=0) or pr, 'head': pushed['head']}
@@ -369,8 +370,8 @@ def git_pr_update(m, body):
 
 def git_merge(m, body):
     if _never_merge():
-        raise WriteError(403, NEVER_MERGE_MSG)
-    raise WriteError(501, '看板不做合并，请到 GitHub 上合并')
+        raise WriteError(403, tr(NEVER_MERGE_MSG))
+    raise WriteError(501, tr('The board does not merge; merge on GitHub'))
 
 
 # ---------------------------------------------------------------- uploads

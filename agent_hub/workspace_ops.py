@@ -25,6 +25,7 @@ import uuid
 
 from . import runs as R
 from . import settings as S
+from .i18n import tr
 
 HUB_PREFIX = 'w_hub-run_'
 EXCLUDE_LINE = '.live-progress/'
@@ -108,14 +109,14 @@ def spawn(store, kind, argv, cwd, log, env=None, run_id=None, wid=None, port=Non
     pid_ = 'p_' + uuid.uuid4().hex[:10]
     os.makedirs(os.path.dirname(log), exist_ok=True)
     with open(log, 'ab') as fh:
-        fh.write(f"[agent-hub] {time.strftime('%Y-%m-%d %H:%M:%S')} 开始 {kind}：{' '.join(argv[-1:])[:300]}\n".encode())
+        fh.write(tr('[agent-hub] {v0} starting {kind}: {v2}\n', v0=time.strftime('%Y-%m-%d %H:%M:%S'), kind=kind, v2=' '.join(argv[-1:])[:300]).encode())
     try:
         with open(log, 'ab') as out:
             p = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
                                  start_new_session=True, env=env, close_fds=True)
     except Exception as e:
         with open(log, 'ab') as fh:
-            fh.write(f'[agent-hub] 启动失败：{type(e).__name__}: {e}\n'.encode())
+            fh.write(tr('[agent-hub] failed to start: {v0}: {e}\n', v0=type(e).__name__, e=e).encode())
         return R.proc_insert(store, {'id': pid_, 'run_id': run_id, 'wid': wid, 'kind': kind, 'state': 'failed',
                                      'cmd': json.dumps(argv, ensure_ascii=False), 'cwd': cwd, 'log': log, 'port': port,
                                      'note': json.dumps(meta or {}, ensure_ascii=False), 'ended_at': time.time()})
@@ -186,9 +187,9 @@ def reap(store, cfg=None):
         limit = _timeout(cfg, p['kind']) if p['kind'] in TIMEOUTS else None
         if limit and time.time() - float(p.get('started_at') or time.time()) > limit and \
                 (po is not None and po.poll() is None or po is None and _same_process(p)):
-            _log(p, f'超时（{limit:g} 秒），已停止')
+            _log(p, tr('timed out ({limit:g} s), stopped', limit=limit))
             stop_process(store, p, grace=2.0, final_state='timeout',
-                         note=json.dumps(dict(_note(p), error=f'超时（{limit:g} 秒）'), ensure_ascii=False))
+                         note=json.dumps(dict(_note(p), error=tr('timed out ({limit:g} s)', limit=limit)), ensure_ascii=False))
             continue
         if po is not None:
             rc = po.poll()
@@ -196,7 +197,7 @@ def reap(store, cfg=None):
                 continue
             with _plock:
                 _popen.pop(p['id'], None)
-            _log(p, f'退出码 {rc}')
+            _log(p, tr('exit code {rc}', rc=rc))
             R.proc_update(store, p['id'], only_state='running', state='exited', exit=rc, ended_at=time.time())
         elif not _same_process(p):
             R.proc_update(store, p['id'], only_state='running', state='lost', ended_at=time.time())
@@ -246,7 +247,7 @@ def stop_process(store, p, grace=3.0, final_state='stopped', note=None):
             except Exception:
                 pass
     rc = po.returncode if po is not None else None
-    _log(p, '已停止')
+    _log(p, tr('Stopped'))
     R.proc_update(store, p['id'], only_state='stopped', exit=rc)
     return R.proc_get(store, p['id'])
 
@@ -269,7 +270,7 @@ def run_processes(run_id, cfg=None, tail=20):
     cfg = cfg or _cfg()
     store = _store(cfg)
     if not R.get(store, run_id):
-        raise WorkspaceError('找不到这个运行', 404)
+        raise WorkspaceError(tr('Run not found'), 404)
     reap(store)
     return [proc_view(p, tail) for p in R.processes(store, run_id=run_id)]
 
@@ -280,7 +281,7 @@ def process_log(proc_id, tail=200, cfg=None):
     reap(store)
     p = R.proc_get(store, proc_id)
     if not p:
-        raise WorkspaceError('找不到这个进程', 404)
+        raise WorkspaceError(tr('Process not found'), 404)
     try:
         tail = max(1, min(5000, int(tail or 200)))
     except (TypeError, ValueError):
@@ -308,36 +309,36 @@ def copy_files(src_root, dst_root, files, copied_files=None):
         src = os.path.join(src_root, rel_file)
         dst = os.path.join(dst_root, rel_file)
         if not _inside(os.path.realpath(os.path.dirname(dst)), dst_root):
-            raise ValueError('目标不在 worktree 里')
+            raise ValueError(tr('the target is outside the worktree'))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         if os.path.islink(src):
             if not _inside(os.path.realpath(src), src_root):
-                raise ValueError('链接指向仓库外')
+                raise ValueError(tr('the link points outside the repo'))
             if os.path.lexists(dst):
                 os.remove(dst)
             os.symlink(os.readlink(src), dst)
         else:
             if not _inside(os.path.realpath(src), src_root):
-                raise ValueError('不在仓库里')
+                raise ValueError(tr('not in the repo'))
             if os.path.isdir(dst) and not os.path.islink(dst):
-                raise IsADirectoryError(21, 'worktree 里同名的是个目录', dst)
+                raise IsADirectoryError(21, tr('the worktree has a directory with that name'), dst)
             shutil.copy2(src, dst, follow_symlinks=False)
         written.append(rel_file)
 
     for rel in files or ():
         norm = (rel or '').replace('\\', '/')
         if not norm or os.path.isabs(norm) or norm.startswith('~') or '..' in norm.split('/'):
-            failed.append((rel, '只能写仓库里的相对路径'))
+            failed.append((rel, tr('only paths relative to the repo')))
             continue
         src = os.path.join(src_root, norm)
         if not os.path.lexists(src):
             missing.append(rel)
             continue
         if os.path.islink(src) and not _inside(os.path.realpath(src), src_root):
-            failed.append((rel, '链接指向仓库外'))
+            failed.append((rel, tr('the link points outside the repo')))
             continue
         if not _inside(os.path.realpath(src), src_root):
-            failed.append((rel, '不在仓库里'))
+            failed.append((rel, tr('not in the repo')))
             continue
         ok = False
         if os.path.isdir(src) and not os.path.islink(src):
@@ -427,11 +428,11 @@ def resolve(wid, cfg=None, board=None):
     cfg = cfg or _cfg()
     store = _store(cfg)
     if not isinstance(wid, str) or not wid.startswith('w_'):
-        raise WorkspaceError(f'不认识的工作区：{wid}', 404)
+        raise WorkspaceError(tr('Unknown workspace: {wid}', wid=wid), 404)
     if wid.startswith(HUB_PREFIX):
         run = R.get(store, wid[len(HUB_PREFIX):])
         if not run or run.get('deleted_at'):
-            raise WorkspaceError('找不到这个工作区', 404)
+            raise WorkspaceError(tr('Workspace not found'), 404)
         return {'wid': wid, 'dir': run.get('worktree') or None, 'run': run, 'repo': run.get('repo'), 'source': 'hub-run'}
     if board is None:
         from .server.writes import get_board
@@ -443,7 +444,7 @@ def resolve(wid, cfg=None, board=None):
                 d = ws.get('worktree') or None
                 return {'wid': wid, 'dir': d if d and os.path.isdir(d) else None, 'run': None,
                         'repo': _repo_of_dir(cfg, d, ws.get('repo')), 'source': ws.get('source')}
-    raise WorkspaceError('找不到这个工作区', 404)
+    raise WorkspaceError(tr('Workspace not found'), 404)
 
 
 def _repo_of_dir(cfg, d, short=None):
@@ -461,13 +462,13 @@ def _repo_of_dir(cfg, d, short=None):
 
 def _need_dir(ws):
     if not ws.get('dir') or not os.path.isdir(ws['dir']):
-        raise WorkspaceError('这个工作区没有本地目录')
+        raise WorkspaceError(tr('This workspace has no local directory'))
     return ws['dir']
 
 
 def _need_hub(ws, what):
     if not ws.get('run'):
-        raise WorkspaceError(f'只有派发出来的工作区可以{what}')
+        raise WorkspaceError(tr('Only dispatched workspaces can be {what}', what=what))
     return ws['run']
 
 
@@ -517,7 +518,7 @@ def _write_live(progress_dir, upstream, source, command, pid, stopped=False, url
         j = {**old, 'state': 'stopped', 'updated_at': now()}
     else:
         j = {'state': 'running', 'upstream': upstream, 'fallbacks': [], 'source': source, 'commit': git_head(source),
-             'dirty': None, 'command': command, 'pid': pid, 'by': 'agent-hub dev', 'note': '工作区 dev 服务器',
+             'dirty': None, 'command': command, 'pid': pid, 'by': 'agent-hub dev', 'note': tr('workspace dev server'),
              'started_at': now(), 'updated_at': now(), 'url': url or old.get('url')}
     os.makedirs(progress_dir, exist_ok=True)
     tmp = f + '.tmp'
@@ -545,18 +546,18 @@ def dev_start(wid, cfg=None, board=None):
     ws = resolve(wid, cfg, board)
     d = _need_dir(ws)
     if not ws.get('repo'):
-        raise WorkspaceError('认不出这个工作区属于哪个仓库，没法找 dev 脚本')
+        raise WorkspaceError(tr('Cannot tell which repo this workspace belongs to, so its dev script cannot be found'))
     conf = S.repo_conf(cfg, ws['repo'])
     if not conf.get('dev_script'):
-        raise WorkspaceError(f"仓库 {ws['repo']} 没设 dev 脚本（设置 → 仓库）")
+        raise WorkspaceError(tr('Repo {v0} has no dev script (Settings → Repos)', v0=ws['repo']))
     port_env = conf['dev_port_env']
     if not S.ENV_RX.match(port_env) or S.reserved_env(port_env):
-        raise WorkspaceError(f'dev_port_env 不能用 {port_env}（系统保留的变量），请在 config.json 里换一个')
+        raise WorkspaceError(tr('dev_port_env cannot be {port_env} (a reserved variable); pick another one in config.json', port_env=port_env))
     from .dispatch import _child_env
     with _dev_lock(wid):
         cur = dev_state(store, wid)
         if cur['state'] in ('running', 'starting'):
-            raise WorkspaceError('dev 服务器已经在跑了', 409)
+            raise WorkspaceError(tr('The dev server is already running'), 409)
         port = free_port()
         env = _child_env(ws.get('run'))
         env.update({port_env: str(port), 'PORT': str(port), 'HOST': '127.0.0.1'})
@@ -566,7 +567,7 @@ def dev_start(wid, cfg=None, board=None):
         p = spawn(store, 'dev', script_argv(conf['dev_script']), d, log, env=env,
                   run_id=ws['run']['id'] if ws.get('run') else None, wid=wid, port=port, meta={'repo': ws['repo']})
     if p['state'] != 'running':
-        raise WorkspaceError('dev 服务器没起来：' + ' / '.join(R.log_tail(log, 2)), 500)
+        raise WorkspaceError(tr('The dev server did not start: ') + ' / '.join(R.log_tail(log, 2)), 500)
     ctx = {'ws': ws, 'dir': d, 'conf': conf, 'port': port}
     wait = float(S.ws_conf(cfg).get('dev_start_wait_s') or 20)
     host = _wait_port(p, port, wait)
@@ -576,7 +577,7 @@ def dev_start(wid, cfg=None, board=None):
         reap(store, cfg)
         cur = R.proc_get(store, p['id'])
         if cur['state'] != 'running':
-            raise WorkspaceError(f"dev 服务器退出了（退出码 {cur.get('exit')}）："
+            raise WorkspaceError(tr('The dev server exited (exit code {v0}): ', v0=cur.get('exit'))
                                  + ' / '.join(x for x in R.log_tail(log, 4) if not x.startswith('[agent-hub]')), 500)
         limit = float(S.ws_conf(cfg).get('dev_start_timeout_s') or 120)
         threading.Thread(target=_dev_watch, args=(cfg, p, ctx, limit), name='agent-hub-dev-' + wid,
@@ -617,9 +618,9 @@ def _dev_watch(cfg, p, ctx, limit):
                 reap(store, cfg)                          # exited: failed, error from its log
                 return
             if time.time() - float(cur.get('started_at') or time.time()) > limit:
-                _log(cur, f'{limit:g} 秒内没有监听端口，已停止')
+                _log(cur, tr('no port opened within {limit:g} s; stopped', limit=limit))
                 stop_process(store, cur, grace=2.0, final_state='timeout',
-                             note=json.dumps(dict(_note(cur), error=f"dev 服务器 {limit:g} 秒内没有监听端口 {ctx['port']}"),
+                             note=json.dumps(dict(_note(cur), error=tr('The dev server did not listen on port {v1} within {limit:g} s', limit=limit, v1=ctx['port'])),
                                              ensure_ascii=False))
                 return
             time.sleep(0.2)
@@ -638,12 +639,12 @@ def _dev_ready(store, p, ctx, host):
     try:
         preview = _register_live(progress, (ws.get('run') or {}).get('title') or ws['wid'])
     except Exception as e:      # the dev server runs; only the framable preview is missing
-        _log(p, f'登记实时预览失败：{type(e).__name__}: {e}')
+        _log(p, tr('Could not register the live preview: {v0}: {e}', v0=type(e).__name__, e=e))
     _write_live(progress, upstream, d, conf['dev_script'], p.get('pid'), url=preview)
     try:
         _ensure_proxy()
     except Exception as e:
-        _log(p, f'实时代理没起来：{type(e).__name__}: {e}')
+        _log(p, tr('The live proxy did not start: {v0}: {e}', v0=type(e).__name__, e=e))
     R.proc_update(store, p['id'], only_state='running',
                   note=json.dumps({'repo': ws['repo'], 'ready': True, 'host': host, 'preview_url': preview},
                                   ensure_ascii=False))
@@ -668,13 +669,13 @@ def open_argv(cfg, app, d):
     if app == 'editor':
         ed = S.resolve_editor(cfg)
         if not ed:
-            raise WorkspaceError('没设置编辑器，也没找到 JetBrains 的 idea 命令（设置 → 编辑器）')
+            raise WorkspaceError(tr('No editor set and no JetBrains idea command found (Settings → Editor)'))
         return [ed['value'], d] if ed['kind'] == 'command' else [_open_bin(), '-a', ed['value'], d]
     if app == 'terminal':
         return [_open_bin(), '-a', S.ws_conf(cfg).get('terminal_app') or 'Terminal', d]
     if app == 'finder':
         return [_open_bin(), '-a', 'Finder', d]
-    raise WorkspaceError('app 只能是 editor / terminal / finder')
+    raise WorkspaceError(tr('app can only be editor / terminal / finder'))
 
 
 def _open_bin():
@@ -689,9 +690,9 @@ def open_in(wid, app, cfg=None, board=None):
     try:
         r = subprocess.run(argv, capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL)
     except Exception as e:
-        raise WorkspaceError(f'打不开：{type(e).__name__}: {e}', 500)
+        raise WorkspaceError(tr('Cannot open: {v0}: {e}', v0=type(e).__name__, e=e), 500)
     if r.returncode != 0:
-        raise WorkspaceError(f'打不开（退出码 {r.returncode}）：{_last_line(r)}', 500)
+        raise WorkspaceError(tr('Cannot open (exit code {returncode}): {v1}', returncode=r.returncode, v1=_last_line(r)), 500)
     return {'opened': app, 'dir': d, 'argv': argv}
 
 
@@ -714,19 +715,19 @@ def patch_workspace(wid, body, cfg=None, board=None):
     cfg = cfg or _cfg()
     store = _store(cfg)
     if not isinstance(body, dict) or not body:
-        raise WorkspaceError('要改什么？可改 name / pinned / archived')
+        raise WorkspaceError(tr('What should change? name / pinned / archived can change'))
     upd = {}
     for k, v in body.items():
         if k == 'name':
             if v is not None and (not isinstance(v, str) or len(v.strip()) > 120):
-                raise WorkspaceError('名字要是不超过 120 字符的文字')
+                raise WorkspaceError(tr('The name must be text of at most 120 characters'))
             upd['name'] = (v or '').strip() or None
         elif k in ('pinned', 'archived'):
             if not isinstance(v, bool):
-                raise WorkspaceError(f'{k} 只能是 true / false')
+                raise WorkspaceError(tr('{k} can only be true / false', k=k))
             upd[k] = v
         else:
-            raise WorkspaceError(f'不能改 {k}（可改 name / pinned / archived）')
+            raise WorkspaceError(tr('Cannot change {k} (name / pinned / archived can change)', k=k))
     ws = resolve(wid, cfg, board)
     if ws.get('run'):
         R.update(store, ws['run']['id'], **{k: (int(v) if isinstance(v, bool) else v) for k, v in upd.items()})
@@ -742,7 +743,7 @@ def duplicate(wid, cfg=None, board=None, given_cfg=None):
     """A new run on the same issue with the same profile, budget, permission mode, repos and note."""
     cfg = cfg or _cfg()
     ws = resolve(wid, cfg, board)
-    run = _need_hub(ws, '复制')
+    run = _need_hub(ws, tr('copied'))
     from . import dispatch as D
     repos = [e['repo'] for e in run.get('repos') or []] or None
     new = D.start(run['issue_id'], run['profile'], budget_usd=run.get('budget_usd'),
@@ -762,10 +763,10 @@ def _merged(repo, branch, base):
 
 def remove_worktree(repo, wt, force=False):
     if not wt:
-        return {'ok': True, 'note': '没有 worktree'}
+        return {'ok': True, 'note': tr('No worktree')}
     if not os.path.exists(wt):
         _git(['worktree', 'prune'], repo)
-        return {'ok': True, 'note': 'worktree 已经不在了'}
+        return {'ok': True, 'note': tr('The worktree is gone')}
     r = _git(['worktree', 'remove'] + (['--force'] if force else []) + [wt], repo, timeout=120)
     if r.returncode != 0:
         return {'ok': False, 'note': _last_line(r)}
@@ -776,11 +777,11 @@ def delete_workspace(wid, confirm=False, force=False, cfg=None, board=None):
     """Stops the run and its processes, removes each worktree (`git worktree remove`, --force only with force) and
     deletes each branch only when it is merged into its base (or with force). The run row stays, marked deleted."""
     if not confirm:
-        raise WorkspaceError('删除要确认（confirm=1）')
+        raise WorkspaceError(tr('Deleting needs confirmation (confirm=1)'))
     cfg = cfg or _cfg()
     store = _store(cfg)
     ws = resolve(wid, cfg, board)
-    run = _need_hub(ws, '删除')
+    run = _need_hub(ws, tr('deleted'))
     from . import dispatch as D
     if run['state'] in R.ACTIVE:
         D.stop(run['id'], cfg=cfg)          # stops the agent first; its cleanup script then starts
@@ -802,13 +803,13 @@ def delete_workspace(wid, confirm=False, force=False, cfg=None, board=None):
         repo, wt, branch = e.get('path') or run.get('repo_path'), e.get('worktree'), e.get('branch')
         res = {'repo': e.get('repo'), 'worktree': wt, 'branch': branch}
         if not repo or not os.path.isdir(repo):
-            res.update(worktree_removed=False, branch_deleted=False, note='主仓库目录不在了')
+            res.update(worktree_removed=False, branch_deleted=False, note=tr('The main checkout directory is gone'))
             results.append(res)
             continue
         rm = remove_worktree(repo, wt, force=force)
         res['worktree_removed'] = rm['ok']
         if not rm['ok']:
-            res.update(branch_deleted=False, note=f"worktree 没删掉（有未提交的改动？加 force=1 强制）：{rm['note']}")
+            res.update(branch_deleted=False, note=tr('The worktree was not deleted (uncommitted changes? add force=1 to force): {v0}', v0=rm['note']))
             results.append(res)
             continue
         merged = _merged(repo, branch, e.get('base'))
@@ -820,7 +821,7 @@ def delete_workspace(wid, confirm=False, force=False, cfg=None, board=None):
             res['note'] = '' if r.returncode == 0 else _last_line(r)
         else:
             res['branch_deleted'] = False
-            res['note'] = f"分支 {branch} 还没合进 {e.get('base') or '基线'}，保留（force=1 才删）" if branch else ''
+            res['note'] = tr('Branch {branch} is not merged into {v1} yet; kept (force=1 deletes it)', branch=branch, v1=e.get('base') or tr('the base')) if branch else ''
         results.append(res)
     gone = all(r.get('worktree_removed') for r in results)
     if gone:

@@ -18,14 +18,15 @@ import time
 from . import docs as D
 from .doc_scan import found_text
 from .spaces import display_id
+from .i18n import N_, tr
 
 REFRESH_S = 30
 LIMIT = 30
 LIKE_READ_S = 1.5        # LIKE search over found docs reads their files (text not stored): at most this long
 PRIO = {'issue': 0, 'project': 1, 'doc': 2, 'pr': 3}
 ID_RX = re.compile(r'^[A-Za-z][A-Za-z0-9]{1,9}-\d{1,6}$')
-COLUMN_ZH = {'todo': '待办', 'attention': '等你', 'running': '在跑', 'review': '待合并', 'done': '已完成'}
-KIND_ZH = {'design': '设计稿', 'spec': '说明', 'report': '报告', 'note': '笔记'}
+COLUMN_ZH = {'todo': N_('To do'), 'attention': N_('Waiting on you'), 'running': N_('Active'), 'review': N_('To merge'), 'done': N_('Done')}
+KIND_ZH = {'design': N_('Design draft'), 'spec': N_('Spec'), 'report': N_('Report'), 'note': N_('Note')}
 
 
 def has_fts(store):
@@ -43,8 +44,8 @@ def rows_from_board(board, store, cfg):
         issue_title[i['id']] = i['title']
         p = projects.get(i.get('project_id'))
         hid = display_id(i)
-        sub = ' · '.join(x for x in (hid, (p['title'] if p else '未归类'), i.get('key') or '',
-                                     COLUMN_ZH.get(i.get('column'), '')) if x)
+        sub = ' · '.join(x for x in (hid, (p['title'] if p else tr('Unsorted')), i.get('key') or '',
+                                     tr(COLUMN_ZH.get(i.get('column'), ''))) if x)
         parts = [hid] + list(i.get('space_aliases') or []) + [i.get('key') or '', i.get('body') or '',
                                                               i.get('last_step') or '']
         parts += [tag_name[t] for t in i.get('tags') or [] if t in tag_name]
@@ -55,7 +56,7 @@ def rows_from_board(board, store, cfg):
         out.append(('issue', i['id'], i['title'] or '', sub, '\n'.join(x for x in parts if x), f"#/i/{i['id']}",
                     PRIO['issue']))
     for p in projects.values():
-        sub = ' · '.join(x for x in (p.get('key') or '', f"{p.get('issue_count', 0)} 个任务") if x)
+        sub = ' · '.join(x for x in (p.get('key') or '', tr('{v0} tasks', v0=p.get('issue_count', 0))) if x)
         out.append(('project', p['id'], p['title'] or '', sub, p.get('key') or '', f"#/p/{p['id']}", PRIO['project']))
     for url, (pr, iid) in prs.items():
         label = (pr.get('repo') or '').split('/')[-1]
@@ -72,7 +73,7 @@ def rows_from_board(board, store, cfg):
                 where.append(issue_title[t[6:]])
             elif t.startswith('project:') and t[8:] in projects:
                 where.append(projects[t[8:]]['title'])
-        sub = ' · '.join([KIND_ZH.get(d['kind'], d['kind'] or '')] + where[:2])
+        sub = ' · '.join([tr(KIND_ZH.get(d['kind'], d['kind'] or ''))] + where[:2])
         out.append(('doc', d['id'], d['title'] or '', sub, D.doc_text(d, cfg), f"#/d/{d['id']}", PRIO['doc']))
     return out
 
@@ -132,7 +133,7 @@ class Index:
         for r in rows:
             ids = (r['body'] or '').split('\n')
             if hid in ids:
-                return _result(r, hid if ids[0] == hid else f'旧编号 {hid}')
+                return _result(r, hid if ids[0] == hid else tr('old number {hid}', hid=hid))
         return None
 
     def _query(self, terms, limit):
@@ -220,7 +221,7 @@ def _doc_sub(typ, root, rel):
     import os
 
     from .doc_scan import TYPE_LABEL
-    return f"{TYPE_LABEL.get(typ, typ or '')} · {os.path.basename(root or '')}/{rel or ''}"
+    return f"{tr(TYPE_LABEL.get(typ, typ or ''))} · {os.path.basename(root or '')}/{rel or ''}"
 
 
 def _found_result(r, terms, text=None):

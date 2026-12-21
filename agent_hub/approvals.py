@@ -26,6 +26,7 @@ from . import config as C
 from .issue_meta import Conflict
 from .model import APPROVAL_STATES
 from .store import Missing, new_id
+from .i18n import N_, punct, tr
 
 DEFAULT_TIMEOUT_S = 900
 MAX_WAIT_S = 60
@@ -142,7 +143,7 @@ def expire_due(st, limit_s, now=None):
 
 
 def _expired_msg(limit_s):
-    return f'等了 {int(limit_s // 60)} 分钟没人批准' if limit_s >= 60 else f'等了 {int(limit_s)} 秒没人批准'
+    return tr('nobody approved within {v0} minutes', v0=int(limit_s // 60)) if limit_s >= 60 else tr('nobody approved within {v0} seconds', v0=int(limit_s))
 
 
 def pending(st, limit_s=None):
@@ -168,7 +169,7 @@ def remembered(st, run_id, tool) -> bool:
 def create(st, run_id, tool, inp, tool_use_id=None, requested_by=None, now=None):
     """A pending approval, or an approval allowed at once when the user said "always allow" for this tool and run."""
     if not isinstance(tool, str) or not tool.strip():
-        raise ValueError('缺少 tool_name')
+        raise ValueError(tr('tool_name is missing'))
     tool = tool.strip()
     run_id = (run_id or '').strip()
     now = now or time.time()
@@ -181,30 +182,30 @@ def create(st, run_id, tool, inp, tool_use_id=None, requested_by=None, now=None)
                   'remember, message, created_at, decided_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
                   (aid, run_id, tool, raw, summarize(tool, inp), (tool_use_id or '')[:200] or None,
                    requested_by or None, 'allowed' if auto else 'pending', 0,
-                   '本次运行已设为总是允许' if auto else None, now, now if auto else None))
+                   tr('this run is set to always allow') if auto else None, now, now if auto else None))
     if not auto:
         a = get(st, aid)
         ref = 'issue:' + a['issue_id'] if a['issue_id'] else ('run:' + run_id if run_id else 'approval:' + aid)
-        st.add_event('needs_attention', ref, f"等你批准 · {tool} {a['summary']}".strip(), dedupe=f'approval|{aid}', ts=now)
+        st.add_event('needs_attention', ref, tr('Waiting for your approval · {tool} {v1}', tool=tool, v1=a['summary']).strip(), dedupe=f'approval|{aid}', ts=now)
     st._bump()
     return get(st, aid)
 
 
 def decide(st, aid, decision, remember=False, message=None, now=None):
     if decision not in ('allow', 'deny'):
-        raise ValueError('decision 只能是 allow 或 deny')
+        raise ValueError(tr('decision can only be allow or deny'))
     if remember is not None and not isinstance(remember, bool):
-        raise ValueError('remember 只能是 true / false')
+        raise ValueError(tr('remember can only be true / false'))
     a = get(st, aid)
     if not a:
-        raise Missing(f'没有这个批准请求：{aid}')
+        raise Missing(tr('No such approval request: {aid}', aid=aid))
     if a['state'] != 'pending':
-        raise Conflict(f"这个请求已经处理过了（{STATE_ZH.get(a['state'], a['state'])}）")
+        raise Conflict(tr('This request was already handled ({v0})', v0=tr(STATE_ZH.get(a['state'], a['state']))))
     state = 'allowed' if decision == 'allow' else 'denied'
     cur = st.db.execute("UPDATE approval SET state=?, remember=?, message=?, decided_at=? WHERE id=? AND state='pending'",
                         (state, int(bool(remember) and state == 'allowed'), message or None, now or time.time(), aid))
     if not cur.rowcount:
-        raise Conflict('这个请求已经处理过了')
+        raise Conflict(tr('This request was already handled'))
     st._bump()
     return get(st, aid)
 
@@ -223,9 +224,9 @@ def cancel(st, aid, now=None):
     """The MCP client cancelled the approve call (notifications/cancelled): a pending approval becomes expired, which
     answers as a deny. A decided one is left as it is."""
     if not get(st, aid):
-        raise Missing(f'没有这个批准请求：{aid}')
-    cur = st.db.execute("UPDATE approval SET state='expired', message='请求已取消', decided_at=? WHERE id=? AND state='pending'",
-                        (now or time.time(), aid))
+        raise Missing(tr('No such approval request: {aid}', aid=aid))
+    cur = st.db.execute("UPDATE approval SET state='expired', message=?, decided_at=? WHERE id=? AND state='pending'",
+                        (tr('request cancelled'), now or time.time(), aid))
     if cur.rowcount:
         st._bump()
     return get(st, aid)
@@ -235,7 +236,7 @@ def wait(st, aid, wait_s, limit_s):
     """Blocks up to wait_s for a decision; marks the approval expired once limit_s passed since it was made."""
     a = get(st, aid)
     if not a:
-        raise Missing(f'没有这个批准请求：{aid}')
+        raise Missing(tr('No such approval request: {aid}', aid=aid))
     end = time.time() + max(0.0, min(float(wait_s), MAX_WAIT_S))
     while True:
         a = expire_if_due(st, get(st, aid), limit_s)
@@ -244,22 +245,22 @@ def wait(st, aid, wait_s, limit_s):
         time.sleep(POLL_S)
 
 
-STATE_ZH = {'pending': '等待中', 'allowed': '已允许', 'denied': '已拒绝', 'expired': '已过期'}
+STATE_ZH = {'pending': N_('pending'), 'allowed': N_('allowed'), 'denied': N_('denied'), 'expired': N_('expired')}
 assert set(STATE_ZH) == set(APPROVAL_STATES)
 
 
 def reply(a, inp):
     """The Claude Code permission-prompt-tool answer for a decided approval (a dict; reply_text() serialises it)."""
-    tool = (a or {}).get('tool') or '这个工具'
+    tool = (a or {}).get('tool') or tr('this tool')
     state = (a or {}).get('state')
     if state == 'allowed':
         return {'behavior': 'allow', 'updatedInput': inp if isinstance(inp, dict) else {}}
     if state == 'denied':
         why = (a.get('message') or '').strip()
-        return {'behavior': 'deny', 'message': f'用户拒绝了 {tool}' + (f'：{why}' if why else '')}
+        return {'behavior': 'deny', 'message': tr('The user denied {tool}', tool=tool) + (punct('colon') + why if why else '')}
     if state == 'expired':
-        return {'behavior': 'deny', 'message': f"{a.get('message') or '等太久没人批准'}，已拒绝 {tool}"}
-    return {'behavior': 'deny', 'message': f'没等到批准，已拒绝 {tool}'}
+        return {'behavior': 'deny', 'message': tr('{v0}; denied {tool}', v0=a.get('message') or tr('nobody approved in time'), tool=tool)}
+    return {'behavior': 'deny', 'message': tr('No approval came; denied {tool}', tool=tool)}
 
 
 def reply_text(a, inp):
@@ -292,19 +293,19 @@ def _budget(cfg, v):
     if v is None or v == '':
         return None                      # no budget = no limit
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
-        raise ValueError('budget_usd 要填数字（美元）')
+        raise ValueError(tr('budget_usd must be a number (dollars)'))
     mx = float(disp.get('max_budget_usd') or 20)
     if v <= 0 or v > mx:
-        raise ValueError(f'budget_usd 要在 0 到 {mx:g} 美元之间')
+        raise ValueError(tr('budget_usd must be between 0 and {mx:g} dollars', mx=mx))
     return round(float(v), 2)
 
 
 def request_run(st, cfg, issue_id, profile, budget_usd=None, note=None, requested_by=None, now=None):
     if not isinstance(issue_id, str) or not st.has_issue(issue_id):
-        raise Missing(f'没有这个任务：{issue_id}')
+        raise Missing(tr('No such task: {issue_id}', issue_id=issue_id))
     profiles = ((cfg or {}).get('dispatch') or {}).get('profiles') or {}
     if profile not in profiles:
-        raise ValueError(f'没有这个 agent 档位：{profile}（可选 ' + ' / '.join(profiles) + '）')
+        raise ValueError(tr('No such agent profile: {profile} (choose from ', profile=profile) + ' / '.join(profiles) + punct('rparen'))
     budget = _budget(cfg, budget_usd)
     now = now or time.time()
     rqid = new_id('rq_')
@@ -312,7 +313,7 @@ def request_run(st, cfg, issue_id, profile, budget_usd=None, note=None, requeste
                   "VALUES (?,?,?,?,?,?,'pending',?)", (rqid, issue_id, profile, budget, (note or '').strip() or None,
                                                        requested_by or None, now))
     label = (profiles.get(profile) or {}).get('label') or profile
-    st.add_event('needs_attention', 'issue:' + issue_id, '等你批准派发 · ' + label + ' · ' + (f'上限 ${float(budget):g}' if budget else '预算不限'),
+    st.add_event('needs_attention', 'issue:' + issue_id, tr('Waiting for you to approve a dispatch · ') + label + ' · ' + (tr('cap ${v0:g}', v0=float(budget)) if budget else tr('no budget cap')),
                  dedupe=f'runreq|{rqid}', ts=now)
     st._bump()
     return get_request(st, rqid)
@@ -321,9 +322,9 @@ def request_run(st, cfg, issue_id, profile, budget_usd=None, note=None, requeste
 def _need_pending(st, rqid):
     rq = get_request(st, rqid)
     if not rq:
-        raise Missing(f'没有这个派发申请：{rqid}')
+        raise Missing(tr('No such dispatch request: {rqid}', rqid=rqid))
     if rq['state'] != 'pending':
-        raise Conflict('这个派发申请已经处理过了')
+        raise Conflict(tr('This dispatch request was already handled'))
     return rq
 
 
@@ -336,7 +337,7 @@ def approve_request(st, cfg, rqid, dispatch, budget_usd=None, permission_mode=No
     budget = _budget(cfg, budget_usd if budget_usd is not None else rq['budget_usd'])
     cur = st.db.execute("UPDATE run_request SET state='approving' WHERE id=? AND state='pending'", (rqid,))
     if not cur.rowcount:
-        raise Conflict('这个派发申请已经在处理')
+        raise Conflict(tr('This dispatch request is already being handled'))
     try:
         run = dispatch.start(rq['issue_id'], rq['profile'], budget_usd=budget, permission_mode=permission_mode,
                              repo=None, note=rq.get('note'))
@@ -358,7 +359,7 @@ def reject_request(st, rqid, message=None):
     cur = st.db.execute("UPDATE run_request SET state='rejected', error=?, decided_at=? WHERE id=? AND state='pending'",
                         (message or None, time.time(), rqid))
     if not cur.rowcount:
-        raise Conflict('这个派发申请已经在处理')
+        raise Conflict(tr('This dispatch request is already being handled'))
     st._bump()
     return get_request(st, rqid)
 

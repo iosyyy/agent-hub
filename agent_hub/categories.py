@@ -13,12 +13,13 @@ Where a task's category comes from, first hit wins (`category_source` on the boa
 from __future__ import annotations
 
 import re
+from .i18n import N_, tr
 
 CATEGORIES = ('pm', 'design', 'data', 'backend', 'frontend', 'qa', 'ops', 'docs', 'research', 'bug', 'refactor',
               'security', 'misc')
-LABEL = {'pm': 'PM', 'design': '设计', 'data': '数据', 'backend': '后端', 'frontend': '前端', 'qa': '测试',
-         'ops': '运维', 'docs': '文档', 'research': '调研', 'bug': '修 bug', 'refactor': '重构', 'security': '安全',
-         'misc': '杂项'}
+LABEL = {'pm': 'PM', 'design': N_('Design'), 'data': N_('Data'), 'backend': N_('Backend'), 'frontend': N_('Frontend'), 'qa': N_('QA'),
+         'ops': N_('Ops'), 'docs': N_('Docs'), 'research': N_('Research'), 'bug': N_('Bug fix'), 'refactor': N_('Refactor'), 'security': N_('Security'),
+         'misc': N_('Misc')}
 SOURCES = ('user', 'agent', 'ai', 'title', 'repo', 'default')
 
 # title prefix words (lower case, inside [] or 【】) -> category
@@ -87,13 +88,18 @@ def parse(value):
     if v in CATEGORIES:
         return v
     for k, lab in LABEL.items():
-        if lab.lower() == v:
+        if v in (lab.lower(), tr(lab, lang_='zh').lower()):     # the label in either language
             return k
     if v in PREFIX:
         return PREFIX[v]
-    raise ValueError('category 只能是 ' + ' / '.join(f'{k}（{LABEL[k]}）' for k in CATEGORIES))
+    raise ValueError(tr('category can only be ') + menu())
 
 
 def menu():
-    """'pm（PM）/ design（设计）…' for prompts and errors."""
-    return ' / '.join(f'{k}（{LABEL[k]}）' for k in CATEGORIES)
+    """'pm (PM) / design (Design) …' for prompts and errors, labels in the interface language."""
+    return ' / '.join(tr('{k} ({label})', k=k, label=label(k)) for k in CATEGORIES)
+
+
+def label(cat):
+    """A category's label in the interface language."""
+    return tr(LABEL.get(cat, cat))

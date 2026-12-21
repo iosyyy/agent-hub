@@ -29,6 +29,7 @@ import urllib.error
 import urllib.request
 
 from . import collab as CL
+from .i18n import tr
 
 BUDGET_S = 2.0
 MAX_IN = 1 << 20
@@ -58,9 +59,9 @@ def beat_of(agent, event, p, now=None):
     if event == 'Notification':
         nt = str(p.get('notification_type') or '')
         if nt in WAIT_NOTIFICATIONS:
-            state, needs = 'waiting', str(p.get('message') or p.get('title') or '等你处理')[:200]
+            state, needs = 'waiting', str(p.get('message') or p.get('title') or tr('Needs you'))[:200]
     elif event == 'PermissionRequest':
-        needs = f"等你批准：{str(p.get('tool_name') or '工具')[:60]}"
+        needs = tr('Waiting for your approval: {v0}', v0=str(p.get('tool_name') or tr('tool'))[:60])
     b = {'session': sid, 'agent': agent if agent in CL.AGENTS else 'claude', 'event': event, 'state': state,
          'needs': needs, 'cwd': str(p.get('cwd') or ''), 'transcript': str(p.get('transcript_path') or ''),
          'model': str(p.get('model') or '') if isinstance(p.get('model'), str) else '', 'ts': now or time.time()}

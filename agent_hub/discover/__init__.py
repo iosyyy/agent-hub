@@ -10,13 +10,14 @@ from ..model import SourceHealth
 from . import claude_cli, codex, desktop, manual, progress
 from . import runs as hub_runs
 from . import chats
+from ..i18n import tr
 
 
 def _safe(name, fn, *a, **kw):
     try:
         return fn(*a, **kw)
     except Exception as e:   # an adapter bug must not take the board down
-        return [], SourceHealth(name, False, 0, f'{name} 读取出错：{type(e).__name__}')
+        return [], SourceHealth(name, False, 0, tr('{name} read error: {v1}', name=name, v1=type(e).__name__))
 
 
 def discover_all(cfg):
@@ -62,7 +63,7 @@ def discover_all(cfg):
         try:
             health.append(progress.attach(records, cfg))
         except Exception as e:
-            health.append(SourceHealth('progress', False, 0, f'进度页读取出错：{type(e).__name__}'))
+            health.append(SourceHealth('progress', False, 0, tr('Progress page read error: {v0}', v0=type(e).__name__)))
     for r in records:     # a hub run names its progress dir and attach() finds it again through the cwd
         r.progress_dirs = list(dict.fromkeys(r.progress_dirs))
     return records, health

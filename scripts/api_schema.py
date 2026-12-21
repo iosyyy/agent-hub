@@ -27,6 +27,7 @@ RunState = Literal["queued", "running", "done", "failed", "stopped", "awaiting_a
 DocKind = Literal["design", "spec", "report", "note"]
 StepStatus = Literal["RUNNING", "PASS", "FAIL", "DONE", "WARN", "PENDING", "INFO", "SKIP"]
 SkinName = Literal["board-v2", "material3"]
+LangName = Literal["en", "zh"]
 ChatExecutor = Literal["claude", "codex"]
 ApprovalState = Literal["pending", "allowed", "denied", "expired"]
 Category = Literal[CATEGORIES]
@@ -375,6 +376,8 @@ class UiCap(TypedDict):
     skin: SkinName
     skins: list[SkinName]
     wip: NotRequired[dict[str, int]]
+    lang: NotRequired[LangName]
+    langs: NotRequired[list[LangName]]
 
 
 class Capabilities(TypedDict):
@@ -444,6 +447,8 @@ class Board(TypedDict):
     """Configured spaces (even empty) in config order, then auto spaces by task count, then MISC when used."""
     wip: NotRequired[dict[str, int]]
     """Column WIP limits from settings ({column: max cards}); a column over its limit shows its header in red."""
+    lang: NotRequired[LangName]
+    """Interface language from config ui.lang (default en); the web app follows it."""
     _note: NotRequired[str]
 
 
@@ -1038,6 +1043,7 @@ EXPORTS = [
     "DocKind",
     "StepStatus",
     "SkinName",
+    "LangName",
     "ChatExecutor",
     "ApprovalState",
     "StateSource",

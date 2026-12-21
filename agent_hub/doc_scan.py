@@ -32,11 +32,12 @@ import time
 
 from . import docs as D
 from .discover import _util as U
+from .i18n import N_, tr
 
 DOC_EXTS = ('.md', '.html', '.htm', '.txt')
 SKIP_DIRS = {'node_modules', '__pycache__', 'bower_components'}
 DEFAULT_ROOTS = ['~/.claude/reports', '@progress', '@repos']
-TOKENS = {'@progress': '已知的进度页目录', '@repos': 'agent 工作过的仓库里的 docs/ 和 design/'}
+TOKENS = {'@progress': N_('Known progress page directories'), '@repos': N_('docs/ and design/ of the repos agents worked in')}
 REFRESH_S = 60.0
 TEXT_CAP = 30000                  # characters of text indexed per doc for search
 READ_CAP = 2 * 1024 * 1024        # bytes read for the title and text
@@ -47,10 +48,10 @@ READ_TOOLS = ('Read',)
 PATCH_RX = re.compile(r'^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+?)\s*$', re.M)
 
 # id, label, chip bg, chip fg (docs/design-d1.md)
-TYPES = [('prd', 'PRD', '#1c3329', '#7ee2b8'), ('meeting', '会议纪要', '#2a2440', '#b8acf6'),
-         ('codex_review', 'Codex 评审', '#3d2a1a', '#fea362'), ('report', '报告', '#1c2b41', '#85b8ff'),
-         ('design', '设计稿', '#3a1f2c', '#f797d2'), ('spec', '规格', '#2e2f32', '#cecfd2'),
-         ('progress', '进度页', '#13302f', '#6cc3e0')]
+TYPES = [('prd', 'PRD', '#1c3329', '#7ee2b8'), ('meeting', N_('Meeting notes'), '#2a2440', '#b8acf6'),
+         ('codex_review', N_('Codex reviews'), '#3d2a1a', '#fea362'), ('report', N_('Reports'), '#1c2b41', '#85b8ff'),
+         ('design', N_('Designs'), '#3a1f2c', '#f797d2'), ('spec', N_('Specs'), '#2e2f32', '#cecfd2'),
+         ('progress', N_('Progress pages'), '#13302f', '#6cc3e0')]
 TYPE_LABEL = {t[0]: t[1] for t in TYPES}
 PRD_RX = re.compile(r'(?<![a-z])prd(?![a-z])')
 SPEC_RX = re.compile(r'(^|/)(specs|plans)/')
@@ -112,7 +113,7 @@ _MD_H1 = re.compile(r'^\s{0,3}#\s+(.+?)\s*#*\s*$', re.M)
 _MD_H = re.compile(r'^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$', re.M)
 _HTML_TITLE = re.compile(r'<title[^>]*>(.*?)</title>', re.I | re.S)
 _HTML_H1 = re.compile(r'<h1[^>]*>(.*?)</h1>', re.I | re.S)
-GENERIC_TITLES = {'', 'document', 'untitled', 'index', 'page', 'live progress', '实时进度'}
+GENERIC_TITLES = {'', 'document', 'untitled', 'index', 'page', 'live progress', '实时进度'}   # generic titles in either language
 
 
 def _clean_title(s, n=200):
@@ -889,7 +890,7 @@ def sync_fts(store, texts=None):
                 continue
             _fts_delete(db, r['id'])
             if sig:
-                sub = f"{TYPE_LABEL.get(r['type'], r['type'])} · {os.path.basename(r['root'] or '')}/{r['rel']}"
+                sub = f"{tr(TYPE_LABEL.get(r['type'], r['type']))} · {os.path.basename(r['root'] or '')}/{r['rel']}"
                 text = texts[r['id']] if r['id'] in texts else found_text(r['path'], r['fmt'])
                 k = db.execute('INSERT INTO doc_fts_key(id) VALUES (?)', (r['id'],)).lastrowid
                 db.execute('INSERT INTO doc_fts(rowid, title, sub, body) VALUES (?,?,?,?)',

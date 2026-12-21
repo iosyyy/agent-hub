@@ -16,6 +16,7 @@ from .. import runs as R
 from ..model import SessionRecord, SourceHealth
 from ..store import Store
 from . import _util as U
+from ..i18n import punct, tr
 
 _stores = {}
 
@@ -72,7 +73,7 @@ def to_record(run, store=None) -> SessionRecord:
 def discover(cfg):
     st = store_for(cfg)
     if st is None:
-        return [], SourceHealth('hub-run', True, 0, '还没有派发过任务')
+        return [], SourceHealth('hub-run', True, 0, tr('No task dispatched yet'))
     now = U.now(cfg)
     window = U.window_s(cfg)
     out = []
@@ -85,5 +86,5 @@ def discover(cfg):
         out.append(to_record(run, st))
     running = sum(1 for r in out if r.state in ('running', 'waiting') and r.extra['run']['state'] == 'running')
     queued = sum(1 for r in out if r.extra['run']['state'] in ('queued', 'starting'))
-    note = f'派发的任务 {len(out)} 个（{running} 个在跑' + (f'，{queued} 个排队' if queued else '') + '）'
+    note = tr('{n_out} dispatched tasks ({running} running', n_out=len(out), running=running) + (tr(', {queued} queued', queued=queued) if queued else '') + punct('rparen')
     return out, SourceHealth('hub-run', True, len(out), note)

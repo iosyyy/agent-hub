@@ -45,6 +45,7 @@ import urllib.request
 
 from .. import __version__, config, legacy, live
 from ..legacy import listening, now
+from ..i18n import punct, tr
 
 BIN_HUB = os.path.join(config.REPO_DIR, 'bin', 'hub')
 INSTALL_ITEMS = ('agent_hub', 'bin', 'web', 'src', 'proxy', 'vendor', 'config', 'shim')
@@ -131,16 +132,16 @@ def cmd_ensure(a):
         new_build = v is not None and v.get('version') == __version__ and config.build_id() \
             and v.get('build') != config.build_id()
         if new_build and v.get('busy'):
-            print(f'已装了新构建 {config.build_id()}，但有任务或对话在跑，等它们结束后下次 ensure 再换', file=sys.stderr)
+            print(tr('A new build {v0} is installed, but tasks or conversations are running; the next ensure switches once they finish', v0=config.build_id()), file=sys.stderr)
         elif v is None or v.get('version') != __version__ or new_build:
-            what = '旧版统筹页' if v is None else f"agent-hub {v.get('version')} {v.get('build') or ''}".rstrip()
-            print(f'端口 {cfg.app_port} 上是{what}，换成 agent-hub {__version__} {config.build_id()}'.rstrip(),
+            what = tr('the old hub page') if v is None else f"agent-hub {v.get('version')} {v.get('build') or ''}".rstrip()
+            print(tr('Port {app_port} has {what}; switching to agent-hub {v2} {v3}', app_port=cfg.app_port, what=what, v2=__version__, v3=config.build_id()).rstrip(),
                   file=sys.stderr)
             if not stop_port(cfg.app_port):
-                sys.exit(f'ensure: 端口 {cfg.app_port} 停不掉，没有启动新版')
+                sys.exit(tr('ensure: port {app_port} cannot be stopped; the new version was not started', app_port=cfg.app_port))
     if not listening(cfg.app_port):
         if listening(cfg.content_port) and hub_version(cfg.app_port) is None:
-            print(f'注意：内容端口 {cfg.content_port} 已被占用', file=sys.stderr)
+            print(tr('Note: content port {content_port} is already in use', content_port=cfg.content_port), file=sys.stderr)
         start_server(cfg)
     live.ensure_proxy()
     print(cfg.app_url)
@@ -157,7 +158,7 @@ def cmd_serve(a):
 def cmd_register(a):
     cfg = config.get()
     if not a.id:
-        sys.exit('register: 需要 --id')
+        sys.exit(tr('register: needs --id'))
     with legacy.edit_registry() as items:
         old = next((i for i in items if i['id'] == a.id), {})
         items[:] = [i for i in items if i['id'] != a.id]
@@ -180,9 +181,9 @@ def cmd_register(a):
     it = next((i for i in legacy.load() if i['id'] == a.id), it)
     print(cfg.app_url + '#/' + a.id)
     if it.get('dir'):
-        print(f"固定实时地址 http://127.0.0.1:{it.get('live_port')}  ← 构建者启动页面后运行 hub.py live --dir {it['dir']} --upstream …")
+        print(tr('Fixed live address http://127.0.0.1:{v0}  ← once the builder starts its page, run hub.py live --dir {v1} --upstream …', v0=it.get('live_port'), v1=it['dir']))
     else:
-        print('已手动登记（没有进度目录）；再次 register 可更新 --note 和时间；去留用 keep / archive / release')
+        print(tr('Registered by hand (no progress directory); register again to refresh --note and the time; keep / archive / release decide whether it stays'))
 
 
 def cmd_unregister(a):
@@ -203,7 +204,7 @@ def cmd_item(a):
     with legacy.edit_registry() as items:
         it = next((i for i in items if i['id'] == a.id), None)
         if not it:
-            sys.exit(f'{a.cmd}: 没有这个登记项 {a.id}（对话用 --session-id）')
+            sys.exit(tr('{cmd}: no such entry {id} (use --session-id for conversations)', cmd=a.cmd, id=a.id))
         if a.cmd == 'owner':
             o = dict(it.get('owner') or {'session': it.get('session', '')})
             if a.session:
@@ -240,47 +241,47 @@ def _tool(name):
 def cmd_doctor(a):
     cfg = config.get()
     bad = []
-    rows = [('版本', f'{__version__}  {config.REPO_DIR}'),
-            ('数据目录', cfg.data_dir + ('' if os.path.isdir(cfg.data_dir) else '（不存在）')),
-            ('配置', cfg.config_path + ('' if os.path.isfile(cfg.config_path) else '（不存在，用默认值）'))]
-    for label, port in (('看板端口', cfg.app_port), ('内容端口', cfg.content_port)):
+    rows = [(tr('version'), f'{__version__}  {config.REPO_DIR}'),
+            (tr('data dir'), cfg.data_dir + ('' if os.path.isdir(cfg.data_dir) else tr(' (missing)'))),
+            (tr('config'), cfg.config_path + ('' if os.path.isfile(cfg.config_path) else tr(' (missing; defaults used)')))]
+    for label, port in ((tr('board port'), cfg.app_port), (tr('content port'), cfg.content_port)):
         if not listening(port):
-            rows.append((label, f'{port} 没有在跑（hub ensure 启动）'))
+            rows.append((label, tr('{port} is not running (hub ensure starts it)', port=port)))
             continue
-        v = hub_version(cfg.app_port) if label == '看板端口' else None
-        if label == '看板端口':
+        v = hub_version(cfg.app_port) if label == tr('board port') else None
+        if label == tr('board port'):
             if v is None:
-                rows.append((label, f'{port} 上是旧版统筹页（hub ensure 会替换）'))
+                rows.append((label, tr('{port} runs the old hub page (hub ensure replaces it)', port=port)))
             else:
                 rows.append((label, f"{port} agent-hub {v.get('version')} pid {v.get('pid')} {v.get('home')}"))
                 if v.get('version') != __version__:
-                    bad.append('看板端口上的版本和本副本不同')
+                    bad.append(tr('the version on the board port differs from this copy'))
         else:
-            rows.append((label, f'{port} 在跑'))
+            rows.append((label, tr('{port} running', port=port)))
     pid = live.proxy_pid()
-    rows.append(('实时代理', f'pid {pid}' if pid else '没有在跑（hub ensure 启动）'))
+    rows.append((tr('live proxy'), f'pid {pid}' if pid else tr('not running (hub ensure starts it)')))
     items = legacy.load()
-    rows.append(('登记项', f'{len(items)} 个，{sum(1 for i in items if i.get("live_port"))} 个有固定实时端口'))
+    rows.append((tr('entries'), tr('{n_items}, {v1} with a fixed live port', n_items=len(items), v1=sum(1 for i in items if i.get("live_port")))))
     missing = [i['id'] for i in items if i.get('dir') and not os.path.isdir(i['dir'])]
     if missing:
-        rows.append(('缺目录', '、'.join(missing)))
+        rows.append((tr('missing dir'), punct('list').join(missing)))
     sr = cfg.sessions_root
-    rows.append(('Desktop 会话', sr + ('' if os.path.isdir(sr) else '（不存在）')))
+    rows.append((tr('Desktop sessions'), sr + ('' if os.path.isdir(sr) else tr(' (missing)'))))
     for t in ('gh', 'node', 'lsof'):
         p = _tool(t)
-        rows.append((t, p or '找不到'))
+        rows.append((t, p or tr('not found')))
         if not p:
-            bad.append(f'找不到 {t}')
+            bad.append(tr('{t} not found', t=t))
     warn = _doctor_extras(cfg, rows)
     w = max(len(k) for k, _ in rows)
     for k, v in rows:
         print(f'{k.ljust(w)}  {v}')
     for x in warn:
-        print('提醒：' + x)
+        print(tr('Note: ') + x)
     if bad:
-        print('问题：' + '；'.join(bad))
+        print(tr('Problem: ') + punct('semi').join(bad))
         sys.exit(1)
-    print('结论：正常' + ('（有提醒，见上）' if warn else ''))
+    print(tr('Verdict: OK') + (tr(' (with notes, see above)') if warn else ''))
 
 
 def _settings_hooks(path):
@@ -303,9 +304,8 @@ def hook_warning(home):
     hooks = _settings_hooks(os.path.join(home, 'settings.json')) + _settings_hooks(os.path.join(home, 'settings.local.json'))
     if not hooks:
         return None
-    names = '；'.join(f'{what}（{os.path.basename(f)}）' for f, what in hooks)
-    return (f'有 {len(hooks)} 个 PermissionRequest 钩子：{names}。它们在 Agent Hub 的审批工具之前回答权限请求，'
-            '可能把审批模式里的工具调用直接拒掉。Agent Hub 不会改它们，要用审批模式请自己检查')
+    names = punct('semi').join(what + punct('lparen') + os.path.basename(f) + punct('rparen') for f, what in hooks)
+    return (tr("There are {n_hooks} PermissionRequest hooks: {names}. They answer permission requests before Agent Hub's approval tool and may refuse tool calls in approval mode outright. Agent Hub does not change them; check them yourself if you use approval mode", n_hooks=len(hooks), names=names))
 
 
 def _doctor_extras(cfg, rows):
@@ -319,10 +319,10 @@ def _doctor_extras(cfg, rows):
         installed = ''
     if v and installed:
         running = v.get('build') or ''
-        rows.append(('构建', f'在跑 {running or "?"}，已装 {installed}'))
+        rows.append((tr('build'), tr('running {v0}, installed {installed}', v0=running or "?", installed=installed)))
         if running and running != installed:
-            warn.append('在跑的不是最新装的构建；' + ('有执行在跑，空下来后' if v.get('busy') else '') +
-                        '下次 hub ensure 会换到新构建')
+            warn.append(tr('The running build is not the latest installed one; ') + (tr('runs are going; once idle, ') if v.get('busy') else '') +
+                        tr('the next hub ensure switches to the new build'))
     for ex in ('claude', 'codex'):
         p = shutil.which(ex)
         ver = ''
@@ -332,14 +332,14 @@ def _doctor_extras(cfg, rows):
                 ver = (r.stdout or r.stderr).strip().splitlines()[0][:40] if (r.stdout or r.stderr).strip() else ''
             except Exception:
                 ver = ''
-        rows.append((f'执行器 {ex}', f'{p} {ver}'.strip() if p else '没装（这一档派不出去）'))
+        rows.append((tr('executor {ex}', ex=ex), f'{p} {ver}'.strip() if p else tr('not installed (this profile cannot be dispatched)')))
     try:
         from .. import health
         from ..store import Store
         st = Store(os.path.join(cfg.data_dir, 'hub.db'))
         for ex, b in health.blocked(st).items():
             mins = int((time.time() - b['at']) / 60)
-            warn.append(f'{ex} 档暂不可用（{mins} 分钟前）：{b["reason"][:80]}；下次成功或 6 小时后自动恢复')
+            warn.append(tr('{ex} profile unavailable for now ({mins} minutes ago): {v2}; it comes back after the next success or after 6 hours', ex=ex, mins=mins, v2=b["reason"][:80]))
     except Exception:
         pass
     hw = hook_warning(os.path.expanduser('~/.claude'))
@@ -356,21 +356,21 @@ def build_web(dest_dir):
     """Builds packages/web (static export) and copies out/ to dest_dir/web-dist. Returns a Chinese note."""
     web = os.path.join(config.REPO_DIR, 'packages', 'web')
     if not os.path.isfile(os.path.join(web, 'package.json')):
-        return '没有 packages/web，装的是经典页面'
+        return tr('No packages/web; the classic page was installed')
     pnpm = shutil.which('pnpm')
     if not pnpm:
-        return '没找到 pnpm，跳过前端构建，装的是经典页面（装好 pnpm 后重跑 hub install）'
+        return tr('pnpm not found; skipped the front-end build and installed the classic page (install pnpm, then rerun hub install)')
     env = {**os.environ, 'NEXT_TELEMETRY_DISABLED': '1'}
     r = subprocess.run([pnpm, '--filter', '@agent-hub/web', 'build'], cwd=config.REPO_DIR, env=env,
                        capture_output=True, text=True, timeout=900)
     if r.returncode != 0:
         tail = (r.stdout + r.stderr).strip().splitlines()[-15:]
-        raise SystemExit('前端构建失败，没有安装：\n' + '\n'.join(tail))
+        raise SystemExit(tr('The front-end build failed; nothing installed:\n') + '\n'.join(tail))
     out = os.path.join(web, 'out')
     if not os.path.isfile(os.path.join(out, 'index.html')):
-        raise SystemExit('前端构建没有产出 packages/web/out/index.html，没有安装')
+        raise SystemExit(tr('The front-end build made no packages/web/out/index.html; nothing installed'))
     shutil.copytree(out, os.path.join(dest_dir, 'web-dist'))
-    return '前端已构建（Next.js 静态导出）'
+    return tr('Front end built (Next.js static export)')
 
 
 def set_skin(skin):
@@ -417,9 +417,9 @@ def cmd_install(a):
             prev = os.path.join(dest, 'web-dist')
             if os.path.isdir(prev):
                 shutil.copytree(prev, os.path.join(tmp, 'web-dist'), symlinks=True)
-                note = '跳过前端构建（--no-build），沿用已装的前端'
+                note = tr('Skipped the front-end build (--no-build); keeping the installed front end')
             else:
-                note = '跳过前端构建（--no-build），还没有已装的前端'
+                note = tr('Skipped the front-end build (--no-build); no front end installed yet')
         else:
             note = build_web(tmp)
     except BaseException:
@@ -443,7 +443,7 @@ def cmd_install(a):
     print(note)
     if getattr(a, 'skin', None):
         set_skin(a.skin)
-        print(f'界面：{a.skin}')
+        print(tr('Skin: {skin}', skin=a.skin))
     v = hub_version(config.get().app_port)
     if v and os.path.realpath(str(v.get('home') or '')).startswith(os.path.realpath(root) + os.sep):
         # the hub running from THIS install root moves to the new build now (or says it waits for running tasks);

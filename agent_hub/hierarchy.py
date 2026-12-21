@@ -21,14 +21,20 @@ from . import categories as K
 from . import issue_meta as M
 from .model import PRIORITIES
 from .store import Missing
+from .i18n import N_, tr
 
 STATUSES = ('todo', 'running', 'done')
-STATUS_LABEL = {'todo': '待办', 'running': '进行中', 'done': '完成'}
+STATUS_LABEL = {'todo': N_('To do'), 'running': N_('In progress'), 'done': N_('Complete')}
 DATE_RX = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 MAX_THEME = 40
 MAX_BODY = 4000
 MAX_TAGS = 6
-MISSING_LABEL = {'title': '标题', 'requirement': '需求', 'requirement_title': '需求名称', 'category': '类别', 'priority': '优先级', 'tags': '标签'}
+MISSING_LABEL = {'title': N_('title'), 'requirement': N_('requirement'), 'requirement_title': N_('requirement name'), 'category': N_('category'), 'priority': N_('priority'), 'tags': N_('tags')}
+
+
+def missing_text(keys):
+    """'title, category' (English) or '标题、类别' (Chinese) for the given MISSING_LABEL keys."""
+    return tr(', ').join(tr(MISSING_LABEL[k]) for k in keys)
 RID_RX = re.compile(r'^([A-Za-z][A-Za-z0-9]{0,9})-[Rr](\d+)$')
 
 
@@ -79,7 +85,7 @@ def set_project_meta(st, pid, **f):
     """Any of theme / body / status / priority / eta, set by the user (the page). A key absent is left alone; None
     clears (status None = derived from the tasks; theme None = no theme, still manual). Raises Missing / ValueError."""
     if not st.has_project(pid):
-        raise Missing(f'没有这个需求：{pid}')
+        raise Missing(tr('No such requirement: {pid}', pid=pid))
     sets = {}
     if 'theme' in f:
         t = ' '.join(str(f['theme'] or '').split())[:MAX_THEME] or None
@@ -87,22 +93,22 @@ def set_project_meta(st, pid, **f):
     if 'body' in f:
         b = f['body']
         if b is not None and not isinstance(b, str):
-            raise ValueError('body 要是文字')
+            raise ValueError(tr('body must be text'))
         if b and len(b) > MAX_BODY:
-            raise ValueError(f'描述太长（上限 {MAX_BODY} 字）')
+            raise ValueError(tr('The description is too long (at most {MAX_BODY} characters)', MAX_BODY=MAX_BODY))
         sets['body'] = (b or '').strip() or None
     if 'status' in f:
         if f['status'] is not None and f['status'] not in STATUSES:
-            raise ValueError('status 只能是 ' + ' / '.join(STATUSES) + ' 或 null（跟随任务）')
+            raise ValueError(tr('status can only be ') + ' / '.join(STATUSES) + tr(' or null (follow the tasks)'))
         sets['status'] = f['status']
     if 'priority' in f:
         if f['priority'] is not None and f['priority'] not in PRIORITIES:
-            raise ValueError('priority 只能是 ' + ' / '.join(PRIORITIES) + ' 或 null')
+            raise ValueError(tr('priority can only be ') + ' / '.join(PRIORITIES) + tr(' or null'))
         sets['priority'] = f['priority']
     if 'eta' in f:
         sets['eta'] = _eta(f['eta'])
     if not sets:
-        raise ValueError('没有要改的字段（theme / body / status / priority / eta）')
+        raise ValueError(tr('Nothing to change (theme / body / status / priority / eta)'))
     import json
     if 'eta' in sets:
         sets['eta'] = json.dumps(sets['eta'], ensure_ascii=False) if sets['eta'] else None
@@ -116,18 +122,18 @@ def _eta(v):
     if v is None:
         return {}
     if not isinstance(v, dict):
-        raise ValueError('eta 要写成 {类别: "YYYY-MM-DD"}')
+        raise ValueError(tr('Write eta as {category: "YYYY-MM-DD"}'))
     out = {}
     for k, d in v.items():
         cat = K.parse(k)
         if d in (None, ''):
             continue
         if not isinstance(d, str) or not DATE_RX.match(d):
-            raise ValueError('日期要写成 YYYY-MM-DD')
+            raise ValueError(tr('Write dates as YYYY-MM-DD'))
         try:
             time.strptime(d, '%Y-%m-%d')
         except ValueError:
-            raise ValueError(f'没有这一天：{d}') from None
+            raise ValueError(tr('No such day: {d}', d=d)) from None
         out[cat] = d
     return out
 
@@ -154,29 +160,29 @@ def agent_meta(st, iid, category=None, priority=None, tags=None, title=None, req
     ValueError."""
     M._need_issue(st, iid)
     if category is None and priority is None and tags is None and title is None and requirement_title is None:
-        raise ValueError('要给 title、requirement_title、category、priority、tags 里至少一个')
+        raise ValueError(tr('Give at least one of title, requirement_title, category, priority, tags'))
     if title is not None:
         if not isinstance(title, str) or not ' '.join(title.split()):
-            raise ValueError('title 不能为空')
+            raise ValueError(tr('title cannot be empty'))
         title = ' '.join(title.split())
         if len(title) > MAX_TITLE:
-            raise ValueError(f'title 太长（上限 {MAX_TITLE} 字）')
+            raise ValueError(tr('title is too long (at most {MAX_TITLE} characters)', MAX_TITLE=MAX_TITLE))
     cat = K.parse(category) if category is not None else None
     if priority is not None and priority not in PRIORITIES:
-        raise ValueError('priority 只能是 ' + ' / '.join(PRIORITIES))
+        raise ValueError(tr('priority can only be ') + ' / '.join(PRIORITIES))
     names = None
     if tags is not None:
         if isinstance(tags, str):
             tags = [x for x in re.split(r'[,，、]', tags)]
         if not isinstance(tags, list) or not all(isinstance(t, str) for t in tags):
-            raise ValueError('tags 要是标签名的列表')
+            raise ValueError(tr('tags must be a list of tag names'))
         names = list(dict.fromkeys(' '.join(t.split()) for t in tags if t and t.strip()))[:MAX_TAGS]
     own = M.owner(st, iid)
     done, kept = [], []
     req_name = None
     if requirement_title is not None:
         if not project_id:
-            raise ValueError('这个任务还没有归到需求：先用 link_requirement 归类（新需求直接起名）')
+            raise ValueError(tr('This task is not under a requirement yet: file it with link_requirement first (a new requirement just needs a name)'))
         changed, req_name = agent_requirement_title(st, project_id, requirement_title)
         (done if changed else kept).append('requirement_title')
     if title is not None:
@@ -227,7 +233,7 @@ def agent_meta(st, iid, category=None, priority=None, tags=None, title=None, req
     return {'issue_id': iid, 'set': done, 'kept': kept, 'title': r['title'] or '', 'category': r['category'],
             'priority': r['priority'],
             'tags': tag_names, **({'requirement_title': req_name} if req_name is not None else {}),
-            **({'note': '用户手动设过的保留不改：' + '、'.join(MISSING_LABEL[k] for k in kept)} if kept else {})}
+            **({'note': tr('Kept because the user set them by hand: ') + missing_text(kept)} if kept else {})}
 
 
 def requirement_untitled(st, pid):
@@ -242,13 +248,13 @@ def agent_requirement_title(st, pid, title):
     """An agent names the requirement its task is in. A name the user set by hand (title_by 'user', or a manual title
     from before title_by existed) is kept; the agent may rename one it named itself. Returns (set, kept, name)."""
     if not isinstance(title, str) or not ' '.join(title.split()):
-        raise ValueError('requirement_title 不能为空')
+        raise ValueError(tr('requirement_title cannot be empty'))
     title = ' '.join(title.split())
     if len(title) > MAX_TITLE:
-        raise ValueError(f'requirement_title 太长（上限 {MAX_TITLE} 字）')
+        raise ValueError(tr('requirement_title is too long (at most {MAX_TITLE} characters)', MAX_TITLE=MAX_TITLE))
     r = st.db.execute('SELECT title, title_manual, title_by FROM project WHERE id=?', (pid,)).fetchone()
     if r is None:
-        raise Missing(f'没有这个需求：{pid}')
+        raise Missing(tr('No such requirement: {pid}', pid=pid))
     if r['title_by'] == 'user' or (r['title_manual'] and r['title_by'] != 'agent'):
         return False, r['title_manual'] or r['title'] or ''
     st.db.execute('UPDATE project SET title_manual=?, title_by=? WHERE id=?', (title, 'agent', pid))

@@ -21,6 +21,7 @@ import re
 import time
 
 from .store import Missing
+from .i18n import N_, tr
 
 LIVE_S = 600                       # a beat or a self-reported state counts for 10 minutes
 AGENTS = ('claude', 'codex')
@@ -28,7 +29,7 @@ STATES = ('running', 'waiting', 'idle', 'done')
 MAX_TEXT = 300
 MAX_TITLE = 120
 PREFIXES = ('desktop:', 'claude-cli:', 'codex:', 'hub-run:', 'session:')
-CLAIM_EVIDENCE = '由 agent 自己声明'
+CLAIM_EVIDENCE = N_('declared by the agent itself')
 
 
 class ClaimConflict(Exception):
@@ -80,7 +81,7 @@ def record_beat(st, b, now=None):
     prompt_excerpt?}. A state of None keeps the previous one (events that say nothing about it)."""
     sid = norm_session(b.get('session'))
     if not sid:
-        raise ValueError('心跳缺少 session')
+        raise ValueError(tr('The heartbeat has no session'))
     agent = b.get('agent') if b.get('agent') in AGENTS else 'claude'
     ts = float(b.get('ts') or now or time.time())
     state = b.get('state') if b.get('state') in STATES else None
@@ -130,7 +131,7 @@ def resolve_issue(st, ref):
     """'HUB-1' (current or older number of a task), or an issue id -> issue id. Raises Missing."""
     ref = (ref or '').strip()
     if not ref:
-        raise Missing('没给任务')
+        raise Missing(tr('No task given'))
     if '-' in ref and not ref.startswith('i_'):
         space, _, seq = ref.rpartition('-')
         if seq.isdigit():
@@ -139,7 +140,7 @@ def resolve_issue(st, ref):
                 return r['issue_id']
     if st.has_issue(ref):
         return ref
-    raise Missing(f'看板上没有这个任务：{ref}')
+    raise Missing(tr('No such task on the board: {ref}', ref=ref))
 
 
 def issue_label(st, iid):
@@ -187,7 +188,7 @@ def _projects(st):
 
 
 def project_title(p):
-    return p.get('title_manual') or p.get('title') or '未命名需求'
+    return p.get('title_manual') or p.get('title') or tr('Untitled requirement')
 
 
 def project_space(st, pid):
@@ -202,7 +203,7 @@ def resolve_project(st, ref, space=''):
     `space` first, then a non-archived one). Raises Missing."""
     ref = ' '.join((ref or '').split())
     if not ref:
-        raise Missing('没给需求')
+        raise Missing(tr('No requirement given'))
     ps = _projects(st)
     for p in ps:
         if p['id'] == ref:
@@ -216,7 +217,7 @@ def resolve_project(st, ref, space=''):
     if not hits:
         hits = [p for p in ps if project_title(p).strip().lower() == low]
     if not hits:
-        raise Missing(f'没有这个需求：{ref}（可以用 new_requirement 新建）')
+        raise Missing(tr('No such requirement: {ref} (new_requirement creates one)', ref=ref))
     hits.sort(key=lambda p: (bool(space) and project_space(st, p['id']) != space, bool(p.get('archived'))))
     return hits[0]['id']
 
@@ -294,11 +295,11 @@ def claim(st, session, issue=None, requirement=None, new_requirement=None, theme
     now = now or time.time()
     sid = norm_session(session)
     if not sid:
-        raise ValueError('不知道是哪个对话：请给 --session（或在 Claude Code / Codex 里运行）')
+        raise ValueError(tr('Which conversation is this? Give --session (or run it inside Claude Code / Codex)'))
     if not (issue or requirement or new_requirement):
-        raise ValueError('要声明任务（issue）或需求（requirement / new_requirement）')
+        raise ValueError(tr('Declare a task (issue) or a requirement (requirement / new_requirement)'))
     if requirement and new_requirement:
-        raise ValueError('requirement 和 new_requirement 只能给一个')
+        raise ValueError(tr('Give only one of requirement and new_requirement'))
     fields = {}
     iid = ''
     if issue:
@@ -306,20 +307,19 @@ def claim(st, session, issue=None, requirement=None, new_requirement=None, theme
         h = holder_of(st, iid, sid, now)
         if h and not force:
             lab = issue_label(st, iid) or iid
-            raise ClaimConflict(f'{lab} 已被另一个在跑的对话认领：{h["agent"] or "agent"} {h["session"]}'
-                                f'（{_ago(now - (h["claimed_at"] or now))}）。确实要接手就加 --force / force', h)
+            raise ClaimConflict(tr('{lab} is claimed by another running conversation: {v1} {v2} ({v3}). To take it over anyway, add --force / force', lab=lab, v1=h["agent"] or "agent", v2=h["session"], v3=_ago(now - (h["claimed_at"] or now))), h)
         fields.update(issue_id=iid, claimed_at=now, forced=int(bool(h and force)))
     space = issue_space(st, iid or session_issue(st, sid))
     theme = ' '.join((theme or '').split())[:40] or None
     if new_requirement:
         title = ' '.join(new_requirement.split())[:MAX_TITLE]
         if not title:
-            raise ValueError('新需求的标题不能为空')
+            raise ValueError(tr("The new requirement's title cannot be empty"))
         try:
             pid = resolve_project(st, title, space)       # the same title in this space: reuse, do not duplicate
         except Missing:
             pid = st.create_project(title, now=now)
-            st.db.execute("UPDATE project SET evidence='由 agent 新建' WHERE id=?", (pid,))
+            st.db.execute('UPDATE project SET evidence=? WHERE id=?', (tr('created by an agent'), pid))
         fields['project_id'] = pid
     elif requirement:
         fields['project_id'] = resolve_project(st, requirement, space)
@@ -337,22 +337,20 @@ def claim(st, session, issue=None, requirement=None, new_requirement=None, theme
     out = claim_json(st, row)
     notes = []
     if iid and untitled(st, iid):
-        notes.append(TITLE_ASK.format(task=out['issue_key'] or iid))
+        notes.append(tr(TITLE_ASK).format(task=out['issue_key'] or iid))
     from . import hierarchy as H
     pid = out.get('requirement_id') or (task_project(st, sid, iid) if iid else None)
     if pid and H.requirement_untitled(st, pid):
-        notes.append(REQ_TITLE_ASK.format(task=out['issue_key'] or iid or ''))
+        notes.append(tr(REQ_TITLE_ASK).format(task=out['issue_key'] or iid or ''))
     if notes:
         out['note'] = ''.join(notes)
     return out
 
 
-TITLE_ASK = ('这个任务还没有标题：读完说明后先用 set_meta 给它起一个简短中文标题（task={task}，title=<不超过 20 字>；'
-             '或 hub meta --task {task} --title "<标题>"），再开始干活。')
+TITLE_ASK = (N_('This task has no title yet: after reading the description, first give it a short title with set_meta (task={task}, title=<at most 20 characters>; or hub meta --task {task} --title "<title>"), then start the work.'))
 
 
-REQ_TITLE_ASK = ('这个任务所在的需求还没有名字：读懂这件事要做什么后，用 set_meta 的 requirement_title 给它起一个简短中文名称'
-                 '（或 hub meta --task {task} --requirement-title "<名称>"）；用户起过的名字不会被改。')
+REQ_TITLE_ASK = (N_('The requirement this task belongs to has no name yet: once you understand what it is about, give it a short name with set_meta\'s requirement_title (or hub meta --task {task} --requirement-title "<name>"); a name the user gave is never changed.'))
 
 
 def untitled(st, iid):
@@ -370,15 +368,15 @@ def parse_progress(v):
         return None
     m = PROGRESS_RX.match(str(v))
     if not m:
-        raise ValueError('progress 写百分比（如 60）或步数（如 3/5）')
+        raise ValueError(tr('progress is a percentage (like 60) or steps (like 3/5)'))
     if m.group(1) is not None:
         n = int(m.group(1))
         if n > 100:
-            raise ValueError('百分比在 0–100 之间')
+            raise ValueError(tr('The percentage is between 0 and 100'))
         return str(n)
     a, b = int(m.group(2)), int(m.group(3))
     if b == 0 or a > b:
-        raise ValueError('步数写成 已完成/总数，比如 3/5')
+        raise ValueError(tr('Write steps as done/total, like 3/5'))
     return f'{a}/{b}'
 
 
@@ -386,13 +384,13 @@ def set_status(st, session, text, state=None, agent='', now=None, progress=None)
     now = now or time.time()
     sid = norm_session(session)
     if not sid:
-        raise ValueError('不知道是哪个对话：请给 --session')
+        raise ValueError(tr('Which conversation is this? Give --session'))
     text = ' '.join((text or '').split())[:MAX_TEXT]
     prog = parse_progress(progress)
     if not text and not state and prog is None:
-        raise ValueError('要给 text（一句中文）、state 或 progress')
+        raise ValueError(tr('Give text (one sentence), state or progress'))
     if state and state not in ('running', 'waiting', 'done'):
-        raise ValueError('state 只能是 running / waiting / done')
+        raise ValueError(tr('state can only be running / waiting / done'))
     f = {}
     if prog is not None:
         f['progress'] = prog
@@ -415,7 +413,7 @@ def my_issue(st, session, task=None):
     c = st.db.execute('SELECT issue_id FROM agent_claim WHERE session=?', (sid,)).fetchone() if sid else None
     iid = (c['issue_id'] if c else '') or session_issue(st, sid)
     if not iid:
-        raise Missing('看板上还没有这个对话的任务（等看板下一次刷新，或给 task=HUB-1）')
+        raise Missing(tr('The board has no task for this conversation yet (wait for the next board refresh, or give task=HUB-1)'))
     return iid
 
 
@@ -424,7 +422,7 @@ def set_meta(st, session, task=None, category=None, priority=None, tags=None, ti
     (agent_hub.hierarchy.agent_meta: the user's own choices are kept). Returns that reply plus issue_key."""
     from . import hierarchy as H
     if not norm_session(session) and not task:
-        raise ValueError('不知道是哪个对话：请给 --session（或 task）')
+        raise ValueError(tr('Which conversation is this? Give --session (or task)'))
     iid = my_issue(st, session, task)
     pid = task_project(st, session, iid) if requirement_title is not None else None
     out = H.agent_meta(st, iid, category=category, priority=priority, tags=tags, title=title,
@@ -466,7 +464,7 @@ def claim_json(st, row):
 
 def _ago(s):
     s = max(0, int(s))
-    return '刚刚' if s < 60 else f'{s // 60} 分钟前' if s < 3600 else f'{s // 3600} 小时前'
+    return tr('just now') if s < 60 else tr('{v0} min ago', v0=s // 60) if s < 3600 else tr('{v0} h ago', v0=s // 3600)
 
 
 # ---------------------------------------------------------------- board
@@ -557,7 +555,7 @@ def apply_claims(g, records, st, user_manual=None):
                     continue                          # the task is gone: the claim stays, shown as stale
                 issues[tid] = {'id': tid, 'key': '', 'title': seed.get('title') or tid,
                                'project_id': seed.get('project_id'), 'anchor': k, 'members': [],
-                               'membership': {'source': 'agent', 'evidence': CLAIM_EVIDENCE, 'locked': False}}
+                               'membership': {'source': 'agent', 'evidence': tr(CLAIM_EVIDENCE), 'locked': False}}
             old = issues.get(cur)
             if old is not None and k in old['members']:
                 old['members'].remove(k)
@@ -572,9 +570,9 @@ def apply_claims(g, records, st, user_manual=None):
         it = issues.get(cur)
         if pid and it is not None and (it.get('membership') or {}).get('source') != 'manual':
             it['project_id'] = pid
-            it['membership'] = {'source': 'agent', 'evidence': CLAIM_EVIDENCE + '：归入需求', 'locked': False}
+            it['membership'] = {'source': 'agent', 'evidence': CLAIM_EVIDENCE + tr(': filed under requirement'), 'locked': False}
         elif tid and it is not None and (it.get('membership') or {}).get('source') not in ('manual', 'ticket'):
-            it['membership'] = {**it['membership'], 'evidence': CLAIM_EVIDENCE + '：认领任务'}
+            it['membership'] = {**it['membership'], 'evidence': CLAIM_EVIDENCE + tr(': claimed task')}
 
 
 def attach(issues, records, st, now=None):

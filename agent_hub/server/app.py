@@ -25,6 +25,7 @@ from .. import __version__, config, events, legacy
 from . import plugins as P
 from . import writes as W
 from .base import Base
+from ..i18n import tr
 
 MAX_BODY = 256 * 1024
 UPLOAD_MAX = 15 * 1024 * 1024        # POST /api/v2/uploads: a 10 MB image as base64 plus JSON
@@ -170,6 +171,8 @@ class App(Base):
             head = re.sub(rb'(<html[^>]*\sdata-skin=")[^"]*(")', rb'\g<1>' + sk + rb'\g<2>', head, count=1)
         else:
             head = head.replace(b'<html', b'<html data-skin="' + sk + b'"', 1)
+        from .base import stamp_lang
+        head = stamp_lang(head)
         if b'name="agent-hub-token"' not in head:
             try:
                 from .. import approvals
@@ -201,7 +204,7 @@ class App(Base):
         except W.WriteError as e:
             return self.send_json({'ok': False, 'error': e.msg}, e.status)
         except Exception as e:                       # a bug must not hang the request
-            return self.send_json({'ok': False, 'error': f'服务器出错：{type(e).__name__}'}, 500)
+            return self.send_json({'ok': False, 'error': tr('Server error: {v0}', v0=type(e).__name__)}, 500)
         finally:
             if write:
                 W.invalidate()
@@ -227,14 +230,14 @@ class App(Base):
         reqctx.set_headers(self.headers)
         self._head = False
         if not host_ok(self.headers, self.port):
-            return self.fail(403, '禁止访问：Host 不在白名单内')
+            return self.fail(403, tr('Forbidden: the Host is not on the allow list'))
         path = urllib.parse.urlparse(self.path).path
         if not path.startswith('/api/v2/'):
             return self.fail(405)
         if self.headers.get('X-Agent-Hub') != '1':
-            return self.error(403, '禁止写入：缺少请求头 X-Agent-Hub: 1')
+            return self.error(403, tr('Write refused: the X-Agent-Hub: 1 header is missing'))
         if not self.origin_ok():
-            return self.error(403, '禁止写入：来源（Origin）不是本看板')
+            return self.error(403, tr('Write refused: the Origin is not this board'))
         hit = None
         for meth, rx, fn in list(WRITE_ROUTES) + P.write_routes():
             m = rx.match(path)
@@ -244,12 +247,12 @@ class App(Base):
                     break
                 hit = hit or 'method'
         if hit is None:
-            return self.error(404, '没有这个接口')
+            return self.error(404, tr('No such endpoint'))
         if hit == 'method':
-            return self.error(405, '这个接口不支持 ' + method)
+            return self.error(405, tr('This endpoint does not support ') + method)
         if 'chunked' in (self.headers.get('Transfer-Encoding') or '').lower():
             self.close_connection = True
-            return self.error(400, '请求要带 Content-Length')
+            return self.error(400, tr('The request needs a Content-Length'))
         try:
             n = int(self.headers.get('Content-Length') or 0)
         except ValueError:
@@ -264,15 +267,15 @@ class App(Base):
                     if not chunk:
                         break
                     left -= len(chunk)
-            return self.error(400, ('请求太大（上限 15 MB）' if limit == UPLOAD_MAX else '请求太大（上限 256 KB）')
-                              if n > limit else 'Content-Length 不对')
+            return self.error(400, (tr('Request too large (at most 15 MB)') if limit == UPLOAD_MAX else tr('Request too large (at most 256 KB)'))
+                              if n > limit else tr('Bad Content-Length'))
         raw = self.rfile.read(n) if n else b''
         try:
             body = json.loads(raw.decode('utf-8')) if raw.strip() else {}
         except (UnicodeDecodeError, ValueError):
-            return self.error(400, '请求体不是合法的 JSON')
+            return self.error(400, tr('The request body is not valid JSON'))
         if not isinstance(body, dict):
-            return self.error(400, '请求体必须是 JSON 对象')
+            return self.error(400, tr('The request body must be a JSON object'))
         m, fn = hit
         if method == 'DELETE':                       # DELETE …?confirm=1&force=1: query values fill missing body keys
             for k, v in self.query().items():

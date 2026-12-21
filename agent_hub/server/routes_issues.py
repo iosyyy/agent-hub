@@ -44,6 +44,7 @@ from ..issue_meta import Conflict
 from ..model import COLUMNS, PRIORITIES
 from ..store import Missing
 from . import writes as W
+from ..i18n import tr
 
 PROGRESS_STATUSES = ('RUNNING', 'PASS', 'FAIL', 'DONE', 'PENDING')
 MAX_TEXT = 4000
@@ -76,14 +77,14 @@ def need_mcp():
     X-Agent-Hub-Caller: mcp. A marker against mistakes (a browser tab, an agent's stray curl), not a security
     boundary: any local process can send the header."""
     if (request_headers().get(CALLER_HEADER) or '').strip().lower() != 'mcp':
-        raise W.WriteError(403, '这个接口只给 Agent Hub 的 MCP 服务用（缺少请求头 X-Agent-Hub-Caller: mcp）')
+        raise W.WriteError(403, tr("This endpoint is only for Agent Hub's MCP server (the X-Agent-Hub-Caller: mcp header is missing)"))
 
 
 def need_token():
     """Decisions (allow / deny a tool, approve / reject a run request) need the per-process token the server puts
     in the board page (meta agent-hub-token), sent back as X-Agent-Hub-Token. The MCP server never has it."""
     if not A.token_ok(request_headers().get(A.TOKEN_HEADER)):
-        raise W.WriteError(403, '需要看板页面里的确认令牌才能批准（agent 不能替你批准）')
+        raise W.WriteError(403, tr('Approving needs the confirmation token from the board page (an agent cannot approve for you)'))
 
 
 def _finite_budget(b):
@@ -91,7 +92,7 @@ def _finite_budget(b):
     if v is None:
         return None
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v <= 0 or v > 1000:
-        raise W.WriteError(400, 'budget_usd 必须是 0 到 1000 之间的数字')
+        raise W.WriteError(400, tr('budget_usd must be a number from 0 to 1000'))
     return float(v)
 
 
@@ -129,7 +130,7 @@ def tag_create(m, b):
 
 def tag_patch(m, b):
     if 'name' not in b and 'color' not in b:
-        raise W.WriteError(400, '没有要改的字段（name / color）')
+        raise W.WriteError(400, tr('Nothing to change (name / color)'))
     return {'tag': _wrap(M.update_tag, _st(), m.group(1), name=b.get('name'), color=b.get('color'))}
 
 
@@ -154,19 +155,19 @@ def issue_meta(m, b):
     W._need_issue(st, iid)
     keys = [k for k in ('priority', 'tags', 'parent_id', 'category', 'estimate') if k in b]
     if not keys:
-        raise W.WriteError(400, '没有要改的字段（priority / tags / parent_id / category / estimate）')
+        raise W.WriteError(400, tr('Nothing to change (priority / tags / parent_id / category / estimate)'))
     if 'priority' in b and b['priority'] is not None and b['priority'] not in PRIORITIES:
-        raise W.WriteError(400, 'priority 只能是 ' + ' / '.join(PRIORITIES) + ' 或 null')
+        raise W.WriteError(400, tr('priority can only be ') + ' / '.join(PRIORITIES) + tr(' or null'))
     if 'tags' in b and not (isinstance(b['tags'], list) and all(isinstance(t, str) for t in b['tags'])):
-        raise W.WriteError(400, 'tags 必须是标签 id 的列表')
+        raise W.WriteError(400, tr('tags must be a list of tag ids'))
     if 'parent_id' in b and b['parent_id'] is not None and not isinstance(b['parent_id'], str):
-        raise W.WriteError(400, 'parent_id 必须是任务 id 或 null')
+        raise W.WriteError(400, tr('parent_id must be a task id or null'))
     if b.get('category') is not None:
         _wrap(K.parse, b['category'])
     if 'tags' in b:                                  # validate every part before writing any
         for t in b['tags']:
             if not M.tag(st, t):
-                raise W.WriteError(404, f'没有这个标签：{t}')
+                raise W.WriteError(404, tr('No such tag: {t}', t=t))
     if b.get('parent_id'):
         W._need_issue(st, b['parent_id'])
     by = _by()
@@ -191,9 +192,9 @@ def issue_add_tag(m, b):
     W._need_issue(st, iid)
     ref = b.get('tag_id') or b.get('name') or b.get('tag')
     if not isinstance(ref, str) or not ref.strip():
-        raise W.WriteError(400, '需要 name（标签名）或 tag_id')
+        raise W.WriteError(400, tr('Needs name (a tag name) or tag_id'))
     if b.get('tag_id') and not M.tag(st, b['tag_id']):
-        raise W.WriteError(404, f"没有这个标签：{b['tag_id']}")
+        raise W.WriteError(404, tr('No such tag: {v0}', v0=b['tag_id']))
     return {'issue_id': iid, 'tag': _wrap(M.add_issue_tag, st, iid, ref.strip(), b.get('color'), _by())}
 
 
@@ -236,9 +237,9 @@ def issues_list(m, q):
     status, prio, tag, search = _q(q, 'status'), _q(q, 'priority'), _q(q, 'tag'), _q(q, 'search')
     parent, project = _q(q, 'parent_id'), _q(q, 'project_id')
     if status and status not in COLUMNS:
-        raise W.WriteError(400, 'status 只能是 ' + ' / '.join(COLUMNS))
+        raise W.WriteError(400, tr('status can only be ') + ' / '.join(COLUMNS))
     if prio and prio not in PRIORITIES and prio != 'none':
-        raise W.WriteError(400, 'priority 只能是 ' + ' / '.join(PRIORITIES) + ' / none')
+        raise W.WriteError(400, tr('priority can only be ') + ' / '.join(PRIORITIES) + ' / none')
     try:
         limit = max(1, min(200, int(_q(q, 'limit') or 50)))
     except ValueError:
@@ -283,7 +284,7 @@ def issue_get(m, q):
     board = W.get_board()
     i = find_issue(board, m.group(1))
     if not i:
-        raise W.WriteError(404, f'看板上没有这个任务：{m.group(1)}')
+        raise W.WriteError(404, tr('No such task on the board: {v0}', v0=m.group(1)))
     tags = {t['id']: {k: t[k] for k in TAG_FIELDS} for t in board.get('tags') or []}
     return {'issue': i, 'tags': [tags[t] for t in i.get('tags') or [] if t in tags]}
 
@@ -367,7 +368,8 @@ def _make_progress_dir(base, title):
     c = W.cfg()
     from ..discover.progress import repo_of_path
     _, repo = repo_of_path(base, c)
-    kind = 'ui' if (repo or {}).get('side') == '前端' else 'backend'
+    from ..dispatch import FRONT_SIDES
+    kind = 'ui' if ((repo or {}).get('side') or '').lower() in FRONT_SIDES else 'backend'
     d = os.path.join(base, '.live-progress')
     os.makedirs(d, exist_ok=True)
     from ..config import REPO_DIR
@@ -388,24 +390,24 @@ def progress(m, b):
     step = W._s(b, 'step', required=True, label='step')
     status = b.get('status')
     if status not in PROGRESS_STATUSES:
-        raise W.WriteError(400, 'status 只能是 ' + ' / '.join(PROGRESS_STATUSES))
+        raise W.WriteError(400, tr('status can only be ') + ' / '.join(PROGRESS_STATUSES))
     text = W._s(b, 'text', required=True, max_len=MAX_TEXT, label='text')
     major = b.get('major')
     if major is not None and not isinstance(major, bool):
-        raise W.WriteError(400, 'major 只能是 true / false')
+        raise W.WriteError(400, tr('major can only be true / false'))
     need_mcp()
     cq = {k: (b.get(k) or '').strip() if isinstance(b.get(k), str) else '' for k in ('run', 'session', 'host_session', 'cwd')}
     who = resolve_caller(st, **cq)
     if cq['run'] and who['via'] != 'run':
-        raise W.WriteError(400, f"没有这个运行：{cq['run']}")
+        raise W.WriteError(400, tr('No such run: {v0}', v0=cq['run']))
     if not who['issue_id']:
-        raise W.WriteError(400, '看板上找不到你（不是已知的运行、对话或工作区），没法写进度')
+        raise W.WriteError(400, tr('The board cannot find you (not a known run, conversation or workspace); cannot write progress'))
     d = _progress_dir(st, who)
     if not d:
         e = who.get('entry') or {}
         base = e.get('worktree') or e.get('cwd')       # the matched workspace's own dir, never a dir the caller names
         if not base or not os.path.isdir(base):
-            raise W.WriteError(400, '这个对话没有工作目录，没法写进度')
+            raise W.WriteError(400, tr('This conversation has no working directory; cannot write progress'))
         d = _make_progress_dir(base, (e.get('title') or '').strip())
     line = {'ts': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'step': step, 'status': status, 'text': text}
     if major:
@@ -425,7 +427,7 @@ def approvals_list(m, q):
 def _need_approval(st, aid):
     a = A.get(st, aid)
     if not a:
-        raise W.WriteError(404, f'没有这个批准请求：{aid}')
+        raise W.WriteError(404, tr('No such approval request: {aid}', aid=aid))
     return a
 
 
@@ -453,15 +455,15 @@ def approval_create(m, b):
     need_mcp()
     tool = b.get('tool_name') or b.get('tool')
     if not isinstance(tool, str) or not tool.strip():
-        raise W.WriteError(400, '缺少 tool_name')
+        raise W.WriteError(400, tr('tool_name is missing'))
     inp = b.get('input')
     if inp is None:
         inp = {}
     if not isinstance(inp, dict):
-        raise W.WriteError(400, 'input 必须是 JSON 对象')
+        raise W.WriteError(400, tr('input must be a JSON object'))
     run_id = b.get('run_id') or ''
     if not isinstance(run_id, str):
-        raise W.WriteError(400, 'run_id 必须是文字')
+        raise W.WriteError(400, tr('run_id must be text'))
     tuid = b.get('tool_use_id')
     return {'approval': A.to_json(_wrap(A.create, _st(), run_id, tool, inp,
                                         tool_use_id=tuid if isinstance(tuid, str) else None,
@@ -502,14 +504,14 @@ def run_request_approve(m, b):
     disp = W._dispatch_module()
     mode = b.get('permission_mode')
     if mode is not None and mode not in B.PERMISSION_MODES:
-        raise W.WriteError(400, '不允许的权限模式：' + str(mode))
+        raise W.WriteError(400, tr('Permission mode not allowed: ') + str(mode))
     budget = _finite_budget(b)
     st = _st()
     rq = A.get_request(st, m.group(1))
     if not rq:
-        raise W.WriteError(404, f'没有这个派发申请：{m.group(1)}')
+        raise W.WriteError(404, tr('No such dispatch request: {v0}', v0=m.group(1)))
     if rq['state'] != 'pending':
-        raise W.WriteError(409, '这个派发申请已经处理过了')
+        raise W.WriteError(409, tr('This dispatch request was already handled'))
     try:
         rq, run = A.approve_request(st, W.cfg(), m.group(1), disp, budget_usd=budget, permission_mode=mode)
     except (Missing, Conflict) as e:
@@ -518,7 +520,7 @@ def run_request_approve(m, b):
         s = getattr(e, 'status', None)
         code = s if isinstance(s, int) and 400 <= s < 600 else (
             400 if isinstance(e, ValueError) else 404 if isinstance(e, LookupError) else 500)
-        raise W.WriteError(code, f'派发失败：{str(e) or type(e).__name__}')
+        raise W.WriteError(code, tr('Dispatch failed: {v0}', v0=str(e) or type(e).__name__))
     return {'run_request': A.request_json(rq), 'run': run}
 
 

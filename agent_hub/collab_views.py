@@ -1,9 +1,10 @@
 """Board views for agents (MCP board_overview / list_tasks / get_task / list_unclaimed, docs/api-v3.md § M).
 Pure functions over the GET /api/v2/board JSON, so they work on the hub's board or on one built in-process."""
 from __future__ import annotations
+from .i18n import N_, tr
 
 COLUMNS = ('todo', 'attention', 'running', 'review', 'done')
-COLUMN_LABEL = {'todo': '待办', 'attention': '等你处理', 'running': '进行中', 'review': '待 review', 'done': '已完成'}
+COLUMN_LABEL = {'todo': N_('To do'), 'attention': N_('Needs you'), 'running': N_('Running'), 'review': N_('In review'), 'done': N_('Done')}
 
 
 def label(i):
@@ -35,13 +36,13 @@ def _agents(i):
 def task_row(board, i):
     r = _req(board, i)
     return {'id': label(i), 'issue_id': i['id'], 'title': i.get('title') or '', 'space': i.get('space') or '',
-            'column': i.get('column'), 'column_label': COLUMN_LABEL.get(i.get('column'), i.get('column')),
+            'column': i.get('column'), 'column_label': tr(COLUMN_LABEL.get(i.get('column'), i.get('column') or '')),
             'agents': _agents(i)[:4], 'requirement': r['title'] if r else None,
             'requirement_id': r['id'] if r else None, 'needs': i.get('needs') or '',
             'claimed_by': [c['session'] for c in i.get('claims') or [] if c.get('live')],
             'updated': i.get('last_at') or 0,
             # a task created without a title: whoever takes it names it first (set_meta title)
-            **({'untitled': True, 'note': '还没有标题：接手后先用 set_meta 起一个简短中文标题'}
+            **({'untitled': True, 'note': tr('No title yet: after taking it, first give it a short title with set_meta')}
                if not (i.get('title') or '').strip() else {})}
 
 
@@ -77,7 +78,7 @@ def overview(board):
                                 'model': w.get('model') or '', 'state': w.get('state'),
                                 'state_source': w.get('state_source') or '', 'session': w.get('native_id')})
     return {'columns': {c: sum(1 for i in issues if i.get('column') == c) for c in COLUMNS},
-            'column_labels': COLUMN_LABEL, 'spaces': spaces, 'waiting_for_user': waiting[:30],
+            'column_labels': {k: tr(v) for k, v in COLUMN_LABEL.items()}, 'spaces': spaces, 'waiting_for_user': waiting[:30],
             'running_sessions': running[:50], 'now': board.get('now')}
 
 

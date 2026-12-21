@@ -20,6 +20,7 @@ import os
 
 from . import chat as C
 from . import dispatch as D
+from .i18n import tr
 
 MAX_REPLAY = 8 << 20          # a longer file is replayed from its last 8 MB (whole lines)
 PER_LINE = 100
@@ -30,7 +31,7 @@ def _short(s, n=C.TOOL_CHARS):
 
 
 def _tool(b):
-    return ('tool', {'id': b.get('id'), 'name': b.get('name') or '工具',
+    return ('tool', {'id': b.get('id'), 'name': b.get('name') or tr('Tool'),
                      'input_summary': D._tool_input(b.get('name'), b.get('input'))})
 
 
@@ -66,9 +67,9 @@ class Converter:
                 if turn > 1:
                     msg = j.get('message')
                     if not isinstance(msg, str):
-                        msg = text.split('你说：', 1)[1] if '你说：' in text else text
-                    fresh = j.get('fresh') or text.startswith('新会话')
-                    out = [('note', {'text': f'新会话 · 第 {turn} 轮'})] if fresh else []
+                        msg = text.split(tr('You said: '), 1)[1] if tr('You said: ') in text else text
+                    fresh = j.get('fresh') or text.startswith(tr('New session'))
+                    out = [('note', {'text': tr('New session · turn {turn}', turn=turn)})] if fresh else []
                     return out + [('user', {'text': msg})]
             return [('note', {'text': _short(text, 400)})] if text else []
         if j.get('parent_tool_use_id'):
@@ -89,8 +90,8 @@ class Converter:
             out = []
             if j.get('is_error'):
                 sub = str(j.get('subtype') or '')
-                out.append(('error', {'message': '预算用完了，这一轮被停下' if 'budget' in sub
-                                      else f'这一轮出错了（{sub or "error"}）'}))
+                out.append(('error', {'message': tr('Budget used up; this turn was stopped') if 'budget' in sub
+                                      else tr('This turn failed ({v0})', v0=sub or "error")}))
             out.append(('result', {'cost_usd': cost if isinstance(cost, (int, float)) else None,
                                    'total_cost_usd': None,
                                    'duration': round(float(dur) / 1000.0, 3) if isinstance(dur, (int, float)) else None,
@@ -108,15 +109,15 @@ class Converter:
             ty, iid = it.get('type'), it.get('id')
             tool = None
             if ty == 'command_execution':
-                tool = ('命令', _short(it.get('command'), 160))
+                tool = (tr('Command'), _short(it.get('command'), 160))
             elif ty == 'mcp_tool_call':
                 tool = (f"{it.get('server') or ''} {it.get('tool') or ''}".strip() or 'MCP',
                         _short(it.get('arguments'), 160))
             elif ty == 'web_search':
-                tool = ('搜索', _short(it.get('query'), 160))
+                tool = (tr('Search'), _short(it.get('query'), 160))
             elif ty == 'file_change':
                 paths = [c.get('path') for c in it.get('changes') or [] if isinstance(c, dict) and c.get('path')]
-                tool = ('改文件', _short(', '.join(paths), 160))
+                tool = (tr('Edit files'), _short(', '.join(paths), 160))
             if tool and iid not in self.seen:
                 self.seen.add(iid)
                 out.append(('tool', {'id': iid, 'name': tool[0], 'input_summary': tool[1]}))
@@ -128,7 +129,7 @@ class Converter:
                 code = it.get('exit_code')
                 summary = _short(it.get('aggregated_output'))
                 if code not in (None, 0):
-                    summary = _short(f'退出码 {code} · {summary}')
+                    summary = _short(tr('exit code {code} · {summary}', code=code, summary=summary))
                 out.append(('tool_result', {'tool_use_id': iid, 'is_error': code not in (None, 0), 'summary': summary}))
             elif ty == 'mcp_tool_call':
                 out.append(('tool_result', {'tool_use_id': iid, 'is_error': bool(it.get('error')),
@@ -141,7 +142,7 @@ class Converter:
         elif t == 'turn.failed':
             e = j.get('error')
             msg = e.get('message') if isinstance(e, dict) else (e or '')
-            out.append(('error', {'message': _short('出错：' + str(msg))}))
+            out.append(('error', {'message': _short(tr('Error: ') + str(msg))}))
         return out
 
     # ------------------------------------------------------------ transcripts of sessions started elsewhere
@@ -163,7 +164,7 @@ class Converter:
                     if not b['text'].lstrip().startswith(C.SKIP_USER):
                         texts.append(b['text'])
                 elif b.get('type') == 'image':
-                    texts.append('[图片]')
+                    texts.append(tr('[image]'))
                 elif b.get('type') == 'tool_result':
                     out.append(_tool_result(b))
             if texts:
@@ -190,7 +191,7 @@ class Converter:
                 return []
             return [('user', {'text': text})] if p['role'] == 'user' else [('delta', {'text': text, 'new': True})]
         if ty in ('function_call', 'custom_tool_call'):
-            name = p.get('name') or '工具'
+            name = p.get('name') or tr('Tool')
             return [('tool', {'id': p.get('call_id'), 'name': name,
                               'input_summary': C._codex_args(name, p.get('arguments', p.get('input')))})]
         if ty == 'local_shell_call':
@@ -295,7 +296,7 @@ def source_of(cfg, w, run=None):
         return C.claude_file(sid, cfg, w.get('cwd')), 'claude'
     if src == 'codex':
         return C.codex_file(w.get('native_id'), cfg), 'codex'
-    raise NotFound('这个工作区没有可以跟着看的对话')
+    raise NotFound(tr('This workspace has no conversation to follow'))
 
 
 def send_mode(w):

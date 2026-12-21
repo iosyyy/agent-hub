@@ -27,6 +27,7 @@ import sys
 import time
 
 from . import config as C
+from .i18n import punct, tr
 
 MCP_NAME = 'agent-hub'
 CLAUDE_EVENTS = ('SessionStart', 'UserPromptSubmit', 'PostToolUse', 'Stop', 'SubagentStop', 'Notification', 'SessionEnd')
@@ -75,7 +76,7 @@ def merge_hooks(doc, agent, events, py, hub, sync=None, async_others=False):
     doc = json.loads(json.dumps(doc or {}))
     hooks = doc.setdefault('hooks', {})
     if not isinstance(hooks, dict):
-        raise ValueError('hooks 不是对象，不敢改')
+        raise ValueError(tr('hooks is not an object; not touching it'))
     for ev in events:
         groups = [g for g in (hooks.get(ev) or []) if not _only_ours(g)]
         for g in groups:
@@ -195,10 +196,10 @@ class Plan:
         out = []
         for path, old, new in self.files:
             if old == new:
-                out.append(f'# {path}: 不用改')
+                out.append(tr('# {path}: nothing to change', path=path))
                 continue
-            out += difflib.unified_diff((old or '').splitlines(), new.splitlines(), fromfile=path + '（现在）',
-                                        tofile=path + '（之后）', lineterm='')
+            out += difflib.unified_diff((old or '').splitlines(), new.splitlines(), fromfile=path + tr('(now)'),
+                                        tofile=path + tr('(after)'), lineterm='')
         for c in self.cmds:
             out.append('$ ' + ' '.join(_shq(x) for x in c))
         out += ['# ' + n for n in self.notes]
@@ -252,9 +253,9 @@ def plan(action, claude=True, codex=True, py=None, hub=None, claude_dir=None, co
         newt = toml_add_mcp(oldt, py, hub) if action == 'install' else toml_remove_mcp(oldt)
         pl.files.append((p['codex_config'], oldt if os.path.exists(p['codex_config']) else None, newt))
         if action == 'install' and not re.search(r'(?m)^\s*hooks\s*=\s*true', oldt):
-            pl.notes.append('Codex 的 [features] 里没看到 hooks = true；0.179 默认开启，如果被关了要自己打开')
+            pl.notes.append(tr("Codex's [features] has no hooks = true; it is on by default since 0.179, so if it was turned off, turn it back on yourself"))
     if action == 'install' and not hub_supports_hooks(hub):
-        pl.notes.append(f'{hub} 还不是带 hook 的版本：先 bin/hub install，再装钩子（命令末尾的 || true 保证不会卡住 agent）')
+        pl.notes.append(tr('{hub} is not a build with hooks yet: run bin/hub install first, then install the hooks (the trailing || true keeps an agent from getting stuck)', hub=hub))
     return pl
 
 
@@ -267,27 +268,27 @@ def apply(pl, run=subprocess.run, stamp=None):
         if old is not None:
             bak = f'{path}.agent-hub-backup-{stamp}'
             shutil.copy2(path, bak)
-            done.append('备份 ' + bak)
+            done.append(tr('backup ') + bak)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmp = path + '.agent-hub-tmp'
         with open(tmp, 'w', encoding='utf-8') as f:
             f.write(new)
         os.replace(tmp, path)
-        done.append('已写 ' + path)
+        done.append(tr('wrote ') + path)
     for c in pl.cmds:
         try:
             r = run(c, capture_output=True, text=True, timeout=60)
             ok = r.returncode == 0
             msg = ((r.stdout or '') + (r.stderr or '')).strip().splitlines()[-1:] if not ok else []
             if not ok and c[2] == 'remove':
-                done.append('已跑 ' + ' '.join(c) + '（本来就没有）')
+                done.append(tr('ran ') + ' '.join(c) + tr(' (was not there)'))
                 continue
             if not ok and 'already exists' in ' '.join(msg):
-                done.append(' '.join(c) + '：已经有了')
+                done.append(' '.join(c) + tr(': already there'))
                 continue
-            done.append(('已跑 ' if ok else '失败 ') + ' '.join(c) + (('：' + msg[0]) if msg else ''))
+            done.append((tr('ran ') if ok else tr('failed ')) + ' '.join(c) + ((punct('colon') + msg[0]) if msg else ''))
         except Exception as e:
-            done.append(f'失败 {" ".join(c)}：{type(e).__name__}')
+            done.append(tr('failed {v0}: {v1}', v0=" ".join(c), v1=type(e).__name__))
     return done
 
 
@@ -299,26 +300,26 @@ def check(claude_dir=None, codex_dir=None, st=None, now=None, run=subprocess.run
     rows = []
     cs = _read(p['claude_settings'])
     ev = installed_events(json.loads(cs)) if cs and cs.strip() else []
-    rows.append(('Claude 钩子', '、'.join(ev) if ev else '没装（hub agents install --claude）'))
+    rows.append((tr('Claude hooks'), punct('list').join(ev) if ev else tr('not installed (hub agents install --claude)')))
     try:
         r = run(['claude', 'mcp', 'get', MCP_NAME], capture_output=True, text=True, timeout=20)
-        rows.append(('Claude MCP', '已配置' if r.returncode == 0 else '没配置'))
+        rows.append(('Claude MCP', tr('configured') if r.returncode == 0 else tr('not configured')))
     except Exception:
-        rows.append(('Claude MCP', '查不了（找不到 claude 命令）'))
+        rows.append(('Claude MCP', tr('cannot check (no claude command found)')))
     xh = _read(p['codex_hooks'])
     ev = installed_events(json.loads(xh)) if xh and xh.strip() else []
-    rows.append(('Codex 钩子', '、'.join(ev) if ev else '没装（hub agents install --codex）'))
-    rows.append(('Codex MCP', '已配置' if toml_has_mcp(_read(p['codex_config']) or '') else '没配置'))
+    rows.append((tr('Codex hooks'), punct('list').join(ev) if ev else tr('not installed (hub agents install --codex)')))
+    rows.append(('Codex MCP', tr('configured') if toml_has_mcp(_read(p['codex_config']) or '') else tr('not configured')))
     if st is not None:
         from . import collab as CL
         for agent, a in CL.recent_beats(st, now).items():
             label = 'Claude' if agent == 'claude' else 'Codex'
             if not a['last']:
-                rows.append((f'{label} 最近上报', '24 小时内没有收到钩子'))
+                rows.append((tr('{label} last report', label=label), tr('no hook received in the last 24 hours')))
             else:
                 mins = int((now - a['last']) / 60)
-                evs = '、'.join(f'{k}×{v}' for k, v in sorted(a['events'].items()))
-                rows.append((f'{label} 最近上报', f'{mins} 分钟前；24 小时内 {a["count"]} 个对话（最后事件 {evs}）'))
+                evs = punct('list').join(f'{k}×{v}' for k, v in sorted(a['events'].items()))
+                rows.append((tr('{label} last report', label=label), tr('{mins} minutes ago; {v1} conversations in 24 hours (last event {evs})', mins=mins, v1=a["count"], evs=evs)))
     return rows
 
 
@@ -328,8 +329,8 @@ def main(argv):
     ap.add_argument('--claude', action='store_true')
     ap.add_argument('--codex', action='store_true')
     ap.add_argument('--dry-run', dest='dry_run', action='store_true')
-    ap.add_argument('--hub', help='hub 程序路径（默认装好的 ~/.local/share/agent-hub/current/bin/hub）')
-    ap.add_argument('--python', help='python3 路径（默认当前解释器）')
+    ap.add_argument('--hub', help=tr('hub program path (default: the installed ~/.local/share/agent-hub/current/bin/hub)'))
+    ap.add_argument('--python', help=tr('python3 path (default: the current interpreter)'))
     ap.add_argument('--claude-dir')
     ap.add_argument('--codex-dir')
     a = ap.parse_args(argv)
@@ -345,7 +346,7 @@ def main(argv):
               claude_dir=a.claude_dir, codex_dir=a.codex_dir)
     print(pl.diff())
     if a.dry_run:
-        print('# 演练：什么都没写')
+        print(tr('# dry run: nothing written'))
         return 0
     for line in apply(pl):
         print(line)

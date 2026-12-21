@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+from .i18n import N_, tr
 
 ORDER = ('claude', 'codex', 'gemini', 'opencode', 'amp', 'cursor-agent', 'copilot', 'qwen')
 CHECKED = '2026-12-19'
@@ -22,21 +23,21 @@ EXTRA_BIN_DIRS = ('~/.local/bin', '/opt/homebrew/bin', '/usr/local/bin', '~/.npm
 EXECUTORS = {
     'claude': {
         'label': 'Claude Code', 'bins': ('claude',), 'runner': 'claude-print', 'prompt': 'stdin',
-        'output': 'stream-json', 'add_dir': '--add-dir', 'resume': '--resume <session id>（同一个 worktree 里接着聊）',
-        'checked': f'本机 claude --help（{CHECKED}）', 'docs': 'https://code.claude.com/docs/en/cli-reference',
+        'output': 'stream-json', 'add_dir': '--add-dir', 'resume': N_('--resume <session id> (continue in the same worktree)'),
+        'checked': f'claude --help on this machine ({CHECKED})', 'docs': 'https://code.claude.com/docs/en/cli-reference',
         'unverified': False, 'tested': True,
     },
     'codex': {
         'label': 'Codex', 'bins': ('codex',), 'runner': 'codex-exec', 'prompt': 'stdin', 'output': 'codex-json',
         'add_dir': '--add-dir', 'resume': 'codex exec resume <thread id>',
-        'checked': f'本机 codex exec --help（{CHECKED}）', 'docs': 'https://github.com/openai/codex',
+        'checked': f'codex exec --help on this machine ({CHECKED})', 'docs': 'https://github.com/openai/codex',
         'unverified': False, 'tested': True,
     },
     'gemini': {
         'label': 'Gemini CLI', 'bins': ('gemini',), 'prompt': 'arg', 'output': 'stream-json',
         'start': ['-p', '{prompt}', '--output-format', 'stream-json', '-m', '{model}', '--approval-mode', 'auto_edit'],
         'resume_args': ['--resume', '{session}'], 'add_dir': '--include-directories',
-        'resume': '--resume <session>', 'checked': f'docs（Context7 /google-gemini/gemini-cli，{CHECKED}）',
+        'resume': '--resume <session>', 'checked': f'docs (Context7 /google-gemini/gemini-cli, {CHECKED})',
         'docs': 'https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/cli-reference.md',
         'unverified': False, 'tested': False,
     },
@@ -46,7 +47,7 @@ EXECUTORS = {
         'resume_start': ['run', '--session', '{session}', '--format', 'json', '--model', '{model}', '{prompt}'],
         'positional_prompt': True,
         'add_dir': None, 'resume': 'opencode run --session <id>',
-        'checked': f'docs（Context7 /websites/opencode_ai，{CHECKED}）', 'docs': 'https://opencode.ai/docs/cli/',
+        'checked': f'docs (Context7 /websites/opencode_ai, {CHECKED})', 'docs': 'https://opencode.ai/docs/cli/',
         'unverified': False, 'tested': False,
     },
     'amp': {
@@ -54,28 +55,28 @@ EXECUTORS = {
         'start': ['--execute', '{prompt}', '--stream-json'],
         'resume_start': ['threads', 'continue', '{session}', '--execute', '{prompt}', '--stream-json'],
         'add_dir': None, 'resume': 'amp threads continue <thread id> --execute',
-        'checked': f'docs（Context7 /websites/ampcode，{CHECKED}）', 'docs': 'https://ampcode.com/docs/cli/streaming-json',
+        'checked': f'docs (Context7 /websites/ampcode, {CHECKED})', 'docs': 'https://ampcode.com/docs/cli/streaming-json',
         'unverified': False, 'tested': False,
     },
     'cursor-agent': {
         'label': 'Cursor Agent', 'bins': ('cursor-agent',), 'prompt': 'arg', 'output': 'stream-json',
         'start': ['-p', '--output-format', 'stream-json', '--model', '{model}', '{prompt}'],
         'resume_args': ['--resume', '{session}'], 'add_dir': None, 'positional_prompt': True, 'resume': '--resume <chat id>',
-        'checked': f'docs（Context7 /websites/cursor_cli，{CHECKED}）',
+        'checked': f'docs (Context7 /websites/cursor_cli, {CHECKED})',
         'docs': 'https://cursor.com/docs/cli/reference/parameters', 'unverified': False, 'tested': False,
     },
     'copilot': {
         'label': 'GitHub Copilot CLI', 'bins': ('copilot',), 'prompt': 'arg', 'output': 'json',
         'start': ['-p', '{prompt}', '--output-format', 'json', '--model', '{model}'],
         'resume_args': ['--resume', '{session}'], 'add_dir': '--add-dir', 'resume': '--resume <session id>',
-        'checked': f'docs（Context7 /github/copilot-cli，{CHECKED}）', 'docs': 'https://github.com/github/copilot-cli',
+        'checked': f'docs (Context7 /github/copilot-cli, {CHECKED})', 'docs': 'https://github.com/github/copilot-cli',
         'unverified': False, 'tested': False,
     },
     'qwen': {
         'label': 'Qwen Code', 'bins': ('qwen',), 'prompt': 'arg', 'output': 'stream-json',
         'start': ['-p', '{prompt}', '--output-format', 'stream-json', '-m', '{model}', '--approval-mode', 'auto-edit'],
         'resume_args': ['--resume', '{session}'], 'add_dir': '--include-directories', 'resume': '--resume <session id>',
-        'checked': f'docs（Context7 /qwenlm/qwen-code，{CHECKED}）',
+        'checked': f'docs (Context7 /qwenlm/qwen-code, {CHECKED})',
         'docs': 'https://github.com/qwenlm/qwen-code/blob/main/docs/users/features/headless.md',
         'unverified': False, 'tested': False,
     },
@@ -157,7 +158,7 @@ def list_executors(cfg, fallbacks=True):
         path = find_bin(cfg, name, fallbacks=fallbacks)
         out.append({'name': name, 'label': ex['label'], 'installed': bool(path), 'path': path,
                     'version': version(path) if path else '',
-                    'resume': ex['resume'], 'prompt': ex['prompt'], 'output': ex['output'],
+                    'resume': tr(ex['resume']), 'prompt': ex['prompt'], 'output': ex['output'],
                     'add_dir': ex.get('add_dir'), 'unverified': ex['unverified'], 'tested': ex['tested'],
                     'checked': ex['checked'], 'docs': ex['docs'],
                     'extra_args': sorted(EXTRA_ARGS.get(name, {}))})
@@ -168,9 +169,9 @@ def build_argv(name, binary, model='', prompt='', session=None, resume=False, ad
     """Command line for a non-claude / non-codex executor (those two: agent_hub.dispatch.build_argv)."""
     ex = EXECUTORS.get(name)
     if not ex or 'start' not in ex:
-        raise ExecutorError(f'没有 {name} 的命令模板')
+        raise ExecutorError(tr('No command template for {name}', name=name))
     if resume and not session:
-        raise ExecutorError('没拿到会话 id，没法接着聊', 409)
+        raise ExecutorError(tr('No session id; cannot continue'), 409)
     tpl = list(ex['resume_start'] if resume and ex.get('resume_start') else ex['start'])
     positional = bool(ex.get('positional_prompt'))
     if positional:
@@ -199,22 +200,22 @@ def _check_dir(val, roots):
     """--add-dir values: an existing directory, never / or $HOME, and (with roots) inside a repo / workspaces dir."""
     p = os.path.expanduser(val)
     if not os.path.isabs(p):
-        raise ExecutorError(f'--add-dir 要写绝对路径：{val}')
+        raise ExecutorError(tr('--add-dir must be an absolute path: {val}', val=val))
     real = os.path.realpath(p)
     if real in ('/', os.path.realpath(os.path.expanduser('~'))):
-        raise ExecutorError(f'--add-dir 不能是根目录或家目录：{val}')
+        raise ExecutorError(tr('--add-dir cannot be the root or home directory: {val}', val=val))
     if not os.path.isdir(real):
-        raise ExecutorError(f'--add-dir 的目录不存在：{val}')
+        raise ExecutorError(tr('--add-dir directory not found: {val}', val=val))
     if roots is not None:
         rs = [os.path.realpath(r) for r in roots if r]
         if not any(real == r or real.startswith(r + os.sep) for r in rs):
-            raise ExecutorError(f'--add-dir 只能是仓库或工作区目录下的子目录：{val}')
+            raise ExecutorError(tr('--add-dir must be a subdirectory of a repo or workspace: {val}', val=val))
 
 
 def _check_tools(val):
     for t in re.split(r'[\s,]+', val.strip()):
         if t.lower() in BROAD_TOOLS:
-            raise ExecutorError(f'--allowedTools 里不能放 {t}（等于允许任意 shell 命令），请写成 Bash(git status:*) 这种')
+            raise ExecutorError(tr('--allowedTools cannot contain {t} (that allows any shell command); write it like Bash(git status:*)', t=t))
 
 
 def check_extra_args(executor, args, roots=None):
@@ -223,28 +224,28 @@ def check_extra_args(executor, args, roots=None):
     if args is None:
         return []
     if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
-        raise ExecutorError('额外参数要是字符串列表')
+        raise ExecutorError(tr('Extra arguments must be a list of strings'))
     for a in args:
         if a in FORBIDDEN_TOKENS or a.split('=', 1)[0] in FORBIDDEN_TOKENS:
-            raise ExecutorError(f'不允许的参数：{a}（会跳过权限检查）')
+            raise ExecutorError(tr('Argument not allowed: {a} (it skips permission checks)', a=a))
         for w in FORBIDDEN_WORDS:
             if w in a:
-                raise ExecutorError(f'不允许的参数：含 {w}（会跳过权限检查）')
+                raise ExecutorError(tr('Argument not allowed: contains {w} (it skips permission checks)', w=w))
     allow = EXTRA_ARGS.get(executor, {})
     i = 0
     while i < len(args):
         a = args[i]
         flag, eq, val = a.partition('=')
         if not flag.startswith('-') or flag not in allow:
-            raise ExecutorError(f'{executor} 的额外参数里不允许 {a}（允许：{", ".join(sorted(allow)) or "无"}）')
+            raise ExecutorError(tr('{a} is not allowed in the extra arguments of {executor} (allowed: {v2})', executor=executor, a=a, v2=", ".join(sorted(allow)) or tr('none')))
         if allow[flag]:
             if not eq:
                 if i + 1 >= len(args):
-                    raise ExecutorError(f'参数 {flag} 后面要跟一个值')
+                    raise ExecutorError(tr('Argument {flag} needs a value after it', flag=flag))
                 val = args[i + 1]
                 i += 1
             if not val or val.startswith('-'):
-                raise ExecutorError(f'参数 {flag} 的值不能以 - 开头：{val}')
+                raise ExecutorError(tr('The value of argument {flag} cannot start with -: {val}', flag=flag, val=val))
             if flag == '--add-dir':
                 _check_dir(val, roots)
             if flag in ('--allowedTools', '--allowed-tools'):
@@ -252,9 +253,9 @@ def check_extra_args(executor, args, roots=None):
             if executor == 'codex' and flag in ('-c', '--config'):
                 key = val.split('=', 1)[0].strip()
                 if key not in CODEX_CONFIG_KEYS:
-                    raise ExecutorError(f'codex 的 -c 只允许 {", ".join(CODEX_CONFIG_KEYS)}，不允许 {key}')
+                    raise ExecutorError(tr('codex -c allows only {v0}, not {key}', v0=", ".join(CODEX_CONFIG_KEYS), key=key))
         elif eq:
-            raise ExecutorError(f'参数 {flag} 不带值')
+            raise ExecutorError(tr('Argument {flag} takes no value', flag=flag))
         i += 1
     return list(args)
 
@@ -324,7 +325,7 @@ def slash_commands(executor, home=None, repo_dirs=()):
     """[{name, description, scope: user|project|skill}] — claude: ~/.claude/commands, <repo>/.claude/commands and skill
     names (~/.claude/skills, <repo>/.claude/skills); codex: ~/.codex/prompts (as /prompts:<name>); others: []."""
     if executor not in EXECUTORS:
-        raise ExecutorError(f'没有这个 agent：{executor}', 404)
+        raise ExecutorError(tr('No such agent: {executor}', executor=executor), 404)
     home = os.path.expanduser(home or '~')
     out = []
     if executor == 'claude':
@@ -346,7 +347,7 @@ def slash_commands(executor, home=None, repo_dirs=()):
 
 # ---------------------------------------------------------------- versions and a one-line check (设置 › 执行器)
 
-CHECK_PROMPT = '只回复两个字母：OK'
+CHECK_PROMPT = 'Reply with exactly two letters: OK'
 CHECK_KEY = 'executor.checks'
 CHECK_TIMEOUT_S = 120
 _versions: dict = {}
@@ -387,9 +388,9 @@ def check_argv(name, binary):
 
 
 _SIGN_IN = {
-    'gemini': '还没登录：在终端运行一次 gemini，选「Login with Google」按提示登录（或设置 GEMINI_API_KEY）',
-    'claude': '还没登录：在终端运行 claude，再输入 /login',
-    'codex': '还没登录：在终端运行 codex login',
+    'gemini': N_('Not signed in: run gemini once in a terminal, choose "Login with Google" and follow the prompts (or set GEMINI_API_KEY)'),
+    'claude': N_('Not signed in: run claude in a terminal, then type /login'),
+    'codex': N_('Not signed in: run codex login in a terminal'),
 }
 _AUTH = re.compile(r'set an auth method|not logged in|please (run )?/?login|invalid api key|unauthorized|'
                    r'authentication (failed|required)|401', re.I)
@@ -417,7 +418,7 @@ def _error_text(*texts):
 
 
 def _hint(name, msg):
-    return _SIGN_IN.get(name, '还没登录') + f'（{msg[:120]}）' if msg and _AUTH.search(msg) else msg
+    return tr(_SIGN_IN.get(name, 'Not signed in')) + tr(' ({v0})', v0=msg[:120]) if msg and _AUTH.search(msg) else msg
 
 
 def _tail(text, n=200):
@@ -433,10 +434,10 @@ def check(cfg, store, name, run=None):
     import time
     from . import health
     if name not in EXECUTORS:
-        raise ExecutorError(f'没有这个执行器：{name}', 404)
+        raise ExecutorError(tr('No such executor: {name}', name=name), 404)
     binary = find_bin(cfg, name)
     if not binary:
-        raise ExecutorError(f'{EXECUTORS[name]["label"]} 没装', 409)
+        raise ExecutorError(tr('{v0} is not installed', v0=EXECUTORS[name]["label"]), 409)
     argv, stdin = check_argv(name, binary)
     run = run or subprocess.run
     t0 = time.time()
@@ -445,7 +446,7 @@ def check(cfg, store, name, run=None):
             r = run(argv, input=stdin, capture_output=True, text=True, timeout=CHECK_TIMEOUT_S, cwd=d)
             out, err, rc = r.stdout or '', r.stderr or '', r.returncode
         except subprocess.TimeoutExpired:
-            out, err, rc = '', f'{CHECK_TIMEOUT_S} 秒没有回答', -1
+            out, err, rc = '', tr('No answer within {CHECK_TIMEOUT_S} seconds', CHECK_TIMEOUT_S=CHECK_TIMEOUT_S), -1
         except Exception as e:                       # cannot start at all
             out, err, rc = '', str(e), -1
     ms = int((time.time() - t0) * 1000)
@@ -461,7 +462,7 @@ def check(cfg, store, name, run=None):
         except Exception:
             pass
     ok = rc == 0 and 'OK' in said.upper()
-    note = ('回答了：' + _tail(said, 40)) if ok else (_hint(name, _error_text(err, out)) or f'退出码 {rc}')
+    note = (tr('Answered: ') + _tail(said, 40)) if ok else (_hint(name, _error_text(err, out)) or tr('exit code {rc}', rc=rc))
     res = {'ok': ok, 'at': time.time(), 'ms': ms, 'note': note}
     cur = dict(store.kv_get(CHECK_KEY, {}) or {})
     cur[name] = res

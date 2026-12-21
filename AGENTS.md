@@ -63,7 +63,11 @@ imply green lint.
   `html[data-skin="board-v2"]`); material3 renders Material Web `md-*` elements, imported only on the client
   (`useMaterial`). Layout containers (columns, cards, panel) keep one markup with per-skin CSS. Change a draft first,
   then the code.
-- All user-visible strings are Chinese. Code, comments, commits and docs are English.
+- User-visible strings are English by default, with Chinese available (config `ui.lang`). Web: write the English
+  text in `t('…')` and add its Chinese to `packages/web/src/i18n/zh.ts` (TypeScript rejects a key without an entry);
+  module-level tables use getters or `lazyRows`. Python: `tr('…')` from `agent_hub/i18n.py` with the Chinese in
+  `agent_hub/i18n_zh.py`. `src/i18n/i18n.test.ts` and `tests/test_i18n.py` fail on a missing entry or a Chinese literal
+  left in the code. Agent-written data is shown as it is. Code, comments, commits and docs are English.
 - Python: standard library only at runtime; ruff (line length 120, see `pyproject.toml`).
 
 ## Testing guidelines

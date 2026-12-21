@@ -21,6 +21,7 @@ from .. import events
 from .. import runs as R
 from . import writes as W
 from .routes_chat import _frame
+from ..i18n import tr
 
 POLL_S = 0.4
 SESSION_STATE_S = 5.0
@@ -37,9 +38,9 @@ def _resolve(wid):
              'model': run.get('model') or '', 'live': run.get('state') in R.ACTIVE, 'state': 'running'}
         issue = {'id': run.get('issue_id')}
     if w is None:
-        raise W.WriteError(404, f'没有这个工作区：{wid}')
+        raise W.WriteError(404, tr('No such workspace: {wid}', wid=wid))
     if w.get('source') == 'hub-run' and not run:
-        raise W.WriteError(404, '找不到这个工作区的运行记录')
+        raise W.WriteError(404, tr('No run record found for this workspace'))
     return cfg, w, issue, run
 
 

@@ -11,6 +11,7 @@ from .. import executors as E
 from .. import settings as S
 from .. import workspace_ops as WO
 from .writes import WriteError
+from ..i18n import tr
 
 WID = r'(w_[A-Za-z0-9_.-]+)'
 ID = r'([A-Za-z0-9_.-]+)'
@@ -39,9 +40,9 @@ def _text(body, key='text', required=True, max_len=20000):
     if v is None and not required:
         return None
     if not isinstance(v, str) or not v.strip():
-        raise WriteError(400, '消息不能为空')
+        raise WriteError(400, tr('The message cannot be empty'))
     if len(v) > max_len:
-        raise WriteError(400, f'消息太长（上限 {max_len} 字）')
+        raise WriteError(400, tr('The message is too long (at most {max_len} characters)', max_len=max_len))
     return v
 
 
@@ -59,7 +60,7 @@ def get_process_log(m, q):
     try:
         tail = int(_q(q, 'tail', 200) or 200)
     except ValueError:
-        raise WriteError(400, 'tail 要是数字')
+        raise WriteError(400, tr('tail must be a number'))
     return _call(WO.process_log, m.group(1), tail=tail)
 
 
@@ -132,7 +133,7 @@ def dev_stop(m, body):
 def open_workspace(m, body):
     app = body.get('app')
     if app not in ('editor', 'terminal', 'finder'):
-        raise WriteError(400, 'app 只能是 editor / terminal / finder')
+        raise WriteError(400, tr('app can only be editor / terminal / finder'))
     return _call(WO.open_in, m.group(1), app)
 
 
@@ -151,7 +152,7 @@ def delete_workspace(m, body):
 def cleanup_worktrees(m, body):
     dry = body.get('dry_run', True)
     if not isinstance(dry, bool):
-        raise WriteError(400, 'dry_run 只能是 true / false')
+        raise WriteError(400, tr('dry_run can only be true / false'))
     return _call(WO.cleanup_worktrees, dry_run=dry)
 
 
@@ -159,7 +160,7 @@ def new_session(m, body):
     text = _text(body)
     images = body.get('images')
     if images is not None and not isinstance(images, list):
-        raise WriteError(400, 'images 要是图片路径列表')
+        raise WriteError(400, tr('images must be a list of image paths'))
     return {'run': _call(D.new_session, m.group(1), text, images=images)}
 
 

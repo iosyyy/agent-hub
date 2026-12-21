@@ -10,6 +10,7 @@ import time
 
 from ..model import SessionRecord, SourceHealth
 from . import _util as U
+from ..i18n import tr
 
 
 def _ts(s) -> float:
@@ -49,5 +50,5 @@ def discover(cfg):
             extra={'session': owner.get('session') or it.get('session') or '', 'owner_session_id': owner.get('session_id') or '',
                    'override': 'keep' if it.get('keep') else ('archive' if it.get('archived') else '')}))
     n_dirs = sum(1 for i in items if i.get('dir'))
-    note = f'手动登记 {len(out)} 个' + (f'，进度目录 {n_dirs} 个' if n_dirs else '')
+    note = tr('{n_out} registered by hand', n_out=len(out)) + (tr(', {n_dirs} progress dirs', n_dirs=n_dirs) if n_dirs else '')
     return out, SourceHealth('manual', True, len(out), note)

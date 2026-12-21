@@ -13,6 +13,7 @@ the root's issue as another workspace.
 from __future__ import annotations
 
 import re
+from .i18n import tr
 
 DEFAULT_BRANCHES = frozenset({'', 'main', 'master', 'dev', 'develop', 'HEAD', 'trunk', 'staging', 'release'})
 PALETTE = ('#9f8fef', '#5fb3f9', '#4fc08d', '#f0a35e', '#ef7d8f', '#4cc9c0', '#c78bf2', '#d8b44a', '#7aa2f7', '#e07b53')
@@ -90,17 +91,17 @@ def record_tickets(r, prefixes, pr_titles=None):
     for t in extract_tickets(r.title, prefixes):
         if t not in seen:
             seen.add(t)
-            out.append((t, f'标题含 {t}'))
+            out.append((t, tr('title contains {t}', t=t)))
     for t in extract_tickets(r.branch, prefixes):
         if t not in seen:
             seen.add(t)
-            out.append((t, f'分支含 {t}'))
+            out.append((t, tr('branch contains {t}', t=t)))
     for p in own_prs(r):
         title = (pr_titles or {}).get(p.url) or getattr(p, 'title', '') or ''
         for t in extract_tickets(title, prefixes):
             if t not in seen:
                 seen.add(t)
-                out.append((t, f'PR 标题含 {t}'))
+                out.append((t, tr('PR title contains {t}', t=t)))
     return out
 
 
@@ -202,7 +203,7 @@ def group(records, prefixes, manual=None, pr_titles=None, default_branches=DEFAU
         if not r:
             continue
         tgt = (m or {}).get('target') or ''
-        ev = (m or {}).get('evidence') or '手动归入'
+        ev = (m or {}).get('evidence') or tr('filed by hand')
         if tgt.startswith('project:'):
             pid = tgt[8:]
             ensure_project(pid, (m or {}).get('project_key') or '', (m or {}).get('project_title') or pid, 'manual', ev)
@@ -210,7 +211,7 @@ def group(records, prefixes, manual=None, pr_titles=None, default_branches=DEFAU
         elif tgt.startswith('issue:'):
             pending_join.append((r, tgt[6:], ev))
         else:   # 'inbox': pinned to 未归类 by hand
-            new_issue(r, None, 'manual', ev or '手动放回未归类', locked=True)
+            new_issue(r, None, 'manual', ev or tr('moved back to Unsorted by hand'), locked=True)
 
     # 2. tickets
     for r in recs:
@@ -218,7 +219,7 @@ def group(records, prefixes, manual=None, pr_titles=None, default_branches=DEFAU
         if k in place or any(r is x[0] for x in pending_join) or not tickets[k]:
             continue
         t, ev = tickets[k][0]
-        pid = ensure_project('p_' + t, t, t, 'auto:ticket', f'单号 {t}')
+        pid = ensure_project('p_' + t, t, t, 'auto:ticket', tr('ticket {t}', t=t))
         new_issue(r, pid, 'ticket', ev, key=t)
 
     # manual joins to a named issue (the issue may be anchored by a session placed above, or not exist yet)
@@ -259,11 +260,11 @@ def group(records, prefixes, manual=None, pr_titles=None, default_branches=DEFAU
             # no name of its own: a conversation's title is often a truncated prompt. The agent working in it names
             # it (set_meta requirement_title); the evidence says where it came from
             pid = ensure_project('p_' + short_id(root), '', '', 'auto:spawn',
-                                 f'派生树：{len(rel)} 个相关子对话（根：「{_trim(root.title)}」）', root=rk)
-            new_issue(root, pid, 'spawn', f'派生树的根（{len(rel)} 个相关子对话）')
+                                 tr('spawn tree: {n_rel} related child conversations (root: "{v1}")', n_rel=len(rel), v1=_trim(root.title)), root=rk)
+            new_issue(root, pid, 'spawn', tr('root of a spawn tree ({n_rel} related child conversations)', n_rel=len(rel)))
         root_issue = (place.get(rk) or {}).get('issue')
         root_pid = issues[root_issue]['project_id'] if root_issue else None
-        ev = f'由「{_trim(root.title)}」派生，且同分支 / PR / 单号'
+        ev = tr('spawned by "{v0}" and shares a branch / PR / ticket', v0=_trim(root.title))
         for c in sorted(rel, key=lambda x: x.last_at):
             ck = skey(c)
             if ck in place:
@@ -272,7 +273,7 @@ def group(records, prefixes, manual=None, pr_titles=None, default_branches=DEFAU
                 new_issue(c, root_pid, 'spawn', ev)
             else:
                 if not root_issue:
-                    root_issue = new_issue(root, None, 'inbox', '没有单号、派生关系或共享分支 / PR')
+                    root_issue = new_issue(root, None, 'inbox', tr('no ticket, spawn link or shared branch / PR'))
                 join(c, root_issue, 'spawn', ev)
 
     # 4. same PR / branch (union-find over own PR urls and non-default branches)
@@ -288,9 +289,9 @@ def group(records, prefixes, manual=None, pr_titles=None, default_branches=DEFAU
     first_by = {}
     for r in recs:
         k = skey(r)
-        keys = [('pr', p.url, f'同一 PR {pr_label(p)}') for p in own_prs(r)]
+        keys = [('pr', p.url, tr('same PR {v0}', v0=pr_label(p))) for p in own_prs(r)]
         if r.branch and r.branch not in default_branches:
-            keys.append(('branch', r.branch, f'同一分支 {r.branch}'))
+            keys.append(('branch', r.branch, tr('same branch {branch}', branch=r.branch)))
         for kind, val, ev in keys:
             o = first_by.setdefault((kind, val), k)
             if o != k:
@@ -314,27 +315,27 @@ def group(records, prefixes, manual=None, pr_titles=None, default_branches=DEFAU
         anchor = members[0]
         ak = skey(anchor)
         if ak not in place:
-            new_issue(anchor, None, 'inbox', '没有单号、派生关系或共享分支 / PR')
+            new_issue(anchor, None, 'inbox', tr('no ticket, spawn link or shared branch / PR'))
         iid = place[ak]['issue']
         joined = []
         for m in members[1:]:
             mk = skey(m)
             if mk in place:
                 continue
-            kind, ev = link_ev.get(mk) or ('branch', '同一分支')
+            kind, ev = link_ev.get(mk) or ('branch', tr('same branch'))
             join(m, iid, kind, ev)
             joined.append(ev)
         ms = issues[iid]['membership']
         if joined and ms['source'] == 'inbox' and not ms['locked']:
-            ms['evidence'] = f'未归类；{len(joined)} 个对话因{joined[0]}并入'
+            ms['evidence'] = tr('unsorted; {n_joined} conversations joined by {v1}', n_joined=len(joined), v1=joined[0])
 
     # 5. inbox
     for r in sorted(recs, key=lambda x: -x.last_at):
         k = skey(r)
         if k not in place:
             src = derived_from.get(k)
-            new_issue(r, None, 'inbox', f'由「{_trim(src)}」派生，但没有同分支 / PR / 单号' if src
-                      else '没有单号、派生关系或共享分支 / PR')
+            new_issue(r, None, 'inbox', tr('spawned by "{v0}" but shares no branch / PR / ticket', v0=_trim(src)) if src
+                      else tr('no ticket, spawn link or shared branch / PR'))
     for k, src in derived_from.items():
         iid = (place.get(k) or {}).get('issue')
         if iid:
@@ -344,7 +345,7 @@ def group(records, prefixes, manual=None, pr_titles=None, default_branches=DEFAU
             continue
         if seed.get('set_project'):
             issues[iid]['project_id'] = seed.get('project_id')
-            ev = '手动新建' if seed.get('user') else '手动归入需求' if seed.get('project_id') else '手动放回未归类'
+            ev = tr('created by hand') if seed.get('user') else tr('filed under the requirement by hand') if seed.get('project_id') else tr('moved back to Unsorted by hand')
             issues[iid]['membership'] = {'source': 'manual', 'locked': True, 'evidence': ev}
         if seed.get('title') or seed.get('user'):
             # a hand-made task created without a title stays untitled (未命名) until it is named, even when a run
@@ -368,11 +369,11 @@ def suggestions(issues, by_key, default_branches=DEFAULT_BRANCHES, max_share=3):
                 cwd_issues.setdefault(c, set()).add(iid)
             if iss['project_id']:
                 for p in own_prs(r):
-                    idx.setdefault(('pr', p.url), (iss['project_id'], f'同一 PR {pr_label(p)}'))
+                    idx.setdefault(('pr', p.url), (iss['project_id'], tr('same PR {v0}', v0=pr_label(p))))
                 if r.branch and r.branch not in default_branches:
-                    idx.setdefault(('branch', r.branch), (iss['project_id'], f'同一分支 {r.branch}'))
+                    idx.setdefault(('branch', r.branch), (iss['project_id'], tr('same branch {branch}', branch=r.branch)))
                 if c:
-                    idx.setdefault(('cwd', c), (iss['project_id'], f'同一目录 {c.rsplit("/", 1)[-1]}'))
+                    idx.setdefault(('cwd', c), (iss['project_id'], tr('same directory {v0}', v0=c.rsplit("/", 1)[-1])))
     out = []
     for iid, iss in issues.items():
         if iss['project_id'] or iss['membership']['locked']:

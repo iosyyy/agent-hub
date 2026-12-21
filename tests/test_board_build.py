@@ -53,7 +53,7 @@ class BoardTest(unittest.TestCase):
         b = self.build()
         self.assertEqual(set(b), {'now', 'version', 'health', 'agents', 'projects', 'issues', 'prs', 'events',
                                   'inbox_suggestions', 'capabilities', 'tags', 'approvals', 'run_requests', 'docs_count',
-                                  'spaces', 'activity_24h', 'events_24h', 'wip'})
+                                  'spaces', 'activity_24h', 'events_24h', 'wip', 'lang'})
         self.assertEqual(len(b['activity_24h']), 24)
         self.assertEqual(sum(b['activity_24h']), b['events_24h'])
         json.dumps(b, ensure_ascii=False)
