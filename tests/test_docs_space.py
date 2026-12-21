@@ -60,24 +60,24 @@ class World:
         os.makedirs(os.path.join(self.repo, '.git'))
         write(os.path.join(self.wt, '.git'), f'gitdir: {self.repo}/.git/worktrees/w1\n')
         self.spec = write(os.path.join(self.repo, 'docs', 'specs', 'ACME-7-login.md'),
-                          '---\ntitle: 登录规格\n---\n# Ignored heading\n\n正文 trigramword\n')
+                          '---\ntitle: Login spec\n---\n# Ignored heading\n\nbody trigramword\n')
         write(os.path.join(self.wt, 'docs', 'specs', 'copy.md'), '# worktree copy\n')
         self.design = write(os.path.join(self.repo, 'design', 'board.dc.html'), '<title>Board</title><h1>B</h1>')
-        self.merged = write(os.path.join(self.repo, 'docs', 'merged.md'), '# 合并进主干\n')   # written in a worktree
+        self.merged = write(os.path.join(self.repo, 'docs', 'merged.md'), '# Merged into main\n')   # written in a worktree
         self.meeting = write(os.path.join(self.reports, '2026-12-18-meeting-hub.md'),
-                             '# 会议纪要 · Hub\n\n席位三个。\n\n## 结论\n\n1. **用 D1**，博客后做。\n2. 其它\n')
-        self.seat = write(os.path.join(self.reports, '2026-12-18-hub-meeting', 'r1-opus.md'), '# R1\n\n看法\n')
-        self.codexrev = write(os.path.join(self.reports, '2026-12-03-codex-review.md'), '# Codex 说\n')
+                             '# Meeting minutes · Hub\n\nThree seats.\n\n## Conclusion\n\n1. **Use D1**, blog later.\n2. Other\n')
+        self.seat = write(os.path.join(self.reports, '2026-12-18-hub-meeting', 'r1-opus.md'), '# R1\n\nopinion\n')
+        self.codexrev = write(os.path.join(self.reports, '2026-12-03-codex-review.md'), '# Codex says\n')
         self.prd = write(os.path.join(self.reports, 'catalog-prd.html'), '<title>Catalog PRD</title>')
-        self.report = write(os.path.join(self.reports, 'notes.txt'), '周报\n第二行')
+        self.report = write(os.path.join(self.reports, 'notes.txt'), 'weekly report\nsecond line')
         self.dup = write(os.path.join(self.reports, 'dup-of-spec.md'),
-                         '---\ntitle: 登录规格\n---\n# Ignored heading\n\n正文 trigramword\n')
+                         '---\ntitle: Login spec\n---\n# Ignored heading\n\nbody trigramword\n')
         write(os.path.join(self.reports, '.secret.md'), 'dot file')
         write(os.path.join(self.reports, 'node_modules', 'x.md'), 'skipped')
         write(os.path.join(self.reports, 'plans', 'p.md'), '# Plan\n')
         write(os.path.join(self.prog, 'progress.jsonl'), '{"step":"a","status":"PASS"}\n')
-        write(os.path.join(self.prog, 'config.json'), '{"title": "首页构建"}')
-        self.prog_index = write(os.path.join(self.prog, 'index.html'), '<title>实时进度</title>template')
+        write(os.path.join(self.prog, 'config.json'), '{"title": "Home page build"}')
+        self.prog_index = write(os.path.join(self.prog, 'index.html'), '<title>Live progress</title>template')
         write(os.path.join(self.data, 'registry.json'), json.dumps([{'id': 'pg', 'dir': self.prog}]))
         # outside every root, reachable only through a symlink planted in a root
         self.outside = write(os.path.join(t, 'private', 'secret.html'), '<b>secret</b>')
@@ -94,7 +94,7 @@ class World:
         write(os.path.join(self.projects, '-code-app', CLI, 'subagents', 'agent-1.jsonl'),
               tool_line('sub', 'Edit', self.design, T0 - 3600, self.repo) + '\n')
         self.cli_tx = write(os.path.join(self.projects, '-x', CLI2 + '.jsonl'), '\n'.join([
-            json.dumps({'type': 'custom-title', 'customTitle': '命令行写报告'}),
+            json.dumps({'type': 'custom-title', 'customTitle': 'Report written from the CLI'}),
             tool_line(CLI2, 'Write', self.meeting, T0 - 1800, self.t, model='claude-sonnet-5-5'),
             tool_line(CLI2, 'Read', self.spec, T0 - 1700, self.t),
             tool_line(CLI2, 'Write', os.path.join(self.t, 'x.py'), T0 - 1600, self.t),     # not a doc file
@@ -102,7 +102,7 @@ class World:
                       T0 - 1500, self.t),                                                   # worktree since removed
         ]) + '\n')
         self.codex = os.path.join(t, 'codex')
-        patch = '*** Begin Patch\n*** Add File: reports/notes.txt\n+周报\n*** End Patch'
+        patch = '*** Begin Patch\n*** Add File: reports/notes.txt\n+weekly report\n*** End Patch'
         write(os.path.join(self.codex, '2026', '12', '18', f'rollout-2026-12-18T10-00-00-{CODEX}.jsonl'), '\n'.join([
             json.dumps({'type': 'session_meta', 'payload': {'id': CODEX, 'cwd': self.t, 'model': 'gpt-6.3-astra'}}),
             json.dumps({'timestamp': iso(T0 - 900), 'type': 'response_item', 'payload': {
@@ -110,7 +110,7 @@ class World:
         ]) + '\n')
         self.desktop = os.path.join(t, 'desktop')
         write(os.path.join(self.desktop, 'acct', 'org', LOCAL + '.json'), json.dumps({
-            'sessionId': LOCAL, 'cliSessionId': CLI, 'title': '桌面写规格', 'model': 'claude-opus-5-5',
+            'sessionId': LOCAL, 'cliSessionId': CLI, 'title': 'Spec written from Desktop', 'model': 'claude-opus-5-5',
             'cwd': self.wt, 'createdAt': T0 * 1000, 'lastActivityAt': T0 * 1000,
             'prs': [{'url': 'https://github.com/o/app/pull/12', 'state': 'MERGED', 'mergedSeenAt': (T0 - 600) * 1000}]}))
         self.cfg = {'data_dir': self.data, 'ticket_prefixes': ['ACME'], 'ports': {'content': 18801},
@@ -140,13 +140,13 @@ class Rules(unittest.TestCase):
         self.assertEqual(S.classify('.live-progress/design/x.html', True), 'design')
 
     def test_titles(self):
-        self.assertEqual(S.title_and_text('/a/b.md', '---\ntitle: "前言"\n---\n# H\n', 'md')[0], '前言')
+        self.assertEqual(S.title_and_text('/a/b.md', '---\ntitle: "Preface"\n---\n# H\n', 'md')[0], 'Preface')
         self.assertEqual(S.title_and_text('/a/b.md', 'intro\n\n## **Sub** title\n', 'md')[0], 'Sub title')
-        self.assertEqual(S.title_and_text('/a/b.html', '<title>Document</title><h1>真标题</h1>', 'html')[0], '真标题')
+        self.assertEqual(S.title_and_text('/a/b.html', '<title>Document</title><h1>Real title</h1>', 'html')[0], 'Real title')
         self.assertEqual(S.title_and_text('/a/x.dc.html', '<p>none</p>', 'html')[0], 'x')
-        t, text = S.title_and_text('/a/b.html', '<title>T</title><script>evil()</script><p>可搜</p>', 'html')
+        t, text = S.title_and_text('/a/b.html', '<title>T</title><script>evil()</script><p>searchable</p>', 'html')
         self.assertEqual(t, 'T')
-        self.assertIn('可搜', text)
+        self.assertIn('searchable', text)
         self.assertNotIn('evil', text)
 
     def test_git_repo_maps_worktrees_to_the_main_checkout(self):
@@ -171,10 +171,10 @@ class Rules(unittest.TestCase):
         self.assertNotIn(' id=', D.md_to_html('# a'))                      # copied docs render as before
 
     def test_first_conclusion(self):
-        md = '# 纪要\n\n背景一段。\n\n## 结论\n\n1. **用 D1**，[博客](x.md)后做。\n2. 其它\n'
-        self.assertEqual(A.first_conclusion(md, 'md'), '用 D1，博客后做。')
-        self.assertEqual(A.first_conclusion('# T\n\n第一段\n第二行\n\n第三段', 'md'), '第一段 第二行')
-        h = '<h1>T</h1><p>前言</p><h2>Decision</h2><p>Ship <b>it</b>.</p><p>later</p>'
+        md = '# Minutes\n\nSome background.\n\n## Conclusion\n\n1. **Use D1**, [blog](x.md) later.\n2. Other\n'
+        self.assertEqual(A.first_conclusion(md, 'md'), 'Use D1, blog later.')
+        self.assertEqual(A.first_conclusion('# T\n\nfirst part\nsecond line\n\nthird part', 'md'), 'first part second line')
+        h = '<h1>T</h1><p>Preface</p><h2>Decision</h2><p>Ship <b>it</b>.</p><p>later</p>'
         self.assertEqual(A.first_conclusion(h, 'html'), 'Ship it .')
 
 
@@ -190,7 +190,7 @@ class Scan(unittest.TestCase):
         w = self.w
         rows = {r['rel']: dict(r) for r in w.store.db.execute('SELECT * FROM doc_found')}
         self.assertEqual(w.by_path(w.spec)['type'], 'spec')
-        self.assertEqual(w.by_path(w.spec)['title'], '登录规格')
+        self.assertEqual(w.by_path(w.spec)['title'], 'Login spec')
         self.assertEqual(json.loads(w.by_path(w.spec)['keys']), ['ACME-7'])
         self.assertEqual(w.by_path(w.design)['type'], 'design')
         self.assertEqual(w.by_path(w.meeting)['type'], 'meeting')
@@ -200,7 +200,7 @@ class Scan(unittest.TestCase):
         self.assertEqual(w.by_path(w.report)['type'], 'report')
         self.assertEqual(rows['plans/p.md']['type'], 'spec')
         prog = w.by_path(w.prog_index)
-        self.assertEqual((prog['type'], prog['title']), ('progress', '首页构建'))
+        self.assertEqual((prog['type'], prog['title']), ('progress', 'Home page build'))
         self.assertIsNone(w.by_path(os.path.join(w.reports, '.secret.md')))
         self.assertIsNone(w.by_path(os.path.join(w.reports, 'node_modules', 'x.md')))
         self.assertFalse([r for r in rows if 'worktrees' in r or r == 'specs/copy.md'])
@@ -216,13 +216,13 @@ class Scan(unittest.TestCase):
         w = self.w
         spec = w.by_path(w.spec)
         self.assertEqual((spec['author_session'], spec['author_title'], spec['author_model']),
-                         ('desktop:' + LOCAL, '桌面写规格', 'Opus 5.5'))
+                         ('desktop:' + LOCAL, 'Spec written from Desktop', 'Opus 5.5'))
         self.assertEqual(json.loads(spec['readers']), ['desktop:' + LOCAL, 'claude-cli:' + CLI2])
         design = w.by_path(w.design)
         self.assertEqual(design['author_session'], 'desktop:' + LOCAL)          # subagent folded into its session
         m = w.by_path(w.meeting)
         self.assertEqual((m['author_session'], m['author_title'], m['author_model']),
-                         ('claude-cli:' + CLI2, '命令行写报告', 'Sonnet 5.5'))
+                         ('claude-cli:' + CLI2, 'Report written from the CLI', 'Sonnet 5.5'))
         n = w.by_path(w.report)
         self.assertEqual((n['author_session'], n['author_title'], n['author_model']),
                          ('codex:' + CODEX, f'Codex · {os.path.basename(w.t)}', 'gpt-6.3-astra'))
@@ -268,14 +268,14 @@ class Linking(unittest.TestCase):
         st = self.w.store
         for pid, key in (('p_ACME-7', 'ACME-7'), ('p_other', ''), ('p_third', '')):
             st.db.execute('INSERT INTO project(id, key, title, created_at) VALUES (?,?,?,?)', (pid, key, pid, T0))
-        st.db.execute("INSERT INTO issue(id, title, project_id, created_at) VALUES ('i_a', '任务 A', 'p_other', 0)")
-        st.db.execute("INSERT INTO issue(id, title, project_id, created_at) VALUES ('i_b', '任务 B', 'p_third', 0)")
+        st.db.execute("INSERT INTO issue(id, title, project_id, created_at) VALUES ('i_a', 'Task A', 'p_other', 0)")
+        st.db.execute("INSERT INTO issue(id, title, project_id, created_at) VALUES ('i_b', 'Task B', 'p_third', 0)")
         st.db.execute("INSERT INTO workspace(id, issue_id, source, native_id, snapshot) VALUES "
                       "('w1', 'i_a', 'claude-cli', ?, '{}')", (CLI2,))
-        self.board = {'projects': [{'id': 'p_third', 'title': '三', 'color': '#123'},
-                                   {'id': 'p_other', 'title': '二', 'color': '#456'},
-                                   {'id': 'p_ACME-7', 'key': 'ACME-7', 'title': '登录', 'color': '#789'}],
-                      'issues': [{'id': 'i_b', 'title': '任务 B', 'project_id': 'p_third', 'column': 'running',
+        self.board = {'projects': [{'id': 'p_third', 'title': 'three', 'color': '#123'},
+                                   {'id': 'p_other', 'title': 'two', 'color': '#456'},
+                                   {'id': 'p_ACME-7', 'key': 'ACME-7', 'title': 'Login', 'color': '#789'}],
+                      'issues': [{'id': 'i_b', 'title': 'Task B', 'project_id': 'p_third', 'column': 'running',
                                   'workspaces': [{'source': 'desktop', 'native_id': 'local_zz', 'cwd': w_cwd(self.w),
                                                   'worktree': ''}]}]}
 
@@ -297,9 +297,9 @@ class Linking(unittest.TestCase):
         it, _ = self.item(w.design)                                    # cwd of p_third's session holds it
         self.assertEqual((it['project_id'], it['requirement']['how']), ('p_third', 'cwd'))
         it, _ = self.item(w.prd)
-        self.assertEqual((it['project_id'], it['author']['name']), (None, '你'))
+        self.assertEqual((it['project_id'], it['author']['name']), (None, 'you'))
         self.assertEqual([g['project_id'] for g in tree['groups']], ['p_third', 'p_other', 'p_ACME-7', None])
-        # manual wins over the ticket, survives a rescan, and can pin to 未归类 / be released
+        # manual wins over the ticket, survives a rescan, and can pin to Unsorted / be released
         did = w.by_path(w.spec)['id']
         w.store.link_found_doc(did, 'project:p_other')
         S.refresh(w.cfg, w.store, now=T0 + 30)
@@ -322,7 +322,7 @@ class Linking(unittest.TestCase):
         self.assertIn('trigramword', d['body_html'])
         self.assertEqual(d['toc'][0]['text'], 'Ignored heading')       # front matter title differs: heading kept
         self.assertEqual(d['frame_url'], f'http://127.0.0.1:18801/d/{did}/')
-        self.assertEqual(d['linked_issues'], [{'id': 'i_a', 'title': '任务 A', 'column': '', 'project_id': 'p_other',
+        self.assertEqual(d['linked_issues'], [{'id': 'i_a', 'title': 'Task A', 'column': '', 'project_id': 'p_other',
                                                'how': 'read'}])
         self.assertEqual(d['history'][0]['kind'], 'mtime')            # the fake repo has no commits
         h = A.detail(w.by_path(w.design)['id'], w.cfg, w.store, self.board)
@@ -351,7 +351,7 @@ class RootSafety(unittest.TestCase):
         meet = w.by_path(w.meeting)['id']
         kind, page = A.content(meet, '', w.cfg, w.store)
         self.assertEqual(kind, 'page')
-        self.assertIn('<strong>用 D1</strong>', page)
+        self.assertIn('<strong>Use D1</strong>', page)
         for rel in ('../private/secret.html', 'link.html', 'linkdir/secret.html', '.secret.md', '../../etc/passwd',
                     '%2e%2e/private/secret.html', '/etc/passwd'):
             res = A.content(meet, rel, w.cfg, w.store)
@@ -371,8 +371,8 @@ class RootSafety(unittest.TestCase):
         with open(os.path.join(w.data, 'config.json'), encoding='utf-8') as f:
             self.assertEqual(json.load(f)['docs']['roots'], roots)
         w.cfg['docs']['roots'] = before                 # the server reads the config file again on every request
-        for bad, msg in (('relative/dir', '绝对路径'), (os.path.join(w.t, 'nope'), '找不到'), ('/', '根目录'),
-                         (os.path.expanduser('~'), '主目录'), (w.reports, '已经'), ('@nope', '只认识')):
+        for bad, msg in (('relative/dir', 'absolute path'), (os.path.join(w.t, 'nope'), 'not found'), ('/', 'The root'),
+                         (os.path.expanduser('~'), 'home directory'), (w.reports, 'already'), ('@nope', 'Only @progress and @repos')):
             with self.assertRaises(ValueError) as e:
                 A.roots_add(w.cfg, bad)
             self.assertIn(msg, str(e.exception), bad)
@@ -392,8 +392,8 @@ class Blog(unittest.TestCase):
         self.w = World()
         S.refresh(self.w.cfg, self.w.store, now=T0)
         st = self.w.store
-        st.add_event('needs_attention', 'issue:i_a', '等你处理 · 合并', ts=T0 - 3000)
-        st.pr_put('https://github.com/o/app/pull/9', {'state': 'MERGED', 'title': '修复', 'updated_at': iso(T0 - 86400 * 3)})
+        st.add_event('needs_attention', 'issue:i_a', 'Needs you · merge', ts=T0 - 3000)
+        st.pr_put('https://github.com/o/app/pull/9', {'state': 'MERGED', 'title': 'Fix', 'updated_at': iso(T0 - 86400 * 3)})
 
     def tearDown(self):
         self.w.close()
@@ -404,14 +404,14 @@ class Blog(unittest.TestCase):
         day = A._day(T0 - 3600)
         self.assertEqual(kinds[0], ('daily', day))
         daily = b['posts'][0]
-        self.assertEqual(daily['title'], '今天 agent 做了什么' if A._day(T0) == day else daily['title'])
+        self.assertEqual(daily['title'], 'What the agents did today' if A._day(T0) == day else daily['title'])
         self.assertEqual(daily['counts']['attention'], 1)
         self.assertEqual([p['label'] for p in daily['prs_opened']], ['app#12'])
         self.assertEqual([p['label'] for p in daily['prs_merged']], ['app#12'])
         meetings = [p for p in b['posts'] if p['kind'] == 'meeting']
-        self.assertEqual([m['title'] for m in meetings], ['会议纪要 · Hub'])         # not the seat answer in its folder
-        self.assertEqual(meetings[0]['excerpt'], '用 D1，博客后做。')
-        self.assertIn('写了', daily['summary'])
+        self.assertEqual([m['title'] for m in meetings], ['Meeting minutes · Hub'])         # not the seat answer in its folder
+        self.assertEqual(meetings[0]['excerpt'], 'Use D1, blog later.')
+        self.assertIn('wrote', daily['summary'])
         one = A.blog(self.w.cfg, self.w.store, {}, now=T0, days=1)
         self.assertEqual(one['next_before'], one['posts'][0]['date'])
         older = A.blog(self.w.cfg, self.w.store, {}, before=one['next_before'], now=T0)

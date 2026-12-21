@@ -41,37 +41,37 @@ class Add(unittest.TestCase):
         return sorted(os.listdir(os.path.join(self.data, 'docs', d['id'])))
 
     def test_html_file_alone_and_with_its_dir(self):
-        f = self.write('page.html', '<link href="assets/a.css">页面')
+        f = self.write('page.html', '<link href="assets/a.css">page')
         self.write('assets/a.css', 'body{}')
-        d = D.add_file(self.store, self.cfg, f, '设计', 'design')
+        d = D.add_file(self.store, self.cfg, f, 'Design doc', 'design')
         self.assertEqual((d['path'], d['format'], self.files(d)), ('index.html', 'html', ['index.html']))
         self.assertTrue(D.ID_RX.match(d['id']))
         self.assertEqual(d['url'], f"http://127.0.0.1:18801/d/{d['id']}/")
-        d2 = D.add_file(self.store, self.cfg, f, '设计含素材', 'design', with_dir=True)
+        d2 = D.add_file(self.store, self.cfg, f, 'Design with assets', 'design', with_dir=True)
         self.assertEqual(d2['path'], 'page.html')
         self.assertEqual(self.files(d2), ['assets', 'page.html'])
         self.assertEqual(self.store.doc(d2['id'])['path'], 'page.html')
 
     def test_markdown_text_and_image(self):
-        d = D.add_file(self.store, self.cfg, self.write('spec.md', '# 标题\n\n正文 **重点**'), '说明', 'spec')
+        d = D.add_file(self.store, self.cfg, self.write('spec.md', '# Title\n\nbody **key point**'), 'Notes', 'spec')
         html = self.read(d, 'index.html')
-        self.assertIn('<strong>重点</strong>', html)
+        self.assertIn('<strong>key point</strong>', html)
         self.assertIn('prefers-color-scheme: dark', html)
         self.assertEqual(self.files(d), ['index.html', 'source.md'])
-        t = D.add_file(self.store, self.cfg, self.write('log.txt', 'a <b> c'), '日志', 'report')
+        t = D.add_file(self.store, self.cfg, self.write('log.txt', 'a <b> c'), 'Log', 'report')
         html = self.read(t, 'index.html')
         self.assertIn('a &lt;b&gt; c', html)
-        img = D.add_file(self.store, self.cfg, self.write('shot.png', b'\x89PNG', 'wb'), '截图', 'design')
+        img = D.add_file(self.store, self.cfg, self.write('shot.png', b'\x89PNG', 'wb'), 'Screenshot', 'design')
         self.assertEqual((img['format'], img['path']), ('image', '__doc.html'))
         self.assertEqual(self.files(img), ['__doc.html', 'shot.png'])
 
     def test_refusals(self):
         big = self.write('big.html', 'a' * (D.MAX_FILE + 1))
-        cases = [('relative.md', '绝对路径'), (os.path.join(self.src, 'missing.md'), '找不到'),
-                 (self.src, '找不到'), (self.write('x.pdf'), '只支持'), (big, '太大')]
+        cases = [('relative.md', 'must be absolute'), (os.path.join(self.src, 'missing.md'), 'not found'),
+                 (self.src, 'not found'), (self.write('x.pdf'), 'Only '), (big, 'too large')]
         link = os.path.join(self.src, 'link.html')
         os.symlink(self.write('real.html'), link)
-        cases.append((link, '找不到'))
+        cases.append((link, 'not found'))
         for path, msg in cases:
             with self.assertRaises(D.DocError) as e:
                 D.add_file(self.store, self.cfg, path, 't', 'note')
@@ -93,7 +93,7 @@ class Add(unittest.TestCase):
         os.makedirs(os.path.join(self.src, '.git'))
         self.write('.git/config', 'secret')
         os.symlink('/etc', os.path.join(self.src, 'etc-link'))
-        d = D.add_file(self.store, self.cfg, f, '设计', 'design', with_dir=True)
+        d = D.add_file(self.store, self.cfg, f, 'Design doc', 'design', with_dir=True)
         self.assertEqual(self.files(d), ['assets', 'page.html'] if os.listdir(os.path.join(self.src, 'assets'))
                          else ['page.html'])
         old = D.MAX_DIR_FILES
@@ -102,32 +102,32 @@ class Add(unittest.TestCase):
             for n in range(3):
                 self.write(f'assets/{n}.css')
             with self.assertRaises(D.DocError) as e:
-                D.add_file(self.store, self.cfg, f, '设计', 'design', with_dir=True)
-            self.assertIn('目录太大', str(e.exception))
+                D.add_file(self.store, self.cfg, f, 'Design doc', 'design', with_dir=True)
+            self.assertIn('directory is too large', str(e.exception))
         finally:
             D.MAX_DIR_FILES = old
 
     def test_content_and_format_guess(self):
-        a = D.add_content(self.store, self.cfg, '<h1>直接 HTML</h1>', '页', 'note')
-        b = D.add_content(self.store, self.cfg, '- 一\n- 二', '列表', 'note')
+        a = D.add_content(self.store, self.cfg, '<h1>Plain HTML</h1>', 'Page', 'note')
+        b = D.add_content(self.store, self.cfg, '- one\n- two', 'List', 'note')
         self.assertEqual((a['format'], b['format']), ('html', 'md'))
-        self.assertEqual(D.doc_text(self.store.doc(b['id']), self.cfg), '列表 一 二')
-        self.assertEqual(D.doc_text(self.store.doc(a['id']), self.cfg), '直接 HTML')
+        self.assertEqual(D.doc_text(self.store.doc(b['id']), self.cfg), 'List one two')
+        self.assertEqual(D.doc_text(self.store.doc(a['id']), self.cfg), 'Plain HTML')
 
     def test_strip_tags_drops_scripts_and_styles(self):
-        self.assertEqual(D.strip_tags('<style>a{}</style><p>可见 &amp; 文本</p><script>x()</script>'), '可见 & 文本')
+        self.assertEqual(D.strip_tags('<style>a{}</style><p>visible &amp; text</p><script>x()</script>'), 'visible & text')
 
 
 class Markdown(unittest.TestCase):
     def test_subset(self):
-        h = D.md_to_html('# 一级\n### 三级\n\n段落 *斜* **粗** ~~删~~ `a<b>`\n\n'
+        h = D.md_to_html('# Level one\n### Level three\n\nparagraph *italic* **bold** ~~struck~~ `a<b>`\n\n'
                          '- a\n  - a1\n- b\n\n1. x\n2. y\n\n'
-                         '| 左 | 右 |\n|:--|--:|\n| 1 | 2 |\n\n```js\nif (a < b) {}\n```\n\n> 引用\n\n---\n')
-        for frag in ('<h1>一级</h1>', '<h3>三级</h3>', '<em>斜</em>', '<strong>粗</strong>', '<del>删</del>',
+                         '| Left | Right |\n|:--|--:|\n| 1 | 2 |\n\n```js\nif (a < b) {}\n```\n\n> quote\n\n---\n')
+        for frag in ('<h1>Level one</h1>', '<h3>Level three</h3>', '<em>italic</em>', '<strong>bold</strong>', '<del>struck</del>',
                      '<code>a&lt;b&gt;</code>', '<ul><li>a<ul><li>a1</li></ul></li><li>b</li></ul>',
-                     '<ol><li>x</li><li>y</li></ol>', '<th style="text-align:left">左</th>',
+                     '<ol><li>x</li><li>y</li></ol>', '<th style="text-align:left">Left</th>',
                      '<td style="text-align:right">2</td>', '<pre><code class="language-js">if (a &lt; b) {}</code></pre>',
-                     '<blockquote><p>引用</p></blockquote>', '<hr>'):
+                     '<blockquote><p>quote</p></blockquote>', '<hr>'):
             self.assertIn(frag, h)
 
     def test_everything_else_is_escaped(self):
@@ -137,16 +137,16 @@ class Markdown(unittest.TestCase):
         self.assertIn('&lt;script&gt;', h)
 
     def test_links(self):
-        h = D.md_to_html('[好](https://example.com/?a=1&b=2) [坏](javascript:alert(1)) [相对](./x.html) <https://a.b/c>')
-        self.assertIn('<a href="https://example.com/?a=1&amp;b=2" target="_blank" rel="noopener">好</a>', h)
+        h = D.md_to_html('[good](https://example.com/?a=1&b=2) [bad](javascript:alert(1)) [relative](./x.html) <https://a.b/c>')
+        self.assertIn('<a href="https://example.com/?a=1&amp;b=2" target="_blank" rel="noopener">good</a>', h)
         self.assertNotIn('javascript:', h)
         self.assertIn('href="./x.html"', h)
         self.assertIn('href="https://a.b/c"', h)
         self.assertNotIn('href="data:', D.md_to_html('[x](data:text/html,hi)'))
 
     def test_page_wrapper_escapes_title(self):
-        p = D.page('<标题>', '<p>x</p>')
-        self.assertIn('<title>&lt;标题&gt;</title>', p)
+        p = D.page('<Title>', '<p>x</p>')
+        self.assertIn('<title>&lt;Title&gt;</title>', p)
         self.assertIn('system-ui', p.replace('-apple-system', 'system-ui'))
 
 
@@ -163,8 +163,8 @@ class ContentPort(unittest.TestCase):
         os.environ.update(AGENT_HUB_DATA=cls.data, AGENT_HUB_PORT=str(app), AGENT_HUB_CONTENT_PORT=str(cls.port))
         config.reset()
         st = Store(os.path.join(cls.data, 'hub.db'))
-        cls.a = D.add_content(st, None, '<p>甲</p>', '甲', 'note')
-        cls.b = D.add_content(st, None, '<p>乙的秘密</p>', '乙', 'note')
+        cls.a = D.add_content(st, None, '<p>Alpha</p>', 'Alpha', 'note')
+        cls.b = D.add_content(st, None, '<p>Beta secret</p>', 'Beta', 'note')
         st.close()
         # a directory next to docs/<id> that shares its prefix must not be reachable
         os.makedirs(os.path.join(cls.data, 'docs', cls.a['id'] + '-x'))
@@ -199,7 +199,7 @@ class ContentPort(unittest.TestCase):
     def test_serves_with_csp(self):
         st, h, body = self.get(f"/d/{self.a['id']}/")
         self.assertEqual(st, 200)
-        self.assertIn('甲'.encode(), body)
+        self.assertIn('Alpha'.encode(), body)
         self.assertEqual(h['content-security-policy'], D.CSP)
         st, h, _ = self.get(f"/d/{self.a['id']}/index.html")
         self.assertEqual((st, h['content-security-policy']), (200, D.CSP))

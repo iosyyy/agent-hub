@@ -52,8 +52,8 @@ class CodexArgv(Base):
     def test_codex_turn_with_image_end_to_end(self):
         img = upload(self.env, 'u1.png', 100)
         chat = self.m.create(executor='codex', dir=self.env.work, permission_mode='plan')
-        self.turn(chat['id'], '一', images=[img])
-        self.turn(chat['id'], '二', images=[img])
+        self.turn(chat['id'], 'one', images=[img])
+        self.turn(chat['id'], 'two', images=[img])
         calls = [c for c in self.env.calls() if c['argv'][:1] == ['exec']]
         self.assertEqual([c['images'] for c in calls], [[img], [img]])
         self.assertEqual(calls[1]['positional'], ['resume', calls[0]['thread'], '-'])
@@ -68,13 +68,13 @@ class FirstTurnCrash(Base):
         chat = self.m.create(executor='claude', dir=self.env.work)
         evs = self.turn(chat['id'], 'crash-early')
         self.assertEqual(evs[-1]['data']['state'], 'failed')
-        evs = self.turn(chat['id'], '再试一次')
+        evs = self.turn(chat['id'], 'try again')
         self.assertTrue(any(is_result(e) for e in evs), evs)
         a = self.claude_calls()[-1]['argv']
         self.assertEqual(a[a.index('--session-id') + 1], chat['session_id'])
         self.assertNotIn('--resume', a)
         self.m.close(chat['id'])
-        evs = self.turn(chat['id'], '第三句')            # now the session file exists: a reopen resumes
+        evs = self.turn(chat['id'], 'third line')            # now the session file exists: a reopen resumes
         self.assertTrue(any(is_result(e) for e in evs))
         self.assertIn('--resume', self.claude_calls()[-1]['argv'])
 
@@ -99,7 +99,7 @@ class CustomDataDir(unittest.TestCase):
         chat = m.create(executor='claude', dir=self.env.work, cfg=self.cfg)
         sub = m.subscribe(chat['id'], replay=False, cfg=self.cfg)
         try:
-            m.message(chat['id'], '你好', cfg=self.cfg)
+            m.message(chat['id'], 'hello', cfg=self.cfg)
             X.drain(sub, turn_end())
         finally:
             sub.close()
@@ -146,7 +146,7 @@ class NoBlockingUnderLock(Base):
 
         def send():
             try:
-                self.m.message(chat['id'], '大图', images=[img])
+                self.m.message(chat['id'], 'big image', images=[img])
             except Exception as e:          # pragma: no cover - reported below
                 err.append(e)
             done.set()
@@ -175,7 +175,7 @@ class NoBlockingUnderLock(Base):
         imgs = [upload(self.env, f'i{i}.png', 8 * 1024 * 1024) for i in range(3)]
         chat = self.m.create(executor='claude', dir=self.env.work)
         with self.assertRaises(C.ChatError) as e:
-            self.m.message(chat['id'], '三张大图', images=imgs)
+            self.m.message(chat['id'], 'three big images', images=imgs)
         self.assertEqual(e.exception.status, 400)
         self.assertIn('20 MB', e.exception.msg)
 
@@ -222,15 +222,15 @@ class Minor(Base):
         d = os.path.join(self.env.projects, '-desktop-cwd')
         os.makedirs(d)
         with open(os.path.join(d, sid + '.jsonl'), 'w') as fh:
-            fh.write(json.dumps({'type': 'user', 'cwd': self.env.work, 'message': {'role': 'user', 'content': '原'}}) + '\n')
+            fh.write(json.dumps({'type': 'user', 'cwd': self.env.work, 'message': {'role': 'user', 'content': 'orig'}}) + '\n')
         with open(os.path.join(d, sid + '.total'), 'w') as fh:
             fh.write('0.5')                              # what the original session already spent
         chat = self.m.create(executor='claude', resume_session=sid)
-        evs = self.turn(chat['id'], '一')
+        evs = self.turn(chat['id'], 'one')
         res = next(e for e in evs if is_result(e))
         self.assertIsNone(res['data']['cost_usd'])        # unknown: the inherited total is not counted
         self.assertAlmostEqual(self.m.get(chat['id'])['chat']['cost_usd'], 0.0)
-        evs = self.turn(chat['id'], '二')
+        evs = self.turn(chat['id'], 'two')
         self.assertAlmostEqual(next(e for e in evs if is_result(e))['data']['cost_usd'], 0.01)
         self.assertAlmostEqual(self.m.get(chat['id'])['chat']['cost_usd'], 0.01)
 
@@ -269,7 +269,7 @@ class Minor(Base):
         self.env.config['chat']['idle_close_s'] = 0.2
         self.env.write_config()
         chat = self.m.create(executor='claude', dir=self.env.work)
-        self.turn(chat['id'], '一')
+        self.turn(chat['id'], 'one')
         X.wait_for(lambda: chat['id'] not in self.m.lives, timeout=10)
 
     def test_mcp_json_is_private_and_inner_type_errors_surface(self):
@@ -284,7 +284,7 @@ class Minor(Base):
         sys.modules['agent_hub.approvals'] = mod
         try:
             chat = self.m.create(executor='claude', dir=self.env.work, permission_mode='approve')
-            self.turn(chat['id'], '你好')
+            self.turn(chat['id'], 'hello')
             p = os.path.join(self.env.data, 'chats', chat['id'], 'mcp.json')
             self.assertEqual(stat.S_IMODE(os.stat(p).st_mode), 0o600)
 
@@ -294,7 +294,7 @@ class Minor(Base):
             mod.run_mcp_config = broken
             chat2 = self.m.create(executor='claude', dir=self.env.work, permission_mode='approve')
             with self.assertRaises(C.ChatError) as e:
-                self.m.message(chat2['id'], '你好')
+                self.m.message(chat2['id'], 'hello')
             self.assertEqual(e.exception.status, 500)
             self.assertEqual(calls.count('chat:' + chat2['id']), 1)
             self.assertFalse(self.m.get(chat2['id'])['chat']['running'])

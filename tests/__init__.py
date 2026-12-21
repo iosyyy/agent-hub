@@ -69,8 +69,8 @@ os.replace = _guarded_replace
 # Tests never start Codex to draw a space logo (agent_hub.logo_gen): it is a real model call.
 os.environ['AGENT_HUB_NO_LOGO_GEN'] = '1'
 
-# The older suites assert the Chinese messages, so they run with ui.lang = zh. tests/test_i18n.py covers English (the
-# default) and switches this off for its own tests.
+# Tests assert the English messages whatever ui.lang the developer's own config says. tests/test_i18n.py switches this
+# off for its own tests and covers Chinese.
 from agent_hub import i18n as _i18n  # noqa: E402
 
-_i18n._force = 'zh'
+_i18n._force = 'en'

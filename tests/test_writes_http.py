@@ -32,24 +32,24 @@ class Stub(types.ModuleType):
     def start(self, issue_id, profile, budget_usd=None, permission_mode=None, repo=None, note=None):
         self.calls.append(('start', issue_id, profile, budget_usd, permission_mode, repo, note))
         if profile == 'broken':
-            raise ValueError('找不到 h5 的本地仓库')
+            raise ValueError('No local checkout of h5 found')
         return {'id': 'r_1', 'state': 'queued', 'profile': profile, 'issue_id': issue_id}
 
     def stop(self, run_id):
         if run_id != 'r_1':
-            raise LookupError('没有这次运行')
+            raise LookupError('No such run')
         return {'id': run_id, 'state': 'stopped'}
 
     def message(self, run_id, text):
         if run_id == 'r_busy':
-            e = RuntimeError('运行中，不能发消息')
+            e = RuntimeError('Running; cannot send a message')
             e.status = 409
             raise e
         return {'id': run_id, 'state': 'running', 'last_message': text}
 
     def get(self, run_id, tail=200):
         if run_id != 'r_1':
-            raise LookupError('没有这次运行')
+            raise LookupError('No such run')
         return {'run': {'id': run_id, 'state': 'done'}, 'log': [{'ts': 1, 'kind': 'text', 'text': 'hi'}][:tail]}
 
     def runs_for_issue(self, iid):
@@ -161,7 +161,7 @@ class HttpWrites(unittest.TestCase):
 
     def test_own_origin_is_accepted(self):
         for origin in (f'http://127.0.0.1:{self.app}', f'http://localhost:{self.app}'):
-            st, j = self.post('/api/v2/projects', {'title': '来自页面'}, headers={'Origin': origin})
+            st, j = self.post('/api/v2/projects', {'title': 'from the page'}, headers={'Origin': origin})
             self.assertEqual((st, j['ok']), (200, True), origin)
 
     def test_unknown_routes_and_methods(self):
@@ -172,31 +172,31 @@ class HttpWrites(unittest.TestCase):
 
     # -- issues
     def test_create_issue_todo_then_board_shows_it_at_once(self):
-        st, j = self.post('/api/v2/issues', {'title': '手动任务一', 'body': '要做的事', 'repo': 'acme-h5'})
+        st, j = self.post('/api/v2/issues', {'title': 'Manual task one', 'body': 'what to do', 'repo': 'acme-h5'})
         self.assertEqual((st, j['ok']), (200, True))
         iid = j['issue_id']
         i = self.issue(self.get('/api/v2/board')[1], iid)
         self.assertEqual((i['column'], i['created_by'], i['body'], i['repo'], i['workspaces']),
-                         ('todo', 'user', '要做的事', 'h5', []))
+                         ('todo', 'user', 'what to do', 'h5', []))
         for bad in ({'title': 5}, {'title': 'x', 'then': 'later'}, {'title': 'x', 'repo': 'nope'}):
             self.assertEqual(self.post('/api/v2/issues', bad)[0], 400, bad)
-        # no title: allowed, shown untitled (未命名) until the agent that takes it names it
+        # no title: allowed, shown Untitled until the agent that takes it names it
         for empty in ({}, {'title': ''}, {'title': '   '}):
             st, j = self.post('/api/v2/issues', empty)
             self.assertEqual(st, 200, empty)
             self.assertEqual(self.issue(self.get('/api/v2/board')[1], j['issue_id'])['title'], '')
         st, j = self.post('/api/v2/issues', {'title': 'x', 'project_id': 'p_nope'})
         self.assertEqual(st, 404)
-        self.assertIn('需求', j['error'])
+        self.assertIn('requirement', j['error'])
 
     def test_create_issue_and_dispatch(self):
         sys.modules['agent_hub.dispatch'] = None     # hide the installed module for the 501 path
         n = len(self.get('/api/v2/board')[1]['issues'])
-        st, j = self.post('/api/v2/issues', {'title': '派发它', 'then': 'dispatch', 'profile': 'opus'})
-        self.assertEqual((st, j['error']), (501, '派发模块还没装上'))
+        st, j = self.post('/api/v2/issues', {'title': 'Dispatch it', 'then': 'dispatch', 'profile': 'opus'})
+        self.assertEqual((st, j['error']), (501, 'The dispatch module is not installed'))
         self.assertEqual(len(self.get('/api/v2/board')[1]['issues']), n)       # nothing written
         stub = sys.modules['agent_hub.dispatch'] = Stub()
-        st, j = self.post('/api/v2/issues', {'title': '派发它', 'then': 'dispatch', 'profile': 'opus',
+        st, j = self.post('/api/v2/issues', {'title': 'Dispatch it', 'then': 'dispatch', 'profile': 'opus',
                                              'budget_usd': 2, 'permission_mode': 'plan'})
         self.assertEqual(st, 200)
         self.assertEqual(j['run']['state'], 'queued')
@@ -206,11 +206,11 @@ class HttpWrites(unittest.TestCase):
         self.assertEqual(st, 400)
 
     def test_patch_issue(self):
-        iid = self.post('/api/v2/issues', {'title': '要改的任务'})[1]['issue_id']
-        st, j = self.patch(f'/api/v2/issues/{iid}', {'title': '改过的', 'column': 'review', 'archived': True})
+        iid = self.post('/api/v2/issues', {'title': 'Task to edit'})[1]['issue_id']
+        st, j = self.patch(f'/api/v2/issues/{iid}', {'title': 'Edited', 'column': 'review', 'archived': True})
         self.assertEqual((st, j), (200, {'ok': True, 'issue_id': iid}))
         i = self.issue(self.get('/api/v2/board')[1], iid)
-        self.assertEqual((i['title'], i['column'], i['column_source'], i['archived']), ('改过的', 'review', 'manual', True))
+        self.assertEqual((i['title'], i['column'], i['column_source'], i['archived']), ('Edited', 'review', 'manual', True))
         self.patch(f'/api/v2/issues/{iid}', {'column': None, 'archived': None})
         i = self.issue(self.get('/api/v2/board')[1], iid)
         self.assertEqual((i['column'], i['column_source'], i['archived']), ('todo', 'derived', False))
@@ -222,7 +222,7 @@ class HttpWrites(unittest.TestCase):
     def test_patch_issue_project_and_inbox_accept(self):
         b = self.get('/api/v2/board')[1]
         ci = self.native_issue(b, X.C)
-        pid = self.post('/api/v2/projects', {'title': '收纳需求'})[1]['project_id']
+        pid = self.post('/api/v2/projects', {'title': 'Holding requirement'})[1]['project_id']
         self.assertEqual(self.patch(f"/api/v2/issues/{ci['id']}", {'project_id': pid})[0], 200)
         ci2 = self.issue(self.get('/api/v2/board')[1], ci['id'])
         self.assertEqual((ci2['project_id'], len(ci2['workspaces'])), (pid, len(ci['workspaces'])))
@@ -241,7 +241,7 @@ class HttpWrites(unittest.TestCase):
 
     # -- sessions
     def test_move_session(self):
-        iid = self.post('/api/v2/issues', {'title': '收对话的任务'})[1]['issue_id']
+        iid = self.post('/api/v2/issues', {'title': 'Task that takes the chat'})[1]['issue_id']
         key = 'desktop:' + X.D
         st, j = self.post('/api/v2/sessions/move', {'session': key, 'target': 'issue:' + iid})
         self.assertEqual((st, j['ok']), (200, True))
@@ -261,13 +261,13 @@ class HttpWrites(unittest.TestCase):
 
     # -- projects
     def test_create_and_patch_project(self):
-        st, j = self.post('/api/v2/projects', {'title': '手动需求', 'key': 'HUB-77'})
+        st, j = self.post('/api/v2/projects', {'title': 'Manual requirement', 'key': 'HUB-77'})
         self.assertEqual((st, j['project_id']), (200, 'p_HUB-77'))
         p = next(p for p in self.get('/api/v2/board')[1]['projects'] if p['id'] == 'p_HUB-77')
-        self.assertEqual((p['source'], p['pinned'], p['title'], p['key']), ('manual', True, '手动需求', 'HUB-77'))
-        self.assertEqual(self.patch('/api/v2/projects/p_HUB-77', {'pinned': False, 'title': '改名'})[0], 200)
+        self.assertEqual((p['source'], p['pinned'], p['title'], p['key']), ('manual', True, 'Manual requirement', 'HUB-77'))
+        self.assertEqual(self.patch('/api/v2/projects/p_HUB-77', {'pinned': False, 'title': 'Renamed'})[0], 200)
         p = next(p for p in self.get('/api/v2/board')[1]['projects'] if p['id'] == 'p_HUB-77')
-        self.assertEqual((p['pinned'], p['title']), (False, '改名'))
+        self.assertEqual((p['pinned'], p['title']), (False, 'Renamed'))
         self.patch('/api/v2/projects/p_HUB-77', {'archived': True})
         p = next(p for p in self.get('/api/v2/board')[1]['projects'] if p['id'] == 'p_HUB-77')
         self.assertTrue(p['archived'])
@@ -280,61 +280,61 @@ class HttpWrites(unittest.TestCase):
     # -- dispatch routes
     def test_dispatch_routes_without_module_are_501(self):
         sys.modules['agent_hub.dispatch'] = None
-        iid = self.post('/api/v2/issues', {'title': '待派发'})[1]['issue_id']
+        iid = self.post('/api/v2/issues', {'title': 'To dispatch'})[1]['issue_id']
         for m, p, body in (('POST', f'/api/v2/issues/{iid}/dispatch', {'profile': 'opus'}),
                            ('POST', '/api/v2/runs/r_1/stop', {}), ('POST', '/api/v2/runs/r_1/message', {'text': 'hi'})):
             st, j, _ = self.req(m, p, body)
-            self.assertEqual((st, j['error']), (501, '派发模块还没装上'), p)
+            self.assertEqual((st, j['error']), (501, 'The dispatch module is not installed'), p)
         st, j = self.get('/api/v2/runs/r_1')
-        self.assertEqual((st, j['error']), (501, '派发模块还没装上'))
+        self.assertEqual((st, j['error']), (501, 'The dispatch module is not installed'))
 
     def test_dispatch_routes_with_module(self):
         stub = sys.modules['agent_hub.dispatch'] = Stub()
-        iid = self.post('/api/v2/issues', {'title': '待派发'})[1]['issue_id']
-        st, j = self.post(f'/api/v2/issues/{iid}/dispatch', {'profile': 'sonnet', 'note': '先看测试', 'repo': 'h5'})
+        iid = self.post('/api/v2/issues', {'title': 'To dispatch'})[1]['issue_id']
+        st, j = self.post(f'/api/v2/issues/{iid}/dispatch', {'profile': 'sonnet', 'note': 'Look at the tests first', 'repo': 'h5'})
         self.assertEqual((st, j['run']['id']), (200, 'r_1'))
-        self.assertEqual(stub.calls[-1], ('start', iid, 'sonnet', None, None, 'h5', '先看测试'))
+        self.assertEqual(stub.calls[-1], ('start', iid, 'sonnet', None, None, 'h5', 'Look at the tests first'))
         self.assertEqual(self.post(f'/api/v2/issues/{iid}/dispatch', {})[0], 400)
         self.assertEqual(self.post(f'/api/v2/issues/{iid}/dispatch', {'profile': 'opus', 'budget_usd': -1})[0], 400)
         st, j = self.post(f'/api/v2/issues/{iid}/dispatch', {'profile': 'broken'})
-        self.assertEqual((st, j['error']), (400, '找不到 h5 的本地仓库'))
+        self.assertEqual((st, j['error']), (400, 'No local checkout of h5 found'))
         self.assertEqual(self.post('/api/v2/issues/i_nope/dispatch', {'profile': 'opus'})[0], 404)
         self.assertEqual(self.post('/api/v2/runs/r_1/stop')[1]['run']['state'], 'stopped')
         self.assertEqual(self.post('/api/v2/runs/r_x/stop')[0], 404)
-        self.assertEqual(self.post('/api/v2/runs/r_1/message', {'text': '继续'})[1]['run']['last_message'], '继续')
+        self.assertEqual(self.post('/api/v2/runs/r_1/message', {'text': 'Continue'})[1]['run']['last_message'], 'Continue')
         self.assertEqual(self.post('/api/v2/runs/r_1/message', {})[0], 400)
         # images: an old dispatch module without the parameter answers 501, a bad list 400
-        st, j = self.post('/api/v2/runs/r_1/message', {'text': '看图', 'images': ['/tmp/a.png']})
-        self.assertEqual((st, j['error']), (501, '派发模块还不支持附图'))
+        st, j = self.post('/api/v2/runs/r_1/message', {'text': 'Look at the image', 'images': ['/tmp/a.png']})
+        self.assertEqual((st, j['error']), (501, 'The dispatch module does not support attached images yet'))
         self.assertEqual(self.post('/api/v2/runs/r_1/message', {'text': 'x', 'images': 'a.png'})[0], 400)
         seen, orig = {}, stub.message
         stub.message = lambda run_id, text, images=None: seen.update(images=images) or {'id': run_id, 'state': 'running'}
-        st, j = self.post('/api/v2/runs/r_1/message', {'text': '看图', 'images': ['/tmp/a.png']})
+        st, j = self.post('/api/v2/runs/r_1/message', {'text': 'Look at the image', 'images': ['/tmp/a.png']})
         self.assertEqual((st, seen['images']), (200, ['/tmp/a.png']))
         stub.message = orig
         st, j = self.post('/api/v2/runs/r_busy/message', {'text': 'x'})
-        self.assertEqual((st, j['error']), (409, '运行中，不能发消息'))
+        self.assertEqual((st, j['error']), (409, 'Running; cannot send a message'))
         st, j = self.get('/api/v2/runs/r_1?tail=1')
         self.assertEqual((st, j['run']['state'], len(j['log'])), (200, 'done', 1))
         self.assertEqual(self.get('/api/v2/runs/r_x')[0], 404)
 
     # -- docs
     def test_docs_add_link_get_and_serve(self):
-        iid = self.post('/api/v2/issues', {'title': '带文档'})[1]['issue_id']
-        st, j = self.post('/api/v2/docs', {'title': '方案', 'kind': 'spec', 'issue_id': iid,
-                                           'content': '# 方案\n\n- 一\n- 二', 'format': 'md'})
+        iid = self.post('/api/v2/issues', {'title': 'With a doc'})[1]['issue_id']
+        st, j = self.post('/api/v2/docs', {'title': 'Plan', 'kind': 'spec', 'issue_id': iid,
+                                           'content': '# Plan\n\n- one\n- two', 'format': 'md'})
         self.assertEqual(st, 200)
         did, url = j['doc_id'], j['url']
         self.assertEqual(url, f'http://127.0.0.1:{self.content}/d/{did}/')
         i = self.issue(self.get('/api/v2/board')[1], iid)
-        self.assertEqual(i['docs'], [{'id': did, 'title': '方案', 'kind': 'spec', 'url': url}])
+        self.assertEqual(i['docs'], [{'id': did, 'title': 'Plan', 'kind': 'spec', 'url': url}])
         st, j = self.get(f'/api/v2/docs/{did}')
-        self.assertEqual((st, j['doc']['title'], j['links'][0]['target']), (200, '方案', 'issue:' + iid))
+        self.assertEqual((st, j['doc']['title'], j['links'][0]['target']), (200, 'Plan', 'issue:' + iid))
         self.assertEqual(self.get('/api/v2/docs/d_nope')[0], 404)
         # the page, on the content port only, sandboxed
         st, body, h = self.req('GET', f'/d/{did}/', port=self.content)
         self.assertEqual(st, 200)
-        self.assertIn('<li>一</li>'.encode(), body)
+        self.assertIn('<li>one</li>'.encode(), body)
         self.assertEqual(h['content-security-policy'],
                          'sandbox allow-scripts; frame-ancestors http://127.0.0.1:* http://localhost:*')
         self.assertEqual(h['x-content-type-options'], 'nosniff')
@@ -357,11 +357,11 @@ class HttpWrites(unittest.TestCase):
     def test_docs_from_a_file_and_bad_bodies(self):
         f = os.path.join(self.tmp.name, 'design.html')
         with open(f, 'w', encoding='utf-8') as fh:
-            fh.write('<html><body><script>parent.x=1</script>设计稿</body></html>')
-        st, j = self.post('/api/v2/docs', {'title': '设计', 'kind': 'design', 'path': f})
+            fh.write('<html><body><script>parent.x=1</script>Design</body></html>')
+        st, j = self.post('/api/v2/docs', {'title': 'Design doc', 'kind': 'design', 'path': f})
         self.assertEqual(st, 200)
         st, body, h = self.req('GET', f"/d/{j['doc_id']}/", port=self.content)
-        self.assertIn('设计稿'.encode(), body)
+        self.assertIn('Design'.encode(), body)
         self.assertIn('sandbox', h['content-security-policy'])
         for bad in ({'title': 't', 'kind': 'design'},                               # neither path nor content
                     {'title': 't', 'kind': 'design', 'path': f, 'content': 'x'},    # both
@@ -379,7 +379,7 @@ class HttpWrites(unittest.TestCase):
     def test_events_seen(self):
         from agent_hub.store import Store
         st = Store(os.path.join(self.data, 'hub.db'))
-        eid = st.add_event('major', 'issue:i_x', '突破 · 测试', major=True, dedupe='http-test')
+        eid = st.add_event('major', 'issue:i_x', 'Breakthrough · test', major=True, dedupe='http-test')
         st.close()
         self.assertEqual(self.post('/api/v2/events/seen', {'ids': [eid]}), (200, {'ok': True, 'seen': 1}))
         ev = next(e for e in self.get('/api/v2/board')[1]['events'] if e['id'] == eid)
@@ -391,17 +391,17 @@ class HttpWrites(unittest.TestCase):
         st, j = self.get('/api/v2/search?q=' + 'welcome')
         self.assertEqual(st, 200)
         self.assertIn('issue', [r['kind'] for r in j['results']])
-        iid = self.post('/api/v2/issues', {'title': '搜索专用的任务名'})[1]['issue_id']
+        iid = self.post('/api/v2/issues', {'title': 'Searchonly task'})[1]['issue_id']
         import urllib.parse
-        st, j = self.get('/api/v2/search?q=' + urllib.parse.quote('搜索专用'))
-        self.assertEqual(j['results'][0], {'kind': 'issue', 'id': iid, 'title': '搜索专用的任务名',
-                                           'sub': f"MISC-{j['results'][0]['sub'].split(' ')[0].split('-')[1]} · 未归类 · 待办", 'hit': '搜索专用的任务名', 'href': f'#/i/{iid}'})
+        st, j = self.get('/api/v2/search?q=' + urllib.parse.quote('Searchonly'))
+        self.assertEqual(j['results'][0], {'kind': 'issue', 'id': iid, 'title': 'Searchonly task',
+                                           'sub': f"MISC-{j['results'][0]['sub'].split(' ')[0].split('-')[1]} · Unsorted · To do", 'hit': 'Searchonly task', 'href': f'#/i/{iid}'})
         self.assertEqual(self.get('/api/v2/search?q=')[1], {'results': []})
 
     def test_board_cache_is_dropped_after_cli_style_writes(self):
         self.get('/api/v2/board')
         st = W.get_store()
-        iid = st.create_issue('另一个进程写的')                  # like the CLI: straight into the store
+        iid = st.create_issue('Written by another process')                  # like the CLI: straight into the store
         self.assertIsNotNone(self.issue(self.get('/api/v2/board')[1], iid))
 
 

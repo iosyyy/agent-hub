@@ -53,7 +53,7 @@ class Env:
         from agent_hub.store import Store
         self.store = Store(os.path.join(self.data, 'hub.db'))
         self.store.db.execute("INSERT OR REPLACE INTO issue(id, key, title, created_by, created_at) "
-                              "VALUES ('i_chat_1','HUB-9','聊天任务','user',?)", (time.time(),))
+                              "VALUES ('i_chat_1','HUB-9','Chat task','user',?)", (time.time(),))
 
     def write_config(self):
         with open(os.path.join(self.data, 'config.json'), 'w') as fh:

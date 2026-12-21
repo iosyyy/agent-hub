@@ -71,10 +71,10 @@ class StoreV2(Base):
 
     def test_create_and_update_issue(self):
         gen = self.store.write_gen()
-        iid = self.store.create_issue('写 README', body='细节', repo='h5')
+        iid = self.store.create_issue('Write the README', body='details', repo='h5')
         self.assertGreater(self.store.write_gen(), gen)
         row = self.store.issue_row(iid)
-        self.assertEqual((row['created_by'], row['title'], row['body'], row['repo']), ('user', '写 README', '细节', 'h5'))
+        self.assertEqual((row['created_by'], row['title'], row['body'], row['repo']), ('user', 'Write the README', 'details', 'h5'))
         self.assertEqual(self.store.issue_row(self.store.create_issue('  '))['title'], '')   # untitled: the agent names it
         with self.assertRaises(Missing):
             self.store.create_issue('x', project_id='p_nope')
@@ -82,17 +82,17 @@ class StoreV2(Base):
             self.store.update_issue(iid, title='')         # a hand-made issue keeps a title
         with self.assertRaises(Missing):
             self.store.update_issue('i_nope', title='x')
-        self.store.update_issue(iid, title='新标题', column='running', archived=True)
+        self.store.update_issue(iid, title='New title', column='running', archived=True)
         m = self.store.issue_manual()[iid]
-        self.assertEqual((m['title'], m['column'], m['archived']), ('新标题', 'running', 1))
+        self.assertEqual((m['title'], m['column'], m['archived']), ('New title', 'running', 1))
 
     def test_create_project_with_and_without_key(self):
-        p1 = self.store.create_project('我的需求')
+        p1 = self.store.create_project('My requirement')
         self.assertTrue(p1.startswith('p_u'))
         p2 = self.store.create_project('V3', key='acme-1949')
         self.assertEqual(p2, 'p_ACME-1949')
         pm = self.store.project_manual()
-        self.assertEqual((pm[p1]['source'], pm[p1]['pinned'], pm[p1]['title']), ('manual', True, '我的需求'))
+        self.assertEqual((pm[p1]['source'], pm[p1]['pinned'], pm[p1]['title']), ('manual', True, 'My requirement'))
         self.assertEqual(pm[p2]['key'], 'ACME-1949')
 
     def test_doc_links(self):
@@ -110,15 +110,15 @@ class StoreV2(Base):
 
 class BoardWrites(Base):
     def test_handmade_issue_is_todo_without_sessions(self):
-        pid = self.store.create_project('手动需求')
-        iid = self.store.create_issue('新任务', body='要做的事', project_id=pid, repo='h5')
+        pid = self.store.create_project('Manual requirement')
+        iid = self.store.create_issue('New task', body='what to do', project_id=pid, repo='h5')
         b = self.build()
         i = self.issue(b, iid)
-        self.assertEqual((i['column'], i['column_source'], i['created_by'], i['body']), ('todo', 'derived', 'user', '要做的事'))
+        self.assertEqual((i['column'], i['column_source'], i['created_by'], i['body']), ('todo', 'derived', 'user', 'what to do'))
         self.assertEqual((i['project_id'], i['repo'], i['workspaces'], i['runs'], i['docs']), (pid, 'h5', [], [], []))
-        self.assertEqual(i['membership'], {'source': 'manual', 'evidence': '手动新建', 'locked': True})
+        self.assertEqual(i['membership'], {'source': 'manual', 'evidence': 'created by hand', 'locked': True})
         p = next(p for p in b['projects'] if p['id'] == pid)
-        self.assertEqual((p['source'], p['pinned'], p['title'], p['issue_count']), ('manual', True, '手动需求', 1))
+        self.assertEqual((p['source'], p['pinned'], p['title'], p['issue_count']), ('manual', True, 'Manual requirement', 1))
         auto = self.issue(b, native=X.B)
         self.assertEqual(auto['created_by'], 'auto')
         # a manual column and archive still win on a hand-made issue
@@ -127,15 +127,15 @@ class BoardWrites(Base):
         self.assertEqual((i['column'], i['column_source'], i['archived']), ('review', 'manual', True))
 
     def test_session_moved_into_handmade_issue_joins_it(self):
-        pid = self.store.create_project('手动需求')
-        iid = self.store.create_issue('手动任务', project_id=pid)
+        pid = self.store.create_project('Manual requirement')
+        iid = self.store.create_issue('Manual task', project_id=pid)
         self.build()
         self.store.lock_membership('desktop:' + X.D, 'issue:' + iid)
         b = self.build()
         i = self.issue(b, iid)
         self.assertEqual([w['native_id'] for w in i['workspaces']], [X.D])
-        self.assertEqual((i['title'], i['project_id'], i['created_by']), ('手动任务', pid, 'user'))
-        self.assertEqual(i['membership'], {'source': 'manual', 'locked': True, 'evidence': '手动新建'})
+        self.assertEqual((i['title'], i['project_id'], i['created_by']), ('Manual task', pid, 'user'))
+        self.assertEqual(i['membership'], {'source': 'manual', 'locked': True, 'evidence': 'created by hand'})
         self.assertNotEqual(i['column'], 'todo')                   # derived from the session now
         self.assertEqual(sum(1 for x in b['issues'] if x['id'] == iid), 1)
         self.assertIsNone(self.issue(b, 'i_local_dddddddd'))          # its old card is gone
@@ -152,7 +152,7 @@ class BoardWrites(Base):
         b = self.build()
         ci = self.issue(b, native=X.C)
         self.assertEqual(len(ci['workspaces']), 2)
-        pid = self.store.create_project('收纳')
+        pid = self.store.create_project('Holding')
         self.store.set_issue_project(ci['id'], pid)
         b = self.build()
         ci2 = self.issue(b, ci['id'])
@@ -179,13 +179,13 @@ class BoardWrites(Base):
     def test_manual_title_on_auto_issue(self):
         b = self.build()
         bi = self.issue(b, native=X.B)
-        self.store.update_issue(bi['id'], title='我起的名字')
-        self.assertEqual(self.issue(self.build(), bi['id'])['title'], '我起的名字')
+        self.store.update_issue(bi['id'], title='my name for it')
+        self.assertEqual(self.issue(self.build(), bi['id'])['title'], 'my name for it')
         self.store.update_issue(bi['id'], title=None)
         self.assertEqual(self.issue(self.build(), bi['id'])['title'], bi['title'])
 
     def test_session_moved_to_project_and_inbox(self):
-        pid = self.store.create_project('手动需求')
+        pid = self.store.create_project('Manual requirement')
         self.store.set_project(pid, pinned=False)
         self.build()
         self.store.lock_membership('desktop:' + X.D, 'project:' + pid)
@@ -193,21 +193,21 @@ class BoardWrites(Base):
         di = self.issue(b, native=X.D)
         self.assertEqual(di['project_id'], pid)
         p = next(p for p in b['projects'] if p['id'] == pid)
-        self.assertEqual((p['source'], p['title'], p['pinned']), ('manual', '手动需求', False))
-        self.store.lock_membership('desktop:' + X.B, 'inbox', '手动放回未归类')
+        self.assertEqual((p['source'], p['title'], p['pinned']), ('manual', 'Manual requirement', False))
+        self.store.lock_membership('desktop:' + X.B, 'inbox', 'moved back to Unsorted by hand')
         self.assertIsNone(self.issue(self.build(), native=X.B)['project_id'])
 
     def test_docs_on_issue_project_and_session(self):
-        iid = self.store.create_issue('有文档的任务')
-        d1 = docs.add_content(self.store, self.cfg, '# 设计', '设计稿', 'design')
-        d2 = docs.add_content(self.store, self.cfg, '<p>报告</p>', '报告', 'report')
-        d3 = docs.add_content(self.store, self.cfg, 'note', '笔记', 'note')
+        iid = self.store.create_issue('Task with docs')
+        d1 = docs.add_content(self.store, self.cfg, '# Design', 'Design', 'design')
+        d2 = docs.add_content(self.store, self.cfg, '<p>report</p>', 'Report', 'report')
+        d3 = docs.add_content(self.store, self.cfg, 'note', 'Notes', 'note')
         self.store.link_doc(d1['id'], 'issue:' + iid)
         self.store.link_doc(d2['id'], 'session:desktop:' + X.B)       # resolves to B's issue at build time
         self.store.link_doc(d3['id'], 'project:p_ACME-1949')
         b = self.build()
         self.assertEqual(self.issue(b, iid)['docs'],
-                         [{'id': d1['id'], 'title': '设计稿', 'kind': 'design', 'url': d1['url']}])
+                         [{'id': d1['id'], 'title': 'Design', 'kind': 'design', 'url': d1['url']}])
         self.assertEqual([d['id'] for d in self.issue(b, native=X.B)['docs']], [d2['id']])
         self.assertTrue(d1['url'].startswith('http://127.0.0.1:18801/d/d_'))
         p = next(p for p in b['projects'] if p['id'] == 'p_ACME-1949')
@@ -232,7 +232,7 @@ class BoardWrites(Base):
         self.assertNotIn('_doc', c['switches'])
         self.assertEqual(c['content_port'], docs.content_port(self.cfg))   # the docs reader frames HTML docs from it
         # with track E installed: its capabilities and runs pass through
-        iid = self.store.create_issue('派发的任务')
+        iid = self.store.create_issue('Dispatched task')
         run = {'id': 'r_1', 'state': 'running', 'profile': 'opus'}
         sys.modules['agent_hub.dispatch'] = stub_dispatch(runs={iid: [run]},
                                                           caps={'dispatch': True, 'profiles': []})
@@ -256,7 +256,7 @@ class BoardWrites(Base):
         import time
         self.build()
         for _ in range(3):
-            self.store.create_issue('任务')
+            self.store.create_issue('Task')
         t = time.time()
         self.build()
         self.assertLess(time.time() - t, 1.0)

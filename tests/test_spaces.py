@@ -160,15 +160,15 @@ class Detection(unittest.TestCase):
         m = self.m
         rows = {(r['key'], r['repo']): r['n'] for r in m.store.db.execute('SELECT key, repo, n FROM session_edit')}
         self.assertEqual(rows, {('claude-cli:aaaa', m.hub): 3, ('claude-cli:aaaa', m.shop): 1})
-        b = m.build([rec('aaaa', '做看板', cwd=m.shop), rec('bbbb', '只在 shop 里看看', cwd=m.wt, last=T0 - 5),
-                     rec('cccc', '随便聊聊', cwd=m.plain, last=T0 - 6),
-                     rec('dddd', '花园', cwd=os.path.join(m.garden, 'src'), last=T0 - 7)])
+        b = m.build([rec('aaaa', 'Build the board', cwd=m.shop), rec('bbbb', 'Just looking around in shop', cwd=m.wt, last=T0 - 5),
+                     rec('cccc', 'Just chatting', cwd=m.plain, last=T0 - 6),
+                     rec('dddd', 'Garden', cwd=os.path.join(m.garden, 'src'), last=T0 - 7)])
         by = {i['title']: i for i in b['issues']}
-        self.assertEqual(by['做看板']['space'], 'HUB')
-        self.assertIn('改动的文件', by['做看板']['space_evidence'])
-        self.assertEqual(by['只在 shop 里看看']['space'], 'SHOP')          # cwd fallback, worktree folded
-        self.assertEqual(by['随便聊聊']['space'], 'MISC')
-        self.assertEqual(by['花园']['space'], 'GARDEN')
+        self.assertEqual(by['Build the board']['space'], 'HUB')
+        self.assertIn('changed files', by['Build the board']['space_evidence'])
+        self.assertEqual(by['Just looking around in shop']['space'], 'SHOP')          # cwd fallback, worktree folded
+        self.assertEqual(by['Just chatting']['space'], 'MISC')
+        self.assertEqual(by['Garden']['space'], 'GARDEN')
         self.assertEqual({i['seq'] for i in b['issues']}, {1})
         self.assertEqual([(s['key'], s['issue_count']) for s in b['spaces']],
                          [('SHOP', 1), ('HUB', 1), ('GARDEN', 1), ('MISC', 1)])
@@ -194,57 +194,57 @@ class Numbers(unittest.TestCase):
 
     def test_backfill_order_stability_move_and_alias(self):
         m = self.m
-        recs = [rec('s1', '甲', cwd=m.shop, last=T0 - 1), rec('s2', '乙', cwd=m.shop, last=T0 - 2),
-                rec('h1', '丙', cwd=m.hub, last=T0 - 3)]
+        recs = [rec('s1', 'Alpha', cwd=m.shop, last=T0 - 1), rec('s2', 'Beta', cwd=m.shop, last=T0 - 2),
+                rec('h1', 'Gamma', cwd=m.hub, last=T0 - 3)]
         for nid, at in (('s1', 30), ('s2', 10), ('h1', 20)):     # created_at decides the backfill order
             m.store.db.execute('INSERT INTO issue(id, title, created_at) VALUES (?,?,?)', ('i_' + nid, nid, T0 - at))
         b = m.build(recs)
         ids = {i['title']: SP.display_id(i) for i in b['issues']}
-        self.assertEqual(ids, {'甲': 'SHOP-2', '乙': 'SHOP-1', '丙': 'HUB-1'})
-        b = m.build(recs + [rec('s3', '丁', cwd=m.shop, last=T0)])
+        self.assertEqual(ids, {'Alpha': 'SHOP-2', 'Beta': 'SHOP-1', 'Gamma': 'HUB-1'})
+        b = m.build(recs + [rec('s3', 'Delta', cwd=m.shop, last=T0)])
         ids = {i['title']: SP.display_id(i) for i in b['issues']}
-        self.assertEqual(ids, {'甲': 'SHOP-2', '乙': 'SHOP-1', '丙': 'HUB-1', '丁': 'SHOP-3'})
-        # 创建于 (the task page): when the board first numbered the task, kept on later builds; a stored row's own
+        self.assertEqual(ids, {'Alpha': 'SHOP-2', 'Beta': 'SHOP-1', 'Gamma': 'HUB-1', 'Delta': 'SHOP-3'})
+        # Created (the task page): when the board first numbered the task, kept on later builds; a stored row's own
         # created_at wins
-        ding = next(i for i in b['issues'] if i['title'] == '丁')
+        ding = next(i for i in b['issues'] if i['title'] == 'Delta')
         self.assertIsInstance(ding['created_at'], float)
         m.store.db.execute('INSERT OR IGNORE INTO issue(id) VALUES (?)', (ding['id'],))
         m.store.db.execute('UPDATE issue SET created_at=? WHERE id=?', (T0 - 99, ding['id']))
-        again = {i['title']: i for i in m.build(recs + [rec('s3', '丁', cwd=m.shop, last=T0)])['issues']}
-        self.assertEqual(again['丁']['created_at'], T0 - 99)
-        self.assertEqual(again['丙']['created_at'], next(i for i in b['issues'] if i['title'] == '丙')['created_at'])
-        # 乙 moves to HUB (its session now runs in hubtool): new number there, the old one stays an alias
-        recs[1] = rec('s2', '乙', cwd=m.hub, last=T0 - 2)
-        b = m.build(recs + [rec('s3', '丁', cwd=m.shop, last=T0)])
-        yi = next(i for i in b['issues'] if i['title'] == '乙')
+        again = {i['title']: i for i in m.build(recs + [rec('s3', 'Delta', cwd=m.shop, last=T0)])['issues']}
+        self.assertEqual(again['Delta']['created_at'], T0 - 99)
+        self.assertEqual(again['Gamma']['created_at'], next(i for i in b['issues'] if i['title'] == 'Gamma')['created_at'])
+        # Beta moves to HUB (its session now runs in hubtool): new number there, the old one stays an alias
+        recs[1] = rec('s2', 'Beta', cwd=m.hub, last=T0 - 2)
+        b = m.build(recs + [rec('s3', 'Delta', cwd=m.shop, last=T0)])
+        yi = next(i for i in b['issues'] if i['title'] == 'Beta')
         self.assertEqual((SP.display_id(yi), yi['space_aliases']), ('HUB-2', ['SHOP-1']))
-        self.assertEqual(SP.display_id(next(i for i in b['issues'] if i['title'] == '丁')), 'SHOP-3')
+        self.assertEqual(SP.display_id(next(i for i in b['issues'] if i['title'] == 'Delta')), 'SHOP-3')
         idx = Index(m.store, m.cfg)
         idx.rebuild(b)
         self.assertEqual(idx.query('shop-1')[0]['id'], yi['id'])         # an alias finds it
         self.assertEqual(idx.query('HUB-2')[0]['id'], yi['id'])
         self.assertEqual(idx.query('HUB-2')[0]['hit'], 'HUB-2')
         # and back: the old number is reused, no new one
-        recs[1] = rec('s2', '乙', cwd=m.shop, last=T0 - 2)
+        recs[1] = rec('s2', 'Beta', cwd=m.shop, last=T0 - 2)
         b = m.build(recs)
-        yi = next(i for i in b['issues'] if i['title'] == '乙')
+        yi = next(i for i in b['issues'] if i['title'] == 'Beta')
         self.assertEqual((SP.display_id(yi), yi['space_aliases']), ('SHOP-1', ['HUB-2']))
         self.assertEqual(m.store.db.execute("SELECT MAX(seq) FROM issue_seq WHERE space='SHOP'").fetchone()[0], 3)
 
     def test_hand_made_by_repo_name_then_requirement(self):
         m = self.m
-        a = m.store.create_issue('手建：仓库名', repo='hubtool')
-        pid = m.store.create_project('一个需求')
-        m.store.create_issue('手建：跟需求', project_id=pid)
-        m.store.create_issue('手建：什么都没有')
-        b = m.build([rec('s1', '甲', cwd=m.shop)])
-        # 甲 is put in the requirement by hand so the requirement gets a space
-        m.store.set_issue_project(next(i['id'] for i in b['issues'] if i['title'] == '甲'), pid)
-        b = m.build([rec('s1', '甲', cwd=m.shop)])
+        a = m.store.create_issue('Hand-made: repo name', repo='hubtool')
+        pid = m.store.create_project('A requirement')
+        m.store.create_issue('Hand-made: follows the requirement', project_id=pid)
+        m.store.create_issue('Hand-made: nothing')
+        b = m.build([rec('s1', 'Alpha', cwd=m.shop)])
+        # Alpha is put in the requirement by hand so the requirement gets a space
+        m.store.set_issue_project(next(i['id'] for i in b['issues'] if i['title'] == 'Alpha'), pid)
+        b = m.build([rec('s1', 'Alpha', cwd=m.shop)])
         by = {i['title']: i for i in b['issues']}
-        self.assertEqual(by['手建：仓库名']['space'], 'HUB')
-        self.assertEqual(by['手建：跟需求']['space'], 'SHOP')
-        self.assertEqual(by['手建：什么都没有']['space'], 'MISC')
+        self.assertEqual(by['Hand-made: repo name']['space'], 'HUB')
+        self.assertEqual(by['Hand-made: follows the requirement']['space'], 'SHOP')
+        self.assertEqual(by['Hand-made: nothing']['space'], 'MISC')
         self.assertEqual(next(p for p in b['projects'] if p['id'] == pid)['space'], 'SHOP')
         self.assertTrue(a)
 
@@ -254,8 +254,8 @@ class Parents(unittest.TestCase):
         self.m = Machine()
         m = self.m
         # coordinator -> errand (unrelated child: its own task) -> sub-errand
-        self.recs = [rec('root', '协调', cwd=m.shop, last=T0 - 3), rec('kid', '支线 A', cwd=m.hub, parent='root', last=T0 - 2),
-                     rec('grand', '支线 A 的支线', cwd=m.hub, parent='kid', last=T0 - 1)]
+        self.recs = [rec('root', 'Coordinate', cwd=m.shop, last=T0 - 3), rec('kid', 'Branch A', cwd=m.hub, parent='root', last=T0 - 2),
+                     rec('grand', 'Branch of branch A', cwd=m.hub, parent='kid', last=T0 - 1)]
 
     def tearDown(self):
         self.m.close()
@@ -266,31 +266,31 @@ class Parents(unittest.TestCase):
     def test_auto_parent_override_clear_and_no_cycle(self):
         m = self.m
         by = self.ids(m.build(self.recs))
-        root, kid, grand = by['协调'], by['支线 A'], by['支线 A 的支线']
+        root, kid, grand = by['Coordinate'], by['Branch A'], by['Branch of branch A']
         self.assertEqual((kid['parent_id'], grand['parent_id'], root['parent_id']), (root['id'], kid['id'], None))
         self.assertEqual((root['children'], kid['children']), ([kid['id']], [grand['id']]))
         self.assertEqual(kid['space'], 'HUB')                    # children keep their own space
         # manual parent wins
         M.set_parent(m.store, grand['id'], root['id'])
         by = self.ids(m.build(self.recs))
-        self.assertEqual(by['支线 A 的支线']['parent_id'], root['id'])
-        self.assertEqual(sorted(by['协调']['children']), sorted([kid['id'], grand['id']]))
+        self.assertEqual(by['Branch of branch A']['parent_id'], root['id'])
+        self.assertEqual(sorted(by['Coordinate']['children']), sorted([kid['id'], grand['id']]))
         # manual clear sticks across rebuilds
         M.set_parent(m.store, kid['id'], None)
         for _ in range(2):
             by = self.ids(m.build(self.recs))
-            self.assertIsNone(by['支线 A']['parent_id'])
-        self.assertEqual(by['协调']['children'], [grand['id']])
+            self.assertIsNone(by['Branch A']['parent_id'])
+        self.assertEqual(by['Coordinate']['children'], [grand['id']])
         # a manual parent that would close a loop with an auto edge drops the auto edge, never loops
         M.set_parent(m.store, grand['id'], None)
         M.set_parent(m.store, kid['id'], None)
         by = self.ids(m.build(self.recs))
-        self.assertIsNone(by['支线 A 的支线']['parent_id'])
+        self.assertIsNone(by['Branch of branch A']['parent_id'])
         m.store.db.execute('UPDATE issue SET parent_manual=NULL WHERE id=?', (grand['id'],))   # back to automatic
         M.set_parent(m.store, kid['id'], grand['id'])           # kid under grand by hand; grand's auto parent is kid
         by = self.ids(m.build(self.recs))
-        self.assertEqual(by['支线 A']['parent_id'], grand['id'])
-        self.assertIsNone(by['支线 A 的支线']['parent_id'])
+        self.assertEqual(by['Branch A']['parent_id'], grand['id'])
+        self.assertIsNone(by['Branch of branch A']['parent_id'])
 
     def test_effective_parents(self):
         par = board.effective_parents({'a': 'b'}, {'a', 'c'}, {'a': 'x', 'b': 'a', 'c': 'd', 'e': 'f', 'g': 'h'},
@@ -391,7 +391,7 @@ class Http(unittest.TestCase):
         st, r = self.req('PUT', '/api/v2/settings/spaces', body)
         self.assertEqual((st, r['ok'], [x['key'] for x in r['spaces']]), (200, True, ['HUB', 'LAB']))
         self.assertEqual([x['key'] for x in self.req('GET', '/api/v2/settings/spaces')[1]['spaces']], ['HUB', 'LAB'])
-        iid = self.req('POST', '/api/v2/issues', {'title': '编号搜索', 'repo': 'hubtool'})[1]['issue_id']
+        iid = self.req('POST', '/api/v2/issues', {'title': 'Number search', 'repo': 'hubtool'})[1]['issue_id']
         st, b = self.req('GET', '/api/v2/board')
         i = next(x for x in b['issues'] if x['id'] == iid)
         self.assertEqual((i['space'], i['seq']), ('HUB', 1))

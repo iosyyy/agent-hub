@@ -23,15 +23,15 @@ from agent_hub.server import plugins as P  # noqa: E402
 from tests.test_legacy_fixture import free_ports  # noqa: E402
 
 RUN_LINES = [
-    {'type': 'hub', 'subtype': 'turn', 'turn': 1, 'ts': 100.0, 'text': '派发 · Opus · 预算 不限 · 权限 auto'},
+    {'type': 'hub', 'subtype': 'turn', 'turn': 1, 'ts': 100.0, 'text': 'Dispatch · Opus · budget unlimited · permissions auto'},
     {'type': 'system', 'subtype': 'init', 'session_id': 's1', 'model': 'm'},
-    {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': '先看看代码'},
+    {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': 'look at the code first'},
                                                   {'type': 'tool_use', 'id': 't1', 'name': 'Bash',
                                                    'input': {'command': 'rg -n board'}}]}},
     {'type': 'assistant', 'parent_tool_use_id': 't0', 'message': {'content': [{'type': 'text', 'text': 'sub'}]}},
     {'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 't1', 'content': 'board.py:1'}]}},
     {'type': 'result', 'total_cost_usd': 0.42, 'duration_ms': 2500, 'is_error': False, 'subtype': 'success'},
-    {'type': 'hub', 'subtype': 'turn', 'turn': 2, 'ts': 200.0, 'text': '第 2 轮 · 你说：再改一下', 'message': '再改一下'},
+    {'type': 'hub', 'subtype': 'turn', 'turn': 2, 'ts': 200.0, 'text': 'Turn 2 · you said: change it once more', 'message': 'change it once more'},
 ]
 
 
@@ -55,20 +55,20 @@ class Convert(unittest.TestCase):
         t = V.Tail(p, 'run')
         evs = t.read()
         self.assertEqual([e['event'] for e in evs], ['note', 'delta', 'tool', 'tool_result', 'result', 'user'])
-        self.assertEqual(evs[1]['data'], {'text': '先看看代码', 'new': True})
+        self.assertEqual(evs[1]['data'], {'text': 'look at the code first', 'new': True})
         self.assertEqual(evs[2]['data']['input_summary'], 'rg -n board')
         self.assertEqual(evs[3]['data']['summary'], 'board.py:1')
         self.assertEqual(evs[4]['data']['cost_usd'], 0.42)
         self.assertEqual(evs[4]['data']['duration'], 2.5)
-        self.assertEqual(evs[5]['data'], {'text': '再改一下'})
+        self.assertEqual(evs[5]['data'], {'text': 'change it once more'})
         self.assertEqual(t.conv.turn_at, 200.0)
         ids = [e['id'] for e in evs]
         self.assertEqual(ids, sorted(set(ids)))                     # unique and increasing
         self.assertEqual(t.read(), [])                              # nothing new
-        write_lines(p, [{'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': '好'}]}}])
+        write_lines(p, [{'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': 'ok'}]}}])
         with open(p, 'a') as fh:
             fh.write('{"type": "assistant", "mess')                 # a line still being written: not read yet
-        self.assertEqual([e['data']['text'] for e in t.read()], ['好'])
+        self.assertEqual([e['data']['text'] for e in t.read()], ['ok'])
         # a reconnect resumes after the last event it saw
         again = V.Tail(p, 'run', last_id=evs[3]['id'])
         self.assertEqual([e['event'] for e in again.read()], ['result', 'user', 'delta'])
@@ -79,33 +79,33 @@ class Convert(unittest.TestCase):
                         {'type': 'item.started', 'item': {'id': 'i1', 'type': 'command_execution', 'command': 'ls'}},
                         {'type': 'item.completed', 'item': {'id': 'i1', 'type': 'command_execution', 'command': 'ls',
                                                             'exit_code': 0, 'aggregated_output': 'a b'}},
-                        {'type': 'item.completed', 'item': {'id': 'i2', 'type': 'agent_message', 'text': '完成'}},
+                        {'type': 'item.completed', 'item': {'id': 'i2', 'type': 'agent_message', 'text': 'finished'}},
                         {'type': 'turn.completed', 'usage': {}}])
         evs = V.Tail(p, 'run').read()
         self.assertEqual([e['event'] for e in evs], ['tool', 'tool_result', 'delta', 'result'])
 
     def test_claude_and_codex_transcripts(self):
         p = os.path.join(self.tmp.name, 's.jsonl')
-        write_lines(p, [{'type': 'user', 'message': {'content': '你好'}, 'cwd': '/x'},
+        write_lines(p, [{'type': 'user', 'message': {'content': 'hello'}, 'cwd': '/x'},
                         {'type': 'user', 'isMeta': True, 'message': {'content': 'meta'}},
                         {'type': 'user', 'message': {'content': '<command-name>/clear</command-name>'}},
-                        {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': '在'},
+                        {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': 'here'},
                                                                       {'type': 'tool_use', 'id': 'u', 'name': 'Read',
                                                                        'input': {'file_path': '/a.py'}}]}},
                         {'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'u',
                                                                   'content': [{'type': 'text', 'text': 'x'}]}]}}])
         evs = V.Tail(p, 'claude').read()
         self.assertEqual([(e['event'], e['data'].get('text') or e['data'].get('name') or e['data'].get('summary'))
-                          for e in evs], [('user', '你好'), ('delta', '在'), ('tool', 'Read'), ('tool_result', 'x')])
+                          for e in evs], [('user', 'hello'), ('delta', 'here'), ('tool', 'Read'), ('tool_result', 'x')])
         q = os.path.join(self.tmp.name, 'r.jsonl')
         write_lines(q, [{'type': 'response_item', 'payload': {'type': 'message', 'role': 'user',
-                                                               'content': [{'type': 'input_text', 'text': '改'}]}},
+                                                               'content': [{'type': 'input_text', 'text': 'edit'}]}},
                         {'type': 'response_item', 'payload': {'type': 'function_call', 'name': 'shell', 'call_id': 'c',
                                                                'arguments': '{"command": ["ls"]}'}},
                         {'type': 'response_item', 'payload': {'type': 'function_call_output', 'call_id': 'c',
                                                                'output': 'ok'}},
                         {'type': 'response_item', 'payload': {'type': 'message', 'role': 'assistant',
-                                                               'content': [{'type': 'output_text', 'text': '好了'}]}}])
+                                                               'content': [{'type': 'output_text', 'text': 'done'}]}}])
         self.assertEqual([e['event'] for e in V.Tail(q, 'codex').read()], ['user', 'tool', 'tool_result', 'delta'])
 
     def test_send_modes(self):
@@ -131,9 +131,9 @@ class InPlace(unittest.TestCase):
     def transcript(self):
         sid = str(uuid.uuid4())
         p = os.path.join(self.env.projects, C._encode_cwd(self.env.work), sid + '.jsonl')
-        write_lines(p, [{'type': 'user', 'cwd': self.env.work, 'sessionId': sid, 'message': {'content': '起头'}},
+        write_lines(p, [{'type': 'user', 'cwd': self.env.work, 'sessionId': sid, 'message': {'content': 'start'}},
                         {'type': 'assistant', 'cwd': self.env.work, 'message': {'content': [{'type': 'text',
-                                                                                             'text': '好的'}]}}])
+                                                                                             'text': 'sure'}]}}])
         return sid, p
 
     def test_resume_in_place_writes_the_same_session(self):
@@ -143,7 +143,7 @@ class InPlace(unittest.TestCase):
         self.assertIsNone(chat['forked_from'])
         sub = self.m.subscribe(chat['id'], replay=False)
         try:
-            self.m.message(chat['id'], '接着说')
+            self.m.message(chat['id'], 'go on')
             X.drain(sub, lambda ev: ev['event'] == 'result')
         finally:
             sub.close()
@@ -151,7 +151,7 @@ class InPlace(unittest.TestCase):
         self.assertEqual(a[a.index('--resume') + 1], sid)
         self.assertNotIn('--fork-session', a)
         msgs = self.m.get(chat['id'])['messages']
-        self.assertEqual([m['text'] for m in msgs if m['role'] == 'user'], ['起头', '接着说'])    # one conversation
+        self.assertEqual([m['text'] for m in msgs if m['role'] == 'user'], ['start', 'go on'])    # one conversation
         # asking again opens the same hub chat, not a second writer
         self.assertEqual(self.m.create(executor='claude', resume_session=sid, fork=False)['id'], chat['id'])
 
@@ -182,7 +182,7 @@ class Http(unittest.TestCase):
         self.a, self.c = make_servers()
         threading.Thread(target=self.a.serve_forever, daemon=True).start()
         self.rd = os.path.join(self.env.data, 'runs', 'r_live')
-        R.insert(D._store(self.env.config), {'id': 'r_live', 'issue_id': 'i_chat_1', 'title': '聊天任务', 'state': 'running',
+        R.insert(D._store(self.env.config), {'id': 'r_live', 'issue_id': 'i_chat_1', 'title': 'Chat task', 'state': 'running',
                                              'runner': 'claude-print', 'executor': 'claude', 'session_id': 's1',
                                              'run_dir': self.rd, 'cost_usd': 0.1, 'budget_usd': None,
                                              'started_at': time.time()})
@@ -236,7 +236,7 @@ class Http(unittest.TestCase):
             text = self.read_until(s, 'event: tool')
             self.assertIn('text/event-stream', text)
             self.assertIn('event: state', text)
-            self.assertIn('先看看代码', text)
+            self.assertIn('look at the code first', text)
             # the run writes more: it arrives without a reconnect
             write_lines(os.path.join(self.rd, 'stream.jsonl'), RUN_LINES[4:6])
             text = self.read_until(s, 'event: result')

@@ -101,14 +101,14 @@ class ChatHttp(unittest.TestCase):
             head = self.read_until(s, b'event: state')
             self.assertIn('HTTP/1.0 200', head.split('\r\n')[0].replace('HTTP/1.1', 'HTTP/1.0'))
             self.assertIn('text/event-stream', head)
-            st, b = self.req('POST', f'/api/v2/chats/{cid}/messages', {'text': '你好'})
+            st, b = self.req('POST', f'/api/v2/chats/{cid}/messages', {'text': 'hello'})
             self.assertEqual(st, 200, b)
             text = self.read_until(s, b'event: result')
             text += self.read_until(s, b'"idle"')
         finally:
             s.close()
         evs = self.events(text)
-        self.assertEqual(''.join(e['data']['text'] for e in evs if e['event'] == 'delta'), '收到：你好')
+        self.assertEqual(''.join(e['data']['text'] for e in evs if e['event'] == 'delta'), 'got it: hello')
         res = next(e for e in evs if e['event'] == 'result')
         self.assertAlmostEqual(res['data']['cost_usd'], 0.01)
         st, b = self.req('GET', '/api/v2/chats')
@@ -116,7 +116,7 @@ class ChatHttp(unittest.TestCase):
         st, b = self.req('GET', f'/api/v2/chats/{cid}')
         self.assertEqual(st, 200)
         self.assertEqual([m['role'] for m in b['messages']], ['user', 'assistant'])
-        self.assertEqual(b['messages'][1]['text'], '收到：你好')
+        self.assertEqual(b['messages'][1]['text'], 'got it: hello')
         self.assertAlmostEqual(b['chat']['cost_usd'], 0.01)
         st, b = self.req('POST', f'/api/v2/chats/{cid}/interrupt')
         self.assertEqual(st, 200)
@@ -145,7 +145,7 @@ class ChatHttp(unittest.TestCase):
         cid = b['chat']['id']
         s = self.sse(cid)
         self.read_until(s, b'event: state')
-        self.req('POST', f'/api/v2/chats/{cid}/messages', {'text': '早到'})
+        self.req('POST', f'/api/v2/chats/{cid}/messages', {'text': 'early'})
         self.read_until(s, b'"idle"')
         s.close()
         s = self.sse(cid)                       # a late subscriber gets the buffered turn
@@ -155,7 +155,7 @@ class ChatHttp(unittest.TestCase):
         finally:
             s.close()
         evs = self.events(text)
-        self.assertEqual(''.join(e['data']['text'] for e in evs if e['event'] == 'delta'), '收到：早到')
+        self.assertEqual(''.join(e['data']['text'] for e in evs if e['event'] == 'delta'), 'got it: early')
         last = max(e['id'] for e in evs if 'id' in e)
         s = self.sse(cid, last_id=last)          # with Last-Event-ID nothing is repeated
         try:
@@ -182,7 +182,7 @@ class ChatHttp(unittest.TestCase):
         for s in socks:
             s.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, b'\x01\x00\x00\x00\x00\x00\x00\x00')
             s.close()
-        self.req('POST', f'/api/v2/chats/{cid}/messages', {'text': '没人听'})
+        self.req('POST', f'/api/v2/chats/{cid}/messages', {'text': 'nobody listening'})
         X.wait_for(lambda: C.manager().subscriber_count(cid) == 0, timeout=10)
         st, b = self.req('GET', '/api/version')
         self.assertEqual(st, 200)

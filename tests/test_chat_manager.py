@@ -63,10 +63,10 @@ class ClaudeChat(Base):
         self.assertEqual(chat['model'], 'claude-opus-5-5')
         self.assertEqual(chat['budget_usd'], 3.0)
         self.assertTrue(chat['session_id'])
-        evs = self.turn(chat['id'], '你好')
+        evs = self.turn(chat['id'], 'hello')
         names = [e['event'] for e in evs]
         self.assertIn('delta', names)
-        self.assertEqual(''.join(e['data']['text'] for e in evs if e['event'] == 'delta'), '收到：你好')
+        self.assertEqual(''.join(e['data']['text'] for e in evs if e['event'] == 'delta'), 'got it: hello')
         res = next(e for e in evs if is_result(e))
         self.assertAlmostEqual(res['data']['cost_usd'], 0.01)
         self.assertIsInstance(res['data']['duration'], float)
@@ -95,17 +95,17 @@ class ClaudeChat(Base):
         line = self.env.stdin_lines()[-1]['line']
         self.assertEqual(line['type'], 'user')
         self.assertEqual(line['message']['role'], 'user')
-        self.assertEqual(line['message']['content'], [{'type': 'text', 'text': '你好'}])
+        self.assertEqual(line['message']['content'], [{'type': 'text', 'text': 'hello'}])
 
     def test_no_budget_means_no_cap(self):
         self.env.config['dispatch']['budget_usd'] = None
         self.env.write_config()
         chat = self.m.create(executor='claude', dir=self.env.work)
         self.assertIsNone(chat['budget_usd'])
-        evs = self.turn(chat['id'], '你好')
+        evs = self.turn(chat['id'], 'hello')
         self.assertTrue(any(is_result(e) for e in evs))
         self.assertNotIn('--max-budget-usd', self.claude_calls()[-1]['argv'])
-        self.assertEqual(self.turn(chat['id'], '再来')[-1]['data']['state'], 'idle')   # never "budget used up"
+        self.assertEqual(self.turn(chat['id'], 'again')[-1]['data']['state'], 'idle')   # never "budget used up"
         with self.assertRaises(C.ChatError) as cm:
             self.m.create(executor='claude', dir=self.env.work, budget_usd=-1)
         self.assertEqual(cm.exception.status, 400)
@@ -113,14 +113,14 @@ class ClaudeChat(Base):
     def test_deltas_arrive_before_the_turn_ends(self):
         """A hub chat streams: text deltas are published as the CLI writes them, before the result."""
         chat = self.m.create(executor='claude', dir=self.env.work)
-        evs = self.turn(chat['id'], '你好')
+        evs = self.turn(chat['id'], 'hello')
         names = [e['event'] for e in evs]
         self.assertLess(names.index('delta'), names.index('result'))
 
     def test_second_message_reuses_the_process(self):
         chat = self.m.create(executor='claude', dir=self.env.work)
-        self.turn(chat['id'], '一')
-        evs = self.turn(chat['id'], '二')
+        self.turn(chat['id'], 'one')
+        evs = self.turn(chat['id'], 'two')
         self.assertEqual(len(self.claude_calls()), 1)
         res = next(e for e in evs if is_result(e))
         self.assertAlmostEqual(res['data']['cost_usd'], 0.01)      # this turn's cost
@@ -141,18 +141,18 @@ class ClaudeChat(Base):
         chat = self.m.create(executor='claude', dir=self.env.work)
         self.m.message(chat['id'], 'slow')
         with self.assertRaises(C.ChatError) as e:
-            self.m.message(chat['id'], '再来')
+            self.m.message(chat['id'], 'again')
         self.assertEqual(e.exception.status, 409)
         self.m.interrupt(chat['id'])
 
     def test_process_crash_reports_error_and_reopens(self):
         chat = self.m.create(executor='claude', dir=self.env.work)
-        self.turn(chat['id'], '先说一句')
+        self.turn(chat['id'], 'say something first')
         evs = self.turn(chat['id'], 'boom')
         err = next(e for e in evs if e['event'] == 'error')
         self.assertIn('3', err['data']['message'])
         self.assertEqual(evs[-1]['data']['state'], 'failed')
-        evs = self.turn(chat['id'], '还在吗')
+        evs = self.turn(chat['id'], 'still there?')
         self.assertTrue(any(is_result(e) for e in evs))
         a = self.claude_calls()[-1]['argv']
         self.assertEqual(a[a.index('--resume') + 1], chat['session_id'])
@@ -164,8 +164,8 @@ class ClaudeChat(Base):
         with open(img, 'wb') as fh:
             fh.write(b'\x89PNG\r\n\x1a\nfake')
         chat = self.m.create(executor='claude', dir=self.env.work)
-        evs = self.turn(chat['id'], '看图', images=[img])
-        self.assertIn('（1 张图）', ''.join(e['data']['text'] for e in evs if e['event'] == 'delta'))
+        evs = self.turn(chat['id'], 'look at the image', images=[img])
+        self.assertIn('(1 image)', ''.join(e['data']['text'] for e in evs if e['event'] == 'delta'))
         content = self.env.stdin_lines()[-1]['line']['message']['content']
         self.assertEqual(content[1]['type'], 'image')
         self.assertEqual(content[1]['source']['type'], 'base64')
@@ -174,14 +174,14 @@ class ClaudeChat(Base):
         with open(outside, 'wb') as fh:
             fh.write(b'x')
         with self.assertRaises(C.ChatError) as e:
-            self.m.message(chat['id'], '看图', images=[outside])
+            self.m.message(chat['id'], 'look at the image', images=[outside])
         self.assertEqual(e.exception.status, 400)
 
     def test_budget_used_up_is_refused(self):
         chat = self.m.create(executor='claude', dir=self.env.work, budget_usd=0.01)
-        self.turn(chat['id'], '一')
+        self.turn(chat['id'], 'one')
         with self.assertRaises(C.ChatError) as e:
-            self.m.message(chat['id'], '二')
+            self.m.message(chat['id'], 'two')
         self.assertEqual(e.exception.status, 409)
 
     def test_bad_create_args(self):
@@ -210,7 +210,7 @@ class ClaudeChat(Base):
         try:
             chat = self.m.create(executor='claude', dir=self.env.work, permission_mode='approve')
             with self.assertRaises(C.ChatError) as e:
-                self.m.message(chat['id'], '你好')
+                self.m.message(chat['id'], 'hello')
             self.assertEqual(e.exception.status, 501)
         finally:
             builtins.__import__ = real
@@ -260,7 +260,7 @@ class ClaudeChat(Base):
         sys.modules['agent_hub.approvals'] = mod
         try:
             chat = self.m.create(executor='claude', dir=self.env.work, permission_mode='approve')
-            self.turn(chat['id'], '你好')
+            self.turn(chat['id'], 'hello')
         finally:
             sys.modules.pop('agent_hub.approvals', None)
         call = self.claude_calls()[-1]
@@ -284,7 +284,7 @@ class TwoAnswers(Base):
         finally:
             sub.close()
         deltas = [e['data'] for e in evs if e['event'] == 'delta']
-        self.assertEqual([d['text'] for d in deltas], ['第一', '段', '第二', '段'])
+        self.assertEqual([d['text'] for d in deltas], ['first', ' part', 'second', ' part'])
         self.assertEqual([bool(d.get('new')) for d in deltas], [True, False, True, False])
         late = self.m.subscribe(chat['id'])
         try:
@@ -297,13 +297,13 @@ class TwoAnswers(Base):
         finally:
             late.close()
         rep = [e['data'] for e in got if e['event'] == 'delta']
-        self.assertEqual([(d['text'], bool(d.get('new'))) for d in rep], [('第一段', True), ('第二段', True)])
+        self.assertEqual([(d['text'], bool(d.get('new'))) for d in rep], [('first part', True), ('second part', True)])
 
 
 class LateSubscriber(Base):
     def test_late_subscriber_gets_the_buffered_turn(self):
         chat = self.m.create(executor='claude', dir=self.env.work)
-        self.turn(chat['id'], '你好')
+        self.turn(chat['id'], 'hello')
         sub = self.m.subscribe(chat['id'])
         try:
             evs = []
@@ -315,7 +315,7 @@ class LateSubscriber(Base):
         finally:
             sub.close()
         self.assertEqual(evs[0]['event'], 'state')
-        self.assertEqual(''.join(e['data']['text'] for e in evs if e['event'] == 'delta'), '收到：你好')
+        self.assertEqual(''.join(e['data']['text'] for e in evs if e['event'] == 'delta'), 'got it: hello')
         self.assertTrue(any(is_result(e) for e in evs))
         # Last-Event-ID skips what the client already has
         last = max(e['id'] for e in evs if 'id' in e)
@@ -328,8 +328,8 @@ class LateSubscriber(Base):
 
     def test_new_turn_resets_the_buffer(self):
         chat = self.m.create(executor='claude', dir=self.env.work)
-        self.turn(chat['id'], '第一句')
-        self.turn(chat['id'], '第二句')
+        self.turn(chat['id'], 'first line')
+        self.turn(chat['id'], 'second line')
         sub = self.m.subscribe(chat['id'])
         try:
             evs = []
@@ -340,7 +340,7 @@ class LateSubscriber(Base):
                 evs.append(ev)
         finally:
             sub.close()
-        self.assertEqual(''.join(e['data']['text'] for e in evs if e['event'] == 'delta'), '收到：第二句')
+        self.assertEqual(''.join(e['data']['text'] for e in evs if e['event'] == 'delta'), 'got it: second line')
 
 
 class IdleClose(Base):
@@ -348,12 +348,12 @@ class IdleClose(Base):
 
     def test_idle_close_then_reopen_with_resume(self):
         chat = self.m.create(executor='claude', dir=self.env.work)
-        self.turn(chat['id'], '一')
+        self.turn(chat['id'], 'one')
         X.wait_for(lambda: not self.m.get(chat['id'])['chat']['open'], timeout=10)
         self.assertEqual(self.m.get(chat['id'])['chat']['state'], 'idle')
         pid = self.claude_calls()[0]['pid']
         X.wait_for(lambda: not _alive(pid), timeout=5)
-        evs = self.turn(chat['id'], '二')
+        evs = self.turn(chat['id'], 'two')
         self.assertTrue(any(is_result(e) for e in evs))
         calls = self.claude_calls()
         self.assertEqual(len(calls), 2)
@@ -369,12 +369,12 @@ class IdleClose(Base):
 
     def test_close_route_closes_and_next_message_reopens(self):
         chat = self.m.create(executor='claude', dir=self.env.work)
-        self.turn(chat['id'], '一')
+        self.turn(chat['id'], 'one')
         self.m.close(chat['id'])
         got = self.m.get(chat['id'])['chat']
         self.assertEqual(got['state'], 'closed')
         self.assertFalse(got['open'])
-        self.turn(chat['id'], '二')
+        self.turn(chat['id'], 'two')
         self.assertIn('--resume', self.claude_calls()[-1]['argv'])
 
 
@@ -386,9 +386,9 @@ class Fork(Base):
         p = os.path.join(d, sid + '.jsonl')
         with open(p, 'w') as fh:
             fh.write(json.dumps({'type': 'user', 'sessionId': sid, 'cwd': self.env.work, 'entrypoint': 'claude-desktop',
-                                 'message': {'role': 'user', 'content': '原来的问题'}}) + '\n')
+                                 'message': {'role': 'user', 'content': 'the original question'}}) + '\n')
             fh.write(json.dumps({'type': 'assistant', 'sessionId': sid, 'cwd': self.env.work,
-                                 'message': {'role': 'assistant', 'content': [{'type': 'text', 'text': '原来的回答'}]}}) + '\n')
+                                 'message': {'role': 'assistant', 'content': [{'type': 'text', 'text': 'the original answer'}]}}) + '\n')
         return sid, p
 
     def test_continue_existing_session_forks(self):
@@ -398,7 +398,7 @@ class Fork(Base):
         self.assertEqual(chat['forked_from'], sid)
         self.assertEqual(chat['dir'], self.env.work)         # cwd read from the transcript
         self.assertIsNone(chat['session_id'])
-        self.turn(chat['id'], '接着聊')
+        self.turn(chat['id'], 'keep talking')
         a = self.claude_calls()[-1]['argv']
         self.assertEqual(a[a.index('--resume') + 1], sid)
         self.assertIn('--fork-session', a)
@@ -408,8 +408,8 @@ class Fork(Base):
         self.assertTrue(new_sid and new_sid != sid)
         self.assertEqual(open(p).read(), before)            # the original is never written to
         texts = [m['text'] for m in got['messages']]
-        self.assertEqual(texts[:2], ['原来的问题', '原来的回答'])
-        self.assertIn('接着聊', texts)
+        self.assertEqual(texts[:2], ['the original question', 'the original answer'])
+        self.assertIn('keep talking', texts)
 
     def test_fork_false_continues_a_cli_session_in_place_but_never_a_desktop_one(self):
         sid, _ = self.make_session()
@@ -459,7 +459,7 @@ class Interrupt(Base):
         self.assertEqual(evs[-1]['data']['state'], 'idle')
         self.assertFalse(any(e['event'] == 'error' for e in evs))
         self.assertFalse(self.m.get(chat['id'])['chat']['open'])
-        self.turn(chat['id'], '继续')
+        self.turn(chat['id'], 'continue')
         self.assertIn('--resume', self.claude_calls()[-1]['argv'])
 
     def test_interrupt_when_idle_is_a_noop(self):
@@ -474,8 +474,8 @@ class Codex(Base):
     def test_per_turn_exec_then_resume(self):
         chat = self.m.create(executor='codex', dir=self.env.work)
         self.assertEqual(chat['model'], 'gpt-6.3-astra')
-        evs = self.turn(chat['id'], '查一下')
-        self.assertEqual(''.join(e['data']['text'] for e in evs if e['event'] == 'delta'), 'codex 收到：查一下')
+        evs = self.turn(chat['id'], 'look it up')
+        self.assertEqual(''.join(e['data']['text'] for e in evs if e['event'] == 'delta'), 'codex got it: look it up')
         tool = next(e for e in evs if e['event'] == 'tool')
         self.assertEqual(tool['data']['input_summary'], 'git status')
         self.assertTrue(any(e['event'] == 'tool_result' for e in evs))
@@ -488,10 +488,10 @@ class Codex(Base):
         self.assertEqual(a[a.index('-m') + 1], 'gpt-6.3-astra')
         self.assertEqual(a[a.index('-s') + 1], 'workspace-write')
         self.assertEqual(a[-1], '-')
-        self.assertEqual(first['stdin'], '查一下')
+        self.assertEqual(first['stdin'], 'look it up')
         tid = first['thread']
         self.assertEqual(self.m.get(chat['id'])['chat']['session_id'], tid)
-        self.turn(chat['id'], '再查')
+        self.turn(chat['id'], 'look again')
         a = self.codex_calls()[1]['argv']
         self.assertEqual(a[:3], ['exec', 'resume', '--json'])
         self.assertEqual(a[-2:], [tid, '-'])
@@ -499,20 +499,20 @@ class Codex(Base):
         msgs = self.m.get(chat['id'])['messages']
         self.assertEqual([m['role'] for m in msgs],
                          ['user', 'tool', 'tool_result', 'assistant', 'user', 'tool', 'tool_result', 'assistant'])
-        self.assertEqual(msgs[0]['text'], '查一下')
+        self.assertEqual(msgs[0]['text'], 'look it up')
 
     def test_plan_mode_is_read_only(self):
         chat = self.m.create(executor='codex', dir=self.env.work, permission_mode='plan')
-        self.turn(chat['id'], '看看')
+        self.turn(chat['id'], 'take a look')
         a = self.codex_calls()[0]['argv']
         self.assertEqual(a[a.index('-s') + 1], 'read-only')
 
     def test_continue_codex_session_forks(self):
         chat = self.m.create(executor='codex', dir=self.env.work)
-        self.turn(chat['id'], '一')
+        self.turn(chat['id'], 'one')
         tid = self.m.get(chat['id'])['chat']['session_id']
         fork = self.m.create(executor='codex', resume_session=tid, dir=self.env.work)
-        self.turn(fork['id'], '二')
+        self.turn(fork['id'], 'two')
         a = self.codex_calls()[-1]['argv']
         self.assertEqual(a[:3], ['exec', 'fork', tid])
         self.assertNotEqual(self.m.get(fork['id'])['chat']['session_id'], tid)
@@ -535,7 +535,7 @@ class Codex(Base):
         self.assertNotIn('WARN', err)
         from agent_hub import health as H
         self.assertIn('codex', H.blocked(C.store()))                         # the tier is marked on the board
-        self.turn(chat['id'], '好了吗')                                       # a later success clears it
+        self.turn(chat['id'], 'done yet?')                                       # a later success clears it
         self.assertNotIn('codex', H.blocked(C.store()))
 
     def test_codex_interrupt(self):

@@ -11,7 +11,7 @@ User text decides the turn:
   "slow"   -> one delta, then wait until an interrupt control request (or SIGINT) arrives
   "tool"   -> a Bash tool_use, its tool_result, then text
   "boom"   -> exit 3 in the middle of the turn
-  anything -> deltas "收到" + "：<text>", the full assistant message, a result
+  anything -> deltas "got it" + ": <text>", the full assistant message, a result
 Each result carries total_cost_usd = restored + 0.01 * turns answered by this process (the session's running total,
 like the CLI): on a normal exit (stdin closed) the total is saved next to the transcript (<session>.total) and restored
 by --resume or --fork-session.
@@ -174,12 +174,12 @@ def claude(argv):
         started = time.time()
         if text.strip() == 'boom':
             out({'type': 'stream_event', 'event': {'type': 'content_block_delta', 'index': 0,
-                                                    'delta': {'type': 'text_delta', 'text': '要崩了'}}, 'session_id': sid})
+                                                    'delta': {'type': 'text_delta', 'text': 'about to crash'}}, 'session_id': sid})
             sys.stdout.flush()
             os._exit(3)
         if text.strip() == 'tool':
             tid = 'toolu_' + uuid.uuid4().hex[:8]
-            block = {'type': 'tool_use', 'id': tid, 'name': 'Bash', 'input': {'command': 'ls -la', 'description': '列文件'}}
+            block = {'type': 'tool_use', 'id': tid, 'name': 'Bash', 'input': {'command': 'ls -la', 'description': 'list files'}}
             out({'type': 'assistant', 'message': {'role': 'assistant', 'content': [block]}, 'session_id': sid})
             tr.add('assistant', [block])
             res = {'type': 'tool_result', 'tool_use_id': tid, 'content': 'x' * 900, 'is_error': False}
@@ -187,7 +187,7 @@ def claude(argv):
             tr.add('user', [res])
         if text.strip() == 'slow':
             out({'type': 'stream_event', 'event': {'type': 'content_block_delta', 'index': 0,
-                                                    'delta': {'type': 'text_delta', 'text': '慢慢想'}}, 'session_id': sid})
+                                                    'delta': {'type': 'text_delta', 'text': 'thinking slowly'}}, 'session_id': sid})
             end = time.time() + 30
             while not interrupted.is_set() and time.time() < end:
                 time.sleep(0.02)
@@ -208,7 +208,7 @@ def claude(argv):
             tr.add('user', [res])
         if text.strip() == 'two-answers':
             # one turn with two assistant messages (like a reply after a Stop hook)
-            for words in (['第一', '段'], ['第二', '段']):
+            for words in (['first', ' part'], ['second', ' part']):
                 out({'type': 'stream_event', 'event': {'type': 'message_start'}, 'session_id': sid})
                 for chunk in words:
                     out({'type': 'stream_event', 'event': {'type': 'content_block_delta', 'index': 0,
@@ -218,10 +218,10 @@ def claude(argv):
                 out({'type': 'assistant', 'message': {'role': 'assistant', 'content': blk}, 'session_id': sid})
                 tr.add('assistant', blk)
             state['turns'] += 1
-            out({'type': 'result', 'subtype': 'success', 'is_error': False, 'session_id': sid, 'result': '第二段',
+            out({'type': 'result', 'subtype': 'success', 'is_error': False, 'session_id': sid, 'result': 'second part',
                  'total_cost_usd': total(), 'duration_ms': 5, 'num_turns': 1})
             return
-        reply = ['收到', '：' + text + (f'（{images} 张图）' if images else '')]
+        reply = ['got it', ': ' + text + (f' ({images} image)' if images else '')]
         out({'type': 'stream_event', 'event': {'type': 'message_start'}, 'session_id': sid})
         for chunk in reply:
             out({'type': 'stream_event', 'event': {'type': 'content_block_delta', 'index': 0,
@@ -372,7 +372,7 @@ def codex(argv):
         'type': 'function_call', 'name': 'shell', 'arguments': json.dumps({'command': ['git', 'status']}), 'call_id': 'c1'}})
     roll({'timestamp': now_iso(), 'type': 'response_item', 'payload': {
         'type': 'function_call_output', 'call_id': 'c1', 'output': 'On branch main'}})
-    text = 'codex 收到：' + prompt.strip()
+    text = 'codex got it: ' + prompt.strip()
     out({'type': 'item.completed', 'item': {'id': 'item_1', 'type': 'agent_message', 'text': text}})
     roll({'timestamp': now_iso(), 'type': 'response_item', 'payload': {
         'type': 'message', 'role': 'assistant', 'content': [{'type': 'output_text', 'text': text}]}})

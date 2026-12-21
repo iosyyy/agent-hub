@@ -26,7 +26,7 @@ CLI_BG = '77777777-7777-4777-8777-777777777777'
 
 class Derivation(unittest.TestCase):
     def test_order_user_agent_ai_title_repo_default(self):
-        i = {'title': '[FE] 看板卡片', 'repo': 'acme-backend'}
+        i = {'title': '[FE] board card', 'repo': 'acme-backend'}
         self.assertEqual(K.derive(i, 'qa', 'user', 'bug'), ('qa', 'user'))
         self.assertEqual(K.derive(i, 'docs', 'agent', 'bug'), ('docs', 'agent'))
         self.assertEqual(K.derive(i, None, None, 'bug'), ('bug', 'ai'))
@@ -37,19 +37,20 @@ class Derivation(unittest.TestCase):
         self.assertEqual(K.derive({'title': 'plain', 'repo': ''}, 'bogus', 'agent'), ('misc', 'default'))
 
     def test_title_prefixes(self):
-        cases = {'[前端] x': 'frontend', '【后端】x': 'backend', '[PM] x': 'pm', '[DESIGN] x': 'design',
-                 '[ML] x': 'data', '[QA] x': 'qa', '[测试] x': 'qa', '[部署] x': 'ops', '[文档] x': 'docs',
-                 '[调研] x': 'research', '[BUG] x': 'bug', '[重构] x': 'refactor', '[安全] x': 'security',
-                 '[杂项] x': 'misc', 'no prefix': None, '[未知] x': None}
+        cases = {'[FE] x': 'frontend', '[backend] x': 'backend', '[PM] x': 'pm', '[DESIGN] x': 'design',
+                 '[ML] x': 'data', '[QA] x': 'qa', '[test] x': 'qa', '[deploy] x': 'ops', '[docs] x': 'docs',
+                 '[spike] x': 'research', '[BUG] x': 'bug', '[refactor] x': 'refactor', '[security] x': 'security',
+                 '[chore] x': 'misc', 'no prefix': None, '[unknown] x': None}
         for t, want in cases.items():
             self.assertEqual(K.from_title(t), want, t)
+        # Chinese prefixes and full-width brackets: tests/test_i18n.py ChineseWords
 
     def test_parse_accepts_names_and_labels(self):
-        self.assertEqual(K.parse('前端'), 'frontend')
+        self.assertEqual(K.parse('Frontend'), 'frontend')
         self.assertEqual(K.parse('PM'), 'pm')
         self.assertEqual(K.parse(' QA '), 'qa')
         with self.assertRaises(ValueError):
-            K.parse('什么')
+            K.parse('whatever')
 
 
 class Board(unittest.TestCase):
@@ -80,7 +81,7 @@ class Board(unittest.TestCase):
         self.assertTrue(ids)
         for p in b['projects']:
             self.assertRegex(p['rid'], rf"^{p['space']}-R\d+$")
-        pid = self.st.create_project('新需求 A')
+        pid = self.st.create_project('New requirement A')
         CL.claim(self.st, CLI_BG, requirement=pid)
         b = self.build()
         again = {p['id']: p['rid'] for p in b['projects'] if p['id'] in ids}
@@ -99,7 +100,7 @@ class Board(unittest.TestCase):
         self.assertEqual((i['category'], i['category_source']), ('misc', 'default'))
         self.st.kv_set(inbox_ai.KEY, {'state': 'done', 'items': {i['id']: {'action': 'keep', 'category': 'research'}}})
         self.assertEqual(self.issue(self.build(), i['id'])['category_source'], 'ai')
-        r = CL.set_meta(self.st, CLI_BG, category='qa', priority='high', tags=['看板', '前端'])
+        r = CL.set_meta(self.st, CLI_BG, category='qa', priority='high', tags=['board', 'frontend'])
         self.assertEqual((r['set'], r['kept']), (['category', 'priority', 'tags'], []))
         x = self.issue(self.build(), i['id'])
         self.assertEqual((x['category'], x['category_source'], x['priority'], x['priority_source']),
@@ -107,14 +108,14 @@ class Board(unittest.TestCase):
         self.assertEqual(x['tags_source'], 'agent')
         M.set_category(self.st, i['id'], 'design', by='user')
         M.set_priority(self.st, i['id'], 'low', by='user')
-        r = CL.set_meta(self.st, CLI_BG, category='backend', priority='urgent', tags=['别的'])
+        r = CL.set_meta(self.st, CLI_BG, category='backend', priority='urgent', tags=['other'])
         self.assertEqual((r['set'], r['kept']), (['tags'], ['category', 'priority']))
-        self.assertIn('保留', r['note'])
+        self.assertIn('Kept because the user set them', r['note'])
         x = self.issue(self.build(), i['id'])
         self.assertEqual((x['category'], x['category_source'], x['priority'], x['priority_source']),
                          ('design', 'user', 'low', 'user'))
         M.set_issue_tags(self.st, i['id'], [], by='user')
-        M.add_issue_tag(self.st, i['id'], '手动', by='user')
+        M.add_issue_tag(self.st, i['id'], 'manual', by='user')
         self.assertEqual(CL.set_meta(self.st, CLI_BG, tags=['x'])['kept'], ['tags'])
         M.set_category(self.st, i['id'], None)                         # cleared: back to derived
         self.assertEqual(self.issue(self.build(), i['id'])['category_source'], 'ai')
@@ -122,8 +123,8 @@ class Board(unittest.TestCase):
     def test_set_meta_reuses_tags_case_insensitively_and_validates(self):
         self.build()
         M.create_tag(self.st, 'Kanban')
-        r = CL.set_meta(self.st, CLI_BG, tags='kanban，新标签')
-        self.assertEqual(r['tags'], ['Kanban', '新标签'])
+        r = CL.set_meta(self.st, CLI_BG, tags='kanban, new tag')
+        self.assertEqual(r['tags'], ['Kanban', 'new tag'])
         self.assertEqual(len([t for t in M.list_tags(self.st) if t['name'].lower() == 'kanban']), 1)
         with self.assertRaises(ValueError):
             CL.set_meta(self.st, CLI_BG, category='nope')
@@ -138,14 +139,14 @@ class Board(unittest.TestCase):
         b = self.build()
         p = b['projects'][0]
         self.assertIn(p['status'], H.STATUSES)
-        H.set_project_meta(self.st, p['id'], theme='前端', body='描述', status='done', priority='high',
-                           eta={'前端': '2026-12-24', 'qa': ''})
+        H.set_project_meta(self.st, p['id'], theme='frontend', body='description', status='done', priority='high',
+                           eta={'frontend': '2026-12-24', 'qa': ''})
         q = next(x for x in self.build()['projects'] if x['id'] == p['id'])
         self.assertEqual((q['theme'], q['theme_manual'], q['body'], q['status'], q['status_manual'], q['priority']),
-                         ('前端', True, '描述', 'done', 'done', 'high'))
+                         ('frontend', True, 'description', 'done', 'done', 'high'))
         self.assertEqual(q['eta'], {'frontend': '2026-12-24'})
-        CL.claim(self.st, CLI_BG, requirement=p['id'], theme='后端')       # an agent's theme does not replace the user's
-        self.assertEqual(next(x for x in self.build()['projects'] if x['id'] == p['id'])['theme'], '前端')
+        CL.claim(self.st, CLI_BG, requirement=p['id'], theme='backend')       # an agent's theme does not replace the user's
+        self.assertEqual(next(x for x in self.build()['projects'] if x['id'] == p['id'])['theme'], 'frontend')
         for bad in ({'status': 'x'}, {'priority': 'p0'}, {'eta': {'pm': '2026-13-40'}}, {'eta': {'zz': '2026-01-01'}}, {}):
             with self.assertRaises(ValueError):
                 H.set_project_meta(self.st, p['id'], **bad)
@@ -198,34 +199,34 @@ class AgentAsks(unittest.TestCase):
         ctx = RC.hook_context(self.st, self.beat())
         self.assertIn('link_requirement', ctx)
         self.assertIn('set_meta', ctx)
-        self.assertIn('类别、优先级、标签', ctx)
+        self.assertIn('category, priority, tags', ctx)
         self.assertLessEqual(len(ctx.splitlines()), 6)
         self.assertEqual(RC.hook_context(self.st, self.beat()), '')       # said once
         CL.set_meta(self.st, CLI_BG, category='qa')
         self.assertEqual(RC.hook_context(self.st, self.beat()), '')       # less missing: nothing new to say
-        pid = self.st.create_project('H1 需求')
+        pid = self.st.create_project('H1 requirement')
         CL.claim(self.st, CLI_BG, requirement=pid)
         ctx = RC.hook_context(self.st, self.beat())
-        self.assertIn('H1 需求', ctx)
-        self.assertIn('优先级、标签', ctx)
-        self.assertNotIn('类别', ctx.split('还缺')[1].split('：')[0])
-        CL.set_meta(self.st, CLI_BG, priority='high', tags=['看板'])
+        self.assertIn('H1 requirement', ctx)
+        self.assertIn('priority, tags', ctx)
+        self.assertNotIn('category', ctx.split('Still missing')[1].split(':')[0])
+        CL.set_meta(self.st, CLI_BG, priority='high', tags=['board'])
         self.assertEqual(RC.hook_context(self.st, self.beat()), '')
 
     def test_stop_nudge_once_with_everything_missing(self):
         row = self.beat('Stop')
         msg = RC.stop_nudge(self.st, row)
-        for word in ('需求、类别、优先级、标签', 'link_requirement', 'set_meta', '最后一条消息仍是你给用户的回答'):
+        for word in ('requirement, category, priority, tags', 'link_requirement', 'set_meta', 'your last message is still your answer to the user'):
             self.assertIn(word, msg)
         self.assertEqual(RC.stop_nudge(self.st, self.beat('Stop')), '')    # once per session
         self.assertIn('#stop', CL.beats(self.st)[CL.norm_session(CLI_BG)]['told'])
 
     def test_stop_nudge_names_only_what_is_missing_and_nothing_when_complete(self):
-        pid = self.st.create_project('已归类')
+        pid = self.st.create_project('Filed')
         CL.claim(self.st, CLI_BG, requirement=pid)
         CL.set_meta(self.st, CLI_BG, category='qa', tags=['x'])
         msg = RC.stop_nudge(self.st, self.beat('Stop'))
-        self.assertIn('还缺的优先级', msg)
+        self.assertIn('still lacks: priority', msg)
         self.assertNotIn('link_requirement', msg)
         self.st.db.execute('UPDATE hook_beat SET told=NULL')
         CL.set_meta(self.st, CLI_BG, priority='medium')
@@ -233,7 +234,7 @@ class AgentAsks(unittest.TestCase):
 
 
 class UntitledTasks(unittest.TestCase):
-    """A task created without a title shows 未命名 until the agent that takes it names it; a typed title wins."""
+    """A task created without a title shows Untitled until the agent that takes it names it; a typed title wins."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -251,26 +252,26 @@ class UntitledTasks(unittest.TestCase):
         iid = self.st.create_issue('')
         self.assertEqual(self.title(iid), {'title': '', 'title_manual': None, 'title_by': None})
         self.assertEqual(H.missing(self.st, iid, None)[:2], ['title', 'requirement'])
-        self.assertIn('标题', RC.meta_ask(self.st, 's1', ['title'], 'hub'))
+        self.assertIn('title', RC.meta_ask(self.st, 's1', ['title'], 'hub'))
         self.assertIn('--title', RC.meta_ask(self.st, 's1', ['title'], 'hub'))
 
     def test_agent_names_an_untitled_task_and_may_rename_its_own(self):
         iid = self.st.create_issue('')
-        out = H.agent_meta(self.st, iid, title='  看板  卡片修复 ')
-        self.assertEqual((out['set'], out['title']), (['title'], '看板 卡片修复'))
-        self.assertEqual(self.title(iid), {'title': '看板 卡片修复', 'title_manual': '看板 卡片修复', 'title_by': 'agent'})
+        out = H.agent_meta(self.st, iid, title='  board  card fix ')
+        self.assertEqual((out['set'], out['title']), (['title'], 'board card fix'))
+        self.assertEqual(self.title(iid), {'title': 'board card fix', 'title_manual': 'board card fix', 'title_by': 'agent'})
         self.assertNotIn('title', H.missing(self.st, iid, None))
-        self.assertEqual(H.agent_meta(self.st, iid, title='改个名')['set'], ['title'])
-        self.assertEqual(self.st.issue_seeds()[iid]['title'], '改个名')
+        self.assertEqual(H.agent_meta(self.st, iid, title='renamed')['set'], ['title'])
+        self.assertEqual(self.st.issue_seeds()[iid]['title'], 'renamed')
 
     def test_a_typed_title_is_never_replaced(self):
-        iid = self.st.create_issue('用户写的标题')
-        out = H.agent_meta(self.st, iid, title='agent 的标题')
-        self.assertEqual((out['set'], out['kept'], out['title']), ([], ['title'], '用户写的标题'))
+        iid = self.st.create_issue('title the user wrote')
+        out = H.agent_meta(self.st, iid, title='title by the agent')
+        self.assertEqual((out['set'], out['kept'], out['title']), ([], ['title'], 'title the user wrote'))
         iid2 = self.st.create_issue('')
-        H.agent_meta(self.st, iid2, title='agent 起的')
-        self.st.update_issue(iid2, title='用户改的')                 # the user edits it: now theirs
-        self.assertEqual(H.agent_meta(self.st, iid2, title='再改')['kept'], ['title'])
+        H.agent_meta(self.st, iid2, title='named by the agent')
+        self.st.update_issue(iid2, title='changed by the user')                 # the user edits it: now theirs
+        self.assertEqual(H.agent_meta(self.st, iid2, title='changed again')['kept'], ['title'])
         self.assertEqual(self.title(iid2)['title_by'], 'user')
 
     def test_bad_titles_are_refused(self):
@@ -282,10 +283,10 @@ class UntitledTasks(unittest.TestCase):
     def test_claiming_an_untitled_task_says_to_name_it(self):
         iid = self.st.create_issue('')
         c = CL.claim(self.st, 'sess-untitled-1', issue=iid)
-        self.assertIn('还没有标题', c['note'])
+        self.assertIn('has no title yet', c['note'])
         self.assertIn('set_meta', c['note'])
-        CL.set_meta(self.st, 'sess-untitled-1', title='认领后起的名')
-        self.assertEqual(self.title(iid)['title'], '认领后起的名')
+        CL.set_meta(self.st, 'sess-untitled-1', title='named after claiming')
+        self.assertEqual(self.title(iid)['title'], 'named after claiming')
         self.assertNotIn('note', CL.claim(self.st, 'sess-untitled-1', issue=iid))
 
 
@@ -295,10 +296,10 @@ class RequirementNames(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.st = Store(os.path.join(self.tmp.name, 'hub.db'))
-        self.st.save_snapshot([{'id': 'p_spawn', 'title': '', 'source': 'auto:spawn', 'evidence': '派生树'},
+        self.st.save_snapshot([{'id': 'p_spawn', 'title': '', 'source': 'auto:spawn', 'evidence': 'spawn tree'},
                                {'id': 'p_ACME-7', 'key': 'ACME-7', 'title': 'ACME-7', 'source': 'auto:ticket'}],
-                              [{'id': 'i_a', 'title': '前端部分', 'project_id': 'p_spawn'},
-                               {'id': 'i_t', 'title': 'ACME-7 修登录', 'project_id': 'p_ACME-7'}], [])
+                              [{'id': 'i_a', 'title': 'frontend part', 'project_id': 'p_spawn'},
+                               {'id': 'i_t', 'title': 'ACME-7 fix login', 'project_id': 'p_ACME-7'}], [])
 
     def tearDown(self):
         self.st.close()
@@ -313,31 +314,31 @@ class RequirementNames(unittest.TestCase):
         ask = RC.meta_ask(self.st, 's1', ['requirement_title'], 'hub')
         self.assertIn('requirement_title', ask)
         self.assertIn('--requirement-title', ask)
-        out = CL.set_meta(self.st, 'sess-r1', task='i_a', requirement_title='  看板 本地工作台 ')
-        self.assertEqual((out['set'], out['requirement_title']), (['requirement_title'], '看板 本地工作台'))
+        out = CL.set_meta(self.st, 'sess-r1', task='i_a', requirement_title='  board local workbench ')
+        self.assertEqual((out['set'], out['requirement_title']), (['requirement_title'], 'board local workbench'))
         self.assertEqual(self.name('p_spawn')['title_by'], 'agent')
         self.assertNotIn('requirement_title', H.missing(self.st, 'i_a', 'p_spawn'))
         # the next build does not take the name away
         self.st.save_snapshot([{'id': 'p_spawn', 'title': '', 'source': 'auto:spawn'}], [], [])
-        self.assertEqual(self.name('p_spawn')['title_manual'], '看板 本地工作台')
+        self.assertEqual(self.name('p_spawn')['title_manual'], 'board local workbench')
 
     def test_a_name_the_user_set_is_never_replaced(self):
-        self.st.set_project('p_spawn', title='我起的名字')
-        out = CL.set_meta(self.st, 'sess-r1', task='i_a', requirement_title='agent 的名字')
+        self.st.set_project('p_spawn', title='my name for it')
+        out = CL.set_meta(self.st, 'sess-r1', task='i_a', requirement_title='name by the agent')
         self.assertEqual((out['set'], out['kept']), ([], ['requirement_title']))
-        self.assertEqual(self.name('p_spawn')['title_manual'], '我起的名字')
+        self.assertEqual(self.name('p_spawn')['title_manual'], 'my name for it')
 
     def test_claim_asks_to_name_the_requirement(self):
         c = CL.claim(self.st, 'sess-r2', issue='i_a')
-        self.assertIn('需求还没有名字', c['note'])
+        self.assertIn('has no name yet', c['note'])
         self.assertEqual(c['requirement'], '')                                  # no claim of a requirement yet
         with self.assertRaises(ValueError):
             CL.set_meta(self.st, 'sess-r2', task='i_a', requirement_title='   ')
 
     def test_existing_auto_requirement_keeps_its_old_title_until_named(self):
-        self.st.save_snapshot([{'id': 'p_old', 'title': '请接手 X 的聊天…', 'source': 'auto:spawn'}], [], [])
+        self.st.save_snapshot([{'id': 'p_old', 'title': 'Please take over the chat of X…', 'source': 'auto:spawn'}], [], [])
         self.st.save_snapshot([{'id': 'p_old', 'title': '', 'source': 'auto:spawn'}], [], [])   # a newer build
-        self.assertEqual(self.name('p_old')['title'], '请接手 X 的聊天…')
+        self.assertEqual(self.name('p_old')['title'], 'Please take over the chat of X…')
         self.assertFalse(H.requirement_untitled(self.st, 'p_old'))
 
 

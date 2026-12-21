@@ -91,20 +91,20 @@ class History(Base):
             {'type': 'summary', 'summary': 'ignored'},
             {'type': 'user', 'isMeta': True, 'message': {'role': 'user', 'content': '<command-name>meta</command-name>'}},
             {'type': 'user', 'timestamp': 't1', 'message': {'role': 'user', 'content': [
-                {'type': 'text', 'text': '问题'}, {'type': 'image', 'source': {'type': 'base64', 'data': 'AAAA'}}]}},
+                {'type': 'text', 'text': 'question'}, {'type': 'image', 'source': {'type': 'base64', 'data': 'AAAA'}}]}},
             {'type': 'assistant', 'timestamp': 't2', 'message': {'role': 'assistant', 'content': [
-                {'type': 'thinking', 'thinking': 'secret'}, {'type': 'text', 'text': '我看看'},
+                {'type': 'thinking', 'thinking': 'secret'}, {'type': 'text', 'text': 'let me look'},
                 {'type': 'tool_use', 'id': 'tu1', 'name': 'Bash', 'input': long_input}]}},
             {'type': 'user', 'message': {'role': 'user', 'content': [
                 {'type': 'tool_result', 'tool_use_id': 'tu1', 'content': [{'type': 'text', 'text': 'z' * 2000}]}]}},
             {'type': 'assistant', 'isSidechain': True, 'message': {'role': 'assistant', 'content': [{'type': 'text', 'text': 'sub'}]}},
-            {'type': 'assistant', 'message': {'role': 'assistant', 'content': [{'type': 'text', 'text': '好了'}]}},
+            {'type': 'assistant', 'message': {'role': 'assistant', 'content': [{'type': 'text', 'text': 'done'}]}},
         ])
         msgs = C.read_claude_messages(sid, self.cfg())
         self.assertEqual([m['role'] for m in msgs], ['user', 'assistant', 'tool', 'tool_result', 'assistant'])
-        self.assertEqual(msgs[0]['text'], '问题 [图片]')
+        self.assertEqual(msgs[0]['text'], 'question [image]')
         self.assertEqual(msgs[0]['ts'], 't1')
-        self.assertEqual(msgs[1]['text'], '我看看')
+        self.assertEqual(msgs[1]['text'], 'let me look')
         self.assertEqual(msgs[2]['name'], 'Bash')
         self.assertLessEqual(len(msgs[2]['text']), 400)
         self.assertLessEqual(len(msgs[3]['text']), 400)
@@ -116,11 +116,11 @@ class History(Base):
             {'type': 'session_meta', 'payload': {'id': tid, 'base_instructions': 'never'}},
             {'type': 'response_item', 'payload': {'type': 'message', 'role': 'developer', 'content': [{'type': 'input_text', 'text': 'never'}]}},
             {'type': 'response_item', 'payload': {'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': '<environment_context>x</environment_context>'}]}},
-            {'type': 'response_item', 'payload': {'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': '你好'}]}},
+            {'type': 'response_item', 'payload': {'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': 'hello'}]}},
             {'type': 'response_item', 'payload': {'type': 'reasoning', 'summary': [{'text': 'never'}]}},
             {'type': 'response_item', 'payload': {'type': 'function_call', 'name': 'shell', 'arguments': '{"command":["ls"]}'}},
             {'type': 'response_item', 'payload': {'type': 'function_call_output', 'output': 'q' * 1000}},
-            {'type': 'response_item', 'payload': {'type': 'message', 'role': 'assistant', 'content': [{'type': 'output_text', 'text': '好'}]}},
+            {'type': 'response_item', 'payload': {'type': 'message', 'role': 'assistant', 'content': [{'type': 'output_text', 'text': 'ok'}]}},
         ])
         msgs = C.read_codex_messages(tid, self.cfg())
         self.assertEqual([m['role'] for m in msgs], ['user', 'tool', 'tool_result', 'assistant'])

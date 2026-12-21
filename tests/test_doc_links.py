@@ -52,8 +52,8 @@ class Links(unittest.TestCase):
         return os.path.join(self.data, 'docs', d['id'], name)
 
     def test_spec_md_is_a_hard_link_and_the_page_is_generated(self):
-        f = write(os.path.join(self.src, 'login.md'), '# 登录\n\n正文')
-        d = D.add_file(self.store, self.cfg, f, '登录规格', 'spec')
+        f = write(os.path.join(self.src, 'login.md'), '# Login\n\nbody')
+        d = D.add_file(self.store, self.cfg, f, 'Login spec', 'spec')
         self.assertEqual(d['storage'], 'hardlink')
         self.assertNotIn('note', d)
         src = self.path(d, 'source.md')
@@ -62,41 +62,41 @@ class Links(unittest.TestCase):
         page = self.path(d, 'index.html')
         self.assertFalse(os.path.islink(page))
         self.assertNotEqual(os.stat(page).st_ino, os.stat(f).st_ino)
-        self.assertIn('正文', read(page))
+        self.assertIn('body', read(page))
         self.assertEqual(self.store.doc_file_links(d['id']), {'source.md': {'to': f, 'how': 'hard'}})
         os.remove(f)                                             # the original goes away: the doc keeps it
-        self.assertIn('正文', read(src))
+        self.assertIn('body', read(src))
 
     def test_report_is_a_symlink_and_prd_title_or_name_is_hard(self):
-        f = write(os.path.join(self.src, 'page.html'), '<p>报告</p>')
-        d = D.add_file(self.store, self.cfg, f, '周报', 'report')
+        f = write(os.path.join(self.src, 'page.html'), '<p>report</p>')
+        d = D.add_file(self.store, self.cfg, f, 'Weekly report', 'report')
         self.assertEqual(d['storage'], 'symlink')
         link = self.path(d, 'index.html')
         self.assertTrue(os.path.islink(link))
         self.assertEqual(os.readlink(link), f)
         hard = [D.add_file(self.store, self.cfg, f, 'Catalog PRD v2', 'note'),
-                D.add_file(self.store, self.cfg, write(os.path.join(self.src, 'lib-prd.html'), 'x'), '页', 'report'),
-                D.add_file(self.store, self.cfg, f, '看板', 'design')]
+                D.add_file(self.store, self.cfg, write(os.path.join(self.src, 'lib-prd.html'), 'x'), 'Page', 'report'),
+                D.add_file(self.store, self.cfg, f, 'Board', 'design')]
         self.assertEqual([x['storage'] for x in hard], ['hardlink'] * 3)
         self.assertFalse(D.wants_hard_link('report', 'improved', '/x/approval.md'))      # "prd" inside a word
 
     def test_another_file_system_falls_back_to_a_symlink_and_says_so(self):
-        f = write(os.path.join(self.src, 'spec.html'), '<p>规格</p>')
+        f = write(os.path.join(self.src, 'spec.html'), '<p>spec</p>')
         with mock.patch('agent_hub.docs.os.link', side_effect=OSError(errno.EXDEV, 'Cross-device link')):
-            d = D.add_file(self.store, self.cfg, f, '规格', 'spec')
+            d = D.add_file(self.store, self.cfg, f, 'Spec', 'spec')
         self.assertEqual(d['storage'], 'symlink')
-        self.assertIn('不在同一个磁盘', d['note'])
+        self.assertIn('not on the same disk', d['note'])
         self.assertTrue(os.path.islink(self.path(d, 'index.html')))
         self.assertEqual(self.store.doc_file_links(d['id'])['index.html'],
                          {'to': f, 'how': 'soft', 'fallback': True})
 
     def test_with_dir_links_every_file_and_never_writes_through_a_link(self):
-        page = write(os.path.join(self.src, 'notes.md'), '# 笔记')
+        page = write(os.path.join(self.src, 'notes.md'), '# Notes')
         css = write(os.path.join(self.src, 'assets', 'a.css'), 'body{}')
         theirs = write(os.path.join(self.src, '__doc.html'), 'their own file')     # same name as the generated page
         write(os.path.join(self.src, '.git', 'HEAD'), 'ref')
         os.symlink(css, os.path.join(self.src, 'alias.css'))
-        d = D.add_file(self.store, self.cfg, page, '笔记', 'note', with_dir=True)
+        d = D.add_file(self.store, self.cfg, page, 'Notes', 'note', with_dir=True)
         self.assertEqual(d['path'], '__doc.html')
         self.assertTrue(os.path.islink(self.path(d, 'assets/a.css')))
         self.assertTrue(os.path.islink(self.path(d, 'notes.md')))
@@ -105,7 +105,7 @@ class Links(unittest.TestCase):
         self.assertFalse(os.path.islink(self.path(d, '__doc.html')))
         self.assertEqual(read(theirs), 'their own file')
         self.assertEqual(sorted(self.store.doc_file_links(d['id'])), ['assets/a.css', 'notes.md'])
-        h = D.add_file(self.store, self.cfg, page, '笔记规格', 'spec', with_dir=True)          # hard links
+        h = D.add_file(self.store, self.cfg, page, 'Notes spec', 'spec', with_dir=True)          # hard links
         self.assertEqual(os.stat(self.path(h, 'assets/a.css')).st_ino, os.stat(css).st_ino)
         self.assertEqual(read(theirs), 'their own file')
 
@@ -150,12 +150,12 @@ class ContentPort(unittest.TestCase):
         os.environ.update(AGENT_HUB_DATA=cls.data, AGENT_HUB_PORT=str(app), AGENT_HUB_CONTENT_PORT=str(cls.port))
         config.reset()
         st = Store(os.path.join(cls.data, 'hub.db'))
-        cls.orig = write(os.path.join(t, 'src', 'page.html'), '<p>原文件</p>')
+        cls.orig = write(os.path.join(t, 'src', 'page.html'), '<p>original file</p>')
         write(os.path.join(t, 'src', 'img.png'), b'\x89PNG', 'wb')
         cls.secret = write(os.path.join(t, 'private', 'secret.txt'), 'planted secret')
-        cls.soft = D.add_file(st, None, cls.orig, '页', 'report')
-        cls.img = D.add_file(st, None, os.path.join(t, 'src', 'img.png'), '图', 'note')
-        cls.hard = D.add_file(st, None, cls.orig, '页设计', 'design')
+        cls.soft = D.add_file(st, None, cls.orig, 'Page', 'report')
+        cls.img = D.add_file(st, None, os.path.join(t, 'src', 'img.png'), 'Image', 'note')
+        cls.hard = D.add_file(st, None, cls.orig, 'Page design', 'design')
         st.close()
         os.symlink(cls.secret, os.path.join(cls.data, 'docs', cls.soft['id'], 'planted.txt'))
         from agent_hub.server import content
@@ -188,7 +188,7 @@ class ContentPort(unittest.TestCase):
         for d in (self.soft, self.hard):
             st, h, body = self.get(f"/d/{d['id']}/")
             self.assertEqual(st, 200, d)
-            self.assertIn('原文件'.encode(), body)
+            self.assertIn('original file'.encode(), body)
             self.assertEqual(h['content-security-policy'], D.CSP)
         self.assertEqual(self.get(f"/d/{self.img['id']}/img.png")[0], 200)
         self.assertEqual(self.get(f"/d/{self.img['id']}/")[0], 200)
@@ -208,8 +208,8 @@ class FoundText(unittest.TestCase):
         t = os.path.realpath(self.tmp.name)
         self.data = os.path.join(t, 'data')
         self.root = os.path.join(t, 'reports')
-        self.a = write(os.path.join(self.root, 'plan.md'), '# 计划\n\n这里有一句 contentlessphrase 和 窄屏 两个词\n')
-        self.b = write(os.path.join(self.root, 'other.html'), '<title>别的</title><p>nothing here</p>')
+        self.a = write(os.path.join(self.root, 'plan.md'), '# Plan\n\nHere is a sentence with contentlessphrase and zq as two words\n')
+        self.b = write(os.path.join(self.root, 'other.html'), '<title>Other</title><p>nothing here</p>')
         self.cfg = {'data_dir': self.data, 'docs': {'roots': [self.root]},
                     'paths': {k: os.path.join(t, 'none') for k in ('desktop_sessions', 'claude_projects',
                                                                      'codex_sessions')}}
@@ -228,13 +228,13 @@ class FoundText(unittest.TestCase):
         self.assertEqual(n, 0)
         self.assertTrue(ST.doc_fts_is_v8(self.store.db))
         hits = self.query('contentlessphrase')                       # FTS (>= 3 characters)
-        self.assertEqual([h['title'] for h in hits], ['计划'])
+        self.assertEqual([h['title'] for h in hits], ['Plan'])
         self.assertIn('contentlessphrase', hits[0]['hit'])
-        hits = self.query('窄屏')                                     # LIKE: under 3 characters, reads the file
-        self.assertEqual([h['title'] for h in hits], ['计划'])
-        self.assertIn('窄屏', hits[0]['hit'])
+        hits = self.query('zq')                                     # LIKE: under 3 characters, reads the file
+        self.assertEqual([h['title'] for h in hits], ['Plan'])
+        self.assertIn('zq', hits[0]['hit'])
         # the file changes: the index follows; the file goes: so does its entry
-        write(self.a, '# 计划\n\n换成 replacedphrase\n')
+        write(self.a, '# Plan\n\nreplaced by replacedphrase\n')
         os.utime(self.a, (1, 1))
         S.refresh(self.cfg, self.store)
         self.assertEqual(self.query('contentlessphrase'), [])
@@ -249,7 +249,7 @@ class FoundText(unittest.TestCase):
         with mock.patch.object(SR, 'has_doc_fts', return_value=False), mock.patch.object(SR, 'has_fts',
                                                                                           return_value=False):
             hits = self.query('contentlessphrase')
-        self.assertEqual([h['title'] for h in hits], ['计划'])
+        self.assertEqual([h['title'] for h in hits], ['Plan'])
         self.assertIn('contentlessphrase', hits[0]['hit'])
 
 
@@ -267,13 +267,13 @@ class MigrationV8(unittest.TestCase):
 
     def test_v7_to_v8_keeps_search_and_drops_the_text(self):
         with tempfile.TemporaryDirectory() as t:
-            f = write(os.path.join(t, 'r', 'a.md'), '# 甲\n\nmigrationphrase body\n')
+            f = write(os.path.join(t, 'r', 'a.md'), '# Alpha\n\nmigrationphrase body\n')
             p = os.path.join(t, 'hub.db')
             db = self.build_v7(p)
             db.execute("INSERT INTO doc_found(id, path, root, rel, title, type, fmt, hash, text, fts_sig) "
-                       "VALUES ('f_1', ?, ?, 'a.md', '甲', 'report', 'md', 'h', 'migrationphrase body', 'h|甲|report|r')",
+                       "VALUES ('f_1', ?, ?, 'a.md', 'Alpha', 'report', 'md', 'h', 'migrationphrase body', 'h|Alpha|report|r')",
                        (f, os.path.join(t, 'r')))
-            db.execute("INSERT INTO doc_fts(id, title, sub, body) VALUES ('f_1', '甲', '报告 · r/a.md', "
+            db.execute("INSERT INTO doc_fts(id, title, sub, body) VALUES ('f_1', 'Alpha', 'Report · r/a.md', "
                        "'migrationphrase body')")
             db.execute("INSERT INTO doc(id, title, kind, path, format, created_at) VALUES ('d_1','t','note','index.html','md',1)")
             db.close()
@@ -282,11 +282,11 @@ class MigrationV8(unittest.TestCase):
                 self.assertEqual(st.version(), len(ST.SCHEMA))
                 self.assertTrue(ST.doc_fts_is_v8(st.db))
                 self.assertIsNone(st.found_doc('f_1')['text'])
-                self.assertEqual(st.found_doc('f_1')['fts_sig'], 'h|甲|report|r')        # no re-index needed
+                self.assertEqual(st.found_doc('f_1')['fts_sig'], 'h|Alpha|report|r')        # no re-index needed
                 self.assertEqual(st.doc('d_1')['title'], 't')
                 self.assertEqual(st.doc_file_links('d_1'), {})
                 hits = SR.Index(st, {})._query(['migrationphrase'], 30)
-                self.assertEqual([(h['id'], h['title']) for h in hits], [('f_1', '甲')])
+                self.assertEqual([(h['id'], h['title']) for h in hits], [('f_1', 'Alpha')])
                 self.assertIn('migrationphrase', hits[0]['hit'])
                 with st.tx() as db:                                    # running v8 again changes nothing
                     ST._migrate_v8(db)
@@ -300,7 +300,7 @@ class MigrationV8(unittest.TestCase):
         def old_sqlite(name='doc_fts', contentless=True):
             return real(name, contentless).replace('contentless_delete=1', 'no_such_option=1')
         with tempfile.TemporaryDirectory() as t, mock.patch.object(ST, 'doc_fts_sql', old_sqlite):
-            f = write(os.path.join(t, 'r', 'a.md'), '# 乙\n\nfallbackphrase\n')
+            f = write(os.path.join(t, 'r', 'a.md'), '# Beta\n\nfallbackphrase\n')
             st = Store(os.path.join(t, 'hub.db'))
             try:
                 sql = st.db.execute("SELECT sql FROM sqlite_master WHERE name='doc_fts'").fetchone()[0]
@@ -310,7 +310,7 @@ class MigrationV8(unittest.TestCase):
                                                                         'codex_sessions')}}
                 S.refresh(cfg, st)
                 hits = SR.Index(st, cfg)._query(['fallbackphrase'], 30)
-                self.assertEqual([h['title'] for h in hits], ['乙'])
+                self.assertEqual([h['title'] for h in hits], ['Beta'])
                 os.remove(f)
                 S.refresh(cfg, st)
                 self.assertEqual(SR.Index(st, cfg)._query(['fallbackphrase'], 30), [])
