@@ -182,5 +182,41 @@ class Language(unittest.TestCase):
             'progress line with set_status.', sid='s', hub_bin='hub', sid2='s')))
 
 
+class ChineseWords(unittest.TestCase):
+    """Chinese words the hub recognises in what agents and users write (agent_hub/locale_zh_matchers.py). The other
+    suites use English data; these cases keep the Chinese matching covered."""
+
+    def test_category_prefixes_brackets_and_labels(self):
+        from agent_hub import categories as K
+        cases = {'[前端] x': 'frontend', '【后端】x': 'backend', '[测试] x': 'qa', '[部署] x': 'ops', '[文档] x': 'docs',
+                 '[调研] x': 'research', '[重构] x': 'refactor', '[安全] x': 'security', '[杂项] x': 'misc',
+                 '[修 bug] x': 'bug', '[未知] x': None}
+        for title, want in cases.items():
+            self.assertEqual(K.from_title(title), want, title)
+        self.assertEqual(K.parse('前端'), 'frontend')            # the Chinese label
+        with self.assertRaises(ValueError):
+            K.parse('什么')
+
+    def test_tickets_in_full_width_brackets(self):
+        from agent_hub.grouping import extract_tickets
+        self.assertEqual(extract_tickets('（DATA-709）中文括号', ['DATA']), ['DATA-709'])
+        self.assertEqual(extract_tickets('LT-07 退款单', ['LT']), ['LT-07'])
+        self.assertEqual(extract_tickets('OKX-1 总资产缺链', ['DATA']), [])
+
+    def test_status_bug_quota_and_doc_words(self):
+        from agent_hub import board, doc_api, health
+        from agent_hub.discover import progress
+        self.assertTrue(board.BUG_RX.search('修复登录按钮'))
+        self.assertIn('未合并', progress.OPEN_WORDS)
+        self.assertTrue(health.ACCOUNT.search('额度不足'))
+        self.assertTrue(doc_api.CONCL_RX.search('结论'))
+        self.assertTrue(doc_api.MINUTES_RX.search('会议纪要.md'))
+
+    def test_old_front_end_side_and_needs_you(self):
+        from agent_hub import dispatch as D
+        self.assertIn('前端', D.FRONT_SIDES)
+        self.assertEqual(D._needs_of('需要你: 选个颜色'), '选个颜色')
+
+
 if __name__ == '__main__':
     unittest.main()
