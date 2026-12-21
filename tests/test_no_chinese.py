@@ -19,10 +19,10 @@ ALLOWED = {
     'config/runner-prompt.zh.md',       # the runner prompt for ui.lang = zh
     'README.zh-CN.md',
     'packages/web/src/i18n/zh.ts',      # the web app's Chinese dictionary
+    'packages/web/src/i18n/zh-data.ts', # Chinese words agents write in data (title prefixes, theme names)
     'tests/test_i18n.py',               # covers the Chinese side
 }
-# TODO: packages/ and design/ get their English pass on another branch; drop this once both are merged.
-SKIPPED_PREFIXES = ('packages/', 'design/')
+SKIPPED_PREFIXES = ()
 
 
 def tracked_files():

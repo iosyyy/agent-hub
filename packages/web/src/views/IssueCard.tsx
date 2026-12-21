@@ -74,7 +74,7 @@ export function IssueCard(props: CardProps) {
 /** Design B with Jira's card (2026-12-20): title · needs / approvals / CI failed lines · [child: ↳ parent line] ·
  *  requirement chip (Jira-epic style, a picker button, every card with a requirement) · user tags (kept) · meta row:
  *  category icon (design H1: PM / Design / Frontend / Backend … where Jira puts the type), task ID, [parent: ☰ done/total], open #PR with its
- *  CI dot, spacer, [ungrouped: context ring], priority (always; unset = muted ＝), the handling agent's logo + live dot.
+ *  CI dot, spacer, [ungrouped: context ring], priority (always; unset = muted =), the handling agent's logo + live dot.
  *  auto-filed / pinned by hand / status inferred and the last step are in the panel only. */
 function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }: CardProps) {
   const tone = useToneColor();

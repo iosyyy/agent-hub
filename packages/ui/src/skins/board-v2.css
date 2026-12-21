@@ -590,8 +590,7 @@ html,body{height:100%}
 :root[data-skin='board-v2'] body.nav-folded{grid-template-columns:0 1fr}
 :root[data-skin='board-v2'] body.nav-folded .side:not(.open){visibility:hidden;width:0;min-width:0;padding:0;overflow:hidden;border:0}
 :root[data-skin='board-v2'] body.nav-folded .side.open{display:flex;position:fixed;left:0;top:52px;bottom:0;width:300px;z-index:40;box-shadow:8px 0 24px rgba(0,0,0,.35)}
-:root[data-skin='board-v2'] .top .menu{display:none}
-:root[data-skin='board-v2'] body.nav-folded .top .menu{display:inline-flex}
+:root[data-skin='board-v2'] .top .navbtn{display:inline-flex}
 
 /* the live dot sits on top of the vendor logo, not under or clipped by it */
 :root[data-skin='board-v2'] .av .lv{z-index:2}
@@ -627,3 +626,9 @@ html.lane-dragging,html.lane-dragging *{cursor:grabbing!important;user-select:no
 :root[data-skin='board-v2'] .lane>.lhd .llogo{width:16px;height:16px;border-radius:4px;object-fit:contain;flex:none}
 :root[data-skin='board-v2'] .spmk.img,:root[data-skin='board-v2'] .spmk.svg{background:none;object-fit:contain;display:block}
 :root[data-skin='board-v2'] .lane>.lhd svg.llogo{width:16px!important;height:16px!important;min-width:16px;flex:0 0 16px}
+/* ≡ on a narrow screen slides the nav in over the page (it is hidden there otherwise) */
+@media(max-width:760px){:root[data-skin='board-v2'] .side.open{display:flex;position:fixed;left:0;top:52px;bottom:0;width:300px;z-index:40;box-shadow:8px 0 24px rgba(0,0,0,.35)}}
+/* Top bar language switch: a text button the size of the icon buttons next to it */
+:root[data-skin='board-v2'] .top .langbtn{min-width:40px;height:40px;padding:0 10px;border:0;border-radius:20px;background:transparent;color:inherit;font:600 13px/1 inherit;cursor:pointer}
+:root[data-skin='board-v2'] .top .langbtn:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+:root[data-skin='board-v2'] .top .langbtn:disabled{opacity:.5;cursor:default}

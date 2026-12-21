@@ -470,7 +470,7 @@ export function keyOfRef(b: Board | undefined, ref: string): string {
 export const PRIORITIES = lazyRows<readonly [Priority, string, string, string]>([
   ['urgent', () => t('Urgent'), '⇈', 'keyboard_double_arrow_up'],
   ['high', () => t('High'), '↑', 'keyboard_arrow_up'],
-  ['medium', () => t('Medium'), '＝', 'drag_handle'],
+  ['medium', () => t('Medium'), '=', 'drag_handle'],
   ['low', () => t('Low'), '↓', 'keyboard_arrow_down'],
 ]);
 export const prioOf = (p: string | null | undefined) => PRIORITIES.find((x) => x[0] === p);
@@ -622,7 +622,7 @@ export const STATE_SOURCE_LABEL: Record<string, string> = {
 
 /** One "Declared by the agent itself" line: who, what it holds, its own status, when. */
 export function claimText(c: Claim, now: number): string {
-  const who = `${c.agent === 'codex' ? 'Codex' : c.agent === 'claude' ? 'Claude' : 'agent'}${c.title ? t('"{title}"', { title: c.title }) : ''}`;
+  const who = `${c.agent === 'codex' ? 'Codex' : c.agent === 'claude' ? 'Claude' : 'agent'}${c.title ? t(' "{title}"', { title: c.title }) : ''}`;
   const what = [
     c.issue_key ? t('Claimed {issue_key}', { issue_key: c.issue_key }) : '',
     c.requirement

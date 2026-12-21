@@ -625,3 +625,9 @@ html.lane-dragging,html.lane-dragging *{cursor:grabbing!important;user-select:no
 [data-skin=material3] .lane>.lhd .llogo{width:16px;height:16px;border-radius:4px;object-fit:contain;flex:none}
 [data-skin=material3] .spmk.img,[data-skin=material3] .spmk.svg{background:none;object-fit:contain;display:block}
 [data-skin=material3] .lane>.lhd svg.llogo{width:16px!important;height:16px!important;min-width:16px;flex:0 0 16px}
+/* ≡ on a narrow screen slides the nav in over the page (it is hidden there otherwise) */
+@media(max-width:760px){[data-skin=material3] .side.open{display:flex;position:fixed;left:0;top:var(--m3-top);bottom:0;width:300px;z-index:40;box-shadow:8px 0 24px rgba(0,0,0,.35)}}
+/* Top bar language switch: a text button the size of the icon buttons next to it */
+[data-skin=material3] .top .langbtn{min-width:40px;height:40px;padding:0 10px;border:0;border-radius:20px;background:transparent;color:inherit;font:600 13px/1 inherit;cursor:pointer}
+[data-skin=material3] .top .langbtn:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+[data-skin=material3] .top .langbtn:disabled{opacity:.5;cursor:default}

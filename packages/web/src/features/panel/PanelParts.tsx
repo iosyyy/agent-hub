@@ -245,7 +245,7 @@ export function PanelRows({ board, issue: i }: { board: Board | undefined; issue
   );
 }
 
-/** Subtasks and Relations boxes; when the issue has neither, one compact row with both "＋" actions. */
+/** Subtasks and Relations boxes; when the issue has neither, one compact row with both "+" actions. */
 export function TreeAndRelations({ board, issue: i }: { board: Board | undefined; issue: Issue }) {
   const m3 = useSkin() === 'material3';
   const tone = useToneColor();

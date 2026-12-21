@@ -33,6 +33,7 @@ import { carryQuery, useUrlState } from '@/lib/url-state';
 import { markUserMove } from '@/lib/user-moves';
 
 import { Bell } from './Bell';
+import { NAV_TOGGLE, navAction, readCollapsed, writeCollapsed } from './nav';
 import { NewTaskDialog } from './NewTaskDialog';
 import {
   type DocTarget,
@@ -111,11 +112,27 @@ export function AppShell({ children }: { children: ReactNode }) {
   // The requirement page (design H1) and the task page (design/issue-page.html) are full-width pages like Jira's
   // epic and issue views: the left nav folds away there; the top bar's ≡ brings it back for the visit.
   const pathname = usePathname();
+  const pageFolds = pathname === '/project' || pathname === '/issue';
+  // Only drives a body class (never rendered), so reading localStorage in the initialiser cannot break hydration.
+  const [collapsed, setCollapsed] = useState(() => typeof window !== 'undefined' && readCollapsed());
   useEffect(() => {
-    const on = pathname === '/project' || pathname === '/issue';
-    document.body.classList.toggle('nav-folded', on);
-    if (!on) document.getElementById('side')?.classList.remove('open');
-  }, [pathname]);
+    document.body.classList.toggle('nav-folded', pageFolds || collapsed);
+    document.getElementById('side')?.classList.remove('open');
+  }, [pageFolds, collapsed]);
+  useEffect(() => {
+    const on = () => {
+      if (navAction(window.innerWidth, pageFolds) === 'overlay') {
+        document.getElementById('side')?.classList.toggle('open');
+        return;
+      }
+      setCollapsed((c) => {
+        writeCollapsed(!c);
+        return !c;
+      });
+    };
+    window.addEventListener(NAV_TOGGLE, on);
+    return () => window.removeEventListener(NAV_TOGGLE, on);
+  }, [pageFolds]);
 
   // Every same-origin link in the app swaps only the main area (Next router), never reloads the page. Runs after
   // React's own handlers (document, bubble), so next/link and buttons that already handled the click are left alone.

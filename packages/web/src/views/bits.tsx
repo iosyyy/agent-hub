@@ -59,7 +59,7 @@ export function Avatar({ model, live }: { model?: string | null; live?: boolean 
         }
         title={t('not dispatched')}
       >
-        －{dot}
+        −{dot}
       </span>
     );
   return (
@@ -246,7 +246,7 @@ export function CtxRing({ c }: { c: ContextUse | null | undefined }) {
 }
 
 /** The priority as a bare glyph (design B card meta; the full chip stays in the panel). `always`: an unset priority
- *  still shows, as a muted "＝" (Jira shows medium the same way). */
+ *  still shows, as a muted "=" (Jira shows medium the same way). */
 export function PrioIcon({
   p,
   always = false,
@@ -262,7 +262,7 @@ export function PrioIcon({
         title={t('Priority: not set')}
         aria-label={t('Priority: not set')}
       >
-        ＝
+        =
       </span>
     ) : null;
   return (
@@ -291,7 +291,7 @@ export function AgentAvatar({ ws, live }: { ws: Workspace | undefined; live?: bo
         title={tv}
         aria-label={tv}
       >
-        －{dot}
+        −{dot}
       </span>
     );
   }

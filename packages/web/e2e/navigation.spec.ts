@@ -44,7 +44,7 @@ for (const skin of ['material3', 'board-v2'] as const) {
     await page.locator('#side .reqc').first().click();
     await expect(page).toHaveURL(/\/project\?id=/);
     await expect(page.locator('#side')).toBeHidden();
-    await page.locator('.top .menu').first().click();
+    await page.locator('.top .navbtn').first().click();
     await expect(page.locator('#side')).toBeVisible();
     await page.locator('#side .s3-nav').getByText('Board', { exact: true }).click();
     await expect(page).toHaveURL(/\/(\?.*)?$/);

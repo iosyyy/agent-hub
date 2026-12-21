@@ -458,7 +458,7 @@ function AddButton() {
       aria-label={t('New task')}
       onClick={() => openNew()}
     >
-      ＋
+      +
     </button>
   );
 }

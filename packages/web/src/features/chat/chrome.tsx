@@ -20,11 +20,16 @@ export const atBottomOf = (el: { scrollHeight: number; scrollTop: number; client
 export function useStickToBottom(ref: RefObject<HTMLElement | null>, deps: unknown[]) {
   const [atBottom, setAtBottom] = useState(true);
   const stick = useRef(true);
+  // While "↓ Latest" scrolls smoothly, the scroll events on the way down are not the reader scrolling up: ignore them
+  // until the list reaches the bottom (or a short timeout), so messages arriving meanwhile still pull it down.
+  const jumping = useRef(0);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const on = () => {
       const b = atBottomOf(el);
+      if (jumping.current && !b && Date.now() < jumping.current) return;
+      jumping.current = 0;
       stick.current = b;
       setAtBottom(b);
     };
@@ -41,6 +46,7 @@ export function useStickToBottom(ref: RefObject<HTMLElement | null>, deps: unkno
     if (!el) return;
     stick.current = true;
     setAtBottom(true);
+    jumping.current = Date.now() + 1000;
     el.scrollTo?.({ top: el.scrollHeight, behavior: 'smooth' });
     if (!el.scrollTo) el.scrollTop = el.scrollHeight;
   }, [ref]);

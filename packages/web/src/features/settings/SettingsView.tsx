@@ -22,7 +22,7 @@ import { useState } from 'react';
 
 import { AgentBadge } from '@/components/AgentLogo';
 import { agoText, blockedText } from '@/features/issues/run-fields';
-import { getLang, type Lang, LANG_NAMES, LANGS, setLang, t, useLang } from '@/i18n';
+import { type Lang, LANG_NAMES, LANGS, t, useLang } from '@/i18n';
 import { themeLabel } from '@/i18n/labels';
 import { AV, colLabel, COLS, profileLetter } from '@/lib/board';
 import { useBoard } from '@/lib/queries';
@@ -50,6 +50,7 @@ import {
   validatePortEnv,
   validateProfile,
 } from './settings';
+import { useSwitchLang } from './useSwitchLang';
 
 type TagRow = { id: string; name: string; color: string; count: number };
 
@@ -166,28 +167,9 @@ function Appearance() {
 
 /** Interface language (config ui.lang): applies at once, saved for the board, the CLI and the notes sent to agents. */
 function LanguageRow({ saved }: { saved: Lang | undefined }) {
-  const toast = useToast();
-  const qc = useQueryClient();
   const lang = useLang();
   const current = saved ?? lang;
-  const save = useMutation({
-    mutationFn: (next: Lang) =>
-      patch<{ ok: true; settings: SettingsData }>('/api/v2/settings', { ui: { lang: next } }),
-    onMutate: (next) => {
-      const before = getLang();
-      setLang(next);
-      return { before };
-    },
-    onSuccess: (r) => {
-      if (r?.settings) qc.setQueryData(['settings'], r.settings);
-      toast.show(t('Language changed to English'), 'ok');
-      qc.invalidateQueries({ queryKey: ['board'] });
-    },
-    onError: (e, _next, ctx) => {
-      if (ctx) setLang(ctx.before);
-      toast.show(errMsg(e), 'error');
-    },
-  });
+  const save = useSwitchLang();
   return (
     <div className="srow">
       <div className="tx">

@@ -45,7 +45,7 @@ describe('worktrees helpers', () => {
         removed: [orphan],
         kept: [{ ...orphan, note: 'has uncommitted changes' }],
       }),
-    ).toBe('Deleted 1 orphan worktrees; kept 1 (has uncommitted changes). Branches are all kept.');
+    ).toBe('Deleted 1 orphan worktree; kept 1 (has uncommitted changes). Branches are all kept.');
     vi.unstubAllGlobals();
   });
 });
@@ -66,7 +66,7 @@ describe('WorktreesView', () => {
     });
     const { container } = renderUi(<WorktreesView />);
     await screen.findByText('agent-hub/.claude/worktrees/hub-design-copy');
-    expect(container.querySelector('.title')).toHaveTextContent('Worktree2 · total 496 MB1 orphans');
+    expect(container.querySelector('.title')).toHaveTextContent('Worktree2 · total 496 MB1 orphan');
     expect(container.querySelector('.wtr.orph')).toHaveTextContent('orphan');
     fireEvent.click(screen.getByRole('button', { name: 'Clean up orphans…' }));
     const dlg = await screen.findByRole('dialog', { name: 'Clean up orphan worktrees · dry run' });
@@ -78,7 +78,7 @@ describe('WorktreesView', () => {
     ).toBeInTheDocument();
     expect(dlg).toHaveTextContent('94 MB');
     fireEvent.click(within(dlg).getByRole('button', { name: 'Confirm deleting 1' }));
-    await screen.findByText('Deleted 1 orphan worktrees. Branches are all kept.');
+    await screen.findByText('Deleted 1 orphan worktree. Branches are all kept.');
     expect(api.calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([
       { dry_run: true },
       { dry_run: false },

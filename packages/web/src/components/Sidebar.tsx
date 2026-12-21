@@ -316,7 +316,7 @@ export function Sidebar({
             aria-label={t('New task')}
             onClick={onNew}
           >
-            ＋
+            +
           </button>
         )}
       </div>
@@ -393,7 +393,7 @@ export function Sidebar({
               aria-label={t('New requirement')}
               onClick={onNewProject}
             >
-              ＋
+              +
             </button>
           )}
         </div>

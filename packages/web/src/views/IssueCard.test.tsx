@@ -165,7 +165,7 @@ describe('IssueCard', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
-  it('meta row: back-end icon, unset priority as a muted ＝, Codex shows the OpenAI logo, initials when the logo fails', () => {
+  it('meta row: back-end icon, unset priority as a muted =, Codex shows the OpenAI logo, initials when the logo fails', () => {
     const release = b.issues.find((i) => i.id === 'i_be_release')!;
     const { container } = render(
       <Wrap skin="board-v2">

@@ -287,14 +287,14 @@ function card(x,i){const [pc,pn]=PJ[x.p],[tc,tg]=TY[x.ty];
   ${(x.auto||x.lock||x.guess)?`<div class="tags">${x.auto?`<span class="tag">Auto-filed · ${x.auto}</span>`:''}${x.lock?'<span class="tag lock">Pinned by hand</span>':''}${x.guess?`<span class="tag guess">${x.src} · status inferred</span>`:''}</div>`:''}
   <div class="meta"><span class="ty sym" style="background:${tc}">${tg}</span><span class="k">${x.k}</span><span class="tag">${x.repo}</span>
    <span class="r">${x.live?'<span class="live"><i></i>running</span>':''}${x.pr?`<span class="pr"><span class="dot" style="background:var(--md-sys-color-${x.pr[1]==='g'?'primary':'error'})"></span>${x.pr[0]}</span>`:''}
-   ${x.a?`<span class="av" style="background:${AV[x.a]}">${x.a}</span>`:'<span class="av" style="background:var(--md-sys-color-surface-container-highest);color:var(--md-sys-color-on-surface-variant)" title="not dispatched">－</span>'}</span></div><md-ripple></md-ripple></div>`}
+   ${x.a?`<span class="av" style="background:${AV[x.a]}">${x.a}</span>`:'<span class="av" style="background:var(--md-sys-color-surface-container-highest);color:var(--md-sys-color-on-surface-variant)" title="not dispatched">−</span>'}</span></div><md-ripple></md-ripple></div>`}
 function panel(){const x=cards[sel];return `<aside class="panel" aria-label="Task details"><div class="k"><span class="ty sym" style="background:${TY[x.ty][0]}">${TY[x.ty][1]}</span>${x.k} · ${PJ[x.p][1]}<span class="grow"></span><md-icon-button aria-label="Close (Esc)"><md-icon>close</md-icon></md-icon-button></div>
   <h2>${x.t}</h2>
   <div class="row"><span>Status</span><span>${COLS.find(c=>c[0]===x.c)[1]}${x.guess?'(inferred)':''}</span></div>
   <div class="row"><span>Requirement</span><span>${PJ[x.p][1]} <a class="link">Change</a></span></div>
   <div class="row"><span>Repo</span><span>${x.repo}</span></div>
   <div class="box"><h3>Runs (workspaces)<md-text-button>+ Dispatch another</md-text-button></h3>
-   <div class="ws"><div class="h"><span class="av" style="background:${AV[x.a]||'var(--md-sys-color-surface-container-highest)'}">${x.a||'－'}</span><b>${x.a?{O:'Opus 5.5 · Desktop conversation',S:'Sonnet 5.5 · Desktop conversation',C:'Codex · exec'}[x.a]:'Not dispatched yet'}</b>${x.live?'<span class="live"><i></i>running</span>':''}</div>
+   <div class="ws"><div class="h"><span class="av" style="background:${AV[x.a]||'var(--md-sys-color-surface-container-highest)'}">${x.a||'−'}</span><b>${x.a?{O:'Opus 5.5 · Desktop conversation',S:'Sonnet 5.5 · Desktop conversation',C:'Codex · exec'}[x.a]:'Not dispatched yet'}</b>${x.live?'<span class="live"><i></i>running</span>':''}</div>
     <div class="mono" style="font-size:12px;color:var(--md-sys-color-on-surface-variant)">agent-hub/.claude/worktrees/hub-12 · hub/p0-base</div>
     ${x.ctx?`<div class="ctx${ctxk(x.ctx)}">Context<md-linear-progress value="${x.ctx}"></md-linear-progress>${Math.round(x.ctx*100)}% · 91k / 200k</div>`:''}
     <div class="step"><span class="dot" style="background:var(--md-sys-color-primary)"></span>Own repo created, first commit 1c1aa56</div>

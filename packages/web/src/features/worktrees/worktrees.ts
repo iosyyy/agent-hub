@@ -1,7 +1,7 @@
 // Pure helpers for the worktrees page (docs/api-v3.md § I).
 import type { Board } from '@shared/types';
 
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 
 import type { CleanupReply, WorktreeRow } from '../workspace-tabs/types';
 import { sizeText } from '../workspace-tabs/workspace';
@@ -36,8 +36,7 @@ export function cleanupResult(r: CleanupReply): string {
         v1: r.kept.map((k) => k.note || t('has uncommitted changes')).join(t(' / ')),
       })
     : '';
-  return t('Deleted {n} orphan worktrees{kept}. Branches are all kept.', {
-    n: r.removed.length,
+  return tn(r.removed.length, 'Deleted {n} orphan worktree{kept}. Branches are all kept.', 'Deleted {n} orphan worktrees{kept}. Branches are all kept.', {
     kept,
   });
 }

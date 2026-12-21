@@ -39,7 +39,7 @@ describe('board lanes (design B)', () => {
   it('board-v2: one shared column-head row, then lanes in order with their headers', () => {
     const { container } = board('board-v2');
     const heads = [...container.querySelectorAll('.lheads .lh')].map((h) =>
-      h.textContent?.replace('＋', '').trim(),
+      h.textContent?.replace('+', '').trim(),
     );
     expect(heads).toEqual(['To do 2', 'Needs you 2', 'In progress 2', 'In review 3', 'Done 2']);
     expect(container.querySelectorAll('.col')).toHaveLength(0);

@@ -52,7 +52,7 @@ describe('board-v2 skin renders the draft markup', () => {
         <IconButton icon="notifications" glyph="🔔" label="Notifications" badge={3} />
       </>,
     );
-    expect(container.querySelector('button.create')).toHaveTextContent('＋ New task');
+    expect(container.querySelector('button.create')).toHaveTextContent('+ New task');
     expect(container.querySelector('.ibtn .b')).toHaveTextContent('3');
   });
 

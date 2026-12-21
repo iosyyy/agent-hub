@@ -4,11 +4,13 @@ import { Fab, IconButton, useSkin, useTheme } from '@agent-hub/ui';
 import Link from 'next/link';
 
 import { useDanmakuOn, writeDanmaku } from '@/features/danmaku/pref';
-import { t } from '@/i18n';
+import { useSwitchLang } from '@/features/settings/useSwitchLang';
+import { LANG_NAMES, t, useLang } from '@/i18n';
 import { themeLabel } from '@/i18n/labels';
 import { useUrlState } from '@/lib/url-state';
 
 import { Logo } from './Logo';
+import { NAV_TOGGLE } from './nav';
 
 const SKIN_LABEL = { 'board-v2': 'board-v2', material3: 'Material 3' } as const;
 
@@ -77,14 +79,17 @@ export function TopBar({
   const setSkinPreview = useUrlState((s) => s.setSkinPreview);
   const other = skin === 'material3' ? 'board-v2' : 'material3';
   const m3 = skin === 'material3';
+  const lang = useLang();
+  const switchLang = useSwitchLang();
+  const nextLang = lang === 'zh' ? 'en' : 'zh';
   return (
     <header className="top">
       <IconButton
         icon="menu"
         glyph="☰"
         label={t('Navigation')}
-        className="menu"
-        onClick={() => document.getElementById('side')?.classList.toggle('open')}
+        className="navbtn"
+        onClick={() => window.dispatchEvent(new Event(NAV_TOGGLE))}
       />
       <Link className="brand plain" href="/">
         <span className="logo">
@@ -149,6 +154,17 @@ export function TopBar({
           id="dmbtn"
         />
       )}
+      <button
+        type="button"
+        className="opt-ic langbtn"
+        id="langbtn"
+        aria-label={nextLang === 'zh' ? t('Switch to Chinese') : t('Switch to English')}
+        title={nextLang === 'zh' ? t('Switch to Chinese') : t('Switch to English')}
+        disabled={switchLang.isPending}
+        onClick={() => switchLang.mutate(nextLang)}
+      >
+        {nextLang === 'zh' ? LANG_NAMES.zh : 'EN'}
+      </button>
       <IconButton
         icon="contrast"
         glyph={ThemeGlyph}

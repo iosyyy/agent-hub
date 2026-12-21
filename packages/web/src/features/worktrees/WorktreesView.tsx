@@ -6,7 +6,7 @@ import { Button, Dialog, IconButton, Switch, useSkin, useToast } from '@agent-hu
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 import { issueById } from '@/lib/board';
 import { useBoard } from '@/lib/queries';
 
@@ -93,7 +93,7 @@ export function WorktreesView() {
           ) : null}
           {sum.orphans ? (
             <span className="tag guess">
-              {sum.orphans} {t('orphans')}
+              {tn(sum.orphans, '{n} orphan', '{n} orphans')}
             </span>
           ) : null}
         </div>

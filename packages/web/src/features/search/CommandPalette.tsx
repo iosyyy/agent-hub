@@ -366,7 +366,7 @@ export function CommandPalette({
                 <>
                   {m3 ? <Sym name={a.icon} /> : null}
                   <span className="itt">
-                    {m3 || !['new', 'project'].includes(a.id) ? a.label : `＋ ${a.label}`}
+                    {m3 || !['new', 'project'].includes(a.id) ? a.label : `+ ${a.label}`}
                   </span>
                   <span className="s">
                     {a.keys?.map((k) => (

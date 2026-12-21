@@ -39,3 +39,35 @@ for (const skin of ['material3', 'board-v2'] as const) {
     expect(errors).toEqual([]);
   });
 }
+
+for (const skin of ['material3', 'board-v2'] as const) {
+  test(`top bar: the language button switches at once, and ≡ folds the nav · ${skin}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${EN}/?skin=${skin}`);
+    const nav = page.locator('#side .s3-nav');
+    await expect(nav.getByText('Board', { exact: true })).toBeVisible();
+
+    await page.locator('#langbtn').click();
+    await expect(nav.getByText(zh['Board'], { exact: true })).toBeVisible();
+    await expect(page.locator('#langbtn')).toHaveText('EN');
+    await page.locator('#langbtn').click();
+    await expect(nav.getByText('Board', { exact: true })).toBeVisible();
+
+    // ≡ on a wide screen folds the nav away and brings it back, and the fold is remembered across a reload.
+    const menu = page.getByRole('button', { name: 'Navigation' });
+    await menu.click();
+    await expect(page.locator('body')).toHaveClass(/nav-folded/);
+    await expect(page.locator('#side')).toBeHidden();
+    await page.reload();
+    await expect(page.locator('body')).toHaveClass(/nav-folded/);
+    await page.getByRole('button', { name: 'Navigation' }).click();
+    await expect(page.locator('body')).not.toHaveClass(/nav-folded/);
+    await expect(nav.getByText('Board', { exact: true })).toBeVisible();
+
+    // Narrow: ≡ slides the hidden nav in over the page.
+    await page.setViewportSize({ width: 600, height: 900 });
+    await expect(page.locator('#side')).toBeHidden();
+    await page.getByRole('button', { name: 'Navigation' }).click();
+    await expect(page.locator('#side')).toBeVisible();
+  });
+}

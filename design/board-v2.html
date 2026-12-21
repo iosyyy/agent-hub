@@ -204,7 +204,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   <div class="nav on" data-v="board"><span class="ic" style="background:#579dff">All</span><span class="n">All requirements</span><span class="c">14</span></div>
   <div class="nav" data-v="board"><span class="ic" style="background:#f5cd47;color:#111">✋</span><span class="n">Needs me</span><span class="c">3</span></div>
   <div class="nav" data-v="inbox"><span class="ic" style="background:#738496">?</span><span class="n">Unsorted</span><span class="c">2</span></div>
-  <h4>Requirements (= project, last 14 days)<span>＋</span></h4>
+  <h4>Requirements (= project, last 14 days)<span>+</span></h4>
   <div class="nav" data-v="project"><span class="ic" style="background:#9f8fef">D</span><span class="n">ACME-1949 V3 release</span><span class="c">6</span></div>
   <div class="nav" data-v="project"><span class="ic" style="background:#4bce97">D</span><span class="n">ACME-1924 Welcome and hover card</span><span class="c">2</span></div>
   <div class="nav" data-v="project"><span class="ic" style="background:#fea362">S</span><span class="n">SHOP-033 EUR prices turn into USD</span><span class="c">1</span></div>
@@ -294,14 +294,14 @@ function card(x,i){const [pc,pn]=PJ[x.p],[tc,tg]=TY[x.ty];
   ${(x.auto||x.lock||x.guess)?`<div class="tags">${x.auto?`<span class="tag">Auto-filed · ${x.auto}</span>`:''}${x.lock?'<span class="tag lock">Pinned by hand</span>':''}${x.guess?`<span class="tag guess">${x.src} · status inferred</span>`:''}</div>`:''}
   <div class="meta"><span class="ty" style="background:${tc}">${tg}</span><span class="k">${x.k}</span><span class="tag">${x.repo}</span>
    <span class="r">${x.live?'<span class="live"><i></i>running</span>':''}${x.pr?`<span class="pr"><span class="dot" style="background:var(--${x.pr[1]==='g'?'green':'red'})"></span>${x.pr[0]}</span>`:''}
-   ${x.a?`<span class="av" style="background:${AV[x.a]}">${x.a}</span>`:'<span class="av" style="background:var(--line2);color:var(--ter)" title="not dispatched">－</span>'}</span></div></div>`}
+   ${x.a?`<span class="av" style="background:${AV[x.a]}">${x.a}</span>`:'<span class="av" style="background:var(--line2);color:var(--ter)" title="not dispatched">−</span>'}</span></div></div>`}
 function panel(){const x=cards[sel];return `<aside class="panel"><div class="k"><span class="ty" style="background:${TY[x.ty][0]}">${TY[x.ty][1]}</span>${x.k} · ${PJ[x.p][1]}<span class="grow"></span><button class="ibtn" title="Close (Esc)">✕</button></div>
   <h2>${x.t}</h2>
   <div class="row"><span>Status</span><span>${COLS.find(c=>c[0]===x.c)[1]}${x.guess?'(inferred)':''}</span></div>
   <div class="row"><span>Requirement</span><span>${PJ[x.p][1]} <a class="link">Change</a></span></div>
   <div class="row"><span>Repo</span><span>${x.repo}</span></div>
   <div class="box"><h3>Runs (workspaces)<a class="link">+ Dispatch another</a></h3>
-   <div class="ws"><div class="h"><span class="av" style="background:${AV[x.a]||'var(--line2)'}">${x.a||'－'}</span><b>${x.a?{O:'Opus 5.5 · Desktop conversation',S:'Sonnet 5.5 · Desktop conversation',C:'Codex · exec'}[x.a]:'Not dispatched yet'}</b>${x.live?'<span class="live"><i></i>running</span>':''}</div>
+   <div class="ws"><div class="h"><span class="av" style="background:${AV[x.a]||'var(--line2)'}">${x.a||'−'}</span><b>${x.a?{O:'Opus 5.5 · Desktop conversation',S:'Sonnet 5.5 · Desktop conversation',C:'Codex · exec'}[x.a]:'Not dispatched yet'}</b>${x.live?'<span class="live"><i></i>running</span>':''}</div>
     <div class="mono" style="font-size:12px;color:var(--ter)">agent-hub/.claude/worktrees/hub-12 · hub/p0-base</div>
     ${x.ctx?`<div class="ctx">Context<span class="b"><i style="width:${x.ctx*100}%;background:${ctxc(x.ctx)}"></i></span>${Math.round(x.ctx*100)}% · 91k / 200k</div>`:''}
     <div class="step"><span class="dot" style="background:var(--green)"></span>Own repo created, first commit 1c1aa56</div>
@@ -317,7 +317,7 @@ function boardView(){return `<div class="head"><div class="crumb">Requirement / 
  <div class="bar"><input class="bsearch" placeholder="Filter the board (/)"><button class="facet on">All repos</button><button class="facet">h5</button><button class="facet">backend</button><button class="facet">data</button><button class="facet">agent-hub</button><span class="grow"></span><button class="facet">Only mine to handle</button><button class="facet">Show archived</button></div>
  <div class="dm"><span class="cap"><b>SHOP-033</b> Breakthrough · multi-currency tests pass for EUR / GBP / JPY</span><span class="cap" style="border-left-color:var(--red)"><b>ACME-1949</b> backend#3150 CI: 2 failed</span></div>
  <div class="body"><div class="board">${COLS.map(([id,l])=>{const list=cards.map((x,i)=>[x,i]).filter(([x])=>x.c===id);
-  return `<section class="col"><div class="colh">${l} <b>${list.length}</b>${id==='todo'?'<button class="add" data-o="new" title="New (C)">＋</button>':''}</div><div class="cards">${list.map(([x,i])=>card(x,i)).join('')}</div></section>`}).join('')}</div>${panel()}</div>`}
+  return `<section class="col"><div class="colh">${l} <b>${list.length}</b>${id==='todo'?'<button class="add" data-o="new" title="New (C)">+</button>':''}</div><div class="cards">${list.map(([x,i])=>card(x,i)).join('')}</div></section>`}).join('')}</div>${panel()}</div>`}
 function projectView(){return `<div class="head"><div class="crumb">Requirement / ACME-1949</div><div class="title"><h1>ACME-1949 V3 release</h1><span class="tag">created automatically · ticket ACME-1949</span><span class="tag">6 tasks · 3 repos</span><a class="link">Open in Jira</a></div>
   <div class="tabs"><span class="tab on">Overview</span><span class="tab">Task board</span><span class="tab">Docs 3</span><span class="tab">PR 4</span><span class="tab">Timeline</span></div></div>
  <div class="page"><div class="bar" style="padding-left:0"><button class="facet on">All repos</button><button class="facet">backend 4</button><button class="facet">h5 1</button><button class="facet">data 1</button></div>
