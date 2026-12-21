@@ -39,7 +39,7 @@ class HookPayloads(unittest.TestCase):
     def test_claude_events(self):
         cases = [
             (claude_payload('SessionStart', 's1', source='startup', model='claude-opus-5-5'), 'idle', ''),
-            (claude_payload('UserPromptSubmit', 's1', prompt='做一个看板' * 100), 'running', ''),
+            (claude_payload('UserPromptSubmit', 's1', prompt='Build a board' * 100), 'running', ''),
             (claude_payload('PostToolUse', 's1', tool_name='Bash', tool_input={}, tool_response={}), 'running', ''),
             (claude_payload('Stop', 's1', stop_hook_active=False), 'idle', ''),
             (claude_payload('SubagentStop', 's1', agent_id='a', agent_transcript_path='', agent_type='x'), None, ''),
@@ -55,7 +55,7 @@ class HookPayloads(unittest.TestCase):
             self.assertEqual((b['session'], b['agent'], b['ts']), ('s1', 'claude', 100))
         b = HK.beat_of('claude', 'UserPromptSubmit', cases[1][0])
         self.assertEqual(len(b['prompt_excerpt']), 200)
-        self.assertEqual(b['prompt_hash'], CL.prompt_hash('做一个看板' * 100))
+        self.assertEqual(b['prompt_hash'], CL.prompt_hash('Build a board' * 100))
         self.assertEqual(HK.beat_of('claude', 'SessionStart', cases[0][0])['model'], 'claude-opus-5-5')
 
     def test_codex_events(self):
@@ -66,7 +66,7 @@ class HookPayloads(unittest.TestCase):
             self.assertEqual(b['state'], state, ev)
             self.assertEqual(b['model'], 'gpt-6.3-astra')
         b = HK.beat_of('codex', 'PermissionRequest', codex_payload('PermissionRequest', 'th1', tool_name='shell'))
-        self.assertEqual(b['needs'], '等你批准：shell')
+        self.assertEqual(b['needs'], 'Waiting for your approval: shell')
 
     def test_garbage_and_no_session(self):
         with tempfile.TemporaryDirectory() as d:
@@ -80,8 +80,8 @@ class HookPayloads(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(d, HK.SPOOL)))
 
     def test_output_only_for_context_events(self):
-        out = json.loads(HK.output('UserPromptSubmit', '你是 HUB-1'))
-        self.assertEqual(out, {'hookSpecificOutput': {'hookEventName': 'UserPromptSubmit', 'additionalContext': '你是 HUB-1'}})
+        out = json.loads(HK.output('UserPromptSubmit', 'You are HUB-1'))
+        self.assertEqual(out, {'hookSpecificOutput': {'hookEventName': 'UserPromptSubmit', 'additionalContext': 'You are HUB-1'}})
         self.assertEqual(HK.output('Stop', 'x'), '')
         self.assertEqual(HK.output('SessionStart', ''), '')
 
@@ -97,7 +97,7 @@ class SpoolAndBeats(unittest.TestCase):
 
     def test_hub_down_goes_to_spool_then_ingested(self):
         port = 1                                          # nothing listens on port 1
-        raw = json.dumps(codex_payload('UserPromptSubmit', 'th9', prompt='写测试')).encode()
+        raw = json.dumps(codex_payload('UserPromptSubmit', 'th9', prompt='Write tests')).encode()
         self.assertEqual(HK.run('codex', 'UserPromptSubmit', raw, port=port, data_dir=self.tmp.name), '')
         raw2 = json.dumps(codex_payload('Stop', 'th9', last_assistant_message=None, stop_hook_active=False)).encode()
         HK.run('codex', 'Stop', raw2, port=port, data_dir=self.tmp.name)
@@ -106,7 +106,7 @@ class SpoolAndBeats(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.tmp.name, HK.SPOOL)))
         b = CL.beats(self.st)['th9']
         self.assertEqual((b['agent'], b['event'], b['state'], b['n']), ('codex', 'Stop', 'idle', 2))
-        self.assertEqual(b['prompt_excerpt'], '写测试')                  # kept from the earlier prompt event
+        self.assertEqual(b['prompt_excerpt'], 'Write tests')                  # kept from the earlier prompt event
         self.assertEqual(HK.ingest_spool(self.st, self.tmp.name), 0)
 
     def test_late_older_beat_never_wins(self):
@@ -153,13 +153,13 @@ class BoardWithBeatsAndClaims(unittest.TestCase):
         b = self.build()
         self.assertEqual(self.ws(b, X.CODEX_EXEC)['state'], 'done')
         self.assertEqual(self.ws(b, X.CODEX_EXEC)['state_source'], 'inferred')
-        self.beat(X.CODEX_EXEC, 'PermissionRequest', 'waiting', agent='codex', needs='等你批准：shell', model='gpt-x')
+        self.beat(X.CODEX_EXEC, 'PermissionRequest', 'waiting', agent='codex', needs='Waiting for your approval: shell', model='gpt-x')
         self.beat(CLI_BG, 'Stop', 'idle')
         b = self.build()
         w = self.ws(b, X.CODEX_EXEC)
-        self.assertEqual((w['state'], w['state_source'], w['needs'], w['live']), ('waiting', 'hook', '等你批准：shell', True))
+        self.assertEqual((w['state'], w['state_source'], w['needs'], w['live']), ('waiting', 'hook', 'Waiting for your approval: shell', True))
         i = self.issue_of(b, X.CODEX_EXEC)
-        self.assertEqual((i['column'], i['state_source'], i['needs']), ('attention', 'hook', '等你批准：shell'))
+        self.assertEqual((i['column'], i['state_source'], i['needs']), ('attention', 'hook', 'Waiting for your approval: shell'))
         self.assertFalse(i['state_guessed'])
         self.assertEqual(self.ws(b, CLI_BG)['state'], 'idle')
 
@@ -203,37 +203,37 @@ class BoardWithBeatsAndClaims(unittest.TestCase):
         b = self.build()
         i = self.issue_of(b, CLI_BG)
         self.assertIsNone(i['project_id'])
-        c = CL.claim(self.st, CLI_BG, new_requirement='  模仿 Jira 看板 ', theme='前端', agent='claude')
-        self.assertEqual((c['requirement'], c['theme']), ('模仿 Jira 看板', '前端'))
+        c = CL.claim(self.st, CLI_BG, new_requirement='  Jira-like board ', theme='Frontend', agent='claude')
+        self.assertEqual((c['requirement'], c['theme']), ('Jira-like board', 'Frontend'))
         b = self.build()
         i = self.issue_of(b, CLI_BG)
         p = next(p for p in b['projects'] if p['id'] == c['requirement_id'])
-        self.assertEqual((i['project_id'], p['theme'], p['space']), (c['requirement_id'], '前端', i['space']))
+        self.assertEqual((i['project_id'], p['theme'], p['space']), (c['requirement_id'], 'Frontend', i['space']))
         self.assertEqual(i['membership']['source'], 'agent')
-        self.assertEqual(i['claims'][0]['requirement'], '模仿 Jira 看板')
+        self.assertEqual(i['claims'][0]['requirement'], 'Jira-like board')
         # the same title again reuses it; an existing requirement by key and by title
-        again = CL.claim(self.st, X.CODEX_EXEC, new_requirement='模仿 jira 看板', agent='codex')
+        again = CL.claim(self.st, X.CODEX_EXEC, new_requirement='jira-like board', agent='codex')
         self.assertEqual(again['requirement_id'], c['requirement_id'])
         self.assertEqual(CL.claim(self.st, X.CODEX_EXEC, requirement='ACME-1949')['requirement_id'], 'p_ACME-1949')
         with self.assertRaises(Missing):
-            CL.claim(self.st, X.CODEX_EXEC, requirement='没有这个')
+            CL.claim(self.st, X.CODEX_EXEC, requirement='No such')
         with self.assertRaises(ValueError):
             CL.claim(self.st, X.CODEX_EXEC)
 
     def test_user_manual_move_beats_a_claim(self):
         b = self.build()
         self.st.lock_membership('claude-cli:' + CLI_BG, 'project:p_ACME-1949')
-        CL.claim(self.st, CLI_BG, new_requirement='别的需求')
+        CL.claim(self.st, CLI_BG, new_requirement='Another requirement')
         b = self.build()
         i = self.issue_of(b, CLI_BG)
         self.assertEqual(i['project_id'], 'p_ACME-1949')
         self.assertEqual(i['membership']['source'], 'manual')
 
     def test_status_reported_by_the_agent(self):
-        CL.set_status(self.st, CLI_BG, '在写测试', 'waiting', agent='claude', now=time.time())
+        CL.set_status(self.st, CLI_BG, 'Writing tests', 'waiting', agent='claude', now=time.time())
         b = board.build(self.cfg, store=self.st, block_prs=True)
         i = self.issue_of(b, CLI_BG)
-        self.assertEqual(i['claims'][0]['text'], '在写测试')
+        self.assertEqual(i['claims'][0]['text'], 'Writing tests')
         with self.assertRaises(ValueError):
             CL.set_status(self.st, CLI_BG, '', 'bogus')
 
@@ -349,10 +349,10 @@ class Installer(unittest.TestCase):
             rows = dict(AI.check(os.path.join(empty, 'c'), os.path.join(empty, 'x'), st, run=self.run_cmd))
         finally:
             st.close()
-        self.assertIn('SessionStart', rows['Claude 钩子'])
-        self.assertEqual(rows['Codex MCP'], '已配置')
-        self.assertIn('Stop×1', rows['Codex 最近上报'])
-        self.assertIn('没有收到', rows['Claude 最近上报'])
+        self.assertIn('SessionStart', rows['Claude hooks'])
+        self.assertEqual(rows['Codex MCP'], 'configured')
+        self.assertIn('Stop×1', rows['Codex last report'])
+        self.assertIn('no hook received', rows['Claude last report'])
 
 
 if __name__ == '__main__':

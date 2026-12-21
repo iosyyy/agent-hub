@@ -37,7 +37,7 @@ class StubDispatch(types.ModuleType):
     def start(self, issue_id, profile, budget_usd=None, permission_mode=None, repo=None, note=None):
         self.calls.append(('start', issue_id, profile, budget_usd, permission_mode, note))
         if profile == 'codex':
-            raise ValueError('找不到 h5 的本地仓库')
+            raise ValueError('No local checkout of h5 found')
         return {'id': 'r_stub', 'state': 'queued', 'profile': profile, 'issue_id': issue_id}
 
     def runs_for_issue(self, iid):
@@ -49,7 +49,7 @@ class StubDispatch(types.ModuleType):
 
     def get(self, run_id, tail=200):
         if run_id != 'r_stub':
-            raise LookupError('没有这次运行')
+            raise LookupError('No such run')
         return {'run': {'id': run_id, 'state': 'done'}, 'log': []}
 
 
@@ -134,23 +134,23 @@ class Http(Env, unittest.TestCase):
         cls.stop_env()
 
     def test_tags_crud(self):
-        st, j = self.req('POST', '/api/v2/tags', {'name': '后端', 'color': '#0969DA'})
-        self.assertEqual((st, j['tag']['name'], j['tag']['color']), (200, '后端', '#0969da'))
+        st, j = self.req('POST', '/api/v2/tags', {'name': 'backend', 'color': '#0969DA'})
+        self.assertEqual((st, j['tag']['name'], j['tag']['color']), (200, 'backend', '#0969da'))
         tid = j['tag']['id']
-        self.assertEqual(self.req('POST', '/api/v2/tags', {'name': '后端'})[0], 409)
+        self.assertEqual(self.req('POST', '/api/v2/tags', {'name': 'backend'})[0], 409)
         self.assertEqual(self.req('POST', '/api/v2/tags', {'name': ''})[0], 400)
         self.assertEqual(self.req('POST', '/api/v2/tags', {'name': 'x'}, headers={'X-Agent-Hub': None})[0], 403)
-        st, j = self.req('PATCH', f'/api/v2/tags/{tid}', {'name': '服务端'})
-        self.assertEqual((st, j['tag']['name']), (200, '服务端'))
-        self.assertIn('服务端', [t['name'] for t in self.req('GET', '/api/v2/tags')[1]['tags']])
-        self.assertIn('服务端', [t['name'] for t in self.board()['tags']])
+        st, j = self.req('PATCH', f'/api/v2/tags/{tid}', {'name': 'server side'})
+        self.assertEqual((st, j['tag']['name']), (200, 'server side'))
+        self.assertIn('server side', [t['name'] for t in self.req('GET', '/api/v2/tags')[1]['tags']])
+        self.assertIn('server side', [t['name'] for t in self.board()['tags']])
         self.assertEqual(self.req('DELETE', f'/api/v2/tags/{tid}')[0], 200)
         self.assertEqual(self.req('DELETE', f'/api/v2/tags/{tid}')[0], 404)
         self.assertEqual(self.req('PATCH', '/api/v2/tags/t_nope', {'name': 'y'})[0], 404)
 
     def test_issue_meta_and_relations(self):
-        a, b = self.new_issue('父'), self.new_issue('子')
-        tid = self.req('POST', '/api/v2/tags', {'name': '紧急修复'})[1]['tag']['id']
+        a, b = self.new_issue('Parent'), self.new_issue('Child')
+        tid = self.req('POST', '/api/v2/tags', {'name': 'urgent fix'})[1]['tag']['id']
         st, j = self.req('PATCH', f'/api/v2/issues/{b}/meta', {'priority': 'high', 'tags': [tid], 'parent_id': a})
         self.assertEqual((st, sorted(j['changed'])), (200, ['parent_id', 'priority', 'tags']))
         self.assertEqual(self.req('POST', f'/api/v2/issues/{b}/meta', {'priority': 'p1'})[0], 400)
@@ -169,26 +169,26 @@ class Http(Env, unittest.TestCase):
         self.assertEqual(self.req('POST', f'/api/v2/issues/{a}/relations', {'type': 'related', 'issue_id': 'i_no'})[0], 404)
         self.assertEqual(self.req('DELETE', f'/api/v2/relations/{rid}')[0], 200)
         self.assertEqual((self.issue(a)['relations'], self.issue(b)['relations']), ([], []))
-        st, j = self.req('POST', f'/api/v2/issues/{a}/tags', {'name': '新标签'})
-        self.assertEqual((st, j['tag']['name']), (200, '新标签'))
+        st, j = self.req('POST', f'/api/v2/issues/{a}/tags', {'name': 'new tag'})
+        self.assertEqual((st, j['tag']['name']), (200, 'new tag'))
         # the core PATCH still works on the same issue (writes.py route wins for /issues/<id>)
-        self.assertEqual(self.req('PATCH', f'/api/v2/issues/{a}', {'title': '父任务'})[0], 200)
+        self.assertEqual(self.req('PATCH', f'/api/v2/issues/{a}', {'title': 'Parent task'})[0], 200)
 
     def test_list_get_filters(self):
-        a = self.new_issue('列表过滤 甲')
-        b = self.new_issue('列表过滤 乙')
+        a = self.new_issue('List filter Alpha')
+        b = self.new_issue('List filter Beta')
         self.req('PATCH', f'/api/v2/issues/{a}/meta', {'priority': 'urgent'})
-        self.req('POST', f'/api/v2/issues/{b}/tags', {'name': '过滤标签'})
+        self.req('POST', f'/api/v2/issues/{b}/tags', {'name': 'filter tag'})
         self.req('PATCH', f'/api/v2/issues/{b}/meta', {'parent_id': a})
         ids = lambda q: [i['id'] for i in self.req('GET', '/api/v2/issues' + q)[1]['issues']]  # noqa: E731
         self.assertEqual(ids('?priority=urgent'), [a])
-        self.assertEqual(ids('?tag=%E8%BF%87%E6%BB%A4%E6%A0%87%E7%AD%BE'), [b])
+        self.assertEqual(ids('?tag=filter%20tag'), [b])
         self.assertEqual(ids(f'?parent_id={a}'), [b])
-        self.assertTrue({a, b} <= set(ids('?search=%E5%88%97%E8%A1%A8%E8%BF%87%E6%BB%A4')))
+        self.assertTrue({a, b} <= set(ids('?search=List%20filter')))
         self.assertIn(a, ids('?status=todo&limit=200'))
         self.assertEqual(self.req('GET', '/api/v2/issues?status=nope')[0], 400)
         st, j = self.req('GET', f'/api/v2/issues/{b}')
-        self.assertEqual((st, j['issue']['id'], [t['name'] for t in j['tags']]), (200, b, ['过滤标签']))
+        self.assertEqual((st, j['issue']['id'], [t['name'] for t in j['tags']]), (200, b, ['filter tag']))
         self.assertEqual(self.req('GET', '/api/v2/issues/i_nope')[0], 404)
 
     def test_context_and_progress(self):
@@ -197,7 +197,7 @@ class Http(Env, unittest.TestCase):
         st, j = self.req('GET', f'/api/v2/context?host_session={X.A}')
         self.assertEqual((st, j['issue_id'], j['via']), (200, iss['id'], 'host_session'))
         self.assertEqual(self.req('GET', '/api/v2/context?session=nobody')[1]['issue_id'], '')
-        line = {'step': 'H 路 · 测试', 'status': 'PASS', 'text': '好了', 'major': True}
+        line = {'step': 'Track H · test', 'status': 'PASS', 'text': 'done', 'major': True}
         # a known session, through the MCP server: written to that session's progress dir
         st, j = self.req('POST', '/api/v2/progress', {**line, 'host_session': X.A}, headers=MCP)
         self.assertEqual(st, 200, j)
@@ -205,7 +205,7 @@ class Http(Env, unittest.TestCase):
         self.assertTrue(j['path'].startswith(os.path.realpath(self.root)) or j['path'].startswith(self.root), j['path'])
         with open(j['path'], encoding='utf-8') as fh:
             got = json.loads(fh.read().splitlines()[-1])
-        self.assertEqual((got['step'], got['status'], got['text'], got['major']), ('H 路 · 测试', 'PASS', '好了', True))
+        self.assertEqual((got['step'], got['status'], got['text'], got['major']), ('Track H · test', 'PASS', 'done', True))
         self.assertRegex(got['ts'], r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$')
         self.assertEqual(self.req('POST', '/api/v2/progress', {**line, 'status': 'OK', 'host_session': X.A},
                                   headers=MCP)[0], 400)
@@ -250,12 +250,12 @@ class Http(Env, unittest.TestCase):
         self.assertEqual(self.req('GET', '/api/v2/approvals/ap_nope/wait')[0], 404)
 
     def test_run_requests(self):
-        iid = self.new_issue('派发申请')
+        iid = self.new_issue('Dispatch request')
         st, j = self.req('POST', '/api/v2/run-requests', {'issue_id': iid, 'profile': 'opus', 'budget_usd': 2,
                                                           'note': 'n', 'requested_by': 'mcp'})
         self.assertEqual(st, 200, j)
         rq = j['run_request']['id']
-        self.assertEqual(self.issue(iid)['needs'], '等你批准派发：opus · 上限 $2')
+        self.assertEqual(self.issue(iid)['needs'], 'Waiting for you to approve a dispatch: opus · cap $2')
         self.assertIn(rq, [r['id'] for r in self.req('GET', '/api/v2/run-requests')[1]['run_requests']])
         self.stub.calls.clear()
         st, j = self.req('POST', f'/api/v2/run-requests/{rq}/approve', {}, headers=token())
@@ -265,14 +265,14 @@ class Http(Env, unittest.TestCase):
         st, j = self.req('POST', '/api/v2/run-requests', {'issue_id': iid, 'profile': 'codex', 'budget_usd': 1})
         rq2 = j['run_request']['id']
         st, j = self.req('POST', f'/api/v2/run-requests/{rq2}/approve', {}, headers=token())
-        self.assertEqual((st, j['error']), (400, '派发失败：找不到 h5 的本地仓库'))
+        self.assertEqual((st, j['error']), (400, 'Dispatch failed: No local checkout of h5 found'))
         st, j = self.req('POST', f'/api/v2/run-requests/{rq2}/reject', {}, headers=token())
         self.assertEqual(j['run_request']['state'], 'rejected')
         self.assertEqual(self.req('POST', '/api/v2/run-requests', {'issue_id': iid, 'profile': 'nope'})[0], 400)
         self.assertEqual(self.req('POST', '/api/v2/run-requests', {'issue_id': 'i_no', 'profile': 'opus'})[0], 404)
 
     def test_decisions_need_the_page_token(self):
-        iid = self.new_issue('令牌')
+        iid = self.new_issue('token')
         rq = self.req('POST', '/api/v2/run-requests', {'issue_id': iid, 'profile': 'opus', 'budget_usd': 1})[1]
         rq = rq['run_request']['id']
         aid = self.req('POST', '/api/v2/approvals', {'tool_name': 'Bash', 'input': {}}, headers=MCP)[1]['approval']['id']
@@ -281,12 +281,12 @@ class Http(Env, unittest.TestCase):
             for h in (None, {'X-Agent-Hub-Token': 'guess'}, {'X-Agent-Hub-Token': ''}):
                 st, j = self.req('POST', path, body, headers=h)
                 self.assertEqual(st, 403, (path, h, j))
-                self.assertIn('令牌', j['error'])
+                self.assertIn('token', j['error'])
         self.assertEqual(self.req('GET', f'/api/v2/approvals/{aid}')[1]['approval']['state'], 'pending')
         self.assertEqual(self.req('POST', f'/api/v2/approvals/{aid}', {'decision': 'deny'}, headers=token())[0], 200)
 
     def test_nan_and_inf_budgets_are_400(self):
-        iid = self.new_issue('预算')
+        iid = self.new_issue('budget')
         for bad in (b'NaN', b'Infinity', b'-Infinity'):
             raw = b'{"issue_id": "' + iid.encode() + b'", "profile": "opus", "budget_usd": ' + bad + b'}'
             self.assertEqual(self.req('POST', '/api/v2/run-requests', raw=raw)[0], 400, bad)
@@ -307,7 +307,7 @@ class Http(Env, unittest.TestCase):
         aid = self.req('POST', '/api/v2/approvals', {'tool_name': 'Bash', 'input': {}}, headers=MCP)[1]['approval']['id']
         self.assertEqual(self.req('POST', f'/api/v2/approvals/{aid}/cancel', {})[0], 403)          # MCP only
         st_, j = self.req('POST', f'/api/v2/approvals/{aid}/cancel', {}, headers=MCP)
-        self.assertEqual((st_, j['approval']['state'], j['approval']['message']), (200, 'expired', '请求已取消'))
+        self.assertEqual((st_, j['approval']['state'], j['approval']['message']), (200, 'expired', 'request cancelled'))
 
 
 if __name__ == '__main__':

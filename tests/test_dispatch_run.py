@@ -38,7 +38,7 @@ class LifecycleTest(RunBase):
         self.assertTrue(run['session_id'])
         done = self.wait_state(run['id'], 'done')
         self.assertAlmostEqual(done['cost_usd'], 0.42)
-        self.assertEqual(done['last_text'], '改好了，测试 3/3 通过')
+        self.assertEqual(done['last_text'], 'Fixed; tests 3/3 pass')
         self.assertIsNone(done['error'])
         self.assertTrue(done['ended_at'] >= done['started_at'])
         # the command line
@@ -68,7 +68,7 @@ class LifecycleTest(RunBase):
         self.assertEqual(X.read(os.path.join(pd, 'progress.jsonl')), '')
         cj = json.loads(X.read(os.path.join(pd, 'config.json')))
         self.assertEqual(cj['kind'], 'backend')
-        self.assertIn('把 README 补一句', cj['title'])
+        self.assertIn('Add a sentence to the README', cj['title'])
         # prompt on stdin with every placeholder filled; the JSON example in the template stays
         p = call['stdin']
         for ph in D.PLACEHOLDERS:
@@ -76,7 +76,7 @@ class LifecycleTest(RunBase):
         self.assertIn('HUB-7', p)
         self.assertIn(wt, p)
         self.assertIn('{"ts":"<UTC ISO>"', p)
-        self.assertIn('预算：上限 $2.5。', p)
+        self.assertIn('Budget: cap $2.5.', p)
         self.assertNotIn('<!--', p)
         # run dir files
         rd = os.path.join(self.env.data, 'runs', run['id'])
@@ -97,17 +97,17 @@ class LifecycleTest(RunBase):
     def test_body_and_note_reach_the_prompt(self):
         if 'body' not in {r[1] for r in self.env.store.db.execute('PRAGMA table_info(issue)')}:
             self.env.store.db.execute('ALTER TABLE issue ADD COLUMN body TEXT')
-        self.env.store.db.execute("UPDATE issue SET body='README 第二段加一句安装说明' WHERE id='i_hand_1'")
-        run = D.start('i_hand_1', 'sonnet', note='别动别的文件', permission_mode='default')
+        self.env.store.db.execute("UPDATE issue SET body='Add an install note to the second README paragraph' WHERE id='i_hand_1'")
+        run = D.start('i_hand_1', 'sonnet', note='Do not touch other files', permission_mode='default')
         self.wait_state(run['id'], 'done')
         call = self.env.calls()[-1]
-        self.assertIn('README 第二段加一句安装说明', call['stdin'])
-        self.assertIn('补充说明：别动别的文件', call['stdin'])
+        self.assertIn('Add an install note to the second README paragraph', call['stdin'])
+        self.assertIn('More details:Do not touch other files', call['stdin'])
         a = call['argv']
         self.assertEqual(a[a.index('--model') + 1], 'claude-sonnet-5-5')
         self.assertEqual(a[a.index('--permission-mode') + 1], 'manual')     # CLI has no "default" choice
         self.assertNotIn('--max-budget-usd', a)          # no budget given and none configured = no limit
-        self.assertIn('预算：不限。', call['stdin'])
+        self.assertIn('Budget: no cap.', call['stdin'])
 
     def test_no_permission_prompts_flag_when_cli_lacks_it(self):
         self.env.set_ctl(no_prompts_flag=True)
@@ -126,7 +126,7 @@ class LifecycleTest(RunBase):
         self.env.set_ctl(mode='crash')
         r2 = D.start('i_hand_1', 'opus')
         f2 = self.wait_state(r2['id'], 'failed')
-        self.assertIn('进程退出码 2', f2['error'])
+        self.assertIn('Process exit code 2', f2['error'])
         self.assertIn('panic', f2['error'])
         self.assertIn('run_failed', [e['kind'] for e in self.env.store.events()])
         log = D.get(r2['id'])['log']
@@ -149,14 +149,14 @@ class LifecycleTest(RunBase):
         self.env.set_ctl(mode='budget', cost=3.01)
         run = D.start('i_hand_1', 'opus', budget_usd=3)
         f = self.wait_state(run['id'], 'failed')
-        self.assertIn('预算用完了', f['error'])
-        self.assertTrue(any(e['text'].startswith('预算用完') for e in self.env.store.events()))
+        self.assertIn('The budget ran out', f['error'])
+        self.assertTrue(any(e['text'].startswith('Budget used up') for e in self.env.store.events()))
 
     def test_needs_you_marks_waiting(self):
         self.env.set_ctl(mode='needs')
         run = D.start('i_hand_1', 'opus')
         d = self.wait_state(run['id'], 'done')
-        self.assertEqual(d['needs'], '请确认要不要改公共接口')
+        self.assertEqual(d['needs'], 'Please confirm whether to change the public API')
         self.assertTrue(d['waiting'])
         kinds = [e['kind'] for e in self.env.store.events()]
         self.assertIn('needs_attention', kinds)
@@ -170,7 +170,7 @@ class QueueTest(RunBase):
         self.env.set_ctl(wait_file=self.env.wait_path('go'))
         a = D.start('i_hand_1', 'opus')
         self.assertEqual(a['state'], 'running')
-        self.env.add_issue('i_hand_2', '', '第二个任务')
+        self.env.add_issue('i_hand_2', '', 'Second task')
         b = D.start('i_hand_2', 'opus')
         self.assertEqual(b['state'], 'queued')
         caps = D.capabilities()
@@ -246,7 +246,7 @@ class MessageTest(RunBase):
     def test_message_resumes_same_session_and_worktree(self):
         run = D.start('i_hand_1', 'opus', budget_usd=2)
         first = self.wait_state(run['id'], 'done')
-        r2 = D.message(run['id'], '再把 CHANGELOG 也补一句')
+        r2 = D.message(run['id'], 'Add a line to the CHANGELOG too')
         self.assertIn(r2['state'], ('running', 'done'))
         self.assertEqual(r2['turn'], 2)
         second = self.wait_state(run['id'], 'done')
@@ -256,25 +256,25 @@ class MessageTest(RunBase):
         self.assertEqual(a[a.index('--resume') + 1], first['session_id'])
         self.assertNotIn('--session-id', a)
         self.assertEqual(a[a.index('--max-budget-usd') + 1], '1.58')        # 2 - 0.42 spent
-        self.assertEqual(calls[-1]['stdin'], '再把 CHANGELOG 也补一句')
+        self.assertEqual(calls[-1]['stdin'], 'Add a line to the CHANGELOG too')
         self.assertEqual(os.path.realpath(calls[-1]['cwd']), os.path.realpath(first['worktree']))
         self.assertEqual(second['worktree'], first['worktree'])
         self.assertEqual(second['id'], first['id'])
         self.assertAlmostEqual(second['cost_usd'], 0.84)
         log = D.get(run['id'])['log']
-        self.assertTrue(any('第 2 轮' in e['text'] for e in log))
+        self.assertTrue(any('Turn 2' in e['text'] for e in log))
 
     def test_message_while_running_is_queued_then_sent_as_the_next_turn(self):
         self.env.set_ctl(wait_file=self.env.wait_path('go'))
         run = D.start('i_hand_1', 'opus')
         X.wait_for(lambda: self.state(run['id'])['state'] == 'running' or None, 10)
-        r = D.message(run['id'], '加急')                 # into the same run, not refused
+        r = D.message(run['id'], 'urgent')                 # into the same run, not refused
         self.assertEqual(r['turn'], 1)
-        D.message(run['id'], '还有这个')
+        D.message(run['id'], 'and this')
         row = R.get(self.env.store, run['id'])
-        self.assertEqual([x['text'] for x in D.pending_of(row)], ['加急', '还有这个'])
+        self.assertEqual([x['text'] for x in D.pending_of(row)], ['urgent', 'and this'])
         with self.assertRaises(D.DispatchError) as cm:     # a fresh session still waits for the end
-            D.new_session(run['id'], '新开')
+            D.new_session(run['id'], 'new')
         self.assertEqual(cm.exception.status, 409)
         self.env.release('go')
         X.wait_for(lambda: self.state(run['id'])['turn'] == 2 and self.state(run['id'])['state'] == 'done' or None, 20)
@@ -282,17 +282,17 @@ class MessageTest(RunBase):
         self.assertEqual(len(calls), 2)
         a = calls[-1]['argv']
         self.assertEqual(a[a.index('--resume') + 1], self.state(run['id'])['session_id'])   # the same session
-        self.assertEqual(calls[-1]['stdin'], '加急\n\n还有这个')
+        self.assertEqual(calls[-1]['stdin'], 'urgent\n\nand this')
         self.assertEqual(D.pending_of(R.get(self.env.store, run['id'])), [])
         stream = X.read(os.path.join(self.env.data, 'runs', run['id'], 'stream.jsonl'))
-        self.assertIn('排队 · 这一轮结束后接着发：加急', stream)
-        self.assertIn('"message": "加急\\n\\n还有这个"', stream)
+        self.assertIn('Queued · sent when this turn ends: urgent', stream)
+        self.assertIn('"message": "urgent\\n\\nand this"', stream)
 
     def test_stop_drops_queued_messages(self):
         self.env.set_ctl(wait_file=self.env.wait_path('go'))
         run = D.start('i_hand_1', 'opus')
         X.wait_for(lambda: self.state(run['id'])['state'] == 'running' or None, 10)
-        D.message(run['id'], '排队的')
+        D.message(run['id'], 'queued')
         D.stop(run['id'])
         self.env.release('go')
         self.assertEqual(D.pending_of(R.get(self.env.store, run['id'])), [])
@@ -313,16 +313,16 @@ class CodexTest(RunBase):
         run = D.start('i_hand_1', 'codex', budget_usd=1)
         done = self.wait_state(run['id'], 'done')
         self.assertEqual(done['session_id'], '019b0000-0000-7000-8000-00000000c0de')
-        self.assertEqual(done['last_text'], '改好了，测试 3/3 通过')
+        self.assertEqual(done['last_text'], 'Fixed; tests 3/3 pass')
         self.assertEqual(done['tokens']['output_tokens'], 90)
         a = self.env.calls()[-1]['argv']
         rd = os.path.join(self.env.data, 'runs', run['id'])
         self.assertEqual(a, ['exec', '--json', '-m', 'gpt-6.3-astra', '-C', done['worktree'], '-s', 'workspace-write',
                              '-o', os.path.join(rd, 'last.md'), '-'])
         log = D.get(run['id'])['log']
-        self.assertTrue(any(e['kind'] == 'tool' and e['text'].startswith('命令 · git status') for e in log))
+        self.assertTrue(any(e['kind'] == 'tool' and e['text'].startswith('Command · git status') for e in log))
         self.assertTrue(all(len(e['text']) <= 400 for e in log))
-        D.message(run['id'], '再看一下测试')
+        D.message(run['id'], 'Look at the tests again')
         self.wait_state(run['id'], 'done')
         a2 = self.env.calls()[-1]['argv']
         self.assertEqual(a2, ['exec', 'resume', '--json', '-m', 'gpt-6.3-astra', '-o', os.path.join(rd, 'last.md'),

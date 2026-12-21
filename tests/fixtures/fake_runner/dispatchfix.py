@@ -53,8 +53,8 @@ def make_repo(root, name, origin=True, branch='main'):
 
 
 # Sample repos (the shipped defaults configure none).
-SAMPLE_REPOS = {'acme-h5': {'short': 'h5', 'github': 'acme/acme-h5', 'side': '前端'},
-                'acme-backend': {'short': 'backend', 'github': 'acme/acme-backend', 'side': '后端'}}
+SAMPLE_REPOS = {'acme-h5': {'short': 'h5', 'github': 'acme/acme-h5', 'side': 'frontend'},
+                'acme-backend': {'short': 'backend', 'github': 'acme/acme-backend', 'side': 'backend'}}
 
 
 class Env:
@@ -95,7 +95,7 @@ class Env:
         cols = {r[1] for r in self.store.db.execute('PRAGMA table_info(issue)')}
         if 'repo' not in cols:
             self.store.db.execute('ALTER TABLE issue ADD COLUMN repo TEXT')
-        self.add_issue('i_hand_1', 'HUB-7', '把 README 补一句')
+        self.add_issue('i_hand_1', 'HUB-7', 'Add a sentence to the README')
 
     def write_config(self):
         with open(os.path.join(self.data, 'config.json'), 'w') as fh:

@@ -40,12 +40,12 @@ class CollabHttp(Env, unittest.TestCase):
 
     def test_1_hook_gate_state_and_context_once(self):
         beat = {'session': CLI_BG, 'agent': 'claude', 'event': 'UserPromptSubmit', 'state': 'running',
-                'prompt_hash': 'x', 'prompt_excerpt': '做看板'}
+                'prompt_hash': 'x', 'prompt_excerpt': 'Build the board'}
         self.assertEqual(self.req('POST', '/api/v2/hooks', beat)[0], 403)
         st, j = self.req('POST', '/api/v2/hooks', beat, headers=HOOK)
         self.assertEqual(st, 200, j)
         self.assertIn('link_requirement', j['context'])
-        self.assertIn('还没有归到需求', j['context'])
+        self.assertIn('is not under a requirement yet', j['context'])
         self.assertLessEqual(len(j['context'].splitlines()), 6)
         i = self.issue_of(CLI_BG)
         self.assertIn(f"{i['space']}-{i['seq']}", j['context'])
@@ -59,7 +59,7 @@ class CollabHttp(Env, unittest.TestCase):
         from agent_hub.server import routes_collab as RC
         RC._last_force = 0.0                       # test 1 forced a rebuild a moment ago (one per 10 s)
         payload = {'session_id': X.CODEX_EXEC, 'transcript_path': None, 'cwd': self.root, 'model': 'gpt-6.3-astra',
-                   'hook_event_name': 'UserPromptSubmit', 'permission_mode': 'default', 'prompt': '修 bug',
+                   'hook_event_name': 'UserPromptSubmit', 'permission_mode': 'default', 'prompt': 'Fix a bug',
                    'turn_id': 't'}
         r = subprocess.run([sys.executable, HUB, 'hook', 'codex', 'UserPromptSubmit'], input=json.dumps(payload),
                            capture_output=True, text=True, env=self.env(), timeout=10)
@@ -72,19 +72,19 @@ class CollabHttp(Env, unittest.TestCase):
         self.assertEqual((r.returncode, r.stdout), (0, ''))
 
     def test_3_claim_routes(self):
-        body = {'session': CLI_BG, 'new_requirement': '模仿 Jira 看板', 'theme': '前端', 'agent': 'claude'}
+        body = {'session': CLI_BG, 'new_requirement': 'Jira-like board', 'theme': 'Frontend', 'agent': 'claude'}
         self.assertEqual(self.req('POST', '/api/v2/claims', body)[0], 403)
         st, j = self.req('POST', '/api/v2/claims', body, headers=CLI)
         self.assertEqual(st, 200, j)
-        self.assertEqual((j['claim']['requirement'], j['claim']['theme']), ('模仿 Jira 看板', '前端'))
+        self.assertEqual((j['claim']['requirement'], j['claim']['theme']), ('Jira-like board', 'Frontend'))
         i = self.issue_of(CLI_BG)
         self.assertEqual(i['project_id'], j['claim']['requirement_id'])
         p = next(p for p in self.board()['projects'] if p['id'] == i['project_id'])
-        self.assertEqual(p['theme'], '前端')
+        self.assertEqual(p['theme'], 'Frontend')
         # the next prompt is told the claim changed
         beat = {'session': CLI_BG, 'agent': 'claude', 'event': 'UserPromptSubmit', 'state': 'running'}
         ctx = self.req('POST', '/api/v2/hooks', beat, headers=HOOK)[1]['context']
-        self.assertIn('模仿 Jira 看板', ctx)
+        self.assertIn('Jira-like board', ctx)
         # conflicts between two live sessions
         lab = f"{i['space']}-{i['seq']}"
         self.req('POST', '/api/v2/hooks', {'session': X.CODEX_EXEC, 'agent': 'codex', 'event': 'Stop',
@@ -93,8 +93,8 @@ class CollabHttp(Env, unittest.TestCase):
         st, j = self.req('POST', '/api/v2/claims', {'session': X.CODEX_EXEC, 'issue': lab}, headers=CLI)
         self.assertEqual(st, 409)
         self.assertIn(CLI_BG, j['error'])
-        st, j = self.req('POST', '/api/v2/claims/status', {'session': CLI_BG, 'text': '在写测试'}, headers=CLI)
-        self.assertEqual(j['claim']['text'], '在写测试')
+        st, j = self.req('POST', '/api/v2/claims/status', {'session': CLI_BG, 'text': 'Writing tests'}, headers=CLI)
+        self.assertEqual(j['claim']['text'], 'Writing tests')
         self.assertEqual(len(self.req('GET', '/api/v2/claims')[1]['claims']), 1)
         self.assertTrue(self.req('POST', '/api/v2/claims/release', {'session': CLI_BG}, headers=CLI)[1]['released'])
         self.assertEqual(self.req('POST', '/api/v2/claims', {'session': CLI_BG, 'issue': 'NOPE-1'}, headers=CLI)[0], 404)
@@ -125,12 +125,12 @@ class CollabHttp(Env, unittest.TestCase):
         me, _ = m.call('whoami', {})
         self.assertEqual(me['session'], CLI_BG)
         self.assertEqual(me['task']['issue_id'], self.issue_of(CLI_BG)['id'])
-        c, _ = m.call('link_requirement', {'new_requirement': 'MCP 归类', 'theme': '后端'})
-        self.assertEqual((c['claim']['requirement'], c['claim']['theme'], c['claim']['agent']), ('MCP 归类', '后端', 'claude'))
+        c, _ = m.call('link_requirement', {'new_requirement': 'Filed via MCP', 'theme': 'backend'})
+        self.assertEqual((c['claim']['requirement'], c['claim']['theme'], c['claim']['agent']), ('Filed via MCP', 'backend', 'claude'))
         c, _ = m.call('claim_task', {'task': me['task']['id']})
         self.assertEqual(c['claim']['issue_id'], me['task']['issue_id'])
-        s, _ = m.call('set_status', {'text': '写完了', 'state': 'done'})
-        self.assertEqual((s['claim']['text'], s['claim']['state']), ('写完了', 'done'))
+        s, _ = m.call('set_status', {'text': 'Finished writing', 'state': 'done'})
+        self.assertEqual((s['claim']['text'], s['claim']['state']), ('Finished writing', 'done'))
         u, _ = m.call('list_unclaimed', {})
         self.assertIn('nothing is dispatched automatically', u['note'])   # the CLI / MCP side runs in English
         self.assertTrue(all(t['column'] == 'todo' for t in u['tasks']))
@@ -142,11 +142,11 @@ class CollabHttp(Env, unittest.TestCase):
     def test_5_set_meta_over_http_mcp_and_cli(self):
         i = self.issue_of(CLI_BG)
         lab = f"{i['space']}-{i['seq']}"
-        body = {'session': CLI_BG, 'category': 'qa', 'priority': 'high', 'tags': ['看板']}
+        body = {'session': CLI_BG, 'category': 'qa', 'priority': 'high', 'tags': ['board']}
         self.assertEqual(self.req('POST', '/api/v2/claims/meta', body)[0], 403)
         st, j = self.req('POST', '/api/v2/claims/meta', {**body, 'task': lab}, headers=CLI)
         self.assertEqual(st, 200, j)
-        self.assertEqual((j['meta']['category'], j['meta']['priority'], j['meta']['tags']), ('qa', 'high', ['看板']))
+        self.assertEqual((j['meta']['category'], j['meta']['priority'], j['meta']['tags']), ('qa', 'high', ['board']))
         x = self.issue_of(CLI_BG)
         self.assertEqual((x['category'], x['category_source'], x['priority_source']), ('qa', 'agent', 'agent'))
         self.assertEqual(self.req('POST', '/api/v2/claims/meta', {'session': CLI_BG, 'category': 'nope'},
@@ -162,26 +162,26 @@ class CollabHttp(Env, unittest.TestCase):
         m = Mcp(self.env(CLAUDE_CODE_SESSION_ID=CLI_BG), self.root)
         self.addCleanup(m.close)
         m.rpc('initialize', {'protocolVersion': '2025-06-18', 'capabilities': {}, 'clientInfo': {'name': 't', 'version': '1'}})
-        r, _ = m.call('set_meta', {'task': lab, 'category': 'backend', 'priority': 'low', 'tags': ['后端', '看板']})
-        self.assertEqual((r['meta']['kept'], r['meta']['priority'], sorted(r['meta']['tags'])), (['category'], 'low', sorted(['后端', '看板'])))
+        r, _ = m.call('set_meta', {'task': lab, 'category': 'backend', 'priority': 'low', 'tags': ['backend', 'board']})
+        self.assertEqual((r['meta']['kept'], r['meta']['priority'], sorted(r['meta']['tags'])), (['category'], 'low', sorted(['backend', 'board'])))
         _, res = m.call('set_meta', {'task': lab})
         self.assertTrue(res['isError'])
         # CLI
-        r = subprocess.run([sys.executable, HUB, 'meta', '--task', lab, '--priority', 'urgent', '--tags', '紧急,看板'],
+        r = subprocess.run([sys.executable, HUB, 'meta', '--task', lab, '--priority', 'urgent', '--tags', 'urgent,board'],
                            capture_output=True, text=True, env=self.env(), timeout=20)
         self.assertEqual(r.returncode, 0, r.stderr)
         out = json.loads(r.stdout)
-        self.assertEqual((out['priority'], sorted(out['tags']), out['issue_key']), ('urgent', sorted(['紧急', '看板']), lab))
+        self.assertEqual((out['priority'], sorted(out['tags']), out['issue_key']), ('urgent', sorted(['urgent', 'board']), lab))
         r = subprocess.run([sys.executable, HUB, 'meta', '--task', lab, '--category', 'zzz'], capture_output=True,
                            text=True, env=self.env(), timeout=20)
         self.assertEqual(r.returncode, 1)
         self.assertIn('category can only be', r.stderr)
         # the requirement page's fields
         pid = self.board()['projects'][0]['id']
-        st, j = self.req('PATCH', f'/api/v2/projects/{pid}', {'theme': '协作', 'status': 'running', 'eta': {'qa': '2026-12-31'}})
+        st, j = self.req('PATCH', f'/api/v2/projects/{pid}', {'theme': 'Collaboration', 'status': 'running', 'eta': {'qa': '2026-12-31'}})
         self.assertEqual(st, 200, j)
         p = next(p for p in self.board()['projects'] if p['id'] == pid)
-        self.assertEqual((p['theme'], p['status_manual'], p['eta']), ('协作', 'running', {'qa': '2026-12-31'}))
+        self.assertEqual((p['theme'], p['status_manual'], p['eta']), ('Collaboration', 'running', {'qa': '2026-12-31'}))
         self.assertEqual(self.req('PATCH', f'/api/v2/projects/{pid}', {'status': 'x'})[0], 400)
 
 
@@ -195,12 +195,12 @@ class StopNudge(unittest.TestCase):
 
         from agent_hub import hooks
         raw = json.dumps({'session_id': 's-1', 'hook_event_name': 'Stop', 'stop_hook_active': False, 'cwd': '/x'})
-        with mock.patch.object(hooks, 'post', return_value={'block': '先归类'}) as post:
+        with mock.patch.object(hooks, 'post', return_value={'block': 'File it first'}) as post:
             out = hooks.run('claude', 'Stop', raw, port=1, data_dir=tempfile.mkdtemp())
-        self.assertEqual(json.loads(out), {'decision': 'block', 'reason': '先归类'})
+        self.assertEqual(json.loads(out), {'decision': 'block', 'reason': 'File it first'})
         self.assertFalse(post.call_args[0][0]['stop_active'])
-        with mock.patch.object(hooks, 'post', return_value={'block': '先归类'}):   # Codex takes the same output
+        with mock.patch.object(hooks, 'post', return_value={'block': 'File it first'}):   # Codex takes the same output
             self.assertEqual(json.loads(hooks.run('codex', 'Stop', raw, port=1, data_dir=tempfile.mkdtemp())),
-                             {'decision': 'block', 'reason': '先归类'})
+                             {'decision': 'block', 'reason': 'File it first'})
         with mock.patch.object(hooks, 'post', return_value={'context': 'x'}):
             self.assertEqual(hooks.run('claude', 'Stop', raw, port=1, data_dir=tempfile.mkdtemp()), '')

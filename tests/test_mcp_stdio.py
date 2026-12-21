@@ -140,21 +140,21 @@ class McpStdio(Env, unittest.TestCase):
 
     def test_issue_tools_progress_doc_and_start_run(self):
         m = self.open()
-        parent, _ = m.call('create_issue', {'title': 'MCP 父任务', 'priority': 'high'})
+        parent, _ = m.call('create_issue', {'title': 'MCP parent task', 'priority': 'high'})
         pid = parent['issue_id']
-        child, res = m.call('create_issue', {'title': 'MCP 子任务', 'description': '细节', 'parent_id': pid,
-                                             'tags': ['mcp', '后端']})
+        child, res = m.call('create_issue', {'title': 'MCP subtask', 'description': 'details', 'parent_id': pid,
+                                             'tags': ['mcp', 'backend']})
         self.assertNotIn('isError', res)
         cid = child['issue_id']
         got, _ = m.call('get_issue', {'issue_id': cid})
         self.assertEqual((got['title'], got['body'], got['parent_id'], sorted(got['tags'])),
-                         ('MCP 子任务', '细节', pid, ['mcp', '后端']))
+                         ('MCP subtask', 'details', pid, ['backend', 'mcp']))
         self.assertEqual(m.call('get_issue', {'issue_id': pid})[0]['priority'], 'high')
-        upd, _ = m.call('update_issue', {'issue_id': cid, 'priority': 'low', 'title': 'MCP 子任务 改', 'tags': ['mcp']})
+        upd, _ = m.call('update_issue', {'issue_id': cid, 'priority': 'low', 'title': 'MCP subtask edited', 'tags': ['mcp']})
         self.assertEqual(upd['changed'], ['priority', 'tags', 'title'])
         got, _ = m.call('get_issue', {'issue_id': cid})
-        self.assertEqual((got['title'], got['priority'], got['tags']), ('MCP 子任务 改', 'low', ['mcp']))
-        self.assertEqual(m.call('add_tag', {'issue_id': cid, 'tag': '第三个'})[0]['tag']['name'], '第三个')
+        self.assertEqual((got['title'], got['priority'], got['tags']), ('MCP subtask edited', 'low', ['mcp']))
+        self.assertEqual(m.call('add_tag', {'issue_id': cid, 'tag': 'Third'})[0]['tag']['name'], 'Third')
         rel, _ = m.call('create_relation', {'issue_id': pid, 'type': 'blocks', 'related_id': cid})
         self.assertEqual(rel['type'], 'blocks')
         self.assertEqual(m.call('get_issue', {'issue_id': cid})[0]['relations'][0]['type'], 'blocked_by')
@@ -162,35 +162,35 @@ class McpStdio(Env, unittest.TestCase):
         self.assertEqual([i['id'] for i in lst['issues']], [cid])
         err, res = m.call('get_issue', {'issue_id': 'i_nope'})
         self.assertTrue(res['isError'])
-        self.assertIn('没有这个任务', err)
+        self.assertIn('No such task', err)
         # a caller nobody knows: no issue, and no progress written anywhere
         ctx, _ = m.call('get_context', {})
         self.assertEqual(ctx['issue_id'], '')
-        err, res = m.call('report_progress', {'step': 'H 路 · MCP', 'status': 'RUNNING', 'text': '在测'})
+        err, res = m.call('report_progress', {'step': 'Track H · MCP', 'status': 'RUNNING', 'text': 'Testing'})
         self.assertTrue(res['isError'])
-        self.assertIn('看板上找不到你', err)
+        self.assertIn('The board cannot find you', err)
         self.assertFalse(os.path.exists(os.path.join(self.work, '.live-progress')))
         err, res = m.call('get_issue', {})
         self.assertEqual((err, res['isError']), ('Missing arguments: issue_id', True))   # the MCP process runs in English (the default)
-        doc, res = m.call('add_doc', {'title': '设计稿', 'kind': 'design', 'content': '# 标题', 'format': 'md',
+        doc, res = m.call('add_doc', {'title': 'Design', 'kind': 'design', 'content': '# Title', 'format': 'md',
                                       'issue_id': cid})
         self.assertNotIn('isError', res, doc)
         self.assertEqual(doc['linked'], 'issue:' + cid)
         self.assertIn(doc['doc_id'], [d['id'] for d in m.call('get_issue', {'issue_id': cid})[0]['docs']])
         err, res = m.call('start_run', {'profile': 'opus', 'budget_usd': 2})              # no issue known
         self.assertTrue(res['isError'])
-        sr, res = m.call('start_run', {'issue_id': cid, 'profile': 'opus', 'budget_usd': 2, 'note': '先读代码'})
+        sr, res = m.call('start_run', {'issue_id': cid, 'profile': 'opus', 'budget_usd': 2, 'note': 'Read the code first'})
         self.assertEqual(sr['state'], 'awaiting_approval')
         rq = sr['run_request']['id']
         self.assertEqual(sr['run_request']['requested_by'], 'cwd:' + os.path.realpath(self.work))
-        self.assertEqual(self.issue(cid)['needs'], '等你批准派发：opus · 上限 $2')
+        self.assertEqual(self.issue(cid)['needs'], 'Waiting for you to approve a dispatch: opus · cap $2')
         self.stub.calls.clear()
         st, j = self.req('POST', f'/api/v2/run-requests/{rq}/approve', {}, headers=token())
         self.assertEqual((st, j['run']['id']), (200, 'r_stub'))
-        self.assertEqual(self.stub.calls, [('start', cid, 'opus', 2.0, None, '先读代码')])
+        self.assertEqual(self.stub.calls, [('start', cid, 'opus', 2.0, None, 'Read the code first')])
         run, res = m.call('get_run', {'run_id': 'r_stub'})
         self.assertEqual(run['run']['state'], 'done')
-        msg, _ = m.call('message_run', {'run_id': 'r_stub', 'text': '继续'})
+        msg, _ = m.call('message_run', {'run_id': 'r_stub', 'text': 'Continue'})
         self.assertEqual(msg['run']['id'], 'r_stub')
 
     def test_context_from_desktop_session_env(self):
@@ -200,13 +200,13 @@ class McpStdio(Env, unittest.TestCase):
         b = self.board()
         iss = next(i for i in b['issues'] if any(w['native_id'] == X.A for w in i['workspaces']))
         self.assertEqual((ctx['issue_id'], ctx['via']), (iss['id'], 'host_session'))
-        t, _ = m.call('add_tag', {'tag': '桌面会话'})
+        t, _ = m.call('add_tag', {'tag': 'Desktop session'})
         self.assertEqual(t['issue_id'], iss['id'])
-        p, res = m.call('report_progress', {'step': 'H 路 · MCP', 'status': 'RUNNING', 'text': '在测'})
+        p, res = m.call('report_progress', {'step': 'Track H · MCP', 'status': 'RUNNING', 'text': 'Testing'})
         self.assertNotIn('isError', res, p)
         self.assertEqual(p['issue_id'], iss['id'])
         with open(p['path'], encoding='utf-8') as fh:
-            self.assertEqual(json.loads(fh.read().splitlines()[-1])['text'], '在测')
+            self.assertEqual(json.loads(fh.read().splitlines()[-1])['text'], 'Testing')
 
     # -- approvals through the permission-prompt tool
     def _decide_when_pending(self, tool, decision, remember=False, message=None):
@@ -228,7 +228,7 @@ class McpStdio(Env, unittest.TestCase):
 
     def test_approve_allow_deny_remember(self):
         m = self.open(AGENT_HUB_RUN_ID='r_mcp')
-        inp = {'command': 'npm test', 'description': '跑测试'}
+        inp = {'command': 'npm test', 'description': 'Run the tests'}
         t = self._decide_when_pending('Bash', 'allow', remember=True)
         text, res = m.call('approve', {'tool_name': 'Bash', 'input': inp, 'tool_use_id': 'toolu_1'})
         t.join()
@@ -241,10 +241,10 @@ class McpStdio(Env, unittest.TestCase):
         text, _ = m.call('approve', {'tool_name': 'Bash', 'input': {'command': 'ls'}})
         self.assertLess(time.time() - t0, 3)
         self.assertEqual(text, {'behavior': 'allow', 'updatedInput': {'command': 'ls'}})
-        t = self._decide_when_pending('Write', 'deny', message='不要动配置')
+        t = self._decide_when_pending('Write', 'deny', message='Do not touch the config')
         text, res = m.call('approve', {'tool_name': 'Write', 'input': {'file_path': '/tmp/x'}})
         t.join()
-        self.assertEqual(text, {'behavior': 'deny', 'message': 'The user denied Write: 不要动配置'})
+        self.assertEqual(text, {'behavior': 'deny', 'message': 'The user denied Write: Do not touch the config'})
         self.assertEqual(set(res), {'content'})
 
     def test_cancelled_approve_expires_and_gets_no_reply(self):
@@ -285,7 +285,7 @@ class McpStdio(Env, unittest.TestCase):
             t0 = time.time()
             text, res = m.call('approve', {'tool_name': 'Edit', 'input': {'file_path': 'a.py'}}, timeout=30)
             self.assertLess(time.time() - t0, 10)
-            self.assertEqual(text, {'behavior': 'deny', 'message': '等了 1 秒没人批准; denied Edit'})  # hub in this process (zh), MCP process English
+            self.assertEqual(text, {'behavior': 'deny', 'message': 'nobody approved within 1 seconds; denied Edit'})  # hub in this process (zh), MCP process English
             self.assertEqual(set(res), {'content'})
         finally:
             with open(cfgp, 'w', encoding='utf-8') as fh:

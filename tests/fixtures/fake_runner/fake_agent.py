@@ -81,7 +81,7 @@ def main():
         with open(os.path.join(ctl_dir, 'child.pid'), 'w') as fh:
             fh.write(str(c.pid))
     mode = ctl.get('mode') or 'ok'
-    final = '需要你：请确认要不要改公共接口' if mode == 'needs' else '改好了，测试 3/3 通过'
+    final = 'Needs you: Please confirm whether to change the public API' if mode == 'needs' else 'Fixed; tests 3/3 pass'
     if is_codex:
         resume = len(argv) > 1 and argv[1] == 'resume'
         tid = argv[-2] if resume else '019b0000-0000-7000-8000-00000000c0de'
@@ -108,7 +108,7 @@ def main():
     out({'type': 'system', 'subtype': 'init', 'session_id': sid, 'model': model, 'cwd': os.getcwd(),
          'tools': ['Bash', 'Edit', 'Read'], 'permissionMode': opt(argv, '--permission-mode')})
     out({'type': 'assistant', 'session_id': sid, 'message': {'role': 'assistant', 'model': model, 'content': [
-        {'type': 'text', 'text': '先读一下 AGENTS.md'}]}})
+        {'type': 'text', 'text': 'Reading AGENTS.md first'}]}})
     out({'type': 'assistant', 'session_id': sid, 'message': {'role': 'assistant', 'model': model, 'content': [
         {'type': 'tool_use', 'id': 'toolu_1', 'name': 'Bash', 'input': {'command': 'git status && ' + 'y' * 600}}]}})
     out({'type': 'user', 'session_id': sid, 'message': {'role': 'user', 'content': [

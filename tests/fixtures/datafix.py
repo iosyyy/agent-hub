@@ -36,9 +36,9 @@ AGO = {   # relative path suffix -> seconds before NOW (default 60)
 }
 
 REPOS = {
-    'acme-h5': {'short': 'h5', 'github': 'ExampleOrg/acme-h5', 'side': '前端'},
-    'acme-backend': {'short': 'backend', 'github': 'ExampleOrg/acme-backend', 'side': '后端'},
-    'agent-hub': {'short': 'agent-hub', 'github': None, 'side': '工具'},
+    'acme-h5': {'short': 'h5', 'github': 'ExampleOrg/acme-h5', 'side': 'frontend'},
+    'acme-backend': {'short': 'backend', 'github': 'ExampleOrg/acme-backend', 'side': 'backend'},
+    'agent-hub': {'short': 'agent-hub', 'github': None, 'side': 'tools'},
 }
 # The shipped defaults whitelist no ticket prefixes and configure no spaces; the fixtures use these sample ones.
 TICKET_PREFIXES = ['ACME', 'SHOP', 'OPS', 'DATA', 'HUB', 'LT']
