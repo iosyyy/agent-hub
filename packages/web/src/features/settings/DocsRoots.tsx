@@ -23,7 +23,7 @@ const KIND: Record<DocsRoot['kind'], string> = {
   },
 };
 
-/** 设置 → 文档目录: where the docs space looks for files (config docs.roots); add a dir, or remove one. */
+/** Settings → Doc directories: where the docs space looks for files (config docs.roots); add a dir, or remove one. */
 export function DocsRoots() {
   const m3 = useSkin() === 'material3';
   const toast = useToast();

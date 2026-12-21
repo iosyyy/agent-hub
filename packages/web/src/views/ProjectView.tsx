@@ -57,7 +57,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 const el = (e: MouseEvent<HTMLElement>) => e.currentTarget as HTMLElement;
 
-/** The requirement's tasks in Jira's child-item order: by category (PM, 设计, 数据, 后端, 前端, 测试 …), then by ID. */
+/** The requirement's tasks in Jira's child-item order: by category (PM, Design, Data, Backend, Frontend, QA …), then by ID. */
 function childRows(b: Board, p: Project, archived: boolean): Issue[] {
   return b.issues
     .filter((i) => i.project_id === p.id && (archived || !i.archived))
@@ -117,8 +117,8 @@ export function ProjectView() {
   );
 }
 
-/** Left 260 px: "<SPACE> 的主题和需求" — theme rows (caret, colour square, name, 主题) with their requirements under
- *  them, the selected one blue, 未分主题 last. */
+/** Left 260 px: "<SPACE> — themes and requirements" — theme rows (caret, colour square, name, Theme) with their requirements under
+ *  them, the selected one blue, No theme last. */
 function ReqTree({ board, p }: { board: Board; p: Project }) {
   const space = (board.spaces ?? []).find((x) => x.key === p.space);
   const groups = themeTree(board, p.space);
@@ -168,8 +168,8 @@ function ReqTree({ board, p }: { board: Board; p: Project }) {
   );
 }
 
-/** Centre: crumb (项目 / 主题 / 需求 ID), title, description, 子任务（按角色拆） with the segmented bar and the table,
- *  then 关联任务 and 活动 (Jira's Linked work items and Activity → History). */
+/** Centre: crumb (project / theme / requirement ID), title, description, Subtasks (by role) with the segmented bar and the table,
+ *  then Linked tasks and Activity (Jira's Linked work items and Activity → History). */
 function ReqMain({ board, p, fixture }: { board: Board; p: Project; fixture: boolean }) {
   const s = useUrlState();
   const { openNew, pick } = useShell();
@@ -409,7 +409,7 @@ function ReqMain({ board, p, fixture }: { board: Board; p: Project; fixture: boo
   );
 }
 
-/** Right 280 px on the column colour: 状态, 主题, 项目, 负责人, 优先级, 计划完成 (Jira's ETAs), 文档, PR. */
+/** Right 280 px on the column colour: Status, Theme, Project, Owner, Priority, Planned finish (Jira's ETAs), Docs, PR. */
 function ReqSide({ board, p }: { board: Board; p: Project }) {
   const s = useUrlState();
   const { pick, fixture } = useShell();

@@ -136,7 +136,7 @@ export function themeColor(name: string): string {
 
 export type ThemeGroup = { theme: string; color: string; items: Project[] };
 /** Requirements of one space grouped by theme, themes in the board's requirement order (pinned, then most recent),
- *  未分主题 last; archived ones left out. */
+ *  No theme last; archived ones left out. */
 export function themeTree(b: Board | undefined, space: string | undefined): ThemeGroup[] {
   const ps = (b?.projects ?? []).filter(
     (p) => !p.archived && (!space || (p.space ?? '') === space),
@@ -152,7 +152,7 @@ export function themeTree(b: Board | undefined, space: string | undefined): Them
   return out;
 }
 
-/** 完成 / 进行中 / 待办 counts of a requirement's live tasks (attention and review count as 进行中). */
+/** Done / In progress / To do counts of a requirement's live tasks (attention and review count as In progress). */
 export function progressOf(list: Issue[]): {
   done: number;
   doing: number;
@@ -166,7 +166,7 @@ export function progressOf(list: Issue[]): {
   return { done, doing, todo, pct: live.length ? Math.round((done * 100) / live.length) : 0 };
 }
 
-/** The sum of 估算 over the tasks that have one; null when none has. */
+/** The sum of Estimate over the tasks that have one; null when none has. */
 export function estimateSum(list: Issue[]): number | null {
   const xs = list.map((i) => i.estimate).filter((x): x is number => typeof x === 'number');
   return xs.length ? xs.reduce((a, x) => a + x, 0) : null;
@@ -194,8 +194,8 @@ export type Activity = {
   count?: number;
 };
 
-/** Jira's Activity → History from what the board already has, newest first: board events (等你处理 / 跑完 / CI /
- *  可合并 / 突破), PRs opened or updated, agent claims and their status lines, each task's latest activity. */
+/** Jira's Activity → History from what the board already has, newest first: board events (Needs you / finished / CI /
+ *  mergeable / breakthrough), PRs opened or updated, agent claims and their status lines, each task's latest activity. */
 export function activityOf(b: Board | undefined, list: Issue[], limit = 30): Activity[] {
   const ids = new Set(list.map((i) => i.id));
   const out: Activity[] = [];
@@ -263,7 +263,7 @@ export function activityOf(b: Board | undefined, list: Issue[], limit = 30): Act
         issueId: i.id,
       });
   }
-  // Back-to-back repeats of the same line (an agent's turns: 跑完了 × 12) fold into one row with a count, like
+  // Back-to-back repeats of the same line (an agent's turns: Finished × 12) fold into one row with a count, like
   // the timeline does.
   const folded: Activity[] = [];
   for (const a of out.sort((x, z) => z.ts - x.ts)) {

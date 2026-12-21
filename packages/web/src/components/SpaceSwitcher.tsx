@@ -8,7 +8,7 @@ import { t } from '@/i18n';
 import { spaceByKey, spaceMark } from '@/lib/board';
 import { useUrlState } from '@/lib/url-state';
 
-/** A space's mark (24 px on the button, 18 px in the menu): its own logo when it has one, a four-square grid for 全部项目, a folder for 其他, else two letters on its colour. */
+/** A space's mark (24 px on the button, 18 px in the menu): its own logo when it has one, a four-square grid for All projects, a folder for Other, else two letters on its colour. */
 function Mark({ space, small }: { space?: Space; small?: boolean }) {
   const cls = small ? 'spmk sm' : 'spmk';
   const px = small ? 18 : 24;
@@ -52,7 +52,7 @@ function Mark({ space, small }: { space?: Space; small?: boolean }) {
 
 /**
  * The project switcher (design P2, picked 2026-12-20; canvas SpaceSwitcher.dc.html): the sidebar's top button shows the
- * current space ("SH Shop ⇅"); its menu lists 全部项目 and every space (colour square, name, waiting count in yellow
+ * current space ("SH Shop ⇅"); its menu lists All projects and every space (colour square, name, waiting count in yellow
  * when > 0, issue count), the current one highlighted. The choice is the `space` filter in the URL, so the board,
  * list, PR, timeline, inbox and docs all follow it, and a view switch keeps it.
  */

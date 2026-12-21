@@ -583,7 +583,7 @@ function Switches({ s }: { s: SettingsData }) {
   );
 }
 
-/** 列上限 (design H1 extra 6, Jira's column constraints): an optional max per column; the board's column head turns
+/** Column limits (design H1 extra 6, Jira's column constraints): an optional max per column; the board's column head turns
  *  red when it holds more. Empty = no limit. */
 function WipLimits({ s }: { s: SettingsData }) {
   const save = useSaveSettings();
@@ -897,8 +897,8 @@ function Slash() {
   );
 }
 
-/** /settings (docs/api-v3.md § I, § L; design/v2-workspace.html 6 · design/board-m3.html 4 设置). */
-/** 执行器: which agent CLIs are installed, their version, whether this Mac ran them, and a one-line check. */
+/** /settings (docs/api-v3.md § I, § L; design/v2-workspace.html 6 · design/board-m3.html 4 Settings). */
+/** Executors: which agent CLIs are installed, their version, whether this Mac ran them, and a one-line check. */
 function Executors({ s }: { s: SettingsData }) {
   const m3 = useSkin() === 'material3';
   const qc = useQueryClient();

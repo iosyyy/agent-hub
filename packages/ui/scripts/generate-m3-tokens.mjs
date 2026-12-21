@@ -116,7 +116,7 @@ function scheme(p, isDark) {
     scrim: '#000000',
     'surface-tint': p.blue,
     // M3 custom colour (https://m3.material.io/styles/color/advanced/define-new-colors): the board's yellow
-    // (等你处理 / 推断), which the baseline roles have no slot for
+    // (Needs you / inferred), which the baseline roles have no slot for
     warning: p.yellow,
     'on-warning': p.bg,
     'warning-container': mix(p.yellow, p.bg, 0.16),

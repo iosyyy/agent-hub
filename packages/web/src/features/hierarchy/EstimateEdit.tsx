@@ -10,7 +10,7 @@ import { withIssue } from '@/lib/board';
 import { fmtNum } from '@/lib/hierarchy';
 import { useAction } from '@/lib/mutations';
 
-/** 估算 (Jira story points) in the panel: the number as a button, a small number field while editing (Enter saves,
+/** Estimate (Jira story points) in the panel: the number as a button, a small number field while editing (Enter saves,
  *  empty clears, Esc cancels). */
 export function EstimateEdit({ issue: i }: { issue: Issue }) {
   const { fixture } = useShell();

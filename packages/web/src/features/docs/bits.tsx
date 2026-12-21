@@ -25,7 +25,7 @@ export function TypeChip({
   );
 }
 
-/** The author as the cards draw the agent: its vendor logo (Claude / OpenAI), else its two-letter mark; "你" for a
+/** The author as the cards draw the agent: its vendor logo (Claude / OpenAI), else its two-letter mark; "You" for a
  *  file no agent wrote. */
 export function DocAvatar({ author }: { author: Pick<DocAuthor, 'name' | 'model'> | undefined }) {
   const m = agentMark(

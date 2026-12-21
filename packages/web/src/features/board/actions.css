@@ -158,7 +158,7 @@
   .col.drop .colh {
     color: var(--blue);
   }
-  /* touch: no drag, so cards get a 移到… button that opens the column picker */
+  /* touch: no drag, so cards get a Move to… button that opens the column picker */
   .cmove {
     display: none;
   }

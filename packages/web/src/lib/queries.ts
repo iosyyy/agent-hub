@@ -153,7 +153,7 @@ export function useDocDetail(id: string) {
   });
 }
 
-/** GET /api/v2/blog, newest first; the next page starts at `next_before` (更早). */
+/** GET /api/v2/blog, newest first; the next page starts at `next_before` (Earlier). */
 export function useBlog(enabled = true) {
   return useInfiniteQuery<BlogReply>({
     queryKey: ['blog'],

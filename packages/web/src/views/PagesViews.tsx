@@ -36,7 +36,7 @@ import { IssuePanel } from './IssuePanel';
 
 const issueHref = (id: string) => `/?issue=${encodeURIComponent(id)}`;
 
-/** /inbox — 未归类: accept the suggestion, pick another requirement, make a new one, or archive (draft screen 4). */
+/** /inbox — Unsorted: accept the suggestion, pick another requirement, make a new one, or archive (draft screen 4). */
 export function InboxView() {
   const { data } = useBoard();
   const board = data?.board;
@@ -276,7 +276,7 @@ export function InboxView() {
   );
 }
 
-/** /prs — every open PR of every workspace with CI and review state (the board's "PR 与 CI" tab). */
+/** /prs — every open PR of every workspace with CI and review state (the board's "PRs and CI" tab). */
 export function PrsView() {
   const { data } = useBoard();
   const m3 = useSkin() === 'material3';

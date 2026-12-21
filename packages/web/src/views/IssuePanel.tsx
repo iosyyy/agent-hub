@@ -156,7 +156,7 @@ export function IssuePanel({
   const muted = { color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' };
   const runs = i.workspaces.filter((w) => w.run);
   const liveRuns = runs.filter(isLiveRun);
-  // "发消息给 agent" goes to the newest hub run, else (Desktop / CLI / Codex) to the clipboard.
+  // "Message the agent" goes to the newest hub run, else (Desktop / CLI / Codex) to the clipboard.
   const target = i.workspaces.find((w) => w.id === composeFor) ?? null;
   const msgDefault =
     runs

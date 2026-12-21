@@ -282,7 +282,7 @@ export const getDoc = (id: string, fetchImpl?: Fetch) =>
 // ---- docs space (design D1; docs/api-v2.md "Docs space") ------------------------------------------------
 export const getDocsTree = (fetchImpl?: Fetch, signal?: AbortSignal) =>
   read<DocsTree>('/api/v2/docs', fetchImpl, signal);
-/** GET /api/v2/docs?counts=1: doc totals per space only (the sidebar's 文档 count for the chosen project). */
+/** GET /api/v2/docs?counts=1: doc totals per space only (the sidebar's Docs count for the chosen project). */
 export type DocCounts = { total: number; spaces: { key: string; count: number }[] };
 export const getDocCounts = (fetchImpl?: Fetch, signal?: AbortSignal) =>
   read<DocCounts>('/api/v2/docs?counts=1', fetchImpl, signal);

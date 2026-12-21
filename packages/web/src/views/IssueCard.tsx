@@ -71,11 +71,11 @@ export function IssueCard(props: CardProps) {
   return m3 ? <IssueCardM3 {...props} /> : <IssueCardB {...props} />;
 }
 
-/** Design B with Jira's card (2026-12-20): title · needs / approvals / CI 失败 lines · [child: ↳ parent line] ·
+/** Design B with Jira's card (2026-12-20): title · needs / approvals / CI failed lines · [child: ↳ parent line] ·
  *  requirement chip (Jira-epic style, a picker button, every card with a requirement) · user tags (kept) · meta row:
- *  category icon (design H1: 产品 / 设计 / 前端 / 后端 … where Jira puts the type), task ID, [parent: ☰ done/total], open #PR with its
+ *  category icon (design H1: PM / Design / Frontend / Backend … where Jira puts the type), task ID, [parent: ☰ done/total], open #PR with its
  *  CI dot, spacer, [ungrouped: context ring], priority (always; unset = muted ＝), the handling agent's logo + live dot.
- *  自动归入 / 已手动固定 / 状态为推断 and the last step are in the panel only. */
+ *  auto-filed / pinned by hand / status inferred and the last step are in the panel only. */
 function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }: CardProps) {
   const tone = useToneColor();
   const pk = useIssuePickers(board);
@@ -217,7 +217,7 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
         {showCtx ? <CtxRing c={i.context} /> : null}
         <PrioIcon p={i.priority} always />
         <AgentAvatar ws={ws} live={isLive(i)} />
-        {/* touch screens cannot drag: the same column picker as the panel's 状态 control (CSS shows it on coarse pointers) */}
+        {/* touch screens cannot drag: the same column picker as the panel's Status control (CSS shows it on coarse pointers) */}
         <button
           type="button"
           className="cmove"
@@ -398,7 +398,7 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
         {showCtx ? <CtxRing c={i.context} /> : null}
         <PrioIcon p={i.priority} always />
         <AgentAvatar ws={ws} live={isLive(i)} />
-        {/* touch screens cannot drag: the same column picker as the panel's 状态 control (CSS shows it on coarse pointers) */}
+        {/* touch screens cannot drag: the same column picker as the panel's Status control (CSS shows it on coarse pointers) */}
         <button
           type="button"
           className="cmove"

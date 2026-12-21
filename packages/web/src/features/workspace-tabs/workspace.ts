@@ -64,7 +64,7 @@ export function wsName(w: Workspace): string {
 export const money = (v: number | null | undefined) =>
   typeof v === 'number' && Number.isFinite(v) ? `$${Number.isInteger(v) ? v : v.toFixed(2)}` : '—';
 
-/** "已花 $0.84 / 上限 $3", or "已花 $0.84 / 不限" for a run or chat without a budget cap. */
+/** "Spent $0.84 / cap $3", or "Spent $0.84 / no cap" for a run or chat without a budget cap. */
 export function costLine(
   cost: number | null | undefined,
   budget: number | null | undefined,
@@ -154,7 +154,7 @@ export function shortTime(tv: number | string | null | undefined): string {
   return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-/** "38 秒" / "20 分钟" / "3 小时" between two epoch seconds (end defaults to now). */
+/** "38 s" / "20 min" / "3 h" between two epoch seconds (end defaults to now). */
 export function duration(
   start: number | null | undefined,
   end?: number | null,

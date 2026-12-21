@@ -30,7 +30,7 @@ import type { NewPrefill } from './shell-context';
 
 const NEW_PROJECT = '__new__';
 
-/** The draft's "新建任务" dialog (screen 6, extended in design/*-board-actions.html screen 10). */
+/** The draft's "New task" dialog (screen 6, extended in design/*-board-actions.html screen 10). */
 export function NewTaskDialog({
   open,
   onClose,

@@ -32,8 +32,8 @@ function remember(wid: string, id: string) {
 }
 
 /**
- * 聊天: a hub chat shows itself; a dispatched run or a session started elsewhere shows its own conversation live
- * (LiveChat); 新开会话 / anything else opens the chat pane (the one opened here last, or a new one).
+ * Chat: a hub chat shows itself; a dispatched run or a session started elsewhere shows its own conversation live
+ * (LiveChat); New session / anything else opens the chat pane (the one opened here last, or a new one).
  */
 export function ChatTab({ issueId, workspaceId: wid }: WorkspaceTabProps) {
   const { workspace } = useWorkspace(wid);

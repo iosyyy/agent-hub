@@ -37,7 +37,7 @@ export const SOURCE_LABEL: Record<string, string> = {
 
 type LiveState = { run: ConversationRun | null; turnAt: number | null; live: boolean };
 
-/** "2 分 05 秒" / "45 秒" / "1 小时 3 分". */
+/** "2 min 05 s" / "45 s" / "1 h 3 min". */
 export function elapsed(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
   if (s < 60) return t('{s} s', { s });
@@ -47,7 +47,7 @@ export function elapsed(sec: number): string {
 }
 
 /**
- * The status line of a followed conversation: what the agent is doing now (正在思考 / 正在运行 <tool> / 等你批准),
+ * The status line of a followed conversation: what the agent is doing now (Thinking / Running <tool> / Waiting for your approval),
  * how long this turn has run and what it cost, or why it stopped.
  */
 export function statusLine(
@@ -129,12 +129,12 @@ export type LiveChatProps = {
   conv: Conversation;
   /** A hub chat took the conversation over (a copy, or a CLI / Codex session resumed in place). */
   onOpenChat: (chatId: string) => void;
-  /** 新开会话 for a session started elsewhere: a new hub chat in the same directory. */
+  /** New session for a session started elsewhere: a new hub chat in the same directory. */
   onNewChat: () => void;
 };
 
 /**
- * 聊天 of a run Agent Hub dispatched, or of a session started elsewhere: its conversation followed live (assistant
+ * Chat of a run Agent Hub dispatched, or of a session started elsewhere: its conversation followed live (assistant
  * text, tool calls with results, a status line), with a composer that writes into the same conversation (a run:
  * the same run and session; a CLI / Codex session that is not running: resumed in place; Desktop: a copy).
  */

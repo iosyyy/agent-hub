@@ -164,7 +164,7 @@ export function CategoryIcon({ cat, title }: { cat: Category; title?: string }) 
   );
 }
 
-/** The 类型 chip of the requirement page's table (artboard: min-width 34 px, 11 px bold, 4 px radius). */
+/** The Type chip of the requirement page's table (artboard: min-width 34 px, 11 px bold, 4 px radius). */
 export function CategoryChip({
   cat,
   onClick,
@@ -211,7 +211,7 @@ const ST_LABEL: Record<Column, string> = {
     return t('Complete');
   },
 };
-/** The 状态 chip (artboard: 完成 green, 进行中 blue, 待办 grey; 等你处理 yellow, 待 review purple). */
+/** The Status chip (artboard: Done green, In progress blue, To do grey; Needs you yellow, In review purple). */
 export function StatusChip({
   col,
   onClick,
