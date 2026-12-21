@@ -7,23 +7,23 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Requirement hierarchy, design H1 (store v7, docs/design-h1.md): 主题 → 需求 (ID `<SPACE>-R<n>`, never renumbered) →
+- Requirement hierarchy, design H1 (store v7, docs/design-h1.md): Theme → Requirement (ID `<SPACE>-R<n>`, never renumbered) →
   tasks by category. The requirement page is replaced by the picked artboard (theme tree, crumb, child table by
-  category with a segmented 完成 / 进行中 / 待办 bar, details panel), with Jira's extras: ＋ 新建子任务 with a
-  category, inline status, 计划完成 per category, 活动, 关联任务, 估算 summed per requirement, column WIP limits in 设置.
+  category with a segmented Done / In progress / To do bar, details panel), with Jira's extras: + New subtask with a
+  category, inline status, Planned finish per category, Activity, Linked tasks, Estimate summed per requirement, column WIP limits in Settings.
   Thirteen task categories with inline SVG icons (the card's left icon in both skins); the agent picks category,
   priority and tags itself (MCP `set_meta`, `hub meta`, `POST /api/v2/claims/meta`), the user's own choice always
   wins; the hook note asks for what is missing and the Claude Stop nudge asks once for everything still missing.
 - Agents report and declare their own work (store v6, docs/api-v3.md § M): `hub hook <claude|codex> <event>` records
   a heartbeat per session from Claude Code and Codex hooks (2 s budget, always exit 0, spool when no hub runs); a fresh
   beat decides the session's state over inference (`state_source: hook`). `hub claim / status / release` and the MCP
-  tools `claim_task`, `link_requirement` (with an optional `theme`, 大主题), `set_status`, `release_task` let a session
+  tools `claim_task`, `link_requirement` (with an optional `theme`, broad theme), `set_status`, `release_task` let a session
   name its task and requirement itself (beats inference, never the user's own moves; two live sessions cannot hold one
   task without `force`). On SessionStart / the first prompt the hook hands the agent a short note (additionalContext)
   when its task has no requirement yet. Read tools `board_overview`, `list_tasks`, `get_task`, `whoami`,
   `list_unclaimed`. `hub agents install|uninstall [--claude] [--codex] [--dry-run]` merges the hooks and the MCP server
   into Claude Code / Codex config (backups first), `hub agents check` says whether hooks fired. The task panel shows
-  `hook 上报` / `agent 自报` and a 由 agent 自己声明 line.
+  `hook report` / `agent report` and a Declared by the agent line.
 
 - Spaces and task IDs like Jira (store v5): every task belongs to a space (the configured `spaces`, any other repo
   its own auto space, MISC for none), found from the repos its sessions edit (worktrees folded, removed ones too), else
@@ -39,13 +39,13 @@ versions follow [Semantic Versioning](https://semver.org/).
   requirement by manual link > ticket > author's task > session cwd; `GET /api/v2/docs`, `GET /api/v2/docs/<id>`
   (rendered Markdown, TOC, linked tasks, siblings, git history), `GET /api/v2/blog`, `/api/v2/settings/docs-roots`,
   discovered docs served in place on the content port, in search (`doc_fts`), `docs_count` on the board.
-- 时间线 tab on the board (`/timeline`, `G T`): events of the filtered tasks, newest first, one block per day.
-- 让 AI 分类 on 未归类: one `claude -p` pass (sonnet tier, no tools, no MCP, no saved session, $0.60 cap) suggests a
+- Timeline tab on the board (`/timeline`, `G T`): events of the filtered tasks, newest first, one block per day.
+- Let AI sort on Unsorted: one `claude -p` pass (sonnet tier, no tools, no MCP, no saved session, $0.60 cap) suggests a
   requirement, a new requirement or archive per task from the fields the board shows; each suggestion waits for a
-  confirm, or 确认全部 AI 建议; tasks the AI puts under one new name are filed together.
+  confirm, or Confirm all AI suggestions; tasks the AI puts under one new name are filed together.
 - `hub doctor` reports the running vs installed build, the executors, blocked tiers and every PermissionRequest hook
   in `~/.claude/settings*.json` (read only).
-- The 设置 page marks a blocked tier like the sidebar and the run picker do.
+- The Settings page marks a blocked tier like the sidebar and the run picker do.
 - A run card with no worktree or branch shows its folder and age.
 
 ### Changed
@@ -63,11 +63,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   gains `activity_24h` (events per local hour over the last 24 h) and `events_24h`.
 
 - Material 3 is the default skin (2026-12-20), in the board-v2 colours (M3 roles generated from the board-v2 palette),
-  with design B's board: the same card content and order, logo tier pills, filter-chip pickers, the 数据源 footer.
+  with design B's board: the same card content and order, logo tier pills, filter-chip pickers, the Sources footer.
   board-v2 stays selectable. The page no longer opens unstyled: Material Web is bundled to `/m3/material.js`, loaded
   from `<head>`, and every md-* element has a first-paint style with its final box (e2e `fouc.spec.ts`).
 
-- Bell and timeline fold back-to-back turn events (等你处理 / 跑完了) and identical repeats of one task; the badge
+- Bell and timeline fold back-to-back turn events (Needs you / Finished) and identical repeats of one task; the badge
   counts rows.
 - Switching views (tabs and `G` chords) keeps the filters, the chat pane and a `?skin` preview.
 - ⌘K shows a result's whole sub line when the match is in it.

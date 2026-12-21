@@ -67,7 +67,7 @@ composer, approvals, run requests, list view, ⌘K with actions, keyboard help, 
   `features/keyboard/useShortcuts.ts`. Drag and drop: `features/board/dnd.ts` (reducer) + `useBoardDnd.ts`.
 - URL state adds `prio`, `tag` (board and list filters), `group`, `sort`, `dir` (list view).
 - Danmaku: only `major` events, the `danmaku` package's DOM build, toggle kept in localStorage `agent-hub.danmaku`.
-- The panel renders `features/workspace-tabs` (`workspaceTabs`) under every workspace next to its own "概览".
+- The panel renders `features/workspace-tabs` (`workspaceTabs`) under every workspace next to its own "Overview".
 - Screenshots: `node packages/web/e2e/j1-shots.mjs --out <dir> [--manifest]` (after `pnpm build`); e2e:
   `e2e/j1-actions.spec.ts`. The dev mock (`scripts/dev/mock_api.py`) serves the § H routes, stamps the token and
   accepts uploads.

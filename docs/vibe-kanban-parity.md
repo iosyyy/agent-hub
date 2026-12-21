@@ -42,5 +42,5 @@ Status as of 2026-12-20 (checked against the code; "(file only)" = set in config
 | 33 | Notifications and sound | bell and danmaku; browser notifications and sound are built but off until you say yes |
 | 34 | Remote / cloud / teams / IDE extension | out of scope (local, single user) |
 
-Already beyond vibe-kanban: AI suggestions for 未归类, a board timeline, auto-discovery of Desktop / CLI / Codex sessions, auto grouping by ticket / spawn /
+Already beyond vibe-kanban: AI suggestions for Unsorted, a board timeline, auto-discovery of Desktop / CLI / Codex sessions, auto grouping by ticket / spawn /
 branch, standalone progress pages with design-vs-build screenshots, danmaku for breakthroughs.

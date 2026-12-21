@@ -12,23 +12,23 @@ actions work for every agent, not only hub runs.
 | `GET /api/v2/workspaces/<wid>/diff` | `{base, files: [{path, old_path, status: A|M|D|R, adds, dels, binary}]}` — merge-base(base, HEAD) to the working tree, untracked files included |
 | `GET /api/v2/workspaces/<wid>/diff?file=<path>&context=3` | `{path, hunks: [{header, lines: [{t: " "|"+"|"-", a: <old no|null>, b: <new no|null>, text}]}], binary, too_large}` (cap 2 MB / 20k lines) |
 | `GET/POST /api/v2/workspaces/<wid>/comments`, `DELETE …/comments/<id>` | `{path, line, side: "new"|"old", text}`; stored per workspace; `sent` flag |
-| `POST /api/v2/workspaces/<wid>/review/send` | `{extra?}` — composes "代码评审意见" (file:line + quoted line + comment) and sends it through `dispatch.message` for a hub run; for other sessions replies `{ok, text}` to copy into Claude |
+| `POST /api/v2/workspaces/<wid>/review/send` | `{extra?}` — composes "Code review comments" (file:line + quoted line + comment) and sends it through `dispatch.message` for a hub run; for other sessions replies `{ok, text}` to copy into Claude |
 | `POST …/git/commit` | `{message}` commit everything (user click) |
 | `POST …/git/push` | `git push -u origin <branch>` (user click) |
 | `POST …/git/rebase` | `{onto?}` fetch + rebase; on conflict reply `{ok:false, conflicts:[…], error}` and leave the rebase open |
-| `POST …/git/rebase/abort`, `POST …/git/resolve-with-agent` | abort; or send "解决 rebase 冲突" with the conflict list to the run |
+| `POST …/git/rebase/abort`, `POST …/git/resolve-with-agent` | abort; or send "Resolve the rebase conflicts" with the conflict list to the run |
 | `POST …/git/target` | `{base}` change the target branch (stored per workspace) |
 | `POST …/git/pr` | `{title?, body?, draft: true}` push then `gh pr create --draft`; empty title/body → built from the issue title, the run's last summary and `git log base..HEAD` |
 | `POST …/git/pr/update` | push + `gh pr edit` (title/body if given) |
 | `GET …/git/pr/comments` | PR review comments + issue comments via gh (`{path?, line?, author, body, url, created_at}`) |
-| `POST …/git/merge` | 403 "按你的规矩不合并 PR" while `dispatch.never_merge` is true |
+| `POST …/git/merge` | 403 "By your rules, PRs are not merged PR" while `dispatch.never_merge` is true |
 | `POST /api/v2/uploads` | `{name, mime, data_base64}` png/jpg/gif/webp ≤ 10 MB → `{ok, id, path, url}` stored in `<data>/uploads/`; `dispatch.start/message` accept `images: [path]` and mention them in the prompt |
 
 ## H · Issue model, MCP server, approvals (store v3, board, agent_hub/mcp_server.py, agent_hub/approvals.py)
 
 Design H1 (store v7) adds to the issue: `category` + `category_source` (user > agent > ai > title > repo > default),
-`priority_source` / `tags_source` (user | agent), `estimate` (估算), `created_at` (the stored row's time, else when the
-board first numbered the task; the task page's 创建于); `PATCH /api/v2/issues/<id>/meta` takes `category`
+`priority_source` / `tags_source` (user | agent), `estimate` (Estimate), `created_at` (the stored row's time, else when the
+board first numbered the task; the task page's Created); `PATCH /api/v2/issues/<id>/meta` takes `category`
 (a name or a label, null = back to derived) and `estimate` (0..1000 or null). From the page a value becomes the
 user's; from an agent (`X-Agent-Hub-Caller` mcp / cli / hook) the user's own values are kept and listed in `kept`.
 Requirements gain `rid` (`<SPACE>-R<n>`, project_seq, never renumbered; `rid_aliases` after a move), `body`,
@@ -64,7 +64,7 @@ carries `wip` ({column: max}) from settings `ui.wip` (PATCH /api/v2/settings {ui
   - `X-Agent-Hub-Caller: mcp` — sent by `bin/hub mcp` on every call; required for run- / session-scoped writes:
     `POST /api/v2/progress`, `POST /api/v2/approvals`, `POST /api/v2/approvals/<id>/cancel` (else 403).
   - `X-Agent-Hub-Token: <token>` — decisions: `POST /api/v2/approvals/<id>`, `POST /api/v2/run-requests/<id>/approve`
-    and `…/reject` (else 403 "需要看板页面里的确认令牌…"). The token is random per server process
+    and `…/reject` (else 403 "Needs the confirmation token from the board page…"). The token is random per server process
     (`agent_hub.approvals.decision_token()`); the server stamps it into the HTML it serves as
     `<meta name="agent-hub-token" content="…">` (wired in app.py next to `data-skin`) and the web UI sends it back.
     The MCP server never receives it. Anything that fetches the page from 127.0.0.1 can read it.
@@ -92,8 +92,8 @@ carries `wip` ({column: max}) from settings `ui.wip` (PATCH /api/v2/settings {ui
   `agent_hub.dispatch.start(issue_id, profile, budget_usd, permission_mode, note)` → `{ok, run_request, run}` (a failed
   start answers the error and leaves the request pending with `error`), `POST …/reject {message?}`. Approve claims
   the request first (`pending → approving` with a conditional UPDATE), so two clicks or two processes start exactly
-  one run; the second gets 409 "这个派发申请已经在处理". Budgets must be finite numbers (NaN / Infinity → 400). Board:
-  `run_requests: [pending]`; the issue's needs "等你批准派发：<profile> · $<budget>", column attention (a manual column
+  one run; the second gets 409 "This dispatch request is already being handled". Budgets must be finite numbers (NaN / Infinity → 400). Board:
+  `run_requests: [pending]`; the issue's needs "Waiting for you to approve a dispatch: <profile> · $<budget>", column attention (a manual column
   wins); event needs_attention. (Replaces the earlier `POST /api/v2/runs/<id>/approve`: the run table is track I's, so
   nothing is written there until the user approves.)
 - Approvals: permission mode `approve` (track I adds it to `capabilities.permission_modes` and passes, for such a
@@ -109,22 +109,22 @@ carries `wip` ({column: max}) from settings `ui.wip` (PATCH /api/v2/settings {ui
   permission-prompt-tool reply. `GET /api/v2/approvals` lists pending ones; overdue approvals (created_at +
   approval_timeout_s) are expired whenever pending ones are listed or the board is built, not only inside `wait`.
   When the MCP client sends `notifications/cancelled` for an in-flight `approve` call, the server calls `POST
-  /api/v2/approvals/<id>/cancel` (pending → expired, "请求已取消") and sends no response for that request. A tool
+  /api/v2/approvals/<id>/cancel` (pending → expired, "request cancelled") and sends no response for that request. A tool
   input over 64 KB is stored as `{"_truncated": true, "bytes": n}` (the MCP side still answers with the original). Verified in the Claude Code docs
   (code.claude.com cli-reference + errors, 2026-12-19): return ONE text content block whose text is
-  `{"behavior":"allow","updatedInput":<the original input>}` or `{"behavior":"deny","message":"<中文原因>"}`; no
+  `{"behavior":"allow","updatedInput":<the original input>}` or `{"behavior":"deny","message":"<reason>"}`; no
   `structuredContent`; Claude Code waits for the MCP server up to `MCP_TIMEOUT` (30 s) before the first turn; tools
   flagged `anthropic/requiresUserInteraction` cannot be approved this way (an allow becomes a deny). A hub that
   cannot be reached, a timeout or a server error is always a deny with the reason. Board: `approvals: [pending]`; the
-  issue (and the hub-run workspace asking) shows waiting with needs "等你批准：<tool> <summary>", column attention;
+  issue (and the hub-run workspace asking) shows waiting with needs "Waiting for your approval: <tool> <summary>", column attention;
   event `needs_attention`.
 
 ## I · Workspace operations (agent_hub/workspace_ops.py, agent_hub/executors.py, dispatch.py, agent_hub/settings.py)
 - File-only fields: anything that makes the hub run a program or copy files —
   `repos.<name>.path / setup_script / cleanup_script / dev_script / copy_files`, settings `editor` / `terminal_app`,
   and `profiles.<name>.mcp_config / extra_args` — is changed only by editing `<data>/config.json`. `PATCH
-  /api/v2/repos/<name>` and `PATCH /api/v2/settings` answer 403 "<字段>：这一项只能在 <data>/config.json 里改（防止 agent
-  通过接口改脚本）" when a request changes one (sending the current value back, or leaving it out, is fine and keeps
+  /api/v2/repos/<name>` and `PATCH /api/v2/settings` answer 403 "<field>: this can only be
+  changed in <data>/config.json (so an agent cannot change scripts over the API)" when a request changes one (sending the current value back, or leaving it out, is fine and keeps
   it). GET still returns them with a marker: repo `locked: {path: true, setup_script: true, …}`, settings `locked:
   {editor: true, terminal_app: true}`, each profile `locked: {mcp_config: true, extra_args: true}`, so the settings
   page shows them read-only. Still editable over HTTP: profile name / label / executor / model / cap / use_for,
@@ -204,19 +204,19 @@ storage, or whether the dashboard can chat directly. Decision: drive the officia
   `error`). A chat bound to an issue shows as a workspace (source `hub-chat`) on that issue.
 - Budget: optional. A chat with a budget carries `--max-budget-usd` (what is left) per process; an empty budget
   falls back to `dispatch.budget_usd`, and with none configured (the default) the chat has no cap and its header
-  shows "不限". Cost so far is shown in the chat header.
+  shows "no cap". Cost so far is shown in the chat header.
 - UI: the chat pane uses the approved design system (design/board-v2.html
-  tokens and components), not vibe-kanban's look. A "聊天栏" screen is added to the draft first, shown on the progress
+  tokens and components), not vibe-kanban's look. A "Chat column" screen is added to the draft first, shown on the progress
   page, then built exactly to it.
-- Web (J): a right-hand chat pane in the place of vibe-kanban's conversation panel — opens from the panel ("在看板里聊" on any
-  workspace, "新对话" on an issue) or from ⌘K; streaming text, collapsible tool calls, approvals inline, image paste,
+- Web (J): a right-hand chat pane in the place of vibe-kanban's conversation panel — opens from the panel ("Chat on the board" on any
+  workspace, "New conversation" on an issue) or from ⌘K; streaming text, collapsible tool calls, approvals inline, image paste,
   stop button, cost. The model / permission / budget choices show only for a new conversation.
 - Hub chats stream as the CLI writes: Claude chats run with `--include-partial-messages`, so `delta` events arrive
   while the answer is being written (not only at the end of the turn); Codex reports whole items.
 
 ### Live conversations (agent_hub/conversation.py, server/routes_conversation.py)
 
-The 聊天 tab of a workspace that is not a hub chat follows that workspace's own conversation live, read and written as
+The Chat tab of a workspace that is not a hub chat follows that workspace's own conversation live, read and written as
 one conversation:
 
 - `GET /api/v2/workspaces/<wid>/conversation` → `{conversation: {wid, source, kind: run|claude|codex, available,
@@ -233,7 +233,7 @@ one conversation:
   - `run` (a dispatched run): `POST /api/v2/runs/<id>/message`. While the run works the message is queued on the run
     (`run.pending`, a `note` line in its stream) and sent as its next turn when this one ends (`--resume` of the same
     session, `codex exec resume`); a finished run continues the same session at once; stopping a run drops its queue.
-    新开会话 = `POST /api/v2/runs/<id>/new-session` (a fresh session in the same worktree, same run).
+    New session = `POST /api/v2/runs/<id>/new-session` (a fresh session in the same worktree, same run).
   - `resume` (a Claude Code CLI or Codex session that is not running): `POST /api/v2/chats {resume_session, fork:
     false}` makes a hub chat that writes that very session (`--resume <id>` without `--fork-session`; `codex exec
     resume <id>`); the cost of the first turn is unknown (the CLI's total includes what the session spent before).
@@ -256,13 +256,13 @@ Two front-end looks, same pages, same data, same behaviour; the user picks which
   (columns, cards, panel, chat pane) keep one markup with skin-specific CSS.
 - material3 tokens: M3 colour roles (`--md-sys-color-*`) from a fixed seed (the logo green, #2DA44E), light and dark
   schemes, M3 type scale (Roboto / system font), shape (cards 12 px, dialogs 28 px, chips 8 px), elevation levels 0–3,
-  state layers; the left rail becomes an M3 navigation rail, "新建任务" becomes an extended FAB, cards become M3
+  state layers; the left rail becomes an M3 navigation rail, "New task" becomes an extended FAB, cards become M3
   outlined / elevated cards. A design draft `design/board-m3.html` (board, panel, chat pane, new-task dialog, settings)
   is made first and the build follows it.
 - Both skins must pass the same checks: three widths, light and dark, no console errors, every action works.
 
 ## M · Agents report and declare their own work (agent_hub/hooks.py, collab.py, collab_views.py, agents_install.py)
-A task should not sit in 未归类 because the board can only infer; each session keeps its own state
+A task should not sit in Unsorted because the board can only infer; each session keeps its own state
 and placement through hooks, and agents can see every board and claim work.
 - Store v6: `hook_beat(session PK, agent, event, state, needs, cwd, transcript, model, ts, first_ts, n, prompt_hash,
   prompt_excerpt, told)`, `agent_claim(session PK, agent, issue_id, project_id, text, state, claimed_at, updated_at,
@@ -274,7 +274,7 @@ and placement through hooks, and agents can see every board and claim work.
   (cap 1 MB), ingested at the next board build. A prompt keeps only `prompt_hash` (sha256, 16 hex) and the first 200
   characters. Event → state: Claude SessionStart idle, UserPromptSubmit running, PostToolUse running, Stop idle,
   SubagentStop none, Notification `permission_prompt` / `elicitation_dialog` waiting (needs = message), SessionEnd
-  done; Codex SessionStart idle, UserPromptSubmit running, PermissionRequest waiting ("等你批准：<tool>"),
+  done; Codex SessionStart idle, UserPromptSubmit running, PermissionRequest waiting ("Waiting for your approval: <tool>"),
   PostToolUse running, Stop idle, Interrupt idle, SessionEnd done. Verified 2026-12-20 from the installed binaries:
   Claude Code 2.1.336 builds hook inputs `{session_id, transcript_path, cwd, prompt_id?, permission_mode,
   hook_event_name, …}` (SessionStart `source, agent_type, model`; UserPromptSubmit `prompt`; Stop
@@ -291,9 +291,9 @@ and placement through hooks, and agents can see every board and claim work.
   `"record"` (Claude Desktop's own record) or `"inferred"`. `issue.state_source` = best of its live sessions.
 - Claims (`hub claim`, MCP claim_task / link_requirement): `issue` = `HUB-1` (current or older number) or an issue
   id; `requirement` = id, key or exact title (the task's space first); `new_requirement` = title (an existing one with
-  the same title is reused; else a pinned requirement "由 agent 新建"); `theme` = 大主题 stored on the requirement
+  the same title is reused; else a pinned requirement "created by an agent"); `theme` = broad theme stored on the requirement
   (`project.theme`, board and MCP). Board: after grouping, a claimed session moves into its claimed task, a claimed
-  requirement becomes its task's requirement (`membership {source: "agent", evidence: "由 agent 自己声明…", locked:
+  requirement becomes its task's requirement (`membership {source: "agent", evidence: "Declared by the agent…", locked:
   false}`); the user's manual locks and moves win. A requirement takes the space of its tasks, so one created by a
   claim lands in the claiming task's space. `issue.claims: [Claim]` (session, agent, issue_key, requirement, theme,
   text, state, updated_at, live, stale). A second live session claiming a held task gets 409 / exit 3 naming the
@@ -314,7 +314,7 @@ and placement through hooks, and agents can see every board and claim work.
   requirement?, text?, limit?}` (id HUB-1, title, column, agents, requirement, updated), `get_task {task}` (sessions
   with PRs / CI and the last progress steps, docs, claims), `whoami {session?}`, `claim_task {task, force?,
   session?}`, `release_task {session?}`, `set_status {text, state?, session?}`, `link_requirement {requirement? |
-  new_requirement?, theme?, session?}`, `list_unclaimed {space?, limit?}` (待办 without a live claim or session; a
+  new_requirement?, theme?, session?}`, `list_unclaimed {space?, limit?}` (To do without a live claim or session; a
   suggestion only — nothing is dispatched, `auto_pick` stays off). Reads use `GET /api/v2/board`, or a board built
   in-process when no hub answers; claim writes fall back to the store with the same rules.
 - Installer `hub agents install|uninstall [--claude] [--codex] [--dry-run] [--hub PATH] [--python PATH]`: Claude Code
@@ -328,18 +328,18 @@ and placement through hooks, and agents can see every board and claim work.
   session?}`, CLI `hub meta [--session ID | --task HUB-1] [--title T] [--category C] [--priority P] [--tags "a,b"]`,
   HTTP `POST /api/v2/claims/meta {session, task?, title?, category?, priority?, tags?}` (caller-gated like the claim routes) -> `{meta: {issue_id, issue_key, set, kept, title,
   category, priority, tags, note?}}`. Untitled tasks: `POST /api/v2/issues` accepts an empty title; the task shows
-  未命名 until the agent that takes it (claim, `list_unclaimed` pick, or a dispatched run) names it — the claim reply's
+  Untitled until the agent that takes it (claim, `list_unclaimed` pick, or a dispatched run) names it — the claim reply's
   `note`, the runner prompt and the hook note ask for `set_meta title` first. The agent may rename a title it set; a
   title the user typed (`issue.title_by = 'user'`, or any older manual title) is never replaced.
 - Requirement names are written by an agent, not copied from a conversation: a requirement the board groups from a
-  spawn tree starts with no name (`project.title` '', shown 未命名需求; its evidence names the root conversation).
+  spawn tree starts with no name (`project.title` '', shown Untitled requirement; its evidence names the root conversation).
   The agent working in it names it with `set_meta requirement_title` (CLI `hub meta --requirement-title`, HTTP
   `claims/meta {requirement_title}`); the hook note, the Stop nudge and the claim reply ask for it while it is missing.
   `link_requirement new_requirement=…` already names new ones. A name the user set (`project.title_by = 'user'`, or
   any older manual title) is never replaced. Ticket requirements keep their ticket key and title. A requirement an
   older build already titled keeps that title until someone names it (the snapshot never blanks a stored title). The task is `task` when given, else the session's claimed task, else the task it sat in
   at the last build. Categories: pm / design / data / backend / frontend / qa / ops / docs / research / bug /
-  refactor / security / misc (labels PM 设计 数据 后端 前端 测试 运维 文档 调研 修 bug 重构 安全 杂项; agent_hub/categories.py).
+  refactor / security / misc (labels PM, Design, Data, Backend, Frontend, QA, Ops, Docs, Research, Bug fix, Refactor, Security, Misc; agent_hub/categories.py).
   Tags are names: an existing tag is reused (case-insensitive), a new one is created; at most 6. A field the user set
   by hand (`issue.category_by` / `priority_by` / `tags_by` = user) is kept and listed in `kept`.
 - What is still missing (agent_hub.hierarchy.missing): requirement (no requirement), category (none chosen by the
@@ -348,8 +348,8 @@ and placement through hooks, and agents can see every board and claim work.
   asked (`has:<issue>:<project>|m:category,tags`), so filling a field in says nothing new and only a new gap is asked.
 - Stop nudge (Claude Code only): once per session (`#stop` in `told`), when the task still lacks any of requirement /
   category / priority / tags, the Stop hook answers `{"decision":"block","reason"}` with one short Chinese message
-  naming exactly those (link_requirement / set_meta, or `hub claim` / `hub meta`), ending "做完后最后一条消息仍是你给用户
-  的回答（原样重复），不要提这些". `stop_hook_active` prevents a loop. Codex gets the note only: its Stop output schema
+  naming exactly those (link_requirement / set_meta, or `hub claim` / `hub meta`), ending "When done, your last message is still your
+  answer to the user (repeat it as it was); do not mention these steps.". `stop_hook_active` prevents a loop. Codex gets the note only: its Stop output schema
   (Codex CLI 0.179.0, `stop.command.output`) does accept `decision: "block"` + `reason` and its input carries
   `stop_hook_active`, but this round keeps Codex on the note as briefed (see docs/design-h1.md, open question).
 

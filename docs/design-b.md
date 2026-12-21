@@ -8,48 +8,48 @@ B = A's restrained card + lanes per requirement (Jira "Group"). Applies to the d
 ## Measured values to hit (dark)
 page #1f1f21 · column #18191a radius 12 padding 10/6/6 gap 4 · card #242528 radius 8 padding 12, inner gap 8,
 shadow `0 1px 1px rgba(1,4,4,.5), 0 0 1px rgba(1,4,4,.5)` · card title 14/20 400 #cecfd2 · secondary 12/16 500 #a9abaf ·
-column head 12/16 500 #a9abaf "名称 N" · board title 20/24 650 #e6e7ea · avatar 24 (live = 8 px green dot bottom-right).
+column head 12/16 500 #a9abaf "Name N" · board title 20/24 650 #e6e7ea · avatar 24 (live = 8 px green dot bottom-right).
 Borders #2e2f32 / #3d3f43, muted #8c8f97, blue #579dff / selected bg #1c2b41 / selected text #85b8ff, yellow #f5cd47,
 green #4bce97. Light theme: not drawn; keep today's light values.
 
 ## Card (B, grouped)
 title · needs line (yellow, circle-! icon, 2 lines max) · meta row: type icon, meta text (repo, then `· #PR` when an open
-PR exists), spacer, avatar with live dot. No project chip (the lane says it), no context ring, no "在跑" text.
+PR exists), spacer, avatar with live dot. No project chip (the lane says it), no context ring, no "running" text.
 Ungrouped (A): same plus the project chip (only when it has a requirement) and a context ring + % in the meta row.
-Kept although not drawn (so nothing disappears): CI 失败 line, approvals, user tags, priority icon, key when set, PR CI dot.
-Moved to the panel only: 自动归入 / 已手动固定 / 状态为推断 tags, the running card's last step.
+Kept although not drawn (so nothing disappears): CI failed line, approvals, user tags, priority icon, key when set, PR CI dot.
+Moved to the panel only: Filed automatically / Pinned by hand / State inferred tags, the running card's last step.
 
 ## Card changes after Jira comparison
-- Bottom row like Jira: side icon in the type slot (16 px rounded square: 前端 browser on #579dff, 后端 server stack on
-  #4bce97, other repo folder on #8c8f97, none without a repo; title "前端 · h5"), task ID (`SPACE-seq`, else the ticket
+- Bottom row like Jira: side icon in the type slot (16 px rounded square: Frontend browser on #579dff, Backend server stack on
+  #4bce97, other repo folder on #8c8f97, none without a repo; title "Frontend · h5"), task ID (`SPACE-seq`, else the ticket
   key, else `#num`), sub-task badge `☰ done/total` on a parent, open `#PR` with its CI dot, spacer, [ungrouped: context
-  ring], priority always (unset = muted ＝, 优先级：未定), the handling agent (live workspace, else the latest) as its
+  ring], priority always (unset = a muted equals sign, "Priority: not set"), the handling agent (live workspace, else the latest) as its
   vendor logo (public/agents/claude.png, openai.png; initials Op / So / Ha / Cx / Ge … when there is none) with the
-  live dot; title "<model> · <source> · 对话「…」". No type icon on the board-v2 card.
+  live dot; title "<model> · <source> · conversation "…"". No type icon on the board-v2 card.
 - Requirement chip on every card with a requirement (grouped too): Jira-epic style with a ▾, a button that opens the
   requirement picker. A sub-task shows "↳ <parent ID> <parent title>" above it (opens the parent).
-- 分组 picker: 需求 / 子任务 / 不分组 (`?lanes=parent`): one lane per parent (header ID + title + "N 个子任务"), the rest
-  in 没有子任务.
+- Group by picker: Requirement / Subtask / None (`?lanes=parent`): one lane per parent (header ID + title + "N  subtasks"), the rest
+  in No subtasks.
 - Drag follows the pointer (pointer events, 4 px threshold, opaque clone, Esc cancels, auto-scroll near edges once the
   pointer is brought there); no toasts for drag or column moves.
 
 ## Lanes (B)
-Filter bar gains "分组：需求 ▾" (default on; picker: 需求 / 不分组). A shared column-head row, then one lane per
-requirement with cards in the filtered list, plus 未归类. Lane header: caret, colour square, name, "N 个任务",
-"· M 个等你处理" in yellow. Lanes fold; folded state remembered in this browser. Lane order: lanes with work waiting
+Filter bar gains "Group by: Requirement ▾" (default on; picker: Requirement / None). A shared column-head row, then one lane per
+requirement with cards in the filtered list, plus Unsorted. Lane header: caret, colour square, name, "N  tasks",
+"· M  need you" in yellow. Lanes fold; folded state remembered in this browser. Lane order: lanes with work waiting
 on the user first, then running, then most recent activity. Cells: column colour, radius 12, padding 6, min-height 40,
-cards top-aligned. Drag between columns works inside a lane. "显示更早完成的 N 个" per lane.
+cards top-aligned. Drag between columns works inside a lane. "Show N finished earlier" per lane.
 
 ## Chrome (B)
 View tabs get icons (board, list, PR, clock). Filter bar: filter box, agent avatars (O/S/C, click = filter by tier),
-仓库 ▾ (picker), 优先级 ▾, 标签 ▾, 分组：需求 ▾, right side 只看等我的. Sidebar: 全部需求 / 等我处理 (yellow count) /
-未归类, then 需求 list with colour squares; the 数据源 list and Agent 档位 block collapse into one footer line
-"● 数据源正常 · 详情" (red / yellow when a source fails; 详情 opens the details).
-Not drawn but kept: Worktree and 设置 nav, bell, chat, theme and app icons in the top bar, 显示已归档.
+Repo ▾ (picker), Priority ▾, Tags ▾, Group by: Requirement ▾, right side Only what waits on me. Sidebar: All requirements / Waiting on me (yellow count) /
+Unsorted, then Requirement list with colour squares; the Sources list and Agent profiles block collapse into one footer line
+"● Sources OK · details" (red / yellow when a source fails; Details opens the details).
+Not drawn but kept: Worktree and Settings nav, bell, chat, theme and app icons in the top bar, Show archived.
 
 ## Material 3 as the default, in today's colours
 `material3` is the default skin (`config/defaults.json` `ui.skin`,
-`<html data-skin>`, `DEFAULT_SKIN`); board-v2 stays in 设置 → 外观 and `?skin=board-v2`.
+`<html data-skin>`, `DEFAULT_SKIN`); board-v2 stays in Settings → Appearance and `?skin=board-v2`.
 - Colours: `packages/ui/scripts/generate-m3-tokens.mjs` reads the board-v2 palette from `board-v2.css` (dark and light)
   and maps it to the M3 roles: surface / background = page (#1f1f21), surface-container-low = columns and side sheets
   (#18191a), surface-container = cards (#242528), -high = hover (#2c2d31), outline #3d3f43, outline-variant #2e2f32,
@@ -62,17 +62,17 @@ Not drawn but kept: Worktree and 设置 nav, bell, chat, theme and app icons in 
   order with Material parts: Material Symbols for the needs / CI / parent / sub-task marks, an `md-assist-chip` (24 px,
   colour square, ▾) for the requirement picker, the same meta row (side icon, task ID, sub-tasks, #PR + CI dot,
   [ungrouped: context ring], priority, agent logo with live dot). The tier filter is the logo pills (M3 filter-chip
-  look), 仓库 / 优先级 / 标签 / 分组 are filter chips that open pickers, the sidebar has design B's entries plus the
-  extended FAB and the "● 数据源… · 详情" footer.
+  look), Repo / Priority / Tags / Group by are filter chips that open pickers, the sidebar has design B's entries plus the
+  extended FAB and the "● Sources… · details" footer.
 - First paint: see docs/frontend-next.md § Material Web loading.
 
 ## Sidebar S3 with the project switcher P2
-Picked: P2 (左上角项目切换器, canvas SpaceSwitcher.dc.html) and S3 (Splice 式侧栏, canvas SideS3.dc.html). Both skins,
-300 px, top to bottom: the switcher button (space square + name + ⇅; menu 全部项目 / `board.spaces` with yellow waiting
-and issue counts, the current one highlighted) with a 28 px ＋ = 新建任务; a search box that opens ⌘K; 看板 / 等我处理 /
-未归类 / 文档 / Worktree; "置顶需求 ＋" and up to 5 requirement cards of the current space (pinned, then the last 14
-days; title, done/total, the agents' logos joined by ›, state: 等你处理 (yellow) > open PR > 进行中 > last PR > 已完成,
-a 3 px green bar; "显示全部 N 个" shows every requirement of the space); 近 24 小时 (events, the data-source state that
-opens the sources / Agent 档位 popover, a 24-bar chart from `board.activity_24h`); "你 · 本机 · Agent Hub <version>" and
-⚙ 设置. The space is the `?space=` filter: board, list, PR, timeline, inbox and docs follow it, a view switch keeps it,
-and crumbs start with its name. The old Agent 档位 / health rows and design B's footer line are gone.
+Picked: P2 (project switcher at the top left, canvas SpaceSwitcher.dc.html) and S3 (Splice-style sidebar, canvas SideS3.dc.html). Both skins,
+300 px, top to bottom: the switcher button (space square + name + ⇅; menu All projects / `board.spaces` with yellow waiting
+and issue counts, the current one highlighted) with a 28 px + = New task; a search box that opens ⌘K; Board / Waiting on me /
+Unsorted / Docs / Worktree; "Pinned requirements +" and up to 5 requirement cards of the current space (pinned, then the last 14
+days; title, done/total, the agents' logos joined by ›, state: Needs you (yellow) > open PR > In progress > last PR > Done,
+a 3 px green bar; "Show all N" shows every requirement of the space); Last 24 hours (events, the data-source state that
+opens the sources / Agent profiles popover, a 24-bar chart from `board.activity_24h`); "you · this machine · Agent Hub <version>" and
+⚙ Settings. The space is the `?space=` filter: board, list, PR, timeline, inbox and docs follow it, a view switch keeps it,
+and crumbs start with its name. The old Agent profiles / health rows and design B's footer line are gone.

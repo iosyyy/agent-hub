@@ -16,7 +16,7 @@
   <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000.svg">
 </p>
 
-<p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
+<p align="center"><b>English</b> · <a href="README.zh-CN.md">Simplified Chinese</a></p>
 
 ![The board: tasks grouped into requirement lanes across five columns](.github/readme/board.png)
 
