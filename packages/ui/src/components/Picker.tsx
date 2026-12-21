@@ -4,6 +4,7 @@ import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useMemo
 
 import { cx } from '../lib/events';
 import { useSkin } from '../lib/skin';
+import { useUiText } from '../lib/text';
 
 export type PickerItem = {
   value: string;
@@ -49,8 +50,10 @@ const WIDTH = 300;
  * A pick-one / pick-many popover anchored to a button: the draft's `.pal.pop` (⌘K rows on a bell-like surface) in
  * board-v2, an M3 menu surface in material3. Same markup in both skins; keyboard: ↑ ↓ Enter, Esc closes.
  */
-export function Picker({ open, anchor, title, note, groups, onPick, onClose, search = true, placeholder = '筛选', extra, stayOpen, header }: PickerProps) {
+export function Picker({ open, anchor, title, note, groups, onPick, onClose, search = true, placeholder, extra, stayOpen, header }: PickerProps) {
   const m3 = useSkin() === 'material3';
+  const text = useUiText();
+  const ph = placeholder ?? text.filter;
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -146,8 +149,8 @@ export function Picker({ open, anchor, title, note, groups, onPick, onClose, sea
           ref={input}
           className="pop-q"
           value={q}
-          placeholder={placeholder}
-          aria-label={placeholder}
+          placeholder={ph}
+          aria-label={ph}
           autoComplete="off"
           onChange={(e) => {
             setQ(e.target.value);
@@ -185,7 +188,7 @@ export function Picker({ open, anchor, title, note, groups, onPick, onClose, sea
             </div>
           ))
         ) : (
-          <div className="gh">没有匹配的</div>
+          <div className="gh">{text.noMatches}</div>
         )}
       </div>
     </div>

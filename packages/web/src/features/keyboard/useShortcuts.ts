@@ -5,7 +5,10 @@ import { useEffect, useRef } from 'react';
 import { isTypingTarget, KEY_IDLE, type KeyAction, resolveKey } from '@/lib/keyboard';
 
 /** Feeds window keydown events through resolveKey and calls `onAction`. `modal()` says whether an overlay is open. */
-export function useShortcuts(onAction: (a: KeyAction, e: KeyboardEvent) => void, modal: () => boolean) {
+export function useShortcuts(
+  onAction: (a: KeyAction, e: KeyboardEvent) => void,
+  modal: () => boolean,
+) {
   const state = useRef(KEY_IDLE);
   const act = useRef(onAction);
   const isModal = useRef(modal);
@@ -36,5 +39,7 @@ export function useShortcuts(onAction: (a: KeyAction, e: KeyboardEvent) => void,
 
 /** Cards on the board or rows in the list, in DOM order. */
 export function focusables(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>('#main .card[data-issue], #main tr.lr[data-issue]')];
+  return [
+    ...document.querySelectorAll<HTMLElement>('#main .card[data-issue], #main tr.lr[data-issue]'),
+  ];
 }

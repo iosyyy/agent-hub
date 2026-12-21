@@ -3,6 +3,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
+import { t } from '@/i18n';
+
 import { wsKey } from '../changes/queries';
 import { Note, StateBadge } from '../workspace-tabs/bits';
 import { enc, errMsg, getJson } from '../workspace-tabs/http';
@@ -11,20 +13,27 @@ import type { ProcessInfo } from '../workspace-tabs/types';
 import { duration, useWorkspace } from '../workspace-tabs/workspace';
 
 export const PROC_LABEL: Record<string, string> = {
-  setup: '准备脚本',
+  get setup() {
+    return t('Setup script');
+  },
   agent: 'agent',
-  cleanup: '清理脚本',
-  dev: 'dev 服务器',
+  get cleanup() {
+    return t('Cleanup script');
+  },
+  get dev() {
+    return t('dev server');
+  },
 };
 const LIVE = new Set(['running', 'starting']);
 
 /** "退出 0 · 38 秒" / "在跑 · 20 分钟" / "排队中". */
 export function procMeta(p: ProcessInfo, now = Date.now() / 1000): string {
-  if (LIVE.has(p.state)) return `在跑 · ${duration(p.started_at, null, now) || '刚开始'}`;
+  if (LIVE.has(p.state))
+    return t('Running · {v0}', { v0: duration(p.started_at, null, now) || t('just started') });
   const bits = [];
-  if (p.exit !== null && p.exit !== undefined) bits.push(`退出 ${p.exit}`);
-  else if (p.state === 'stopped') bits.push('已停止');
-  else if (p.state === 'failed') bits.push('失败');
+  if (p.exit !== null && p.exit !== undefined) bits.push(t('Exited {exit}', { exit: p.exit }));
+  else if (p.state === 'stopped') bits.push(t('Stopped'));
+  else if (p.state === 'failed') bits.push(t('Failed'));
   const d = duration(p.started_at, p.ended_at, now);
   if (d) bits.push(d);
   return bits.join(' · ') || p.state;
@@ -62,13 +71,20 @@ export function ProcessesTab({ workspaceId: wid }: WorkspaceTabProps) {
     if (el && live) el.scrollTop = el.scrollHeight;
   }, [lines.length, live]);
 
-  if (!rid) return <Note>只有 Agent Hub 派发的执行有进程列表。</Note>;
-  if (list.isLoading) return <Note>正在读进程…</Note>;
-  if (list.error) return <Note error>读不到进程：{errMsg(list.error)}</Note>;
-  if (!procs.length) return <Note>这次运行还没有进程（可能还在排队）。</Note>;
+  if (!rid) return <Note>{t('Only runs dispatched by Agent Hub have a process list.')}</Note>;
+  if (list.isLoading) return <Note>{t('Reading processes…')}</Note>;
+  if (list.error)
+    return (
+      <Note error>
+        {t('Cannot read processes: ')}
+        {errMsg(list.error)}
+      </Note>
+    );
+  if (!procs.length)
+    return <Note>{t('This run has no process yet (it may still be queued).')}</Note>;
   return (
     <div className="procs">
-      <div className="plist" role="listbox" aria-label="进程">
+      <div className="plist" role="listbox" aria-label={t('Processes')}>
         {procs.map((p) => (
           <button
             key={p.id}
@@ -94,18 +110,18 @@ export function ProcessesTab({ workspaceId: wid }: WorkspaceTabProps) {
             <StateBadge state={sel.state} />
             <span className="grow" />
             <span className="why">
-              {live ? '在跑时每 3 秒刷新' : '已结束'}
-              {sel.kind === 'agent' ? ' · 只显示摘要，不含工具原始输出' : ''}
+              {live ? t('Refreshes every 3 seconds while running') : t('Finished')}
+              {sel.kind === 'agent' ? t(' · summary only, no raw tool output') : ''}
             </span>
           </div>
           <pre ref={pre}>
             {log.isLoading
-              ? '正在读日志…'
+              ? t('Reading the log…')
               : log.error
-                ? `读不到日志：${errMsg(log.error)}`
+                ? t('Cannot read the log: {v0}', { v0: errMsg(log.error) })
                 : lines.length
                   ? lines.join('\n')
-                  : '（还没有输出）'}
+                  : t('(no output yet)')}
           </pre>
         </div>
       ) : null}

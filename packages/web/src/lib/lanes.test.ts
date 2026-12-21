@@ -1,6 +1,14 @@
 import { fixtureBoard } from './api';
 import { EMPTY_FILTERS, filterIssues } from './board';
-import { buildLanes, buildParentLanes, INBOX_COLOR, INBOX_LANE, NO_PARENT_LANE, parseFolded, toggleFolded } from './lanes';
+import {
+  buildLanes,
+  buildParentLanes,
+  INBOX_COLOR,
+  INBOX_LANE,
+  NO_PARENT_LANE,
+  parseFolded,
+  toggleFolded,
+} from './lanes';
 
 const b = fixtureBoard();
 const live = filterIssues(b, b.issues, EMPTY_FILTERS);
@@ -8,7 +16,9 @@ const live = filterIssues(b, b.issues, EMPTY_FILTERS);
 describe('board lanes (design B)', () => {
   it('one lane per requirement with cards in the filtered list, plus 未归类', () => {
     const lanes = buildLanes(b, live);
-    expect(lanes.map((l) => l.key).sort()).toEqual(['inbox', 'p_ACME-1924', 'p_ACME-1949', 'p_SHOP-033', 'p_agent-hub'].sort());
+    expect(lanes.map((l) => l.key).sort()).toEqual(
+      ['inbox', 'p_ACME-1924', 'p_ACME-1949', 'p_SHOP-033', 'p_agent-hub'].sort(),
+    );
     expect(lanes.reduce((n, l) => n + l.issues.length, 0)).toBe(live.length);
     const inbox = lanes.find((l) => l.key === INBOX_LANE)!;
     expect(inbox).toMatchObject({ label: '未归类', color: INBOX_COLOR, waiting: 1 });
@@ -21,7 +31,11 @@ describe('board lanes (design B)', () => {
     const keys = buildLanes(b, live).map((l) => l.key);
     expect(keys.at(-1)).toBe('inbox');
     const calm = live.filter((i) => i.column !== 'attention' && !i.ci_red);
-    expect(buildLanes(b, calm).map((l) => l.key).filter((k) => k !== 'inbox')).toEqual(keys.filter((k) => k !== 'inbox'));
+    expect(
+      buildLanes(b, calm)
+        .map((l) => l.key)
+        .filter((k) => k !== 'inbox'),
+    ).toEqual(keys.filter((k) => k !== 'inbox'));
   });
 
   it('only lanes with cards: a filter that keeps one requirement shows one lane', () => {
@@ -75,11 +89,33 @@ describe('lanes per parent task (Jira "Group: Subtask")', () => {
 describe('fixed lane order', () => {
   it('sorts by requirement ID (HUB-R2 before HUB-R10) and ignores activity', async () => {
     const { buildLanes } = await import('./lanes');
-    const proj = (id: string, title: string, rid: string) => ({ id, title, rid, key: '', color: '', pinned: false, archived: false });
-    const iss = (id: string, pid: string, last: number, column = 'running') => ({ id, project_id: pid, column, last_at: last, workspaces: [] });
-    const b = { projects: [proj('p1', 'Z', 'HUB-R10'), proj('p2', 'A', 'HUB-R2')], issues: [] } as never;
-    const one = buildLanes(b, [iss('i1', 'p1', 100, 'attention'), iss('i2', 'p2', 50)] as never).map((l) => l.key);
-    const two = buildLanes(b, [iss('i1', 'p1', 50), iss('i2', 'p2', 100, 'done')] as never).map((l) => l.key);
+    const proj = (id: string, title: string, rid: string) => ({
+      id,
+      title,
+      rid,
+      key: '',
+      color: '',
+      pinned: false,
+      archived: false,
+    });
+    const iss = (id: string, pid: string, last: number, column = 'running') => ({
+      id,
+      project_id: pid,
+      column,
+      last_at: last,
+      workspaces: [],
+    });
+    const b = {
+      projects: [proj('p1', 'Z', 'HUB-R10'), proj('p2', 'A', 'HUB-R2')],
+      issues: [],
+    } as never;
+    const one = buildLanes(b, [
+      iss('i1', 'p1', 100, 'attention'),
+      iss('i2', 'p2', 50),
+    ] as never).map((l) => l.key);
+    const two = buildLanes(b, [iss('i1', 'p1', 50), iss('i2', 'p2', 100, 'done')] as never).map(
+      (l) => l.key,
+    );
     expect(one).toEqual(['p2', 'p1']);
     expect(two).toEqual(['p2', 'p1']);
   });

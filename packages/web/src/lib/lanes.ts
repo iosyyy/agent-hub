@@ -2,6 +2,8 @@
 // Pure helpers, unit tested; the fold state lives in features/board/lane-fold.ts.
 import type { Board, Issue, Project } from '@shared/types';
 
+import { t } from '@/i18n';
+
 import { isLive, needsMe, projectById, projectName, taskId } from './board';
 
 export const INBOX_LANE = 'inbox';
@@ -37,10 +39,16 @@ export function laneOrder(x: Lane, y: Lane): number {
   const last = (l: Lane) => Number(l.key === INBOX_LANE || l.key === NO_PARENT_LANE);
   const id = (l: Lane) => {
     const r = (l.project?.rid || (l.parent ? taskId(l.parent) : '') || '').match(/^(.*?)(\d+)$/);
-    return r ? [r[1]!, Number(r[2])] as const : null;
+    return r ? ([r[1]!, Number(r[2])] as const) : null;
   };
-  const a = id(x), b = id(y);
-  return last(x) - last(y) || Number(!a) - Number(!b) || (a && b ? a[0].localeCompare(b[0]) || a[1] - b[1] : 0) || x.key.localeCompare(y.key);
+  const a = id(x),
+    b = id(y);
+  return (
+    last(x) - last(y) ||
+    Number(!a) - Number(!b) ||
+    (a && b ? a[0].localeCompare(b[0]) || a[1] - b[1] : 0) ||
+    x.key.localeCompare(y.key)
+  );
 }
 
 export function buildLanes(b: Board | undefined, list: Issue[]): Lane[] {
@@ -56,18 +64,15 @@ export function buildLanes(b: Board | undefined, list: Issue[]): Lane[] {
       return {
         key,
         project: p,
-        label: p ? projectName(p) : '未归类',
+        label: p ? projectName(p) : t('Unsorted'),
         color: p ? p.color || INBOX_COLOR : INBOX_COLOR,
         issues,
         waiting: issues.filter(needsMe).length,
         running: issues.some((i) => i.column === 'running' || isLive(i)),
-        lastAt: issues.reduce((t, i) => Math.max(t, i.last_at || 0), 0),
+        lastAt: issues.reduce((tv, i) => Math.max(tv, i.last_at || 0), 0),
       };
     })
-    .sort(
-      (x, y) =>
-        laneOrder(x, y),
-    );
+    .sort((x, y) => laneOrder(x, y));
 }
 
 /** Lane key of 没有子任务 when lanes are per parent task. */
@@ -89,22 +94,29 @@ export function buildParentLanes(b: Board | undefined, list: Issue[]): Lane[] {
     label,
     color,
     issues,
-    unit: key === NO_PARENT_LANE ? '个任务' : '个子任务',
+    unit: key === NO_PARENT_LANE ? t(' tasks') : t(' subtasks'),
     waiting: issues.filter(needsMe).length,
     running: issues.some((i) => i.column === 'running' || isLive(i)),
-    lastAt: issues.reduce((t, i) => Math.max(t, i.last_at || 0), 0),
+    lastAt: issues.reduce((tv, i) => Math.max(tv, i.last_at || 0), 0),
   });
   const lanes = [...kids.entries()]
     .map(([id, issues]) => {
       const p = onBoard.get(id)!;
       const proj = projectById(b, p.project_id);
-      return { ...lane(`parent:${id}`, [taskId(p), p.title].filter(Boolean).join(' '), proj?.color || INBOX_COLOR, issues), parent: p };
+      return {
+        ...lane(
+          `parent:${id}`,
+          [taskId(p), p.title].filter(Boolean).join(' '),
+          proj?.color || INBOX_COLOR,
+          issues,
+        ),
+        parent: p,
+      };
     })
-    .sort(
-      (x, y) =>
-        laneOrder(x, y),
-    );
-  return rest.length ? [...lanes, lane(NO_PARENT_LANE, '没有子任务', INBOX_COLOR, rest)] : lanes;
+    .sort((x, y) => laneOrder(x, y));
+  return rest.length
+    ? [...lanes, lane(NO_PARENT_LANE, t('No subtasks'), INBOX_COLOR, rest)]
+    : lanes;
 }
 
 /** Lane keys from storage (JSON array of strings); anything else reads as "nothing folded". */
@@ -127,7 +139,10 @@ export function toggleFolded(raw: string | null, key: string): string {
 
 /** Lanes in the order the user dragged them (saved keys first, in that order), the rest after them in the fixed
  *  order they came in. 未归类 / 没有子任务 stay last unless the user moved them. */
-export function applyLaneOrder<T extends { key: string }>(lanes: T[], saved: readonly string[]): T[] {
+export function applyLaneOrder<T extends { key: string }>(
+  lanes: T[],
+  saved: readonly string[],
+): T[] {
   if (!saved.length) return lanes;
   const at = new Map(saved.map((k, n) => [k, n]));
   return lanes

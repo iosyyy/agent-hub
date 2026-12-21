@@ -4,12 +4,41 @@ import { fixtureBoard } from './api';
 import { agentLabel, agentMark, handlingWorkspace, repoSide, subtaskCount, taskId } from './board';
 
 const b = fixtureBoard();
-const ws = (x: Partial<Workspace>): Workspace => ({ id: 'w', source: 'desktop', native_id: 'n', model: '', state: 'idle', live: false, branch: '', worktree: '', open_url: '', progress: null, prs: [], report: '', last_at: 0, ...x });
+const ws = (x: Partial<Workspace>): Workspace => ({
+  id: 'w',
+  source: 'desktop',
+  native_id: 'n',
+  model: '',
+  state: 'idle',
+  live: false,
+  branch: '',
+  worktree: '',
+  open_url: '',
+  progress: null,
+  prs: [],
+  report: '',
+  last_at: 0,
+  ...x,
+});
 
 describe('card meta row (Jira-like)', () => {
   it('side from the repo: 前端 / 后端 by name or name part, else the repo, nothing without one', () => {
-    for (const r of ['h5', 'web', 'front', 'ui', 'app', 'next', 'acme/acme-h5', 'admin-web']) expect(repoSide(r)?.kind).toBe('front');
-    for (const r of ['backend', 'server', 'api', 'data', 'java', 'service', 'worker', 'signer', 'dwh', 'acme-data', 'acme/acme-backend', 'pay-service'])
+    for (const r of ['h5', 'web', 'front', 'ui', 'app', 'next', 'acme/acme-h5', 'admin-web'])
+      expect(repoSide(r)?.kind).toBe('front');
+    for (const r of [
+      'backend',
+      'server',
+      'api',
+      'data',
+      'java',
+      'service',
+      'worker',
+      'signer',
+      'dwh',
+      'acme-data',
+      'acme/acme-backend',
+      'pay-service',
+    ])
       expect(repoSide(r)?.kind).toBe('back');
     expect(repoSide('h5')?.label).toBe('前端 · h5');
     expect(repoSide('acme/acme-backend')?.label).toBe('后端 · backend');
@@ -38,21 +67,49 @@ describe('card meta row (Jira-like)', () => {
 
   it('agent mark, vendor and label', () => {
     expect(agentMark('Opus 5.5')).toEqual({ mark: 'Op', color: '#e2825f', vendor: 'claude' });
-    expect(agentMark('claude-sonnet-5-5')).toMatchObject({ mark: 'So', color: '#b8acf6', vendor: 'claude' });
+    expect(agentMark('claude-sonnet-5-5')).toMatchObject({
+      mark: 'So',
+      color: '#b8acf6',
+      vendor: 'claude',
+    });
     expect(agentMark('Haiku 5.5')).toMatchObject({ mark: 'Ha', color: '#4bce97' });
-    expect(agentMark('Codex gpt-6.3')).toMatchObject({ mark: 'Cx', color: '#dcdfe4', vendor: 'openai' });
-    expect(agentMark('gemini-3-pro')).toMatchObject({ mark: 'Ge', color: '#85b8ff', vendor: 'gemini' });
+    expect(agentMark('Codex gpt-6.3')).toMatchObject({
+      mark: 'Cx',
+      color: '#dcdfe4',
+      vendor: 'openai',
+    });
+    expect(agentMark('gemini-3-pro')).toMatchObject({
+      mark: 'Ge',
+      color: '#85b8ff',
+      vendor: 'gemini',
+    });
     expect(agentMark('Qwen 3')).toEqual({ mark: 'Qw', color: '#a9abaf', vendor: null });
     expect(agentMark('')).toBeNull();
-    expect(agentLabel(ws({ model: 'Opus 5.5', source: 'desktop', title: '看板卡片' }))).toBe('Opus 5.5 · Desktop · 对话「看板卡片」');
-    expect(agentLabel(ws({ model: 'Sonnet 5.5', source: 'claude-cli' }))).toBe('Sonnet 5.5 · 命令行');
-    expect(agentLabel(ws({ model: 'Codex gpt-6.3', source: 'codex' }))).toBe('Codex gpt-6.3 · Codex');
+    expect(agentLabel(ws({ model: 'Opus 5.5', source: 'desktop', title: '看板卡片' }))).toBe(
+      'Opus 5.5 · Desktop · 对话「看板卡片」',
+    );
+    expect(agentLabel(ws({ model: 'Sonnet 5.5', source: 'claude-cli' }))).toBe(
+      'Sonnet 5.5 · 命令行',
+    );
+    expect(agentLabel(ws({ model: 'Codex gpt-6.3', source: 'codex' }))).toBe(
+      'Codex gpt-6.3 · Codex',
+    );
     expect(agentLabel(ws({ model: 'Opus 5.5', source: 'hub-run' }))).toBe('Opus 5.5 · 派发');
     expect(agentLabel(ws({ model: 'Opus 5.5', source: 'chat' }))).toBe('Opus 5.5 · 看板聊天');
   });
 
   it('sub-task count: done / total over the children on the board', () => {
-    expect(subtaskCount(b, b.issues.find((i) => i.id === 'i_hub12')!)).toEqual({ done: 2, total: 2 });
-    expect(subtaskCount(b, b.issues.find((i) => i.id === 'i_hub14')!)).toEqual({ done: 0, total: 0 });
+    expect(
+      subtaskCount(
+        b,
+        b.issues.find((i) => i.id === 'i_hub12')!,
+      ),
+    ).toEqual({ done: 2, total: 2 });
+    expect(
+      subtaskCount(
+        b,
+        b.issues.find((i) => i.id === 'i_hub14')!,
+      ),
+    ).toEqual({ done: 0, total: 0 });
   });
 });

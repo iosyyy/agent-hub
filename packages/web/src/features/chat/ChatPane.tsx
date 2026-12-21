@@ -1,26 +1,13 @@
 'use client';
 
-import {
-  Button,
-  cx,
-  Icon,
-  IconButton,
-  Select,
-  TextField,
-  useSkin,
-  useToast,
-} from '@agent-hub/ui';
+import { Button, cx, Icon, IconButton, Select, TextField, useSkin, useToast } from '@agent-hub/ui';
 import type { Workspace } from '@shared/types';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { AgentBadge } from '@/components/AgentLogo';
 import { blockedText, budgetPlaceholder, parseBudget } from '@/features/issues/run-fields';
+import { t } from '@/i18n';
 import { AV, profileLetter } from '@/lib/board';
 import { useBoard } from '@/lib/queries';
 
@@ -60,7 +47,11 @@ const TOOL_ICON: Record<string, string> = {
   WebFetch: 'public',
   WebSearch: 'public',
 };
-export const MODE_LABEL: Record<string, string> = { approve: 'approve（逐个批准）' };
+export const MODE_LABEL: Record<string, string> = {
+  get approve() {
+    return t('approve (one by one)');
+  },
+};
 
 type Source = 'fork' | 'new';
 
@@ -78,14 +69,21 @@ export function resumable(
       ? {
           session: w.native_id,
           executor: 'claude',
-          label: w.source === 'desktop' ? 'Desktop 对话' : 'Claude Code CLI 对话',
+          label:
+            w.source === 'desktop' ? t('Desktop conversation') : t('Claude Code CLI conversation'),
         }
       : null;
   }
   if (w.source === 'codex')
-    return w.native_id ? { session: w.native_id, executor: 'codex', label: 'Codex 对话' } : null;
+    return w.native_id
+      ? { session: w.native_id, executor: 'codex', label: t('Codex conversation') }
+      : null;
   if (w.source === 'hub-run' && w.run?.session_id && !/^gpt|codex/i.test(w.run.model || '')) {
-    return { session: w.run.session_id, executor: 'claude', label: 'Agent Hub 派发的对话' };
+    return {
+      session: w.run.session_id,
+      executor: 'claude',
+      label: t('Conversation dispatched by Agent Hub'),
+    };
   }
   return null;
 }
@@ -100,7 +98,7 @@ export function ToolCall({ it }: { it: Extract<ChatItem, { kind: 'tool' }> }) {
         <span className="s">{it.input}</span>
         {m3 ? <Icon name="expand_more" /> : <span className="chev">▾</span>}
       </summary>
-      <pre>{it.result === undefined ? '（还没有结果）' : it.result || '（没有输出）'}</pre>
+      <pre>{it.result === undefined ? t('(no result yet)') : it.result || t('(no output)')}</pre>
     </details>
   );
 }
@@ -114,7 +112,11 @@ export function ApprovalBlock({ a, onDone }: { a: ApprovalRow; onDone: () => voi
     try {
       await decideApproval(a.id, decision, remember);
       toast.show(
-        decision === 'allow' ? (remember ? `这次对话里 ${a.tool} 都允许` : '已允许') : '已拒绝',
+        decision === 'allow'
+          ? remember
+            ? t('{tool} is allowed for the rest of this conversation', { tool: a.tool })
+            : t('Allowed')
+          : t('Denied'),
         'ok',
       );
       onDone();
@@ -125,22 +127,29 @@ export function ApprovalBlock({ a, onDone }: { a: ApprovalRow; onDone: () => voi
     }
   };
   return (
-    <div className="approve" role="group" aria-label={`等你批准：${a.tool}`}>
-      <b>等你批准：{a.tool}</b>
+    <div
+      className="approve"
+      role="group"
+      aria-label={t('Waiting for your approval: {tool}', { tool: a.tool })}
+    >
+      <b>
+        {t('Waiting for your approval: ')}
+        {a.tool}
+      </b>
       <span className="mono">{a.input_summary || a.summary}</span>
       <div className="btnrow" style={{ margin: 0 }}>
         <Button variant={m3 ? 'tonal' : 'primary'} onClick={() => decide('allow')} disabled={busy}>
-          允许
+          {t('Allow')}
         </Button>
         <Button onClick={() => decide('deny')} disabled={busy}>
-          拒绝
+          {t('Deny')}
         </Button>
         <Button
           variant={m3 ? 'text' : 'secondary'}
           onClick={() => decide('allow', true)}
           disabled={busy}
         >
-          这次对话都允许
+          {t('Allow for this conversation')}
         </Button>
       </div>
     </div>
@@ -157,7 +166,7 @@ export function Items({ items }: { items: ChatItem[] }) {
               {it.text}
               {(it.images ?? []).map((u) => (
                 // eslint-disable-next-line @next/next/no-img-element -- local upload, served by the hub
-                <img key={u} src={u} alt="附图" />
+                <img key={u} src={u} alt={t('Attached images')} />
               ))}
             </div>
           );
@@ -184,9 +193,15 @@ export function Items({ items }: { items: ChatItem[] }) {
             </div>
           );
         }
-        const bits = [it.interrupted ? '这一轮被停下' : it.isError ? '这一轮出错了' : '这一轮完成'];
-        if (it.cost !== null) bits.push(`花了 ${money(it.cost)}`);
-        if (it.duration !== null) bits.push(`${it.duration.toFixed(1)} 秒`);
+        const bits = [
+          it.interrupted
+            ? t('This turn was stopped')
+            : it.isError
+              ? t('This turn failed')
+              : t('This turn finished'),
+        ];
+        if (it.cost !== null) bits.push(t('Cost {v0}', { v0: money(it.cost) }));
+        if (it.duration !== null) bits.push(t('{v0} s', { v0: it.duration.toFixed(1) }));
         return (
           <div className="result" key={n}>
             {bits.join(' · ')}
@@ -292,7 +307,11 @@ export function ChatPane({
     return (caps?.profiles ?? [])
       .map((p) => ({
         name: p.name,
-        label: label(p.name, p.label) + (p.blocked ? `（暂不可用：${blockedText(p.blocked.reason)}）` : ''),
+        label:
+          label(p.name, p.label) +
+          (p.blocked
+            ? t(' (unavailable for now: {v0})', { v0: blockedText(p.blocked.reason) })
+            : ''),
         executor: execOf(p.name),
         blocked: !!p.blocked,
       }))
@@ -362,7 +381,7 @@ export function ChatPane({
     const body = text.trim();
     if (!body || sending) return;
     if (budgetBad) {
-      toast.show('预算要填大于 0 的数字（美元），或者留空 = 不限', 'error');
+      toast.show(t('The budget must be a number above 0 (dollars), or empty = no cap'), 'error');
       return;
     }
     setSending(true);
@@ -444,10 +463,10 @@ export function ChatPane({
     (workspace
       ? issue?.title && !fresh
         ? issue.title
-        : `${fresh ? '新对话 · ' : ''}${wsName(workspace)}`
+        : `${fresh ? t('New chat · ') : ''}${wsName(workspace)}`
       : fresh
-        ? '新对话'
-        : '对话');
+        ? t('New chat')
+        : t('Conversation'));
   const sub = [
     EXECUTOR_LABEL[chat?.executor || executor] ?? (chat?.executor || executor),
     shortDir(dir),
@@ -478,45 +497,64 @@ export function ChatPane({
   const typing = running && !(lastItem && lastItem.kind === 'assistant' && lastItem.streaming);
 
   return (
-    <aside className={cx('chat', inline && 'inline')} aria-label="聊天栏">
+    <aside className={cx('chat', inline && 'inline')} aria-label={t('Chat pane')}>
       <div className="ch">
-        <AgentBadge name={`${pname || ''} ${chat?.executor || executor || ''}`} letter={letter} color={AV[letter] ?? '#9fadbc'} />
+        <AgentBadge
+          name={`${pname || ''} ${chat?.executor || executor || ''}`}
+          letter={letter}
+          color={AV[letter] ?? '#9fadbc'}
+        />
         <div className="tt">
           <b>{title}</b>
           <span>{sub}</span>
         </div>
         <span className="grow" />
         {onClose || chatId ? (
-          <IconButton icon="close" glyph="✕" label={chatId ? '关闭对话' : '关闭'} onClick={close} />
+          <IconButton
+            icon="close"
+            glyph="✕"
+            label={chatId ? t('Close the chat') : t('Close')}
+            onClick={close}
+          />
         ) : null}
       </div>
       <div className="cfg">
         {/* model / permission / budget are choices for a new conversation only */}
         {fresh ? (
           <>
-            <Select label="模型" value={profile} onChange={setProfile} options={profileOptions} />
-            <Select label="权限" value={mode} onChange={setMode} options={modeOptions} />
+            <Select
+              label={t('Model')}
+              value={profile}
+              onChange={setProfile}
+              options={profileOptions}
+            />
+            <Select
+              label={t('Permissions')}
+              value={mode}
+              onChange={setMode}
+              options={modeOptions}
+            />
           </>
         ) : null}
         {fresh ? (
           <TextField
             value={budget}
             onChange={setBudget}
-            label={m3 ? '预算' : '预算 $'}
+            label={m3 ? t('Budget') : t('Budget $')}
             prefix={m3 ? '$' : undefined}
             className={m3 ? 'budget' : undefined}
             placeholder={budgetPlaceholder(caps?.default_budget_usd)}
-            ariaLabel="预算（美元）"
+            ariaLabel={t('Budget (dollars)')}
           />
         ) : null}
         <span
           className={over ? 'cost over' : 'cost'}
-          title="这次对话已经花的钱 / 每个进程的预算上限"
+          title={t('Spent in this conversation / budget cap per process')}
         >
           {fresh
             ? typeof lim === 'number' && lim > 0
-              ? `上限 ${money(lim)}`
-              : '不限'
+              ? t('cap {v0}', { v0: money(lim) })
+              : t('no cap')
             : costLine(cost, lim)}
         </span>
       </div>
@@ -526,30 +564,41 @@ export function ChatPane({
             <div className="hint">
               {src ? (
                 <>
-                  接着这个{src.label}聊会<b>复制一份</b>
-                  （--fork-session），原对话不会被写入；或者在这个目录新开一个对话。
+                  {t('To continue this ')}
+                  {src.label}
+                  {t(' chat, ')}
+                  <b>{t('a copy is made')}</b>
+                  {t(
+                    ' (--fork-session) and the original is not written to; or start a new chat in this directory.',
+                  )}
                 </>
               ) : needRepo ? (
-                '选一个仓库，在它的目录里新开一个对话。对话存在 Claude Code / Codex 自己的记录里，也能用 claude --resume 打开。'
+                t(
+                  "Pick a repo to start a new chat in its directory. Chats are kept in Claude Code / Codex's own records and also open with claude --resume.",
+                )
               ) : (
-                '在这个工作区的目录里新开一个对话。对话存在 Claude Code / Codex 自己的记录里，也能用 claude --resume 打开。'
+                t(
+                  "Start a new chat in this workspace's directory. Chats are kept in Claude Code / Codex's own records and also open with claude --resume.",
+                )
               )}
             </div>
             {needRepo ? (
               repos.length ? (
                 <SourcePick
-                  label="在哪个仓库"
+                  label={t('Which repo')}
                   value={repo}
                   onChange={setRepo}
                   options={repos.map((r) => ({
                     id: r.short,
-                    label: `在 ${r.name} 新开对话`,
+                    label: t('New chat in {name}', { name: r.name }),
                     sub: `${r.side} · ${shortDir(r.path || '')}`,
                   }))}
                 />
               ) : (
                 <div className="msg err" role="alert">
-                  还没有配置本机路径的仓库，没法新开对话；在设置页的仓库里填上路径。
+                  {t(
+                    'No repo has a local path yet, so no new chat can be started; fill in the path under Repos in Settings.',
+                  )}
                 </div>
               )
             ) : null}
@@ -560,10 +609,16 @@ export function ChatPane({
                 options={[
                   {
                     id: 'fork',
-                    label: `接着「${workspace?.title || issue?.title || wsName(workspace!)}」聊（复制一份）`,
+                    label: t('Continue "{v0}" (as a copy)', {
+                      v0: workspace?.title || issue?.title || wsName(workspace!),
+                    }),
                     sub: `${src.label} · ${workspace?.model || ''}`.replace(/ · $/, ''),
                   },
-                  { id: 'new', label: '在这个目录新开对话', sub: shortDir(dir) || '工作区目录' },
+                  {
+                    id: 'new',
+                    label: t('New chat in this directory'),
+                    sub: shortDir(dir) || t('Workspace directory'),
+                  },
                 ]}
               />
             ) : null}
@@ -571,22 +626,26 @@ export function ChatPane({
               <div className="btnrow" style={{ margin: 0 }}>
                 {(prev.data ?? []).slice(0, 4).map((c) => (
                   <Button key={c.id} variant="text" onClick={() => onOpenChat?.(c.id)}>
-                    继续：{c.title || shortDir(c.dir)}（{c.turns ?? 0} 轮）
+                    {t('Continue: ')}
+                    {c.title || shortDir(c.dir)}
+                    {t(' (')}
+                    {c.turns ?? 0} {t(' turns)')}
                   </Button>
                 ))}
               </div>
             ) : null}
           </div>
         ) : detail.isLoading ? (
-          <div className="msg sys">正在读对话记录…</div>
+          <div className="msg sys">{t('Reading the conversation…')}</div>
         ) : detail.error ? (
           <div className="msg err" role="alert">
-            读不到这个对话：{errMsg(detail.error)}
+            {t('Cannot read this conversation: ')}
+            {errMsg(detail.error)}
           </div>
         ) : (
           <>
             {view && !view.items.length ? (
-              <div className="msg sys">还没有消息。说第一句话吧。</div>
+              <div className="msg sys">{t('No messages yet. Say the first thing.')}</div>
             ) : null}
             <Items items={view?.items ?? []} />
             {mine.map((a) => (
@@ -606,12 +665,16 @@ export function ChatPane({
                 ) : (
                   <i />
                 )}
-                正在写…
+                {t('Writing…')}
               </div>
             ) : null}
-            {status === 'reconnecting' ? <div className="msg sys">连接断了，正在重连…</div> : null}
+            {status === 'reconnecting' ? (
+              <div className="msg sys">{t('Connection lost; reconnecting…')}</div>
+            ) : null}
             {view?.state === 'closed' ? (
-              <div className="msg sys">对话已关闭；再发一条会用 --resume 重新打开。</div>
+              <div className="msg sys">
+                {t('The conversation is closed; sending another message reopens it with --resume.')}
+              </div>
             ) : null}
           </>
         )}
@@ -620,12 +683,16 @@ export function ChatPane({
         c={comp}
         onSend={() => void send()}
         canSend={!sending && !running && !!text.trim() && !(needRepo && !repo)}
-        sendLabel={fresh ? '开始对话' : '发送'}
-        placeholder={fresh ? '第一句话…（⌘↵ 发送，可粘贴图片）' : '接着说…（⌘↵ 发送，可粘贴图片）'}
+        sendLabel={fresh ? t('Start chat') : t('Send')}
+        placeholder={
+          fresh
+            ? t('First message… (⌘↵ to send, images can be pasted)')
+            : t('Continue… (⌘↵ to send, images can be pasted)')
+        }
         extra={
           running ? (
             <Button icon="stop" onClick={stop}>
-              停止
+              {t('Stop')}
             </Button>
           ) : null
         }
@@ -638,7 +705,7 @@ function SourcePick<T extends string>({
   value,
   onChange,
   options,
-  label = '怎么开始',
+  label = t('How to start'),
 }: {
   value: T;
   onChange: (v: T) => void;

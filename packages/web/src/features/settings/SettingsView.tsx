@@ -10,7 +10,6 @@ import {
   Switch,
   TextField,
   type Theme,
-  THEME_LABEL,
   useSkin,
   useSkinState,
   useTheme,
@@ -23,6 +22,8 @@ import { useState } from 'react';
 
 import { AgentBadge } from '@/components/AgentLogo';
 import { agoText, blockedText } from '@/features/issues/run-fields';
+import { getLang, type Lang, LANG_NAMES, LANGS, setLang, t, useLang } from '@/i18n';
+import { themeLabel } from '@/i18n/labels';
 import { AV, colLabel, COLS, profileLetter } from '@/lib/board';
 import { useBoard } from '@/lib/queries';
 
@@ -53,8 +54,17 @@ import {
 type TagRow = { id: string; name: string; color: string; count: number };
 
 const SKIN_TEXT: Record<Skin, [string, string]> = {
-  'board-v2': ['board-v2', '你选定的 Jira 风格稿 design/board-v2.html'],
-  material3: ['Material 3（默认）', 'Google Material Design 3，Material Web 2.5.0 组件，颜色沿用现有看板'],
+  get 'board-v2'(): [string, string] {
+    return ['board-v2', t('The Jira-style draft you picked, design/board-v2.html')];
+  },
+  get material3(): [string, string] {
+    return [
+      t('Material 3 (default)'),
+      t(
+        "Google Material Design 3 with Material Web 2.5.0 components, in the board's existing colours",
+      ),
+    ];
+  },
 };
 const THEME_ICON: Record<Theme, string> = {
   system: 'brightness_auto',
@@ -91,7 +101,10 @@ function Appearance() {
       patch<{ ok: true; settings: SettingsData }>('/api/v2/settings', { ui: { skin: next } }),
     onSuccess: (r, next) => {
       if (r?.settings) qc.setQueryData(['settings'], r.settings);
-      toast.show(`界面已换成 ${SKIN_TEXT[next][0].replace('（默认）', '')}`, 'ok');
+      toast.show(
+        t('Skin changed to {v0}', { v0: SKIN_TEXT[next][0].replace(t(' (default)'), '') }),
+        'ok',
+      );
       qc.invalidateQueries({ queryKey: ['settings'] });
       qc.invalidateQueries({ queryKey: ['board'] });
     },
@@ -101,10 +114,10 @@ function Appearance() {
   return (
     <section>
       <h2>
-        外观
-        {preview ? <span className="why">现在是 ?skin= 预览，没保存</span> : null}
+        {t('Appearance')}
+        {preview ? <span className="why">{t('This is a ?skin= preview, not saved')}</span> : null}
       </h2>
-      <div className="skinpick" role="radiogroup" aria-label="界面皮肤">
+      <div className="skinpick" role="radiogroup" aria-label={t('Skin')}>
         {(['board-v2', 'material3'] as const).map((s) =>
           m3 ? (
             <label key={s} className={s === saved ? 'on' : undefined} onClick={() => pick(s)}>
@@ -132,21 +145,62 @@ function Appearance() {
       </div>
       <div className="srow">
         <div className="tx">
-          <b>明暗</b>
-          <span>跟随系统时随 macOS 外观切换</span>
+          <b>{t('Light / dark')}</b>
+          <span>{t('With System, it follows the macOS appearance')}</span>
         </div>
         <Segmented
-          label="明暗"
+          label={t('Light / dark')}
           value={theme}
           onChange={(v) => setTheme(v as Theme)}
-          items={(['system', 'light', 'dark'] as const).map((t) => ({
-            id: t,
-            label: THEME_LABEL[t],
-            icon: THEME_ICON[t],
+          items={(['system', 'light', 'dark'] as const).map((tv) => ({
+            id: tv,
+            label: themeLabel(tv),
+            icon: THEME_ICON[tv],
           }))}
         />
       </div>
+      <LanguageRow saved={settings.data?.ui?.lang} />
     </section>
+  );
+}
+
+/** Interface language (config ui.lang): applies at once, saved for the board, the CLI and the notes sent to agents. */
+function LanguageRow({ saved }: { saved: Lang | undefined }) {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const lang = useLang();
+  const current = saved ?? lang;
+  const save = useMutation({
+    mutationFn: (next: Lang) =>
+      patch<{ ok: true; settings: SettingsData }>('/api/v2/settings', { ui: { lang: next } }),
+    onMutate: (next) => {
+      const before = getLang();
+      setLang(next);
+      return { before };
+    },
+    onSuccess: (r) => {
+      if (r?.settings) qc.setQueryData(['settings'], r.settings);
+      toast.show(t('Language changed to English'), 'ok');
+      qc.invalidateQueries({ queryKey: ['board'] });
+    },
+    onError: (e, _next, ctx) => {
+      if (ctx) setLang(ctx.before);
+      toast.show(errMsg(e), 'error');
+    },
+  });
+  return (
+    <div className="srow">
+      <div className="tx">
+        <b>{t('Language')}</b>
+        <span>{t('The interface, the CLI and the notes the hub sends to agents')}</span>
+      </div>
+      <Segmented
+        label={t('Language')}
+        value={current}
+        onChange={(v) => v !== current && save.mutate(v as Lang)}
+        items={LANGS.map((l) => ({ id: l, label: LANG_NAMES[l] }))}
+      />
+    </div>
   );
 }
 
@@ -168,7 +222,7 @@ function ProfileDialog({
   const set = (k: keyof ProfileDraft) => (v: string) => setD((x) => ({ ...x, [k]: v }));
   const executors = (s.executors ?? []).map((e) => ({
     value: e.name,
-    label: e.installed ? e.label : `${e.label}（没装）`,
+    label: e.installed ? e.label : t('{label} (not installed)', { label: e.label }),
   }));
   if (!executors.some((e) => e.value === d.executor))
     executors.unshift({ value: d.executor, label: d.executor });
@@ -178,12 +232,12 @@ function ProfileDialog({
     <Dialog
       open
       onClose={onClose}
-      title={`编辑档位 · ${name}`}
+      title={t('Edit profile · {name}', { name })}
       className={m3 ? 'profform' : undefined}
       actions={
         <>
           <Button variant={m3 ? 'text' : 'secondary'} onClick={onClose}>
-            取消
+            {t('Cancel')}
           </Button>
           <Button
             variant="primary"
@@ -192,26 +246,31 @@ function ProfileDialog({
             onClick={() =>
               save.mutate(profilesPatch(s.profiles, name, d), {
                 onSuccess: () => {
-                  toast.show(`档位 ${name} 已保存`, 'ok');
+                  toast.show(t('Profile {name} saved', { name }), 'ok');
                   onClose();
                 },
               })
             }
           >
-            保存
+            {t('Save')}
           </Button>
         </>
       }
     >
       <div className="two">
-        <TextField value={d.label} onChange={set('label')} label="显示名" />
+        <TextField value={d.label} onChange={set('label')} label={t('Display name')} />
         <Select value={d.executor} onChange={set('executor')} label="agent" options={executors} />
       </div>
       <div className="two">
-        <TextField value={d.model} onChange={set('model')} label="模型" required />
-        <TextField value={d.cap} onChange={set('cap')} label="同时跑几个（1-8）" type="number" />
+        <TextField value={d.model} onChange={set('model')} label={t('Model')} required />
+        <TextField
+          value={d.cap}
+          onChange={set('cap')}
+          label={t('How many at once (1-8)')}
+          type="number"
+        />
       </div>
-      <TextField value={d.use_for} onChange={set('use_for')} label="适合做什么" />
+      <TextField value={d.use_for} onChange={set('use_for')} label={t('Good for')} />
       {first ? (
         <div
           className="hint"
@@ -219,21 +278,35 @@ function ProfileDialog({
           style={{ color: m3 ? 'var(--md-sys-color-error)' : 'var(--red)' }}
         >
           {Object.entries(errs)
-            .map(
-              ([k, v]) =>
-                `${{ label: '显示名', model: '模型', cap: '同时跑几个', use_for: '适合做什么', executor: 'agent' }[k]}：${v}`,
+            .map(([k, v]) =>
+              t('{v0}: {v}', {
+                v0: {
+                  label: t('Display name'),
+                  model: t('Model'),
+                  cap: t('How many at once'),
+                  use_for: t('Good for'),
+                  executor: 'agent',
+                }[k],
+                v,
+              }),
             )
-            .join('；')}
+            .join(t('; '))}
         </div>
       ) : null}
       <LockedField
-        label="额外参数（extra_args）"
-        value={p.extra_args.length ? p.extra_args.join(' ') : '（没设）'}
+        label={t('Extra arguments (extra_args)')}
+        value={p.extra_args.length ? p.extra_args.join(' ') : t('(not set)')}
         note={note}
       />
-      <LockedField label="MCP 配置（mcp_config）" value={p.mcp_config || '（没设）'} note={note} />
+      <LockedField
+        label={t('MCP config (mcp_config)')}
+        value={p.mcp_config || t('(not set)')}
+        note={note}
+      />
       <div className="hint">
-        带锁的会让 Agent Hub 运行程序或复制文件，{note}（防止 agent 通过接口改它们）。
+        {t('Locked fields make Agent Hub run programs or copy files; ')}
+        {note}
+        {t(' (so an agent cannot change them over the API).')}
       </div>
     </Dialog>
   );
@@ -274,24 +347,24 @@ function RepoDialog({ s, name, onClose }: { s: SettingsData; name: string; onClo
       patch<{ ok: true; repo: RepoSetting }>(`/api/v2/repos/${enc(name)}`, repoPatch(value)),
     onSuccess: (r) => {
       qc.setQueryData(['repo', name], r.repo);
-      toast.show(`仓库 ${name} 已保存`, 'ok');
+      toast.show(t('Repo {name} saved', { name }), 'ok');
       onClose();
     },
     onError: (e) => toast.show(errMsg(e), 'error'),
   });
   const note = lockedNote(s);
   const r = q.data;
-  const v = (x: string | null | undefined) => x || '（没设）';
+  const v = (x: string | null | undefined) => x || t('(not set)');
   return (
     <Dialog
       open
       onClose={onClose}
-      title={`仓库设置 · ${name}`}
+      title={t('Repo settings · {name}', { name })}
       className={m3 ? 'repoform' : undefined}
       actions={
         <>
           <Button variant={m3 ? 'text' : 'secondary'} onClick={onClose}>
-            取消
+            {t('Cancel')}
           </Button>
           <Button
             variant="primary"
@@ -299,19 +372,24 @@ function RepoDialog({ s, name, onClose }: { s: SettingsData; name: string; onClo
             disabled={!!err || !r || save.isPending}
             title={err || undefined}
           >
-            保存
+            {t('Save')}
           </Button>
         </>
       }
     >
-      {q.isLoading ? <Note>正在读仓库设置…</Note> : null}
-      {q.error ? <Note error>读不到仓库设置：{errMsg(q.error)}</Note> : null}
+      {q.isLoading ? <Note>{t('Reading the repo settings…')}</Note> : null}
+      {q.error ? (
+        <Note error>
+          {t('Cannot read the repo settings: ')}
+          {errMsg(q.error)}
+        </Note>
+      ) : null}
       {r ? (
         <>
           <TextField
             value={value}
             onChange={setEnv}
-            label="dev 端口变量（dev_port_env）"
+            label={t('dev port variable (dev_port_env)')}
             className="mono"
           />
           {err ? (
@@ -323,16 +401,28 @@ function RepoDialog({ s, name, onClose }: { s: SettingsData; name: string; onClo
               {err}
             </div>
           ) : null}
-          <LockedField label="本地路径" value={v(r.path_configured || r.path)} note={note} />
-          <LockedField label="准备脚本（setup_script）" value={v(r.setup_script)} note={note} />
-          <LockedField label="清理脚本（cleanup_script）" value={v(r.cleanup_script)} note={note} />
-          <LockedField label="dev 脚本（dev_script）" value={v(r.dev_script)} note={note} />
+          <LockedField label={t('Local path')} value={v(r.path_configured || r.path)} note={note} />
           <LockedField
-            label="复制进 worktree 的文件（copy_files）"
-            value={r.copy_files.length ? r.copy_files.join('，') : '（没设）'}
+            label={t('Setup script (setup_script)')}
+            value={v(r.setup_script)}
             note={note}
           />
-          <div className="hint">带锁的{note}。</div>
+          <LockedField
+            label={t('Cleanup script (cleanup_script)')}
+            value={v(r.cleanup_script)}
+            note={note}
+          />
+          <LockedField label={t('dev script (dev_script)')} value={v(r.dev_script)} note={note} />
+          <LockedField
+            label={t('Files copied into the worktree (copy_files)')}
+            value={r.copy_files.length ? r.copy_files.join(t(', ')) : t('(not set)')}
+            note={note}
+          />
+          <div className="hint">
+            {t('Locked fields: ')}
+            {note}
+            {t('.')}
+          </div>
         </>
       ) : null}
     </Dialog>
@@ -346,10 +436,11 @@ function Profiles({ s }: { s: SettingsData }) {
   const save = useSaveSettings();
   const { data } = useBoard();
   const list = Object.values(s.profiles);
-  const blockedOf = (name: string) => data?.board.capabilities?.profiles.find((x) => x.name === name)?.blocked;
+  const blockedOf = (name: string) =>
+    data?.board.capabilities?.profiles.find((x) => x.name === name)?.blocked;
   return (
     <section>
-      <h2>Agent 档位</h2>
+      <h2>{t('Agent profiles')}</h2>
       {list.map((p: ProfileSetting) => {
         const L = profileLetter(p.name);
         const blocked = blockedOf(p.name);
@@ -359,32 +450,45 @@ function Profiles({ s }: { s: SettingsData }) {
             <div className="tx">
               <b>{p.label || p.name}</b>
               <span>
-                {[p.model || '（没写模型）', `并发 ${p.cap ?? 1}`, p.use_for]
+                {[p.model || t('(no model)'), t('Concurrency {v0}', { v0: p.cap ?? 1 }), p.use_for]
                   .filter(Boolean)
                   .join(' · ')}
               </span>
               {blocked ? (
-                <span style={{ color: m3 ? 'var(--md-sys-color-error)' : 'var(--red)' }} title={blocked.reason}>
-                  暂不可用：{blockedText(blocked.reason)}（{agoText(blocked.at)}）· 下次成功或 6 小时后自动恢复
+                <span
+                  style={{ color: m3 ? 'var(--md-sys-color-error)' : 'var(--red)' }}
+                  title={blocked.reason}
+                >
+                  {t('Unavailable for now: ')}
+                  {blockedText(blocked.reason)}
+                  {t(' (')}
+                  {agoText(blocked.at)}
+                  {t(') · comes back after the next success or after 6 hours')}
                 </span>
               ) : null}
             </div>
-            <Button onClick={() => setEdit(p.name)}>编辑</Button>
+            <Button onClick={() => setEdit(p.name)}>{t('Edit')}</Button>
           </div>
         );
       })}
       <div className="srow">
         <div className="tx">
-          <b>默认档位</b>
-          <span>&quot;派给有空的档位&quot;和新对话先用它</span>
+          <b>{t('Default profile')}</b>
+          <span>{t('"Dispatch to a free profile" and new chats use it first')}</span>
         </div>
         <Select
-          label={m3 ? '默认档位' : undefined}
+          label={m3 ? t('Default profile') : undefined}
           value={s.default_profile}
           onChange={(v) =>
             save.mutate(
               { default_profile: v },
-              { onSuccess: () => toast.show(`默认档位改成 ${s.profiles[v]?.label || v}`, 'ok') },
+              {
+                onSuccess: () =>
+                  toast.show(
+                    t('Default profile changed to {v0}', { v0: s.profiles[v]?.label || v }),
+                    'ok',
+                  ),
+              },
             )
           }
           options={list.map((p) => ({ value: p.name, label: p.label || p.name }))}
@@ -410,7 +514,7 @@ function Repos({ s }: { s: SettingsData }) {
   const [edit, setEdit] = useState('');
   return (
     <section>
-      <h2>仓库与脚本</h2>
+      <h2>{t('Repos and scripts')}</h2>
       {repos.map((r, n) => (
         <div className="srow" key={r.name}>
           {m3 ? <md-icon>{r.path ? 'folder' : 'folder_off'}</md-icon> : null}
@@ -423,10 +527,10 @@ function Repos({ s }: { s: SettingsData }) {
               {repoLine(details[n]?.data, r.path)}
             </span>
           </div>
-          <Button onClick={() => setEdit(r.name)}>{r.path ? '编辑' : '设置路径'}</Button>
+          <Button onClick={() => setEdit(r.name)}>{r.path ? t('Edit') : t('Set path')}</Button>
         </div>
       ))}
-      {!repos.length ? <Note>看板还没认出任何仓库。</Note> : null}
+      {!repos.length ? <Note>{t('The board has not recognised any repo yet.')}</Note> : null}
       {edit ? <RepoDialog s={s} name={edit} onClose={() => setEdit('')} /> : null}
     </section>
   );
@@ -439,7 +543,12 @@ function Switches({ s }: { s: SettingsData }) {
   return (
     <section>
       <h2>
-        开关<span className="why">默认都关，要你点头才开；每次改都是你的点击</span>
+        {t('Switches')}
+        <span className="why">
+          {t(
+            'All off by default; they turn on only with your agreement, and every change is your click',
+          )}
+        </span>
       </h2>
       {keys.map((k) => {
         const [title, desc] = switchText(k);
@@ -456,14 +565,20 @@ function Switches({ s }: { s: SettingsData }) {
               onChange={(v) =>
                 save.mutate(
                   { switches: { [k]: v } },
-                  { onSuccess: () => toast.show(`${title}：已${v ? '打开' : '关闭'}`, 'ok') },
+                  {
+                    onSuccess: () =>
+                      toast.show(
+                        t('{title}: now {v1}', { title, v1: v ? t('on') : t('off') }),
+                        'ok',
+                      ),
+                  },
                 )
               }
             />
           </div>
         );
       })}
-      {!keys.length ? <Note>没有开关。</Note> : null}
+      {!keys.length ? <Note>{t('No switches.')}</Note> : null}
     </section>
   );
 }
@@ -474,21 +589,39 @@ function WipLimits({ s }: { s: SettingsData }) {
   const save = useSaveSettings();
   const toast = useToast();
   const wip = s.ui?.wip ?? {};
-  const [draft, setDraft] = useState<Record<string, string>>(() => Object.fromEntries(COLS.map(([c]) => [c, wip[c] ? String(wip[c]) : ''])));
+  const [draft, setDraft] = useState<Record<string, string>>(() =>
+    Object.fromEntries(COLS.map(([c]) => [c, wip[c] ? String(wip[c]) : ''])),
+  );
   const commit = (col: string, v: string) => {
-    const t = v.trim();
-    const n = t === '' ? null : Number(t);
-    if (n !== null && (!Number.isInteger(n) || n < 1 || n > 999)) return toast.show('列上限要是 1 到 999 的整数，或留空', 'error');
+    const tv = v.trim();
+    const n = tv === '' ? null : Number(tv);
+    if (n !== null && (!Number.isInteger(n) || n < 1 || n > 999))
+      return toast.show(t('A column limit must be an integer from 1 to 999, or empty'), 'error');
     if ((wip[col] ?? null) === n) return;
-    save.mutate({ ui: { wip: { ...wip, [col]: n } } }, { onSuccess: () => toast.show(n ? `「${colLabel(col)}」上限 ${n}` : `「${colLabel(col)}」不设上限`, 'ok') });
+    save.mutate(
+      { ui: { wip: { ...wip, [col]: n } } },
+      {
+        onSuccess: () =>
+          toast.show(
+            n
+              ? t('"{v0}" limit {n}', { v0: colLabel(col), n })
+              : t('"{v0}" has no limit', { v0: colLabel(col) }),
+            'ok',
+          ),
+      },
+    );
   };
   return (
     <section>
-      <h2>列上限</h2>
+      <h2>{t('Column limits')}</h2>
       <div className="srow">
         <div className="tx">
-          <b>每列最多放几张卡</b>
-          <span>像 Jira 的列约束：超过时看板上这一列的标题变红；留空 = 不限</span>
+          <b>{t('Most cards per column')}</b>
+          <span>
+            {t(
+              "Like Jira's column constraints: the column title on the board turns red when it goes over; empty = no limit",
+            )}
+          </span>
         </div>
       </div>
       <div className="wipgrid">
@@ -500,8 +633,8 @@ function WipLimits({ s }: { s: SettingsData }) {
               min={1}
               max={999}
               inputMode="numeric"
-              placeholder="不限"
-              aria-label={`${label} 的列上限`}
+              placeholder={t('No limit')}
+              aria-label={t('Column limit of {label}', { label })}
               value={draft[c] ?? ''}
               onChange={(e) => setDraft((d) => ({ ...d, [c]: e.target.value }))}
               onBlur={(e) => commit(c, e.target.value)}
@@ -519,30 +652,32 @@ function EditorTerminal({ s }: { s: SettingsData }) {
   const editor =
     s.editor ||
     (s.editor_resolved?.value
-      ? `${s.editor_resolved.value}（自动找到）`
-      : '（没设，也没找到 idea 命令）');
+      ? t('{value} (found automatically)', { value: s.editor_resolved.value })
+      : t('(not set, and no idea command found)'));
   return (
     <section>
-      <h2>编辑器与终端</h2>
+      <h2>{t('Editor and terminal')}</h2>
       <div className="srow">
         <div className="tx">
-          <b>编辑器</b>
-          <span>“编辑器打开”用它；没设时用 JetBrains 的 idea 命令</span>
+          <b>{t('Editor')}</b>
+          <span>
+            {t('"Open in editor" uses it; when not set, JetBrains\' idea command is used')}
+          </span>
         </div>
       </div>
       <div className="lockpad">
-        <LockedValue value={editor} note="只能在 config.json 里改" title={note} />
+        <LockedValue value={editor} note={t('Can only be changed in config.json')} title={note} />
       </div>
       <div className="srow">
         <div className="tx">
-          <b>终端</b>
-          <span>“终端打开”用的 App</span>
+          <b>{t('Terminal')}</b>
+          <span>{t('The app "Open in terminal" uses')}</span>
         </div>
       </div>
       <div className="lockpad">
         <LockedValue
           value={s.terminal_app || 'Terminal'}
-          note="只能在 config.json 里改"
+          note={t('Can only be changed in config.json')}
           title={note}
         />
       </div>
@@ -573,7 +708,7 @@ function Tags() {
     mutationFn: (tag: string) => post('/api/v2/tags', { name: tag, color }),
     onSuccess: (_r, tag) => {
       setName('');
-      done(`已添加标签「${tag}」`);
+      done(t('Added tag "{tag}"', { tag }));
     },
     onError: fail,
   });
@@ -585,64 +720,71 @@ function Tags() {
       ),
     onSuccess: (_r, b) => {
       setRenaming(null);
-      done(b.name !== undefined ? `已改名为「${b.name}」` : '颜色已保存');
+      done(b.name !== undefined ? t('Renamed to "{name}"', { name: b.name }) : t('Colour saved'));
     },
     onError: fail,
   });
   const rm = useMutation({
-    mutationFn: (t: TagRow) => del(`/api/v2/tags/${enc(t.id)}`),
-    onSuccess: (_r, t) => {
+    mutationFn: (tv: TagRow) => del(`/api/v2/tags/${enc(tv.id)}`),
+    onSuccess: (_r, tv) => {
       setDeleting(null);
-      done(`已删除标签「${t.name}」`);
+      done(t('Tag "{name}" deleted', { name: tv.name }));
     },
     onError: fail,
   });
   return (
     <section>
-      <h2>标签</h2>
-      {q.isLoading ? <Note>正在读标签…</Note> : null}
-      {q.error ? <Note error>读不到标签：{errMsg(q.error)}</Note> : null}
-      {(q.data ?? []).map((t) => (
-        <div className="srow" key={t.id}>
+      <h2>{t('Tags')}</h2>
+      {q.isLoading ? <Note>{t('Reading tags…')}</Note> : null}
+      {q.error ? (
+        <Note error>
+          {t('Cannot read tags: ')}
+          {errMsg(q.error)}
+        </Note>
+      ) : null}
+      {(q.data ?? []).map((tv) => (
+        <div className="srow" key={tv.id}>
           <input
             type="color"
-            value={t.color}
-            aria-label={`${t.name} 的颜色`}
-            onChange={(e) => upd.mutate({ id: t.id, color: e.target.value })}
+            value={tv.color}
+            aria-label={t('Colour of {name}', { name: tv.name })}
+            onChange={(e) => upd.mutate({ id: tv.id, color: e.target.value })}
           />
           <div className="tx">
-            {renaming?.id === t.id ? (
+            {renaming?.id === tv.id ? (
               <TextField
                 value={renaming.name}
-                onChange={(v) => setRenaming({ id: t.id, name: v })}
-                ariaLabel="新名字"
+                onChange={(v) => setRenaming({ id: tv.id, name: v })}
+                ariaLabel={t('New name')}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && renaming.name.trim())
-                    upd.mutate({ id: t.id, name: renaming.name.trim() });
+                    upd.mutate({ id: tv.id, name: renaming.name.trim() });
                   if (e.key === 'Escape') setRenaming(null);
                 }}
               />
             ) : (
-              <b>{t.name}</b>
+              <b>{tv.name}</b>
             )}
-            <span>{t.count} 个任务</span>
+            <span>
+              {tv.count} {t('tasks')}
+            </span>
           </div>
-          {renaming?.id === t.id ? (
+          {renaming?.id === tv.id ? (
             <>
               <Button
                 variant={m3 ? 'text' : 'secondary'}
                 className="sm"
                 onClick={() => setRenaming(null)}
               >
-                取消
+                {t('Cancel')}
               </Button>
               <Button
                 variant="primary"
                 className="sm"
                 disabled={!renaming.name.trim()}
-                onClick={() => upd.mutate({ id: t.id, name: renaming.name.trim() })}
+                onClick={() => upd.mutate({ id: tv.id, name: renaming.name.trim() })}
               >
-                保存
+                {t('Save')}
               </Button>
             </>
           ) : (
@@ -650,12 +792,12 @@ function Tags() {
               <Button
                 variant={m3 ? 'text' : 'secondary'}
                 className="sm"
-                onClick={() => setRenaming({ id: t.id, name: t.name })}
+                onClick={() => setRenaming({ id: tv.id, name: tv.name })}
               >
-                改名
+                {t('Rename')}
               </Button>
-              <Button variant="danger" className="sm" onClick={() => setDeleting(t)}>
-                删除
+              <Button variant="danger" className="sm" onClick={() => setDeleting(tv)}>
+                {t('Delete')}
               </Button>
             </>
           )}
@@ -666,39 +808,41 @@ function Tags() {
           type="color"
           value={color}
           onChange={(e) => setColor(e.target.value)}
-          aria-label="新标签颜色"
+          aria-label={t('New tag colour')}
         />
         <TextField
           value={name}
           onChange={setName}
-          placeholder="新标签名"
-          ariaLabel="新标签名"
+          placeholder={t('New tag name')}
+          ariaLabel={t('New tag name')}
           onKeyDown={(e) => e.key === 'Enter' && name.trim() && add.mutate(name.trim())}
         />
         <Button onClick={() => add.mutate(name.trim())} disabled={!name.trim() || add.isPending}>
-          添加
+          {t('Add')}
         </Button>
       </div>
       <Dialog
         open={!!deleting}
         onClose={() => setDeleting(null)}
-        title={`删除标签「${deleting?.name ?? ''}」？`}
+        title={t('Delete the tag "{v0}"?', { v0: deleting?.name ?? '' })}
         actions={
           <>
             <Button variant={m3 ? 'text' : 'secondary'} onClick={() => setDeleting(null)}>
-              取消
+              {t('Cancel')}
             </Button>
             <Button
               variant="danger"
               onClick={() => deleting && rm.mutate(deleting)}
               disabled={rm.isPending}
             >
-              删除
+              {t('Delete')}
             </Button>
           </>
         }
       >
-        <div className="hint">会从 {deleting?.count ?? 0} 个任务上去掉这个标签，删了不能恢复。</div>
+        <div className="hint">
+          {t('Removes this tag from')} {deleting?.count ?? 0} {t('tasks; this cannot be undone.')}
+        </div>
       </Dialog>
     </section>
   );
@@ -717,7 +861,7 @@ function Slash() {
   return (
     <section>
       <h2>
-        斜杠命令
+        {t('Slash commands')}
         <span className="grow" />
         <Segmented
           label="agent"
@@ -731,14 +875,19 @@ function Slash() {
         />
       </h2>
       <div className="slash">
-        {q.isLoading ? <Note>正在读命令…</Note> : null}
-        {q.error ? <Note error>读不到命令：{errMsg(q.error)}</Note> : null}
-        {q.data && !q.data.length ? <Note>没找到这个 agent 的命令。</Note> : null}
+        {q.isLoading ? <Note>{t('Reading commands…')}</Note> : null}
+        {q.error ? (
+          <Note error>
+            {t('Cannot read commands: ')}
+            {errMsg(q.error)}
+          </Note>
+        ) : null}
+        {q.data && !q.data.length ? <Note>{t('No commands found for this agent.')}</Note> : null}
         {(q.data ?? []).map((c) => (
           <div className="srow" key={c.name}>
             <div className="tx">
               <b className="mono">{c.name}</b>
-              <span>{c.description || '（没有说明）'}</span>
+              <span>{c.description || t('(no description)')}</span>
             </div>
             <span className="tag">{SCOPE_LABEL[c.scope] ?? c.scope}</span>
           </div>
@@ -754,11 +903,19 @@ function Executors({ s }: { s: SettingsData }) {
   const m3 = useSkin() === 'material3';
   const qc = useQueryClient();
   const toast = useToast();
-  const list = (s.executors ?? []).slice().sort((a, b) => Number(b.installed) - Number(a.installed));
+  const list = (s.executors ?? [])
+    .slice()
+    .sort((a, b) => Number(b.installed) - Number(a.installed));
   const check = useMutation({
-    mutationFn: (name: string) => post<{ ok: true; check: ExecutorCheck }>(`/api/v2/executors/${enc(name)}/check`, {}),
+    mutationFn: (name: string) =>
+      post<{ ok: true; check: ExecutorCheck }>(`/api/v2/executors/${enc(name)}/check`, {}),
     onSuccess: (r, name) => {
-      toast.show(r.check.ok ? `${name} 能用（${(r.check.ms / 1000).toFixed(1)} 秒）` : `${name} 没跑通：${r.check.note}`, r.check.ok ? 'ok' : 'error');
+      toast.show(
+        r.check.ok
+          ? t('{name} works ({v1} s)', { name, v1: (r.check.ms / 1000).toFixed(1) })
+          : t('{name} did not run: {note}', { name, note: r.check.note }),
+        r.check.ok ? 'ok' : 'error',
+      );
       qc.invalidateQueries({ queryKey: ['settings'] });
       qc.invalidateQueries({ queryKey: ['board'] });
     },
@@ -769,7 +926,7 @@ function Executors({ s }: { s: SettingsData }) {
   const good = { color: m3 ? 'var(--md-sys-color-primary)' : 'var(--green)' };
   return (
     <section>
-      <h2>执行器</h2>
+      <h2>{t('Executors')}</h2>
       {list.map((e) => {
         const c = e.last_check;
         const running = check.isPending && check.variables === e.name;
@@ -778,19 +935,33 @@ function Executors({ s }: { s: SettingsData }) {
             <div className="tx">
               <b>{e.label}</b>
               <span>
-                {e.installed ? [e.version || '版本读不到', e.path].filter(Boolean).join(' · ') : '没装'}
-                {e.installed ? (e.tested ? ' · 本机实测过' : ' · 按官方文档接的，还没在本机跑过') : ''}
+                {e.installed
+                  ? [e.version || t('version unreadable'), e.path].filter(Boolean).join(' · ')
+                  : t('not installed')}
+                {e.installed
+                  ? e.tested
+                    ? t(' · tested on this machine')
+                    : t(' · set up from the official docs, not run on this machine yet')
+                  : ''}
               </span>
               {c ? (
                 <span style={c.ok ? good : bad} title={c.note}>
-                  上次试：{c.ok ? `能用（${(c.ms / 1000).toFixed(1)} 秒）` : `没跑通 · ${c.note}`} · {agoText(c.at)}
+                  {t('Last try: ')}
+                  {c.ok
+                    ? t('works ({v0} s)', { v0: (c.ms / 1000).toFixed(1) })
+                    : t('did not run · {note}', { note: c.note })}{' '}
+                  · {agoText(c.at)}
                 </span>
               ) : e.installed ? (
-                <span style={muted}>还没试过：点「试一下」会真跑一句「只回复 OK」，看能不能启动、登录没有</span>
+                <span style={muted}>
+                  {t(
+                    'Not tried yet: "Try it" really runs one "reply OK" prompt to see whether it starts and is signed in',
+                  )}
+                </span>
               ) : null}
             </div>
             <Button disabled={!e.installed || running} onClick={() => check.mutate(e.name)}>
-              {running ? '试着…' : '试一下'}
+              {running ? t('Trying…') : t('Try it')}
             </Button>
           </div>
         );
@@ -804,16 +975,21 @@ export function SettingsView() {
   return (
     <>
       <div className="head">
-        <div className="crumb">设置</div>
+        <div className="crumb">{t('Settings')}</div>
         <div className="title">
-          <h1>设置</h1>
+          <h1>{t('Settings')}</h1>
         </div>
       </div>
       <div className="page">
         <div className="settings">
           <Appearance />
-          {s.isLoading ? <Note>正在读设置…</Note> : null}
-          {s.error ? <Note error>读不到设置：{errMsg(s.error)}</Note> : null}
+          {s.isLoading ? <Note>{t('Reading settings…')}</Note> : null}
+          {s.error ? (
+            <Note error>
+              {t('Cannot read settings: ')}
+              {errMsg(s.error)}
+            </Note>
+          ) : null}
           {s.data ? (
             <>
               <Profiles s={s.data} />

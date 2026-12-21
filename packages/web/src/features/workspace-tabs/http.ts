@@ -3,6 +3,7 @@
 // status 0 when nothing answered. Candidates to move into lib/api.ts.
 import type { WriteError } from '@shared/types';
 
+import { t } from '@/i18n';
 import { ApiError, write } from '@/lib/api';
 
 type Fetch = typeof fetch;
@@ -14,8 +15,8 @@ async function errorText(r: Response): Promise<string> {
   } catch {
     /* not JSON */
   }
-  const t = await r.text().catch(() => '');
-  return t && t.length < 200 ? t : `接口返回 ${r.status}`;
+  const tv = await r.text().catch(() => '');
+  return tv && tv.length < 200 ? tv : t('The API returned {status}', { status: r.status });
 }
 
 /** GET a JSON reply. */
@@ -25,13 +26,13 @@ export async function getJson<T>(path: string, fetchImpl?: Fetch): Promise<T> {
   try {
     r = await f(path, { cache: 'no-store' });
   } catch {
-    throw new ApiError('连不上 Agent Hub 服务（127.0.0.1）', 0);
+    throw new ApiError(t('Cannot reach the Agent Hub service (127.0.0.1)'), 0);
   }
   if (!r.ok) throw new ApiError(await errorText(r), r.status);
   try {
     return (await r.json()) as T;
   } catch {
-    throw new ApiError('接口返回的不是 JSON', r.status);
+    throw new ApiError(t('The API did not return JSON'), r.status);
   }
 }
 
@@ -57,7 +58,7 @@ export async function send<T>(
       body: JSON.stringify(body ?? {}),
     });
   } catch {
-    throw new ApiError('连不上 Agent Hub 服务，没有保存', 0);
+    throw new ApiError(t('Cannot reach the Agent Hub service; not saved'), 0);
   }
   if (!r.ok) throw new ApiError(await errorText(r), r.status);
   return (await r.json()) as T;
@@ -83,7 +84,12 @@ export function decideApproval(
   const token = decisionToken();
   if (!token) {
     return Promise.reject(
-      new ApiError('页面里没有确认令牌（要从 Agent Hub 服务打开这个页面才能批准）', 403),
+      new ApiError(
+        t(
+          'The page has no confirmation token (open this page from the Agent Hub service to approve)',
+        ),
+        403,
+      ),
     );
   }
   return send<{ ok: true; approval: unknown }>(

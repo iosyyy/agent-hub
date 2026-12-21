@@ -25,7 +25,12 @@ describe('approvals', () => {
   for (const skin of ['board-v2', 'material3'] as const) {
     it(`${skin}: lists the pending call and allows it with the page token`, async () => {
       withToken('tok-1');
-      const f = vi.fn(async () => new Response(JSON.stringify({ ok: true, approval: { id: 'ap_1', state: 'allowed' } }), { status: 200 }));
+      const f = vi.fn(
+        async () =>
+          new Response(JSON.stringify({ ok: true, approval: { id: 'ap_1', state: 'allowed' } }), {
+            status: 200,
+          }),
+      );
       vi.stubGlobal('fetch', f);
       const { container, getByText } = render(
         <Wrap skin={skin}>
@@ -33,7 +38,9 @@ describe('approvals', () => {
         </Wrap>,
       );
       expect(container.querySelector('.box.appr h3')).toHaveTextContent('等你批准 1');
-      expect(container.querySelector('.ap pre')).toHaveTextContent('pnpm vitest run src/features/merge-queue');
+      expect(container.querySelector('.ap pre')).toHaveTextContent(
+        'pnpm vitest run src/features/merge-queue',
+      );
       fireEvent.click(getByText('本次运行总是允许 Bash'));
       await waitFor(() => expect(f).toHaveBeenCalled());
       const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
@@ -45,7 +52,13 @@ describe('approvals', () => {
 
   it('run request: approve sends the edited budget', async () => {
     withToken('tok-2');
-    const f = vi.fn(async () => new Response(JSON.stringify({ ok: true, run_request: { id: 'rq_1' }, run: { state: 'running' } }), { status: 200 }));
+    const f = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ ok: true, run_request: { id: 'rq_1' }, run: { state: 'running' } }),
+          { status: 200 },
+        ),
+    );
     vi.stubGlobal('fetch', f);
     const { getByText, getByLabelText } = render(
       <Wrap>
@@ -63,7 +76,13 @@ describe('approvals', () => {
 
   it('run request: an empty budget approves with no limit (no budget_usd sent)', async () => {
     withToken('tok-4');
-    const f = vi.fn(async () => new Response(JSON.stringify({ ok: true, run_request: { id: 'rq_1' }, run: { state: 'running' } }), { status: 200 }));
+    const f = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ ok: true, run_request: { id: 'rq_1' }, run: { state: 'running' } }),
+          { status: 200 },
+        ),
+    );
     vi.stubGlobal('fetch', f);
     const { getByText, getByLabelText } = render(
       <Wrap>
@@ -79,7 +98,12 @@ describe('approvals', () => {
 
   it('deny asks for an optional reason and sends it as message', async () => {
     withToken('tok-3');
-    const f = vi.fn(async () => new Response(JSON.stringify({ ok: true, approval: { id: 'ap_1', state: 'denied' } }), { status: 200 }));
+    const f = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ ok: true, approval: { id: 'ap_1', state: 'denied' } }), {
+          status: 200,
+        }),
+    );
     vi.stubGlobal('fetch', f);
     const { getByText, getByLabelText, findByText } = render(
       <Wrap>
@@ -88,7 +112,9 @@ describe('approvals', () => {
     );
     fireEvent.click(getByText('拒绝'));
     expect(f).not.toHaveBeenCalled(); // first the reason box
-    fireEvent.change(getByLabelText('拒绝理由（可选，会转告 agent）'), { target: { value: '只跑改动的测试' } });
+    fireEvent.change(getByLabelText('拒绝理由（可选，会转告 agent）'), {
+      target: { value: '只跑改动的测试' },
+    });
     fireEvent.click(getByText('确认拒绝'));
     await waitFor(() => expect(f).toHaveBeenCalled());
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
@@ -99,7 +125,12 @@ describe('approvals', () => {
 
   it('run request: reject posts to …/reject with the token', async () => {
     withToken('tok-4');
-    const f = vi.fn(async () => new Response(JSON.stringify({ ok: true, run_request: { id: 'rq_1', state: 'rejected' } }), { status: 200 }));
+    const f = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ ok: true, run_request: { id: 'rq_1', state: 'rejected' } }), {
+          status: 200,
+        }),
+    );
     vi.stubGlobal('fetch', f);
     const { getByText, findByText } = render(
       <Wrap>
@@ -124,7 +155,7 @@ describe('approvals', () => {
       </Wrap>,
     );
     fireEvent.click(getByText('允许'));
-    expect(await findByText(NO_TOKEN)).toBeInTheDocument();
+    expect(await findByText(NO_TOKEN())).toBeInTheDocument();
     expect(f).not.toHaveBeenCalled();
   });
 

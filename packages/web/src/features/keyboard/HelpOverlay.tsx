@@ -2,6 +2,7 @@
 
 import { Button, Dialog, useSkin } from '@agent-hub/ui';
 
+import { t } from '@/i18n';
 import { SHORTCUTS } from '@/lib/keyboard';
 
 /** "?" — every shortcut, two columns (design/*-board-actions.html screen 9). */
@@ -11,11 +12,11 @@ export function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => v
     <Dialog
       open={open}
       onClose={onClose}
-      title="键盘快捷键"
+      title={t('Keyboard shortcuts')}
       className="keys"
       actions={
         <Button variant={m3 ? 'text' : 'secondary'} onClick={onClose}>
-          知道了
+          {t('Got it')}
         </Button>
       }
     >

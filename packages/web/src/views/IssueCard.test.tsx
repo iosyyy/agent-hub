@@ -103,7 +103,10 @@ describe('IssueCard', () => {
     expect(meta.querySelector('.picon.urgent')).toHaveTextContent('⇈');
     expect(meta.querySelector('.av .lv')).not.toBeNull();
     expect(card.querySelector('.cring')).not.toBeNull(); // ungrouped, waiting: the context ring
-    expect([...card.querySelectorAll('.tags .lbl')].map((x) => x.textContent)).toEqual(['前端', '上线']);
+    expect([...card.querySelectorAll('.tags .lbl')].map((x) => x.textContent)).toEqual([
+      '前端',
+      '上线',
+    ]);
     expect(card.querySelector('md-ripple')).not.toBeNull();
     // the old M3-only content is gone
     expect(card.querySelector('.ctx md-linear-progress')).toBeNull();
@@ -118,7 +121,10 @@ describe('IssueCard', () => {
       </Wrap>,
     );
     expect(container.querySelector('.meta .picon.urgent')).toHaveTextContent('⇈');
-    expect([...container.querySelectorAll('.tags .lbl')].map((x) => x.textContent)).toEqual(['前端', '上线']);
+    expect([...container.querySelectorAll('.tags .lbl')].map((x) => x.textContent)).toEqual([
+      '前端',
+      '上线',
+    ]);
     expect(getByText(/等你批准：Bash/)).toBeInTheDocument();
     fireEvent.click(getByText(/等你批准：Bash/));
     expect(onOpen).toHaveBeenCalledWith(waiting.id);
@@ -128,7 +134,13 @@ describe('IssueCard', () => {
     const down = vi.fn();
     const { container } = render(
       <Wrap>
-        <IssueCard board={b} issue={waiting} selected={false} onOpen={() => {}} drag={{ dragging: true, onPointerDown: down }} />
+        <IssueCard
+          board={b}
+          issue={waiting}
+          selected={false}
+          onOpen={() => {}}
+          drag={{ dragging: true, onPointerDown: down }}
+        />
       </Wrap>,
     );
     const card = container.querySelector('.card')!;
@@ -171,10 +183,16 @@ describe('IssueCard', () => {
       </Wrap>,
     );
     // the vendor mark is inline SVG (no image request, nothing to fail); the tier stays in the title
-    expect(r2.container.querySelector('.meta .av svg.agent-logo')).toHaveAttribute('data-vendor', 'openai');
+    expect(r2.container.querySelector('.meta .av svg.agent-logo')).toHaveAttribute(
+      'data-vendor',
+      'openai',
+    );
     expect(r2.container.querySelector('.meta .av img')).toBeNull();
     expect(r2.container.querySelector('.meta .catic')).toHaveAttribute('data-cat', 'backend');
-    expect(r2.container.querySelector('.meta .av')).toHaveAttribute('title', 'Codex gpt-6.3 · Codex');
+    expect(r2.container.querySelector('.meta .av')).toHaveAttribute(
+      'title',
+      'Codex gpt-6.3 · Codex',
+    );
   });
 
   it('parent and sub-tasks like Jira: ☰ done/total on the parent, a ↳ parent line on the child that opens the parent', () => {
@@ -205,7 +223,7 @@ describe('IssueCard', () => {
     expect(r2.container.querySelector('.subs')).toBeNull();
   });
 
-  it('Enter or a click on the card\'s 移到… button does not open the card', () => {
+  it("Enter or a click on the card's 移到… button does not open the card", () => {
     const onOpen = vi.fn();
     const { container } = render(
       <Wrap>
@@ -227,11 +245,35 @@ describe('agent progress on the card', () => {
   it('shows the number and a bottom bar in both skins when the agent reported progress', async () => {
     const { fixtureBoard } = await import('@/lib/api');
     const b = fixtureBoard();
-    const i = { ...b.issues[0]!, claims: [{ session: 's', agent: 'claude', issue_id: b.issues[0]!.id, issue_key: '', requirement_id: null, requirement: '', theme: null, text: '', state: null, claimed_at: 1, updated_at: 2, forced: false, progress: '3/5' }] };
+    const i = {
+      ...b.issues[0]!,
+      claims: [
+        {
+          session: 's',
+          agent: 'claude',
+          issue_id: b.issues[0]!.id,
+          issue_key: '',
+          requirement_id: null,
+          requirement: '',
+          theme: null,
+          text: '',
+          state: null,
+          claimed_at: 1,
+          updated_at: 2,
+          forced: false,
+          progress: '3/5',
+        },
+      ],
+    };
     for (const skin of ['board-v2', 'material3'] as const) {
       const { container, unmount } = render(
         <Wrap skin={skin}>
-          <IssueCard board={{ ...b, issues: [i, ...b.issues.slice(1)] }} issue={i} selected={false} onOpen={() => {}} />
+          <IssueCard
+            board={{ ...b, issues: [i, ...b.issues.slice(1)] }}
+            issue={i}
+            selected={false}
+            onOpen={() => {}}
+          />
         </Wrap>,
       );
       expect(container.querySelector('.meta .prog')).toHaveTextContent('3/5');

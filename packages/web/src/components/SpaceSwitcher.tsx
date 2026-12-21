@@ -4,6 +4,7 @@ import { Menu, type MenuItem, useSkin } from '@agent-hub/ui';
 import type { Board, Space } from '@shared/types';
 import { useEffect, useRef, useState } from 'react';
 
+import { t } from '@/i18n';
 import { spaceByKey, spaceMark } from '@/lib/board';
 import { useUrlState } from '@/lib/url-state';
 
@@ -14,14 +15,24 @@ function Mark({ space, small }: { space?: Space; small?: boolean }) {
   if (space?.logo)
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img className={`${cls} img`} src={`/api/v2/spaces/${encodeURIComponent(space.key)}/logo`} alt="" width={px} height={px} aria-hidden="true" />
+      <img
+        className={`${cls} img`}
+        src={`/api/v2/spaces/${encodeURIComponent(space.key)}/logo`}
+        alt=""
+        width={px}
+        height={px}
+        aria-hidden="true"
+      />
     );
   if (!space || space.key === 'MISC')
     return (
       <svg className={`${cls} svg`} viewBox="0 0 24 24" width={px} height={px} aria-hidden="true">
         <rect width="24" height="24" rx="6" fill="#5e6470" />
         {space ? (
-          <path d="M6 8.5a1.5 1.5 0 0 1 1.5-1.5h3l1.5 1.5h4.5A1.5 1.5 0 0 1 18 10v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 15.5z" fill="#fff" />
+          <path
+            d="M6 8.5a1.5 1.5 0 0 1 1.5-1.5h3l1.5 1.5h4.5A1.5 1.5 0 0 1 18 10v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 15.5z"
+            fill="#fff"
+          />
         ) : (
           <g fill="#fff">
             <rect x="6" y="6" width="5" height="5" rx="1.2" />
@@ -71,7 +82,14 @@ export function SpaceSwitcher({ board }: { board: Board | undefined }) {
     setOpen(false);
   };
   const items: MenuItem[] = [
-    { id: '', label: '全部项目', lead: <Mark small />, trail: <span className="spn">{board ? total : ''}</span>, selected: !space, onSelect: () => pick('') },
+    {
+      id: '',
+      label: t('All projects'),
+      lead: <Mark small />,
+      trail: <span className="spn">{board ? total : ''}</span>,
+      selected: !space,
+      onSelect: () => pick(''),
+    },
     ...spaces.map((x) => ({
       id: x.key,
       label: x.name,
@@ -79,7 +97,7 @@ export function SpaceSwitcher({ board }: { board: Board | undefined }) {
       trail: (
         <>
           {x.waiting > 0 ? (
-            <span className="spw" title={`${x.waiting} 个等你处理`}>
+            <span className="spw" title={t('{waiting} waiting for you', { waiting: x.waiting })}>
               {x.waiting}
             </span>
           ) : null}
@@ -90,10 +108,18 @@ export function SpaceSwitcher({ board }: { board: Board | undefined }) {
       onSelect: () => pick(x.key),
     })),
   ];
-  const name = cur?.name ?? (space || '全部项目');
+  const name = cur?.name ?? (space || t('All projects'));
   return (
     <div className="spsw-wrap" ref={wrap}>
-      <button type="button" id="spacebtn" className="spsw" aria-haspopup="menu" aria-expanded={open} title={`项目：${name}（点一下切换）`} onClick={() => setOpen((o) => !o)}>
+      <button
+        type="button"
+        id="spacebtn"
+        className="spsw"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title={t('Project: {name} (click to switch)', { name })}
+        onClick={() => setOpen((o) => !o)}
+      >
         <Mark space={cur} />
         <span className="spname">{name}</span>
         <span className="car" aria-hidden="true">
@@ -101,7 +127,14 @@ export function SpaceSwitcher({ board }: { board: Board | undefined }) {
         </span>
         {m3 ? <md-ripple /> : null}
       </button>
-      <Menu open={open} anchorId="spacebtn" items={items} onClose={() => setOpen(false)} label="切换项目" className="spmenu" />
+      <Menu
+        open={open}
+        anchorId="spacebtn"
+        items={items}
+        onClose={() => setOpen(false)}
+        label={t('Switch project')}
+        className="spmenu"
+      />
     </div>
   );
 }

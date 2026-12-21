@@ -19,7 +19,7 @@ const base: GitStatus = {
   remote_branch: false,
   pr: null,
   can: { push: true, pr_create: true, pr_update: false, rebase: false, merge: false },
-  merge_blocked: NEVER_MERGE,
+  merge_blocked: NEVER_MERGE(),
 };
 
 describe('git header rules', () => {

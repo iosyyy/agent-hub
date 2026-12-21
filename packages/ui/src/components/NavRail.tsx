@@ -4,11 +4,13 @@ import type { MouseEvent, ReactNode } from 'react';
 
 import { cx } from '../lib/events';
 import { useSkin } from '../lib/skin';
+import { useUiText } from '../lib/text';
 
 /** The left navigation. board-v2: the draft's `.side` sidebar; material3: an expanded M3 navigation rail. */
-export function NavRail({ children, label = '导航', className }: { children: ReactNode; label?: string; className?: string }) {
+export function NavRail({ children, label, className }: { children: ReactNode; label?: string; className?: string }) {
+  const text = useUiText();
   return (
-    <nav className={cx('side', className)} id="side" aria-label={label}>
+    <nav className={cx('side', className)} id="side" aria-label={label ?? text.navigation}>
       {children}
     </nav>
   );
@@ -38,6 +40,7 @@ export type NavItemProps = {
 };
 
 export function NavItem({ label, icon, href, active, count, pinned, onClick, expanded, countTone }: NavItemProps) {
+  const text = useUiText();
   const skin = useSkin();
   const m3 = skin === 'material3';
   const ic =
@@ -56,7 +59,7 @@ export function NavItem({ label, icon, href, active, count, pinned, onClick, exp
     <>
       {ic}
       <span className="n">{label}</span>
-      {pinned ? <span className="pin">置顶</span> : null}
+      {pinned ? <span className="pin">{text.pinned}</span> : null}
       <span className={cx('c', countTone)}>{count ?? ''}</span>
       {m3 ? <md-ripple /> : null}
     </>

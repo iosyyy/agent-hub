@@ -140,7 +140,13 @@ export type SettingsData = {
   /** The user's config file (<data>/config.json), for the "只能在 … 里改" notes. */
   config_path?: string;
   /** The deployed skin and the ones available (docs/api-v3.md § L); PATCH {ui: {skin}} saves it. */
-  ui?: { skin: string; skins: string[]; wip?: Record<string, number> };
+  ui?: {
+    skin: string;
+    skins: string[];
+    wip?: Record<string, number>;
+    lang?: 'en' | 'zh';
+    langs?: Array<'en' | 'zh'>;
+  };
 };
 
 export type RepoSetting = {

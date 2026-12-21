@@ -1,3 +1,4 @@
+import { lazyRows, t } from '@/i18n';
 // Keyboard shortcuts as a pure function of (state, key event) -> (action, next state), so they can be unit tested
 // without a DOM. The page frame (features/keyboard) feeds window keydown events in and performs the actions.
 
@@ -36,17 +37,29 @@ export type KeyInput = {
   now: number;
 };
 
-const GO: Record<string, KeyAction> = { b: 'go-board', l: 'go-list', p: 'go-prs', t: 'go-timeline', i: 'go-inbox' };
+const GO: Record<string, KeyAction> = {
+  b: 'go-board',
+  l: 'go-list',
+  p: 'go-prs',
+  t: 'go-timeline',
+  i: 'go-inbox',
+};
 
-export function resolveKey(state: KeyState, e: KeyInput): { action: KeyAction | null; state: KeyState } {
+export function resolveKey(
+  state: KeyState,
+  e: KeyInput,
+): { action: KeyAction | null; state: KeyState } {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if ((e.metaKey || e.ctrlKey) && k === 'k' && !e.altKey) return { action: 'palette', state: KEY_IDLE };
+  if ((e.metaKey || e.ctrlKey) && k === 'k' && !e.altKey)
+    return { action: 'palette', state: KEY_IDLE };
   if (e.key === 'Escape') return { action: 'escape', state: KEY_IDLE };
-  if (e.typing || e.modal || e.metaKey || e.ctrlKey || e.altKey) return { action: null, state: KEY_IDLE };
+  if (e.typing || e.modal || e.metaKey || e.ctrlKey || e.altKey)
+    return { action: null, state: KEY_IDLE };
   if (state.g && e.now - state.g <= CHORD_MS) {
     return { action: GO[k] ?? null, state: KEY_IDLE };
   }
-  if (e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return { action: e.key === 'ArrowLeft' ? 'left' : 'right', state: KEY_IDLE };
+  if (e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight'))
+    return { action: e.key === 'ArrowLeft' ? 'left' : 'right', state: KEY_IDLE };
   if (e.key === '?' || (e.shiftKey && k === '/')) return { action: 'help', state: KEY_IDLE };
   switch (k) {
     case 'g':
@@ -67,11 +80,14 @@ export function resolveKey(state: KeyState, e: KeyInput): { action: KeyAction | 
 }
 
 /** True while the user types into something (shortcuts must not fire). */
-export function isTypingTarget(t: EventTarget | null): boolean {
-  const el = t as HTMLElement | null;
+export function isTypingTarget(tv: EventTarget | null): boolean {
+  const el = tv as HTMLElement | null;
   if (!el || !el.tagName) return false;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable) return true;
-  return /^MD-(OUTLINED|FILLED)-(TEXT-FIELD|SELECT)$/.test(el.tagName) || el.tagName === 'MD-SELECT-OPTION';
+  return (
+    /^MD-(OUTLINED|FILLED)-(TEXT-FIELD|SELECT)$/.test(el.tagName) ||
+    el.tagName === 'MD-SELECT-OPTION'
+  );
 }
 
 /** The next / previous focusable card (or list row) in DOM order, wrapping at neither end. */
@@ -82,40 +98,48 @@ export function stepFocus<T>(items: T[], current: T | null, dir: 1 | -1): T | nu
   return items[Math.max(0, Math.min(items.length - 1, n + dir))]!;
 }
 
-export const SHORTCUTS: Array<{ group: string; rows: Array<[string, string[]]> }> = [
+export const SHORTCUTS: Array<{ group: string; rows: ReadonlyArray<[string, string[]]> }> = [
   {
-    group: '全局',
-    rows: [
-      ['命令面板 / 搜索', ['⌘', 'K']],
-      ['筛选看板', ['/']],
-      ['新建任务', ['C']],
-      ['这份快捷键', ['?']],
-      ['关闭面板或弹窗', ['Esc']],
-    ],
+    get group() {
+      return t('Global');
+    },
+    rows: lazyRows<[string, string[]]>([
+      [() => t('Command palette / search'), ['⌘', 'K']],
+      [() => t('Filter the board'), ['/']],
+      [() => t('New task'), ['C']],
+      [() => t('This list of shortcuts'), ['?']],
+      [() => t('Close the panel or dialog'), ['Esc']],
+    ]),
   },
   {
-    group: '跳转（先按 G）',
-    rows: [
-      ['看板', ['G', 'B']],
-      ['列表', ['G', 'L']],
-      ['PR 与 CI', ['G', 'P']],
-      ['时间线', ['G', 'T']],
-      ['未归类', ['G', 'I']],
-    ],
+    get group() {
+      return t('Go to (press G first)');
+    },
+    rows: lazyRows<[string, string[]]>([
+      [() => t('Board'), ['G', 'B']],
+      [() => t('List'), ['G', 'L']],
+      [() => t('PRs & CI'), ['G', 'P']],
+      [() => t('Timeline'), ['G', 'T']],
+      [() => t('Unsorted'), ['G', 'I']],
+    ]),
   },
   {
-    group: '卡片',
-    rows: [
-      ['下一张 / 上一张', ['J', 'K']],
-      ['打开选中的卡片', ['↵']],
-      ['移到左边 / 右边一列', ['⇧', '← / →']],
-    ],
+    get group() {
+      return t('Cards');
+    },
+    rows: lazyRows<[string, string[]]>([
+      [() => t('Next / previous'), ['J', 'K']],
+      [() => t('Open the selected card'), ['↵']],
+      [() => t('Move one column left / right'), ['⇧', '← / →']],
+    ]),
   },
   {
-    group: '拖拽',
-    rows: [
-      ['把卡片拖到另一列 = 手动放到那一列', ['拖']],
-      ['放回自动：侧栏「跟随自动」', ['—']],
-    ],
+    get group() {
+      return t('Drag and drop');
+    },
+    rows: lazyRows<[string, string[]]>([
+      [() => t('Drag a card to another column = place it there by hand'), () => [t('drag')]],
+      [() => t('Back to automatic: "Follow automatic" in the side panel'), ['—']],
+    ]),
   },
 ];

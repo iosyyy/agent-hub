@@ -11,9 +11,29 @@ import { useShell } from '@/components/shell-context';
 import { ApprovalBox, RunRequestBox } from '@/features/approvals/Approvals';
 import { ActivityList } from '@/features/hierarchy/Activity';
 import { Composer } from '@/features/panel/Composer';
-import { LinkAction, PanelRows, TreeAndRelations, WorkspaceExtras } from '@/features/panel/PanelParts';
+import {
+  LinkAction,
+  PanelRows,
+  TreeAndRelations,
+  WorkspaceExtras,
+} from '@/features/panel/PanelParts';
+import { t } from '@/i18n';
 import { patchIssue, stopRun } from '@/lib/api';
-import { ago, ciOf, issueById, issuePrs, prLabel, projectById, projectName, prStatusText, STATE_SOURCE_LABEL, stepTone, taskId, withIssue, WS_KIND } from '@/lib/board';
+import {
+  ago,
+  ciOf,
+  issueById,
+  issuePrs,
+  prLabel,
+  projectById,
+  projectName,
+  prStatusText,
+  STATE_SOURCE_LABEL,
+  stepTone,
+  taskId,
+  withIssue,
+  WS_KIND,
+} from '@/lib/board';
 import { useAction } from '@/lib/mutations';
 import { issuePageHref, useUrlState } from '@/lib/url-state';
 import { safeUrl } from '@/lib/urls';
@@ -22,9 +42,22 @@ import { Avatar, CtxBar, ctxSuffix, IssueTitle, titleText, TypeIcon, useToneColo
 
 export { safeUrl } from '@/lib/urls';
 
-const isLiveRun = (w: Workspace) => !!w.run && (w.run.state === 'running' || w.run.state === 'queued');
+const isLiveRun = (w: Workspace) =>
+  !!w.run && (w.run.state === 'running' || w.run.state === 'queued');
 
-function WorkspaceBlock({ board, w, issue, first, onMessage }: { board: Board | undefined; w: Workspace; issue: Issue; first: boolean; onMessage: (w: Workspace) => void }) {
+function WorkspaceBlock({
+  board,
+  w,
+  issue,
+  first,
+  onMessage,
+}: {
+  board: Board | undefined;
+  w: Workspace;
+  issue: Issue;
+  first: boolean;
+  onMessage: (w: Workspace) => void;
+}) {
   const m3 = useSkin() === 'material3';
   const tone = useToneColor();
   const kind = WS_KIND[w.source] ?? w.source;
@@ -46,13 +79,16 @@ function WorkspaceBlock({ board, w, issue, first, onMessage }: { board: Board | 
         </div>
       ))}
       {!recent.length && w.report ? (
-        <div className="step" style={{ color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--sec)' }}>
+        <div
+          className="step"
+          style={{ color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--sec)' }}
+        >
           {w.report}
         </div>
       ) : null}
       {purl ? (
         <a className="link" href={purl} target="_blank" rel="noopener noreferrer">
-          打开完整进度页（截图对比、实时页面、报告）→
+          {t('Open the full progress page (screenshot comparison, live page, reports) →')}
         </a>
       ) : null}
     </>
@@ -62,32 +98,52 @@ function WorkspaceBlock({ board, w, issue, first, onMessage }: { board: Board | 
       <div className="h">
         <Avatar model={w.model} />
         <b>
-          {w.model || '未知模型'} · {kind}
+          {w.model || t('Unknown model')} · {kind}
         </b>
         {w.live ? (
           <span className="live">
             <i />
-            在跑
+            {t('running')}
           </span>
         ) : null}
         {w.state_source === 'hook' || w.state_source === 'agent' ? (
           <span className="tag">{STATE_SOURCE_LABEL[w.state_source]}</span>
         ) : issue.state_guessed && !w.run ? (
-          <span className="tag guess">状态为推断</span>
+          <span className="tag guess">{t('status inferred')}</span>
         ) : null}
       </div>
       {where ? (
-        <div className="mono" style={{ fontSize: 12, color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' }}>
+        <div
+          className="mono"
+          style={{
+            fontSize: 12,
+            color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)',
+          }}
+        >
           {where}
         </div>
       ) : null}
-      <WorkspaceExtras board={board} issue={issue} w={w} overview={overview} onMessage={onMessage} />
+      <WorkspaceExtras
+        board={board}
+        issue={issue}
+        w={w}
+        overview={overview}
+        onMessage={onMessage}
+      />
     </div>
   );
 }
 
 /** The issue panel: the draft's `.panel` with every action of design/*-board-actions.html screens 4–6. */
-export function IssuePanel({ board, issue: i, onClose }: { board: Board | undefined; issue: Issue; onClose: () => void }) {
+export function IssuePanel({
+  board,
+  issue: i,
+  onClose,
+}: {
+  board: Board | undefined;
+  issue: Issue;
+  onClose: () => void;
+}) {
   const m3 = useSkin() === 'material3';
   const tone = useToneColor();
   const { openDispatch, openDoc, fixture } = useShell();
@@ -102,74 +158,116 @@ export function IssuePanel({ board, issue: i, onClose }: { board: Board | undefi
   const liveRuns = runs.filter(isLiveRun);
   // "发消息给 agent" goes to the newest hub run, else (Desktop / CLI / Codex) to the clipboard.
   const target = i.workspaces.find((w) => w.id === composeFor) ?? null;
-  const msgDefault = runs.slice().reverse().find((w) => !isLiveRun(w)) ?? runs.at(-1) ?? i.workspaces[0] ?? null;
+  const msgDefault =
+    runs
+      .slice()
+      .reverse()
+      .find((w) => !isLiveRun(w)) ??
+    runs.at(-1) ??
+    i.workspaces[0] ??
+    null;
   const stopAll = () => {
     if (!liveRuns.length) return;
-    void act(() => Promise.all(liveRuns.map((w) => stopRun(w.run!.id))), { ok: liveRuns.length > 1 ? `已停止 ${liveRuns.length} 个执行` : '已停止' });
+    void act(() => Promise.all(liveRuns.map((w) => stopRun(w.run!.id))), {
+      ok: liveRuns.length > 1 ? t('Stopped {n} runs', { n: liveRuns.length }) : t('Stopped'),
+    });
   };
   const archive = () =>
     act(() => patchIssue(i.id, { archived: !i.archived }), {
-      ok: i.archived ? '已取消归档' : '已归档',
+      ok: i.archived ? t('Unarchived') : t('Archived'),
       optimistic: (b) => withIssue(b, i.id, { archived: !i.archived }),
       then: () => (i.archived ? undefined : onClose()),
     });
   return (
-    <aside className="panel" aria-label="任务详情">
+    <aside className="panel" aria-label={t('Task details')}>
       <div className="k">
         <TypeIcon type={i.type} />
         <PanelCrumb board={board} issue={i} />
         <span className="grow" />
-        <IconButton icon="open_in_full" glyph="⤢" label="在新页面打开" onClick={() => router.push(issuePageHref(i.id, urlKeep))} />
-        <IconButton icon="close" glyph="✕" label="关闭 Esc" onClick={onClose} />
+        <IconButton
+          icon="open_in_full"
+          glyph="⤢"
+          label={t('Open in a new page')}
+          onClick={() => router.push(issuePageHref(i.id, urlKeep))}
+        />
+        <IconButton icon="close" glyph="✕" label={t('Close (Esc)')} onClick={onClose} />
       </div>
-      <h2><IssueTitle title={i.title} /></h2>
+      <h2>
+        <IssueTitle title={i.title} />
+      </h2>
       <ApprovalBox board={board} issue={i} />
       <RunRequestBox board={board} issue={i} />
       <PanelRows board={board} issue={i} />
       <div className="row">
-        <span>仓库</span>
+        <span>{t('Repo')}</span>
         <span>{i.repo || '—'}</span>
       </div>
       {i.derived_from ? (
         <div className="row">
-          <span>派生自</span>
-          <span>{i.derived_from}（没有同分支 / PR / 单号，所以单独成任务）</span>
+          <span>{t('Spawned from')}</span>
+          <span>
+            {i.derived_from}
+            {t(' (no shared branch / PR / ticket, so it is a task of its own)')}
+          </span>
         </div>
       ) : null}
       {i.collapsed ? (
         <div className="row">
-          <span>折叠</span>
+          <span>{t('Folded')}</span>
           <span>
-            {i.collapsed.count} 个没有分支的 Codex 一次性运行，下面列最近的 {i.workspaces.length} 个
+            {i.collapsed.count} {t(' one-off Codex runs without a branch; the latest')}{' '}
+            {i.workspaces.length} {t('are listed below')}
           </span>
         </div>
       ) : null}
       <TreeAndRelations board={board} issue={i} />
       <div className="box">
         <h3>
-          执行（Workspace）
-          <LinkAction onClick={() => openDispatch(i.id)} disabled={!board?.capabilities?.dispatch} title={board?.capabilities?.dispatch ? undefined : '本机找不到仓库或运行程序，暂时不能派发'}>
-            ＋ 再派一个
+          {t('Runs (workspaces)')}
+          <LinkAction
+            onClick={() => openDispatch(i.id)}
+            disabled={!board?.capabilities?.dispatch}
+            title={
+              board?.capabilities?.dispatch
+                ? undefined
+                : t('No repo or runner found on this machine; dispatching is not possible for now')
+            }
+          >
+            {t('+ Dispatch another')}
           </LinkAction>
         </h3>
         {i.workspaces.length ? (
-          i.workspaces.map((w, n) => <WorkspaceBlock key={w.id} board={board} w={w} issue={i} first={n === 0} onMessage={(x) => setComposeFor(x.id)} />)
+          i.workspaces.map((w, n) => (
+            <WorkspaceBlock
+              key={w.id}
+              board={board}
+              w={w}
+              issue={i}
+              first={n === 0}
+              onMessage={(x) => setComposeFor(x.id)}
+            />
+          ))
         ) : (
           <div className="ws">
             <div className="h">
               <Avatar model="" />
-              <b>还没派发</b>
+              <b>{t('Not dispatched yet')}</b>
             </div>
           </div>
         )}
       </div>
-      {composeFor !== null ? <Composer key={composeFor} target={target} onClose={() => setComposeFor(null)} /> : null}
+      {composeFor !== null ? (
+        <Composer key={composeFor} target={target} onClose={() => setComposeFor(null)} />
+      ) : null}
       <div className="box">
         <h3>PR</h3>
         {prs.length ? (
           prs.map((x) => (
             <div className="step" key={x.url}>
-              <span className="dot" style={{ background: x.state === 'MERGED' ? tone('purple') : tone(ciOf(x).tone) }} />
+              <span
+                className="dot"
+                style={{ background: x.state === 'MERGED' ? tone('purple') : tone(ciOf(x).tone) }}
+              />
               <a className="plain" href={safeUrl(x.url)} target="_blank" rel="noopener noreferrer">
                 {prLabel(x)}
               </a>
@@ -179,14 +277,14 @@ export function IssuePanel({ board, issue: i, onClose }: { board: Board | undefi
           ))
         ) : (
           <div className="step" style={muted}>
-            还没有 PR
+            {t('No PR yet')}
           </div>
         )}
       </div>
       <div className="box">
         <h3>
-          文档与设计稿
-          <LinkAction onClick={() => openDoc({ issue_id: i.id })}>＋ 关联</LinkAction>
+          {t('Docs and designs')}
+          <LinkAction onClick={() => openDoc({ issue_id: i.id })}>{t('+ Link')}</LinkAction>
         </h3>
         {i.docs.length ? (
           i.docs.map((d) => (
@@ -198,35 +296,49 @@ export function IssuePanel({ board, issue: i, onClose }: { board: Board | undefi
           ))
         ) : (
           <div className="step" style={muted}>
-            还没有文档
+            {t('No docs yet')}
           </div>
         )}
       </div>
       <div className="box">
-        <h3>活动</h3>
+        <h3>{t('Activity')}</h3>
         <div className="rlist plainlist">
           <ActivityList board={board} list={[i]} limit={12} />
         </div>
       </div>
       <div className="btnrow">
-        <Button variant="primary" href={openUrl || undefined} disabled={!openUrl} title={openUrl ? undefined : '这个执行没有 Claude 链接'}>
-          在 Claude 里打开
+        <Button
+          variant="primary"
+          href={openUrl || undefined}
+          disabled={!openUrl}
+          title={openUrl ? undefined : t('This run has no Claude link')}
+        >
+          {t('Open in Claude')}
         </Button>
-        <Button onClick={() => setComposeFor(composeFor === null ? (msgDefault?.id ?? '') : null)} disabled={!i.workspaces.length} title={i.workspaces.length ? undefined : '还没派发，没有可发的对象'}>
-          发消息给 agent
+        <Button
+          onClick={() => setComposeFor(composeFor === null ? (msgDefault?.id ?? '') : null)}
+          disabled={!i.workspaces.length}
+          title={i.workspaces.length ? undefined : t('Not dispatched yet; nothing to send to')}
+        >
+          {t('Message the agent')}
         </Button>
-        <Button onClick={stopAll} disabled={!liveRuns.length} title={liveRuns.length ? undefined : '没有在跑的 Agent Hub 执行'}>
-          停止
+        <Button
+          onClick={stopAll}
+          disabled={!liveRuns.length}
+          title={liveRuns.length ? undefined : t('No running Agent Hub run')}
+        >
+          {t('Stop')}
         </Button>
-        <Button onClick={() => void archive()}>{i.archived ? '取消归档' : '归档'}</Button>
+        <Button onClick={() => void archive()}>{i.archived ? t('Unarchive') : t('Archive')}</Button>
       </div>
       <div className="hint" style={{ marginTop: m3 ? 12 : 10 }}>
-        &quot;发消息给 agent&quot;只对 Agent Hub 自己派发的执行有效；Desktop 对话只能复制到剪贴板。
+        {t(
+          '"Message the agent" works only for runs Agent Hub dispatched itself; a Desktop conversation can only be copied to the clipboard.',
+        )}
       </div>
     </aside>
   );
 }
-
 
 /** Like Jira's issue breadcrumb (Acme Agent / ACME-1850 / ACME-1924): project › requirement › parent › this task, each a
  *  link; the task's own ID links to itself so it can be copied or opened in a new tab. */
@@ -237,13 +349,34 @@ function PanelCrumb({ board, issue: i }: { board: Board | undefined; issue: Issu
   const id = taskId(i) || i.key || '';
   const urlKeep = useUrlState(useShallow((s) => ({ skin: s.skin, fixture: s.fixture })));
   const parts: { href: string; text: string; title: string; self?: boolean }[] = [];
-  if (space) parts.push({ href: `/?space=${encodeURIComponent(space.key)}`, text: space.name, title: `项目 ${space.name}` });
-  if (p) parts.push({ href: `/project?id=${encodeURIComponent(p.id)}`, text: projectName(p), title: '需求' });
-  else parts.push({ href: '/inbox', text: '未归类', title: '还没挂到需求' });
-  if (parent) parts.push({ href: `/?issue=${encodeURIComponent(parent.id)}`, text: taskId(parent) || titleText(parent.title), title: `父任务：${titleText(parent.title)}` });
-  if (id) parts.push({ href: issuePageHref(i.id, urlKeep), text: id, title: `${id}（⌘ / Ctrl 点击在新页面打开，可复制链接）`, self: true });
+  if (space)
+    parts.push({
+      href: `/?space=${encodeURIComponent(space.key)}`,
+      text: space.name,
+      title: t('Project {name}', { name: space.name }),
+    });
+  if (p)
+    parts.push({
+      href: `/project?id=${encodeURIComponent(p.id)}`,
+      text: projectName(p),
+      title: t('Requirement'),
+    });
+  else parts.push({ href: '/inbox', text: t('Unsorted'), title: t('Not under a requirement yet') });
+  if (parent)
+    parts.push({
+      href: `/?issue=${encodeURIComponent(parent.id)}`,
+      text: taskId(parent) || titleText(parent.title),
+      title: t('Parent task: {v0}', { v0: titleText(parent.title) }),
+    });
+  if (id)
+    parts.push({
+      href: issuePageHref(i.id, urlKeep),
+      text: id,
+      title: t('{id} (⌘ / Ctrl-click opens a new page; link can be copied)', { id }),
+      self: true,
+    });
   return (
-    <nav className="pcrumb" aria-label="位置">
+    <nav className="pcrumb" aria-label={t('Location')}>
       {parts.map((x, n) => (
         <span key={x.href + n}>
           {n ? <span className="sep"> / </span> : null}

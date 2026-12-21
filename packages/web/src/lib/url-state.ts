@@ -28,7 +28,25 @@ export type UrlState = Filters & {
   doc: string;
 };
 
-export const URL_KEYS = ['space', 'repo', 'mine', 'archived', 'older', 'q', 'prio', 'tag', 'agent', 'group', 'lanes', 'sort', 'dir', 'issue', 'chat', 'fixture', 'skin'] as const;
+export const URL_KEYS = [
+  'space',
+  'repo',
+  'mine',
+  'archived',
+  'older',
+  'q',
+  'prio',
+  'tag',
+  'agent',
+  'group',
+  'lanes',
+  'sort',
+  'dir',
+  'issue',
+  'chat',
+  'fixture',
+  'skin',
+] as const;
 
 const GROUPS: ListGroup[] = ['', 'project', 'none'];
 const SORTS: SortKey[] = ['', 'key', 'title', 'priority', 'project', 'repo', 'updated', 'column'];
@@ -45,7 +63,9 @@ export function parseSearch(search: string): UrlState {
     prio: sp.get('prio') ?? '',
     tag: sp.get('tag') ?? '',
     agent: sp.get('agent') ?? '',
-    group: (GROUPS as string[]).includes(sp.get('group') ?? '') ? (sp.get('group') as ListGroup) : '',
+    group: (GROUPS as string[]).includes(sp.get('group') ?? '')
+      ? (sp.get('group') as ListGroup)
+      : '',
     lanes: sp.get('lanes') === 'none' ? 'none' : sp.get('lanes') === 'parent' ? 'parent' : '',
     sort: (SORTS as string[]).includes(sp.get('sort') ?? '') ? (sp.get('sort') as SortKey) : '',
     dir: sp.get('dir') === 'desc' ? 'desc' : '',
@@ -101,12 +121,16 @@ function keepTail(s: Pick<UrlState, 'skin' | 'fixture'>): string {
 }
 
 /** The task's full page (design/issue-page.html). */
-export const issuePageHref = (id: string, s: Pick<UrlState, 'skin' | 'fixture'> = { skin: '', fixture: false }) =>
-  `/issue?id=${encodeURIComponent(id)}${keepTail(s)}`;
+export const issuePageHref = (
+  id: string,
+  s: Pick<UrlState, 'skin' | 'fixture'> = { skin: '', fixture: false },
+) => `/issue?id=${encodeURIComponent(id)}${keepTail(s)}`;
 
 /** Back from the full page: the board with the task's side panel open. */
-export const issuePanelHref = (id: string, s: Pick<UrlState, 'skin' | 'fixture'> = { skin: '', fixture: false }) =>
-  `/?issue=${encodeURIComponent(id)}${keepTail(s)}`;
+export const issuePanelHref = (
+  id: string,
+  s: Pick<UrlState, 'skin' | 'fixture'> = { skin: '', fixture: false },
+) => `/?issue=${encodeURIComponent(id)}${keepTail(s)}`;
 
 type Actions = {
   setFilters: (patch: Partial<Filters>) => void;
@@ -126,7 +150,20 @@ type Actions = {
 };
 
 // Starts empty on the server and on the client alike (no hydration mismatch); <UrlSync> reads the URL after mount.
-const initial = (): UrlState => ({ ...EMPTY_FILTERS, group: '', lanes: '', sort: '', dir: '', issue: '', chat: '', fixture: false, skin: '', id: '', tab: '', doc: '' });
+const initial = (): UrlState => ({
+  ...EMPTY_FILTERS,
+  group: '',
+  lanes: '',
+  sort: '',
+  dir: '',
+  issue: '',
+  chat: '',
+  fixture: false,
+  skin: '',
+  id: '',
+  tab: '',
+  doc: '',
+});
 
 function mirror(s: UrlState, mode: 'push' | 'replace') {
   if (typeof window === 'undefined') return;
@@ -172,7 +209,9 @@ export const useUrlState = create<UrlState & Actions>()((set, get) => ({
   },
   setDocs: (patch) => {
     const before = get();
-    const step = (patch.doc !== undefined && patch.doc !== before.doc) || (patch.tab !== undefined && patch.tab !== before.tab);
+    const step =
+      (patch.doc !== undefined && patch.doc !== before.doc) ||
+      (patch.tab !== undefined && patch.tab !== before.tab);
     set(patch);
     if (typeof window === 'undefined') return;
     const s = get();

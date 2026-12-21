@@ -5,6 +5,8 @@ import { Segmented } from '@agent-hub/ui/components/Segmented';
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, type KeyboardEvent, useMemo, useState } from 'react';
 
+import { t } from '@/i18n';
+
 import { CopyDialog, Note } from '../workspace-tabs/bits';
 import { errMsg } from '../workspace-tabs/http';
 import type { WorkspaceTabProps } from '../workspace-tabs/registry';
@@ -59,7 +61,7 @@ function FileTree({
 }) {
   const m3 = useSkin() === 'material3';
   return (
-    <nav className="ftree" aria-label="改动的文件">
+    <nav className="ftree" aria-label={t('Changed files')}>
       {buildTree(files).map((g) => (
         <Fragment key={g.dir || '.'}>
           {g.dir ? (
@@ -82,13 +84,13 @@ function FileTree({
                 <StatusBox status={f.status} />
                 <span className="nm">{baseName(f.path)}</span>
                 {n ? (
-                  <span className="ft-c" title={`${n} 条评审意见`}>
+                  <span className="ft-c" title={t('{n} review comments', { n })}>
                     {m3 ? <Icon name="chat_bubble" /> : '💬'}
                     {n}
                   </span>
                 ) : null}
                 {f.binary ? (
-                  <span className="ct">二进制</span>
+                  <span className="ct">{t('binary')}</span>
                 ) : (
                   <Counts adds={f.adds} dels={f.dels} />
                 )}
@@ -114,11 +116,12 @@ function CommentView({
   return (
     <div className={c.sent ? 'cmt sent' : 'cmt'}>
       <div className="who">
-        你 · 第 {c.line} 行{c.side === 'old' ? '（旧版本）' : ''} · {c.sent ? '已发送' : '未发送'}
+        {t('You · line {line}', { line: c.line })}
+        {c.side === 'old' ? t(' (old version)') : ''} · {c.sent ? t('sent') : t('not sent')}
         <span className="grow" />
         {c.sent ? null : (
           <Button variant="text" onClick={onDelete} disabled={busy}>
-            删除
+            {t('Delete')}
           </Button>
         )}
       </div>
@@ -140,7 +143,10 @@ function CommentBox({
 }) {
   const m3 = useSkin() === 'material3';
   const [text, setText] = useState('');
-  const where = `第 ${anchor.line} 行${anchor.side === 'old' ? '（旧版本）' : ''}`;
+  const where = t('Line {line}{v1}', {
+    line: anchor.line,
+    v1: anchor.side === 'old' ? t(' (old version)') : '',
+  });
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Escape') {
       e.stopPropagation();
@@ -157,23 +163,26 @@ function CommentBox({
           value={text}
           onChange={setText}
           rows={3}
-          label={`对${where}的意见`}
-          placeholder="发给 agent 时会带上这一行"
+          label={t('Comment on {where}', { where })}
+          placeholder={t('This line is included when it is sent to the agent')}
         />
       ) : (
         <TextArea
           value={text}
           onChange={setText}
-          ariaLabel="评审意见"
-          placeholder={`对${where}的意见（发给 agent 时会带上这一行）`}
+          ariaLabel={t('Review comment')}
+          placeholder={t(
+            'Comment on {where} (this line is included when it is sent to the agent)',
+            { where },
+          )}
         />
       )}
       <div className="btnrow">
         <Button variant={m3 ? 'text' : 'secondary'} onClick={onCancel}>
-          取消
+          {t('Cancel')}
         </Button>
         <Button variant="primary" onClick={() => onSave(text)} disabled={saving || !text.trim()}>
-          保存评论
+          {t('Save comment')}
         </Button>
       </div>
     </div>
@@ -192,7 +201,10 @@ type RowsProps = {
 function lnProps(l: DiffLine | null, onOpen: (a: Anchor) => void) {
   const a = l ? anchorOf(l) : null;
   if (!a) return {};
-  const label = `在${a.side === 'old' ? '旧版本' : ''}第 ${a.line} 行写评审意见`;
+  const label = t('Write a review comment on {v0}line {line}', {
+    v0: a.side === 'old' ? t('old version ') : '',
+    line: a.line,
+  });
   return {
     role: 'button',
     tabIndex: 0,
@@ -378,13 +390,23 @@ function FileView({
     );
   };
   let body: React.ReactNode;
-  if (diff.isLoading) body = <Note>正在读取这个文件的改动…</Note>;
-  else if (diff.error) body = <Note error>读不到这个文件的改动：{errMsg(diff.error)}</Note>;
-  else if (diff.data?.binary) body = <Note>二进制文件，不显示内容。</Note>;
+  if (diff.isLoading) body = <Note>{t("Reading this file's changes…")}</Note>;
+  else if (diff.error)
+    body = (
+      <Note error>
+        {t("Cannot read this file's changes: ")}
+        {errMsg(diff.error)}
+      </Note>
+    );
+  else if (diff.data?.binary) body = <Note>{t('Binary file; content not shown.')}</Note>;
   else if (diff.data?.too_large)
-    body = <Note>文件太大（超过 2 MB 或 2 万行），不在这里显示。</Note>;
+    body = <Note>{t('File too large (over 2 MB or 20,000 lines); not shown here.')}</Note>;
   else if (diff.data && !diff.data.hunks.length)
-    body = <Note>这个文件没有文字改动（可能只改了权限或是空文件）。</Note>;
+    body = (
+      <Note>
+        {t('This file has no text changes (maybe only permissions changed, or it is empty).')}
+      </Note>
+    );
   else if (diff.data) {
     const fold = showAll
       ? { hunks: diff.data.hunks, hidden: 0 }
@@ -403,9 +425,9 @@ function FileView({
         </div>
         {fold.hidden ? (
           <Note>
-            还有 {fold.hidden} 行没显示（一次画太多会卡）。{' '}
+            {t('{n} more lines not shown (drawing too many at once is slow).', { n: fold.hidden })}{' '}
             <Button variant="text" onClick={() => setShowAll(true)}>
-              仍要显示
+              {t('Show anyway')}
             </Button>
           </Note>
         ) : null}
@@ -458,7 +480,7 @@ export function ChangesTab({ workspaceId: wid }: WorkspaceTabProps) {
   if (!picked && list.length && comments.data) setPicked(initialFile(list, all));
   const selected = list.some((f) => f.path === picked) ? picked : initialFile(list, all);
   const file = list.find((f) => f.path === selected);
-  const t = totals(list);
+  const tv = totals(list);
   const setSplit = (v: boolean) => {
     setSplitState(v);
     try {
@@ -474,45 +496,52 @@ export function ChangesTab({ workspaceId: wid }: WorkspaceTabProps) {
       onSuccess: (r) => {
         setSendOpen(false);
         setExtra('');
-        if (r.via === 'run') toast.show(`已发给 agent（${r.sent} 条意见）`, 'ok');
+        if (r.via === 'run')
+          toast.show(t('Sent to the agent ({sent} comments)', { sent: r.sent }), 'ok');
         else setCopy(r.text);
       },
       onError: (e) => toast.show(errMsg(e), 'error'),
     });
 
-  if (files.isLoading) return <Note>正在读取改动…</Note>;
-  if (files.error) return <Note error>读不到改动：{errMsg(files.error)}</Note>;
-  const base = files.data?.base_ref || files.data?.base || '目标分支';
+  if (files.isLoading) return <Note>{t('Reading the changes…')}</Note>;
+  if (files.error)
+    return (
+      <Note error>
+        {t('Cannot read the changes: ')}
+        {errMsg(files.error)}
+      </Note>
+    );
+  const base = files.data?.base_ref || files.data?.base || t('Target branch');
   return (
     <div className="chg">
       <div className="tbar">
         <span className="m">
-          对比 <b className="mono">{base}</b> · {list.length} 个文件{' '}
-          <span className="n-add">+{t.adds}</span> <span className="n-del">−{t.dels}</span> ·
-          点行号写评审意见
+          {t('Compared with')} <b className="mono">{base}</b> · {list.length} {t('files')}{' '}
+          <span className="n-add">+{tv.adds}</span> <span className="n-del">−{tv.dels}</span>{' '}
+          {t('· click a line number to comment')}
         </span>
         <span className="grow" />
         <Segmented
-          label="显示方式"
+          label={t('Display')}
           small
           value={split ? 's' : 'u'}
           onChange={(v) => setSplit(v === 's')}
           items={[
-            { id: 'u', label: '统一' },
-            { id: 's', label: '并排' },
+            { id: 'u', label: t('Unified') },
+            { id: 's', label: t('Split') },
           ]}
         />
         <Button icon="refresh" onClick={refresh}>
-          刷新
+          {t('Refresh')}
         </Button>
         <Button
           variant="primary"
           icon="send"
           disabled={!pendingCount}
-          title={pendingCount ? undefined : '还没有没发出的评审意见'}
+          title={pendingCount ? undefined : t('No unsent review comments yet')}
           onClick={() => setSendOpen(true)}
         >
-          {pendingCount ? `发送评审（${pendingCount} 条）` : '发送评审'}
+          {pendingCount ? t('Send review ({pendingCount})', { pendingCount }) : t('Send review')}
         </Button>
       </div>
       {list.length ? (
@@ -525,41 +554,49 @@ export function ChangesTab({ workspaceId: wid }: WorkspaceTabProps) {
           </div>
         </div>
       ) : (
-        <Note>和 {base} 相比没有改动。</Note>
+        <Note>
+          {t('Against')} {base}
+          {t(': no changes.')}
+        </Note>
       )}
       <Dialog
         open={sendOpen}
         onClose={() => setSendOpen(false)}
-        title="发送评审意见"
+        title={t('Send review comments')}
         actions={
           <>
             <Button variant={m3 ? 'text' : 'secondary'} onClick={() => setSendOpen(false)}>
-              取消
+              {t('Cancel')}
             </Button>
             <Button variant="primary" onClick={doSend} disabled={send.isPending}>
-              {isRun ? '发给 agent' : '生成文字'}
+              {isRun ? t('Send to the agent') : t('Make text')}
             </Button>
           </>
         }
       >
         <div className="hint" style={m3 ? undefined : { marginBottom: 12 }}>
-          {pendingCount} 条还没发的意见会合成一条“代码评审意见”（文件:行号 + 引用那一行 + 意见），
+          {pendingCount}{' '}
+          {t(
+            ' unsent comments are combined into one "code review" message (file:line + the quoted line + the comment), ',
+          )}
           {isRun
-            ? '发给这次运行的 agent，它在同一个 worktree 里接着改。'
-            : '这不是 Agent Hub 派发的执行，会生成文字让你复制给 Claude。'}
+            ? t("sent to this run's agent, which continues in the same worktree.")
+            : t('This was not dispatched by Agent Hub; text is made for you to copy to Claude.')}
         </div>
         <TextArea
           value={extra}
           onChange={setExtra}
-          label="补充说明（可不填）"
-          placeholder="比如：改完跑一遍 tests/test_writes.py"
+          label={t('More details (optional)')}
+          placeholder={t('e.g. run tests/test_writes.py after the change')}
         />
       </Dialog>
       <CopyDialog
         open={!!copy}
         onClose={() => setCopy('')}
-        title="复制给 Claude"
-        hint="这不是 Agent Hub 派发的执行，看板不能替你发消息。复制下面的文字，粘贴到 Claude 里。意见已标为“已发送”。"
+        title={t('Copy to Claude')}
+        hint={t(
+          'This was not dispatched by Agent Hub, so the board cannot send the message for you. Copy the text below and paste it into Claude. The comments are marked as sent.',
+        )}
         text={copy}
       />
     </div>

@@ -3,6 +3,7 @@
 import { Button, IconButton, useSkin, useToast } from '@agent-hub/ui';
 import { type ClipboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 
+import { t } from '@/i18n';
 import { IMAGE_TYPES, MAX_IMAGE_BYTES, uploadImage } from '@/lib/api';
 import { errorMessage, FIXTURE_REFUSED } from '@/lib/mutations';
 
@@ -12,15 +13,16 @@ function toBase64(f: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result).replace(/^data:[^,]*,/, ''));
-    r.onerror = () => reject(new Error('读不出这个文件'));
+    r.onerror = () => reject(new Error(t('Cannot read this file')));
     r.readAsDataURL(f);
   });
 }
 
 /** Why a file cannot be attached, or '' when it can (png / jpg / gif / webp, ≤ 10 MB). */
 export function imageProblem(f: { type: string; size: number; name: string }): string {
-  if (!IMAGE_TYPES.includes(f.type)) return `${f.name || '这个文件'} 不是 png / jpg / gif / webp 图片`;
-  if (f.size > MAX_IMAGE_BYTES) return `${f.name || '这张图'} 超过 10 MB`;
+  if (!IMAGE_TYPES.includes(f.type))
+    return t('{v0} is not a png / jpg / gif / webp image', { v0: f.name || t('this file') });
+  if (f.size > MAX_IMAGE_BYTES) return t('{v0} is over 10 MB', { v0: f.name || t('this image') });
   return '';
 }
 
@@ -47,17 +49,32 @@ export function useImages(fixture: boolean) {
           continue;
         }
         if (fixture) {
-          toast.show(FIXTURE_REFUSED, 'error');
+          toast.show(FIXTURE_REFUSED(), 'error');
           return;
         }
         const key = ++seq.current;
         const preview = URL.createObjectURL(f);
-        setImgs((xs) => [...xs, { key, name: f.name || `截图-${key}.png`, preview, path: '', uploading: true }]);
+        setImgs((xs) => [
+          ...xs,
+          {
+            key,
+            name: f.name || t('screenshot-{key}.png', { key }),
+            preview,
+            path: '',
+            uploading: true,
+          },
+        ]);
         try {
-          const r = await uploadImage({ name: f.name || `paste-${key}.png`, mime: f.type, data_base64: await toBase64(f) });
-          setImgs((xs) => xs.map((x) => (x.key === key ? { ...x, path: r.path, uploading: false } : x)));
+          const r = await uploadImage({
+            name: f.name || `paste-${key}.png`,
+            mime: f.type,
+            data_base64: await toBase64(f),
+          });
+          setImgs((xs) =>
+            xs.map((x) => (x.key === key ? { ...x, path: r.path, uploading: false } : x)),
+          );
         } catch (e) {
-          toast.show(errorMessage(e, '图片没传上去'), 'error');
+          toast.show(errorMessage(e, t('The image was not uploaded')), 'error');
           URL.revokeObjectURL(preview);
           setImgs((xs) => xs.filter((x) => x.key !== key));
         }
@@ -80,7 +97,10 @@ export function useImages(fixture: boolean) {
   }, []);
   const onPaste = useCallback(
     (e: ClipboardEvent) => {
-      const files = [...(e.clipboardData?.items ?? [])].filter((i) => i.kind === 'file').map((i) => i.getAsFile()).filter((f): f is File => !!f);
+      const files = [...(e.clipboardData?.items ?? [])]
+        .filter((i) => i.kind === 'file')
+        .map((i) => i.getAsFile())
+        .filter((f): f is File => !!f);
       if (!files.length) return;
       e.preventDefault();
       void add(files);
@@ -104,10 +124,20 @@ export function Thumbs({ images }: { images: ReturnType<typeof useImages> }) {
   return (
     <div className="thumbs">
       {images.imgs.map((i) => (
-        <div key={i.key} className={i.uploading ? 'thumb up' : 'thumb'} title={i.name}>
+        <div
+          key={i.key}
+          className={i.uploading ? 'thumb up' : 'thumb'}
+          title={i.name}
+          data-uploading={t('Uploading')}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL preview */}
           <img src={i.preview} alt={i.name} />
-          <button type="button" title="去掉这张图" aria-label={`去掉 ${i.name}`} onClick={() => images.remove(i.key)}>
+          <button
+            type="button"
+            title={t('Remove this image')}
+            aria-label={t('Remove {name}', { name: i.name })}
+            onClick={() => images.remove(i.key)}
+          >
             ✕
           </button>
         </div>
@@ -117,20 +147,28 @@ export function Thumbs({ images }: { images: ReturnType<typeof useImages> }) {
 }
 
 /** "附图" (a hidden file input) with a hint next to it. */
-export function AttachButton({ images, hint, compact }: { images: ReturnType<typeof useImages>; hint: string; compact?: boolean }) {
+export function AttachButton({
+  images,
+  hint,
+  compact,
+}: {
+  images: ReturnType<typeof useImages>;
+  hint: string;
+  compact?: boolean;
+}) {
   const m3 = useSkin() === 'material3';
   const file = useRef<HTMLInputElement>(null);
   return (
     <span className="imgbtn">
       {m3 && compact ? (
-        <IconButton icon="image" label="添加图片" onClick={() => file.current?.click()} />
+        <IconButton icon="image" label={t('Add an image')} onClick={() => file.current?.click()} />
       ) : m3 ? (
         <Button variant="text" icon="image" onClick={() => file.current?.click()}>
-          附图
+          {t('Attached images')}
         </Button>
       ) : (
         <Button className="sm" onClick={() => file.current?.click()}>
-          附图
+          {t('Attached images')}
         </Button>
       )}
       {hint}
@@ -150,7 +188,13 @@ export function AttachButton({ images, hint, compact }: { images: ReturnType<typ
 }
 
 /** Thumbnails, then the "附图" button. */
-export function ImageStrip({ images, hint = '也可以直接粘贴截图（png / jpg / gif / webp，≤ 10 MB）' }: { images: ReturnType<typeof useImages>; hint?: string }) {
+export function ImageStrip({
+  images,
+  hint = t('You can also paste a screenshot (png / jpg / gif / webp, ≤ 10 MB)'),
+}: {
+  images: ReturnType<typeof useImages>;
+  hint?: string;
+}) {
   return (
     <div style={{ display: 'grid', gap: 6 }}>
       <Thumbs images={images} />

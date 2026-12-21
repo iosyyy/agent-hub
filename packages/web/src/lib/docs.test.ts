@@ -1,6 +1,14 @@
 import { tree } from '@/features/docs/test-fixture';
 
-import { buildTree, GROUP_PAGE, locateDoc, postDay, tildePath, typeStyle, visibleDocs } from './docs';
+import {
+  buildTree,
+  GROUP_PAGE,
+  locateDoc,
+  postDay,
+  tildePath,
+  typeStyle,
+  visibleDocs,
+} from './docs';
 
 describe('buildTree', () => {
   it('groups by space (server order), requirements first and the space’s 未归类 last', () => {
@@ -24,7 +32,15 @@ describe('buildTree', () => {
 
   it('keeps empty requirement groups when not filtering, and puts groups without a known space last', () => {
     const tr = tree();
-    tr.groups.push({ project_id: null, key: '', title: '未归类', color: '', count: 0, space: 'NEW', docs: [] });
+    tr.groups.push({
+      project_id: null,
+      key: '',
+      title: '未归类',
+      color: '',
+      count: 0,
+      space: 'NEW',
+      docs: [],
+    });
     const t = buildTree(tr);
     expect(t.map((s) => s.key)).toEqual(['SHOP', 'HUB', 'NEW']);
     expect(buildTree(undefined)).toEqual([]);
@@ -53,8 +69,16 @@ describe('small helpers', () => {
     expect(tildePath(null)).toBe('');
   });
   it('typeStyle uses the server table, then the spec, then a neutral chip', () => {
-    expect(typeStyle([{ id: 'prd', label: 'PRD', bg: '#000', fg: '#fff' }], 'prd')).toEqual({ label: 'PRD', bg: '#000', fg: '#fff' });
-    expect(typeStyle(undefined, 'meeting')).toEqual({ label: '会议纪要', bg: '#2a2440', fg: '#b8acf6' });
+    expect(typeStyle([{ id: 'prd', label: 'PRD', bg: '#000', fg: '#fff' }], 'prd')).toEqual({
+      label: 'PRD',
+      bg: '#000',
+      fg: '#fff',
+    });
+    expect(typeStyle(undefined, 'meeting')).toEqual({
+      label: '会议纪要',
+      bg: '#2a2440',
+      fg: '#b8acf6',
+    });
     expect(typeStyle(undefined, 'note', '笔记').label).toBe('笔记');
   });
   it('locateDoc finds the doc and its group', () => {

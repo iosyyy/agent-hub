@@ -8,8 +8,9 @@ import { AppShell } from '@/components/AppShell';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: '看板 · Agent Hub',
-  description: '本机 coding agent 的工作台：需求看板、对话、PR 与进度',
+  title: 'Board · Agent Hub',
+  description:
+    'A workspace for the coding agents on this machine: requirement board, chats, PRs and progress',
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };

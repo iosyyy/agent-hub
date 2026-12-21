@@ -1,10 +1,11 @@
 'use client';
 
-import { SkinProvider, ThemeProvider, ToastProvider } from '@agent-hub/ui';
+import { SkinProvider, ThemeProvider, ToastProvider, UiTextProvider } from '@agent-hub/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, Suspense, useEffect, useState } from 'react';
 
+import { bootLang, normLang, setLang, t, useLang } from '@/i18n';
 import { legacyHashTarget } from '@/lib/legacy-hash';
 import { useBoard } from '@/lib/queries';
 import { useUrlState } from '@/lib/url-state';
@@ -41,6 +42,37 @@ function Skinned({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * The interface language: the one the page was served with after hydration, then the config value carried by every
+ * board payload (ui.lang, the source of truth). A change remounts the content under the new language.
+ */
+function Lang({ children }: { children: ReactNode }) {
+  const lang = useLang();
+  const { data } = useBoard();
+  const served = data?.board.lang;
+  useEffect(() => {
+    setLang(bootLang(), false);
+  }, []);
+  useEffect(() => {
+    if (served) setLang(normLang(served));
+  }, [served]);
+  return (
+    <UiTextProvider
+      key={lang}
+      value={{
+        filter: t('Filter'),
+        noMatches: t('No matches'),
+        navigation: t('Navigation'),
+        pinned: t('Pinned'),
+        lockedNote: t('Can only be changed in config.json'),
+        theme: { system: t('System'), light: t('Light'), dark: t('Dark') },
+      }}
+    >
+      {children}
+    </UiTextProvider>
+  );
+}
+
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(() => new QueryClient());
   return (
@@ -50,7 +82,9 @@ export function Providers({ children }: { children: ReactNode }) {
           <UrlSync />
         </Suspense>
         <Skinned>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            <Lang>{children}</Lang>
+          </ToastProvider>
         </Skinned>
       </ThemeProvider>
     </QueryClientProvider>

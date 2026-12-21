@@ -90,9 +90,17 @@ describe('SettingsView', () => {
     const api = setup();
     const caps = api.board.capabilities!;
     const at = Date.now() / 1000 - 600;
-    caps.profiles = [{ ...caps.profiles[0]!, name: 'opus', blocked: { reason: 'spend cap reached for this workspace', at } }];
+    caps.profiles = [
+      {
+        ...caps.profiles[0]!,
+        name: 'opus',
+        blocked: { reason: 'spend cap reached for this workspace', at },
+      },
+    ];
     renderUi(<SettingsView />);
-    expect(await screen.findByText(/暂不可用：工作区花费额度用完了（10 分钟前）/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/暂不可用：工作区花费额度用完了（10 分钟前）/),
+    ).toBeInTheDocument();
   });
 
   it('profile dialog: editable fields are inputs, file-only ones are read-only, and the PATCH carries no locked field', async () => {
@@ -214,21 +222,47 @@ describe('SettingsView · 执行器', () => {
         ...settings,
         executors: [
           { name: 'amp', label: 'Amp', installed: false, path: null },
-          { name: 'gemini', label: 'Gemini CLI', installed: true, path: '/v/gemini', version: '0.74.1', tested: false },
-          { name: 'claude', label: 'Claude Code', installed: true, path: '/c', version: '2.1.336 (Claude Code)', tested: true, last_check: { ok: true, at: Date.now() / 1000 - 60, ms: 3200, note: '回答了：OK' } },
+          {
+            name: 'gemini',
+            label: 'Gemini CLI',
+            installed: true,
+            path: '/v/gemini',
+            version: '0.74.1',
+            tested: false,
+          },
+          {
+            name: 'claude',
+            label: 'Claude Code',
+            installed: true,
+            path: '/c',
+            version: '2.1.336 (Claude Code)',
+            tested: true,
+            last_check: { ok: true, at: Date.now() / 1000 - 60, ms: 3200, note: '回答了：OK' },
+          },
         ],
       },
-      'POST /api/v2/executors/gemini/check': { ok: true, check: { ok: false, at: Date.now() / 1000, ms: 900, note: 'Please set an Auth method' } },
+      'POST /api/v2/executors/gemini/check': {
+        ok: true,
+        check: { ok: false, at: Date.now() / 1000, ms: 900, note: 'Please set an Auth method' },
+      },
       'GET /api/v2/tags': { tags: [] },
     });
     renderUi(<SettingsView />);
     const gem = (await screen.findByText('Gemini CLI')).closest('[data-executor]') as HTMLElement;
     expect(gem).toHaveTextContent('0.74.1 · /v/gemini · 按官方文档接的，还没在本机跑过');
-    const claude = screen.getByText('Claude Code', { selector: 'b' }).closest('[data-executor]') as HTMLElement;
+    const claude = screen
+      .getByText('Claude Code', { selector: 'b' })
+      .closest('[data-executor]') as HTMLElement;
     expect(claude).toHaveTextContent('上次试：能用（3.2 秒）');
-    const rows = [...document.querySelectorAll('[data-executor]')].map((x) => (x as HTMLElement).dataset.executor);
+    const rows = [...document.querySelectorAll('[data-executor]')].map(
+      (x) => (x as HTMLElement).dataset.executor,
+    );
     expect(rows.indexOf('amp')).toBe(rows.length - 1);
     fireEvent.click(within(gem).getByRole('button', { name: '试一下' }));
-    await vi.waitFor(() => expect(api.calls.some((c) => c.method === 'POST' && c.url.endsWith('/executors/gemini/check'))).toBe(true));
+    await vi.waitFor(() =>
+      expect(
+        api.calls.some((c) => c.method === 'POST' && c.url.endsWith('/executors/gemini/check')),
+      ).toBe(true),
+    );
   });
 });

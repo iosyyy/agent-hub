@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
 import { AgentBadge } from '@/components/AgentLogo';
+import { t } from '@/i18n';
 import { stopRun } from '@/lib/api';
 import { AV, profileLetter } from '@/lib/board';
 
@@ -25,7 +26,9 @@ import {
 import { ChatStream, type ChatView, reduceAll, type StreamEvent } from './stream';
 
 export const SOURCE_LABEL: Record<string, string> = {
-  'hub-run': 'Agent Hub 派发',
+  get 'hub-run'() {
+    return t('Agent Hub dispatch');
+  },
   desktop: 'Claude Desktop',
   'claude-cli': 'Claude Code CLI',
   codex: 'Codex',
@@ -36,9 +39,10 @@ type LiveState = { run: ConversationRun | null; turnAt: number | null; live: boo
 /** "2 分 05 秒" / "45 秒" / "1 小时 3 分". */
 export function elapsed(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
-  if (s < 60) return `${s} 秒`;
-  if (s < 3600) return `${Math.floor(s / 60)} 分 ${String(s % 60).padStart(2, '0')} 秒`;
-  return `${Math.floor(s / 3600)} 小时 ${Math.floor((s % 3600) / 60)} 分`;
+  if (s < 60) return t('{s} s', { s });
+  if (s < 3600)
+    return t('{v0} min {v1} s', { v0: Math.floor(s / 60), v1: String(s % 60).padStart(2, '0') });
+  return t('{v0} h {v1} min', { v0: Math.floor(s / 3600), v1: Math.floor((s % 3600) / 60) });
 }
 
 /**
@@ -57,24 +61,30 @@ export function statusLine(
   const last = view?.items[view.items.length - 1];
   let doing = '';
   if (running) {
-    if (waitingApproval) doing = '等你批准';
-    else if (run && (run.state === 'queued' || run.state === 'starting')) doing = run.state === 'queued' ? '排队中' : '正在准备';
-    else if (last && last.kind === 'tool' && last.result === undefined) doing = `正在运行 ${last.name}`;
-    else if (conv.source !== 'hub-run') doing = '在别处运行中';
-    else doing = '正在思考';
+    if (waitingApproval) doing = t('Waiting for your approval');
+    else if (run && (run.state === 'queued' || run.state === 'starting'))
+      doing = run.state === 'queued' ? t('Queued') : t('Preparing');
+    else if (last && last.kind === 'tool' && last.result === undefined)
+      doing = t('Running {name}', { name: last.name });
+    else if (conv.source !== 'hub-run') doing = t('Running elsewhere');
+    else doing = t('Thinking');
   } else if (run) {
     doing = run.needs
-      ? `等你回复：${run.needs}`
+      ? t('Waiting for your reply: {needs}', { needs: run.needs })
       : run.state === 'failed'
-        ? `出错停下了${run.error ? `：${run.error}` : ''}`
+        ? t('Stopped with an error{v0}', {
+            v0: run.error ? t(': {error}', { error: run.error }) : '',
+          })
         : run.state === 'stopped'
-          ? '已停止'
-          : '这一轮做完了';
+          ? t('Stopped')
+          : t('This turn is done');
   }
   const start = live.turnAt ?? run?.started_at ?? null;
   const time = running && start ? elapsed(now - start) : '';
   const cost = run ? costLine(run.cost_usd, run.budget_usd) : '';
-  const pending = run?.pending ? `${run.pending} 条消息排队，这一轮结束后发出` : '';
+  const pending = run?.pending
+    ? t('{pending} messages queued; sent when this turn ends', { pending: run.pending })
+    : '';
   return { doing, time, cost, pending };
 }
 
@@ -95,7 +105,11 @@ function useLive(wid: string, conv: Conversation) {
         setView((v) => (v ? reduceAll(v, evs) : v));
         const st = [...evs].reverse().find((e) => e.event === 'state');
         if (st) {
-          const d = st.data as { run?: ConversationRun | null; turn_at?: number | null; live?: boolean };
+          const d = st.data as {
+            run?: ConversationRun | null;
+            turn_at?: number | null;
+            live?: boolean;
+          };
           setLive({ run: d.run ?? null, turnAt: d.turn_at ?? null, live: !!d.live });
         }
         if (evs.some((e) => e.event === 'tool')) qc.invalidateQueries({ queryKey: ['approvals'] });
@@ -140,14 +154,15 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
   ) as ApprovalRow[];
   useEffect(() => {
     if (!running) return;
-    const t = setInterval(() => setNow(Date.now() / 1000), 1000);
-    return () => clearInterval(t);
+    const tv = setInterval(() => setNow(Date.now() / 1000), 1000);
+    return () => clearInterval(tv);
   }, [running]);
   const msgs = useRef<HTMLDivElement>(null);
   const count = view?.items.length ?? 0;
   useEffect(() => {
     const el = msgs.current;
-    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 200) el.scrollTop = el.scrollHeight;
+    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 200)
+      el.scrollTop = el.scrollHeight;
   }, [count, mine.length]);
 
   const line = statusLine(view, conv, live, mine.length > 0, now);
@@ -163,10 +178,10 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
         if (freshNext) {
           await newRunSession(run!.id, text, images);
           setFreshNext(false);
-          toast.show('已新开会话，在同一个工作区里接着做', 'ok');
+          toast.show(t('New session started; continuing in the same workspace'), 'ok');
         } else {
           await sendToRun(run!.id, text, images);
-          if (running) toast.show('已排队：这一轮结束后接着这个会话发出', 'ok');
+          if (running) toast.show(t('Queued: sent in this session when this turn ends'), 'ok');
         }
         comp.clear();
         qc.invalidateQueries({ queryKey: conversationKey(wid) });
@@ -192,7 +207,7 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
     if (!run) return;
     try {
       await stopRun(run.id);
-      toast.show('已停止', 'ok');
+      toast.show(t('Stopped'), 'ok');
     } catch (e) {
       toast.show(errMsg(e), 'error');
     }
@@ -201,21 +216,29 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
   const letter = profileLetter(conv.model || conv.executor || 'c');
   const hint = isRun
     ? freshNext
-      ? '下一条消息会在这个工作区新开一个会话（同一个运行）'
+      ? t('The next message starts a new session in this workspace (same run)')
       : running
-        ? '现在发的消息会排队，这一轮结束后接着这个会话发出'
-        : '接着这个会话聊（同一个会话，不是复制）'
+        ? t('Messages sent now are queued and sent in this session when this turn ends')
+        : t('Continue this session (the same session, not a copy)')
     : conv.send === 'resume'
-      ? '发出后直接接着这个对话（同一个会话，不是复制）'
+      ? t('Sending continues this conversation directly (the same session, not a copy)')
       : conv.source === 'desktop'
-        ? '发出后会复制一份接着聊（--fork-session），Desktop 的原对话不会被写入'
-        : '它还在别处运行：发出后会复制一份接着聊，原对话不会被写入';
+        ? t(
+            'Sending continues a copy (--fork-session); the original Desktop conversation is not written to',
+          )
+        : t(
+            'It is still running elsewhere: sending continues a copy, and the original is not written to',
+          );
   return (
-    <aside className={cx('chat', 'inline', 'livechat')} aria-label="聊天栏">
+    <aside className={cx('chat', 'inline', 'livechat')} aria-label={t('Chat pane')}>
       <div className="ch">
-        <AgentBadge name={`${conv.model} ${conv.executor}`} letter={letter} color={AV[letter] ?? '#9fadbc'} />
+        <AgentBadge
+          name={`${conv.model} ${conv.executor}`}
+          letter={letter}
+          color={AV[letter] ?? '#9fadbc'}
+        />
         <div className="tt">
-          <b>{conv.title || '对话'}</b>
+          <b>{conv.title || t('Conversation')}</b>
           <span>
             {[SOURCE_LABEL[conv.source] ?? conv.source, EXECUTOR_LABEL[conv.executor], conv.model]
               .filter(Boolean)
@@ -228,7 +251,7 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
           icon="add_comment"
           onClick={() => (isRun ? setFreshNext((x) => !x) : onNewChat())}
         >
-          {isRun && freshNext ? '接着原会话' : '新开会话'}
+          {isRun && freshNext ? t('Continue the session') : t('New session')}
         </Button>
       </div>
       <div className="cfg livestat" role="status" aria-live="polite">
@@ -242,32 +265,49 @@ export function LiveChat({ wid, issueId = '', conv, onOpenChat, onNewChat }: Liv
             <i className="pulse" />
           )
         ) : null}
-        <b className="doing">{line.doing || (conv.available ? '只读跟随' : '还没有对话记录')}</b>
+        <b className="doing">
+          {line.doing ||
+            (conv.available ? t('Follow only (read-only)') : t('No conversation record yet'))}
+        </b>
         {line.time ? <span className="sep">{line.time}</span> : null}
         {line.pending ? <span className="sep">{line.pending}</span> : null}
         {line.cost ? <span className="cost">{line.cost}</span> : null}
       </div>
       <div className="msgs" ref={msgs} aria-live="polite">
         {view && !view.items.length ? (
-          <div className="msg sys">{conv.available ? '正在读对话记录…' : '这个对话还没有记录（可能还在排队或准备）。'}</div>
+          <div className="msg sys">
+            {conv.available
+              ? t('Reading the conversation…')
+              : t('This conversation has no record yet (it may still be queued or preparing).')}
+          </div>
         ) : null}
         <Items items={view?.items ?? []} />
         {mine.map((a) => (
-          <ApprovalBlock key={a.id} a={a} onDone={() => qc.invalidateQueries({ queryKey: ['approvals'] })} />
+          <ApprovalBlock
+            key={a.id}
+            a={a}
+            onDone={() => qc.invalidateQueries({ queryKey: ['approvals'] })}
+          />
         ))}
-        {status === 'reconnecting' ? <div className="msg sys">连接断了，正在重连…</div> : null}
+        {status === 'reconnecting' ? (
+          <div className="msg sys">{t('Connection lost; reconnecting…')}</div>
+        ) : null}
       </div>
       <Composer
         c={comp}
         onSend={() => void send()}
         canSend={!sending && !!comp.text.trim() && (isRun || !!conv.session_id)}
-        sendLabel={isRun && running && !freshNext ? '排队发送' : '发送'}
-        placeholder={running && isRun ? '接着说…（这一轮结束后发出，⌘↵ 发送）' : '接着说…（⌘↵ 发送，可粘贴图片）'}
+        sendLabel={isRun && running && !freshNext ? t('Queue') : t('Send')}
+        placeholder={
+          running && isRun
+            ? t('Continue… (sent when this turn ends, ⌘↵ to send)')
+            : t('Continue… (⌘↵ to send, images can be pasted)')
+        }
         hint={hint}
         extra={
           isRun && running ? (
             <Button icon="stop" onClick={() => void stop()}>
-              停止
+              {t('Stop')}
             </Button>
           ) : null
         }

@@ -8,20 +8,60 @@ import { useShallow } from 'zustand/react/shallow';
 import { CardApprovals } from '@/features/approvals/Approvals';
 import { CategoryIcon } from '@/features/hierarchy/bits';
 import { useIssuePickers } from '@/features/issues/pickers';
-import { agentProgress, ciOf, handlingWorkspace, isLive, issueById, issuePrs, issueTags, prLabel, projectById, projectName, subtaskCount, taskId } from '@/lib/board';
+import { t } from '@/i18n';
+import {
+  agentProgress,
+  ciOf,
+  handlingWorkspace,
+  isLive,
+  issueById,
+  issuePrs,
+  issueTags,
+  prLabel,
+  projectById,
+  projectName,
+  subtaskCount,
+  taskId,
+} from '@/lib/board';
 import { CAT_SOURCE_LABEL, categoryOf, catLong } from '@/lib/hierarchy';
 import { issuePageHref, useUrlState } from '@/lib/url-state';
 
-import { AgentAvatar, CtxRing, IssueTitle, NeedIcon, PrioIcon, ReqChip, Sym, TagChip, titleText, useToneColor } from './bits';
+import {
+  AgentAvatar,
+  CtxRing,
+  IssueTitle,
+  NeedIcon,
+  PrioIcon,
+  ReqChip,
+  Sym,
+  TagChip,
+  titleText,
+  useToneColor,
+} from './bits';
 
 /** The card's left icon: the task's category (design H1), titled with where the category came from. */
 function CardCategory({ issue }: { issue: Issue }) {
   const { cat, src } = categoryOf(issue);
-  return <CategoryIcon cat={cat} title={`类型：${catLong(cat)}（${CAT_SOURCE_LABEL[src]}）`} />;
+  return (
+    <CategoryIcon
+      cat={cat}
+      title={t('Type: {v0} ({v1})', { v0: catLong(cat), v1: CAT_SOURCE_LABEL[src] })}
+    />
+  );
 }
 
-export type CardDrag = { dragging: boolean; onPointerDown: (e: PointerEvent<HTMLDivElement>) => void };
-type CardProps = { board: Board | undefined; issue: Issue; selected: boolean; onOpen: (id: string) => void; drag?: CardDrag; grouped?: boolean };
+export type CardDrag = {
+  dragging: boolean;
+  onPointerDown: (e: PointerEvent<HTMLDivElement>) => void;
+};
+type CardProps = {
+  board: Board | undefined;
+  issue: Issue;
+  selected: boolean;
+  onOpen: (id: string) => void;
+  drag?: CardDrag;
+  grouped?: boolean;
+};
 
 /** One board card: board design B's content (docs/design-b.md § Card) with the Jira-like meta row (2026-12-20) in
  *  either skin — `grouped` (lanes on) drops the context ring. material3 draws it with Material parts (IssueCardM3).
@@ -69,7 +109,9 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
       dragging={drag?.dragging}
       onPointerDown={drag?.onPointerDown}
     >
-      <div className="t"><IssueTitle title={i.title} /></div>
+      <div className="t">
+        <IssueTitle title={i.title} />
+      </div>
       {i.needs ? (
         <div className="need">
           <NeedIcon />
@@ -80,14 +122,17 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
       {i.ci_red ? (
         <div className="need ci-red">
           <NeedIcon />
-          <span>CI 失败{fail ? ` ${fail} 项` : ''}</span>
+          <span>
+            {t('CI failed')}
+            {fail ? t(' {fail}', { fail }) : ''}
+          </span>
         </div>
       ) : null}
       {parent ? (
         <button
           type="button"
           className="par"
-          title={`父任务：${taskId(parent)} ${titleText(parent.title)}`}
+          title={t('Parent task: {v0} {v1}', { v0: taskId(parent), v1: titleText(parent.title) })}
           onClick={(e) => {
             e.stopPropagation();
             onOpen(parent.id);
@@ -96,19 +141,34 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
         >
           <span aria-hidden="true">↳</span>
           <span className="pk">{taskId(parent)}</span>
-          <span className="pt"><IssueTitle title={parent.title} /></span>
+          <span className="pt">
+            <IssueTitle title={parent.title} />
+          </span>
         </button>
       ) : null}
-      {p ? <ReqChip name={projectName(p)} color={p.color || '#738496'} onPick={(a) => pk.project(a, i)} /> : null}
+      {p ? (
+        <ReqChip
+          name={projectName(p)}
+          color={p.color || '#738496'}
+          onPick={(a) => pk.project(a, i)}
+        />
+      ) : null}
       {tags.length ? (
         <div className="tags">
-          {tags.map((t) => (
-            <TagChip key={t.id} name={t.name} color={t.color} />
+          {tags.map((tv) => (
+            <TagChip key={tv.id} name={tv.name} color={tv.color} />
           ))}
         </div>
       ) : null}
       {prog ? (
-        <div className="cprog" role="progressbar" aria-label={prog.title} aria-valuenow={prog.pct} aria-valuemin={0} aria-valuemax={100}>
+        <div
+          className="cprog"
+          role="progressbar"
+          aria-label={prog.title}
+          aria-valuenow={prog.pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
           <i style={{ width: `${prog.pct}%` }} />
         </div>
       ) : null}
@@ -118,7 +178,7 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
           <a
             className="k"
             href={issuePageHref(i.id, urlKeep)}
-            title={`打开 ${id}（⌘ / Ctrl 点击在新页面打开）`}
+            title={t('Open {id} (⌘ / Ctrl-click opens a new page)', { id })}
             onClick={(e) => {
               e.stopPropagation();
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab / window: let the browser have it
@@ -130,7 +190,11 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
           </a>
         ) : null}
         {sub.total ? (
-          <span className="subs" title={`子任务：${sub.done} 个完成，共 ${sub.total} 个`} aria-label={`子任务：${sub.done} 个完成，共 ${sub.total} 个`}>
+          <span
+            className="subs"
+            title={t('Subtasks: {done} of {total} done', { done: sub.done, total: sub.total })}
+            aria-label={t('Subtasks: {done} of {total} done', { done: sub.done, total: sub.total })}
+          >
             ☰ {sub.done}/{sub.total}
           </span>
         ) : null}
@@ -142,7 +206,11 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
         {pr ? (
           <span className="mt" title={`${prLabel(pr)} · ${ciOf(pr).text}`}>
             #{pr.number}
-            <span className="dot" style={{ background: tone(ciOf(pr).tone) }} title={ciOf(pr).text} />
+            <span
+              className="dot"
+              style={{ background: tone(ciOf(pr).tone) }}
+              title={ciOf(pr).text}
+            />
           </span>
         ) : null}
         <span className="sp" />
@@ -154,14 +222,14 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
           type="button"
           className="cmove"
           aria-haspopup="dialog"
-          title="移到另一列"
+          title={t('Move to another column')}
           onClick={(e) => {
             e.stopPropagation();
             pk.column(e.currentTarget, i);
           }}
           onKeyDown={(e) => e.stopPropagation()}
         >
-          移到…
+          {t('Move to…')}
         </button>
       </div>
     </Card>
@@ -206,7 +274,9 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
       dragging={drag?.dragging}
       onPointerDown={drag?.onPointerDown}
     >
-      <div className="t"><IssueTitle title={i.title} /></div>
+      <div className="t">
+        <IssueTitle title={i.title} />
+      </div>
       {i.needs ? (
         <div className="need">
           <Sym name="back_hand" />
@@ -217,14 +287,17 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
       {i.ci_red ? (
         <div className="need ci-red">
           <Sym name="error" />
-          <span>CI 失败{fail ? ` ${fail} 项` : ''}</span>
+          <span>
+            {t('CI failed')}
+            {fail ? t(' {fail}', { fail }) : ''}
+          </span>
         </div>
       ) : null}
       {parent ? (
         <button
           type="button"
           className="par"
-          title={`父任务：${taskId(parent)} ${titleText(parent.title)}`}
+          title={t('Parent task: {v0} {v1}', { v0: taskId(parent), v1: titleText(parent.title) })}
           onClick={(e) => {
             e.stopPropagation();
             onOpen(parent.id);
@@ -233,15 +306,17 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
         >
           <Sym name="subdirectory_arrow_right" />
           <span className="pk">{taskId(parent)}</span>
-          <span className="pt"><IssueTitle title={parent.title} /></span>
+          <span className="pt">
+            <IssueTitle title={parent.title} />
+          </span>
         </button>
       ) : null}
       {p ? (
         <md-assist-chip
           class="reqchip"
           has-icon
-          title={`需求：${reqName}（点一下修改）`}
-          aria-label={`需求：${reqName}（点一下修改）`}
+          title={t('Requirement: {reqName} (click to change)', { reqName })}
+          aria-label={t('Requirement: {reqName} (click to change)', { reqName })}
           aria-haspopup="dialog"
           onClick={(e: MouseEvent<HTMLElement>) => {
             e.stopPropagation();
@@ -260,13 +335,20 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
       ) : null}
       {tags.length ? (
         <div className="tags">
-          {tags.map((t) => (
-            <TagChip key={t.id} name={t.name} color={t.color} />
+          {tags.map((tv) => (
+            <TagChip key={tv.id} name={tv.name} color={tv.color} />
           ))}
         </div>
       ) : null}
       {prog ? (
-        <div className="cprog" role="progressbar" aria-label={prog.title} aria-valuenow={prog.pct} aria-valuemin={0} aria-valuemax={100}>
+        <div
+          className="cprog"
+          role="progressbar"
+          aria-label={prog.title}
+          aria-valuenow={prog.pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
           <i style={{ width: `${prog.pct}%` }} />
         </div>
       ) : null}
@@ -276,7 +358,7 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
           <a
             className="k"
             href={issuePageHref(i.id, urlKeep)}
-            title={`打开 ${id}（⌘ / Ctrl 点击在新页面打开）`}
+            title={t('Open {id} (⌘ / Ctrl-click opens a new page)', { id })}
             onClick={(e) => {
               e.stopPropagation();
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab / window: let the browser have it
@@ -288,7 +370,11 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
           </a>
         ) : null}
         {sub.total ? (
-          <span className="subs" title={`子任务：${sub.done} 个完成，共 ${sub.total} 个`} aria-label={`子任务：${sub.done} 个完成，共 ${sub.total} 个`}>
+          <span
+            className="subs"
+            title={t('Subtasks: {done} of {total} done', { done: sub.done, total: sub.total })}
+            aria-label={t('Subtasks: {done} of {total} done', { done: sub.done, total: sub.total })}
+          >
             <Sym name="checklist" />
             {sub.done}/{sub.total}
           </span>
@@ -301,7 +387,11 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
         {pr ? (
           <span className="mt" title={`${prLabel(pr)} · ${ciOf(pr).text}`}>
             #{pr.number}
-            <span className="dot" style={{ background: tone(ciOf(pr).tone) }} title={ciOf(pr).text} />
+            <span
+              className="dot"
+              style={{ background: tone(ciOf(pr).tone) }}
+              title={ciOf(pr).text}
+            />
           </span>
         ) : null}
         <span className="sp" />
@@ -313,14 +403,14 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
           type="button"
           className="cmove"
           aria-haspopup="dialog"
-          title="移到另一列"
+          title={t('Move to another column')}
           onClick={(e) => {
             e.stopPropagation();
             pk.column(e.currentTarget, i);
           }}
           onKeyDown={(e) => e.stopPropagation()}
         >
-          移到…
+          {t('Move to…')}
         </button>
       </div>
     </Card>

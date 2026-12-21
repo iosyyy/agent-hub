@@ -30,4 +30,7 @@ export type IssueX = Issue & { approvals?: ApprovalX[]; run_requests?: RunReques
 export type BoardX = Board & { run_requests?: RunRequest[]; approvals?: ApprovalX[] };
 
 export type UploadReply = { ok: true; id: string; path: string; url: string };
-export type DocDetail = { doc: { id: string; title: string; kind: string; url: string }; links: Array<{ issue_id?: string; project_id?: string }> };
+export type DocDetail = {
+  doc: { id: string; title: string; kind: string; url: string };
+  links: Array<{ issue_id?: string; project_id?: string }>;
+};

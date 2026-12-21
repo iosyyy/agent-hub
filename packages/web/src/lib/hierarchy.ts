@@ -3,52 +3,110 @@
 // for boards without them (the bundled fixture, an older hub).
 import type { Board, Category, CategorySource, Issue, Project } from '@shared/types';
 
+import { lazyRows, t } from '@/i18n';
+
 import { issueById, projectName, repoSide, taskId } from './board';
 
 /** Category id, chip label, long label (picker), in the picker's order. */
-export const CATEGORIES: ReadonlyArray<readonly [Category, string, string]> = [
-  ['pm', 'PM', '产品 PM'],
-  ['design', '设计', '设计'],
-  ['data', '数据', '数据 / ML'],
-  ['backend', '后端', '后端'],
-  ['frontend', '前端', '前端'],
-  ['qa', '测试', '测试 / QA'],
-  ['ops', '运维', '运维 / 部署'],
-  ['docs', '文档', '文档'],
-  ['research', '调研', '调研'],
-  ['bug', '修 bug', '修 bug'],
-  ['refactor', '重构', '重构'],
-  ['security', '安全', '安全'],
-  ['misc', '杂项', '杂项'],
-];
-export const catLabel = (c: string | null | undefined) => CATEGORIES.find((x) => x[0] === c)?.[1] ?? '杂项';
-export const catLong = (c: string | null | undefined) => CATEGORIES.find((x) => x[0] === c)?.[2] ?? '杂项';
+export const CATEGORIES = lazyRows<readonly [Category, string, string]>([
+  ['pm', 'PM', () => t('Product PM')],
+  ['design', () => t('Design'), () => t('Design')],
+  ['data', () => t('Data'), () => t('Data / ML')],
+  ['backend', () => t('Backend'), () => t('Backend')],
+  ['frontend', () => t('Frontend'), () => t('Frontend')],
+  ['qa', () => t('QA'), () => t('QA / testing')],
+  ['ops', () => t('Ops'), () => t('Ops / deploy')],
+  ['docs', () => t('Docs'), () => t('Docs')],
+  ['research', () => t('Research'), () => t('Research')],
+  ['bug', () => t('Bug fix'), () => t('Bug fix')],
+  ['refactor', () => t('Refactor'), () => t('Refactor')],
+  ['security', () => t('Security'), () => t('Security')],
+  ['misc', () => t('Misc'), () => t('Misc')],
+]);
+export const catLabel = (c: string | null | undefined) =>
+  CATEGORIES.find((x) => x[0] === c)?.[1] ?? t('Misc');
+export const catLong = (c: string | null | undefined) =>
+  CATEGORIES.find((x) => x[0] === c)?.[2] ?? t('Misc');
 
 export const CAT_SOURCE_LABEL: Record<CategorySource, string> = {
-  user: '你选的',
-  agent: '由 agent 选',
-  ai: 'AI 建议',
-  title: '按标题前缀',
-  repo: '按仓库',
-  default: '默认',
+  get user() {
+    return t('chosen by you');
+  },
+  get agent() {
+    return t('chosen by the agent');
+  },
+  get ai() {
+    return t('AI suggestion');
+  },
+  get title() {
+    return t('by title prefix');
+  },
+  get repo() {
+    return t('by repo');
+  },
+  get default() {
+    return t('default');
+  },
 };
 
 const PREFIX: Record<string, Category> = {
-  pm: 'pm', prd: 'pm', 产品: 'pm', 需求: 'pm', design: 'design', ui: 'design', ux: 'design', 设计: 'design',
-  ml: 'data', data: 'data', ai: 'data', 数据: 'data', be: 'backend', backend: 'backend', 后端: 'backend',
-  fe: 'frontend', frontend: 'frontend', web: 'frontend', h5: 'frontend', 前端: 'frontend', qa: 'qa', test: 'qa',
-  e2e: 'qa', 测试: 'qa', ops: 'ops', deploy: 'ops', 运维: 'ops', 部署: 'ops', doc: 'docs', docs: 'docs', 文档: 'docs',
-  research: 'research', spike: 'research', 调研: 'research', bug: 'bug', fix: 'bug', 修复: 'bug', refactor: 'refactor',
-  重构: 'refactor', sec: 'security', security: 'security', 安全: 'security', misc: 'misc', chore: 'misc', 杂项: 'misc',
+  pm: 'pm',
+  prd: 'pm',
+  产品: 'pm',
+  需求: 'pm',
+  design: 'design',
+  ui: 'design',
+  ux: 'design',
+  设计: 'design',
+  ml: 'data',
+  data: 'data',
+  ai: 'data',
+  数据: 'data',
+  be: 'backend',
+  backend: 'backend',
+  后端: 'backend',
+  fe: 'frontend',
+  frontend: 'frontend',
+  web: 'frontend',
+  h5: 'frontend',
+  前端: 'frontend',
+  qa: 'qa',
+  test: 'qa',
+  e2e: 'qa',
+  测试: 'qa',
+  ops: 'ops',
+  deploy: 'ops',
+  运维: 'ops',
+  部署: 'ops',
+  doc: 'docs',
+  docs: 'docs',
+  文档: 'docs',
+  research: 'research',
+  spike: 'research',
+  调研: 'research',
+  bug: 'bug',
+  fix: 'bug',
+  修复: 'bug',
+  refactor: 'refactor',
+  重构: 'refactor',
+  sec: 'security',
+  security: 'security',
+  安全: 'security',
+  misc: 'misc',
+  chore: 'misc',
+  杂项: 'misc',
 };
 
 /** The task's category and where it came from: the server's when the board has one, else the same fallback order
  *  (title prefix, repo side, 杂项). */
-export function categoryOf(i: Pick<Issue, 'title' | 'repo' | 'category' | 'category_source'>): { cat: Category; src: CategorySource } {
+export function categoryOf(i: Pick<Issue, 'title' | 'repo' | 'category' | 'category_source'>): {
+  cat: Category;
+  src: CategorySource;
+} {
   if (i.category) return { cat: i.category, src: i.category_source ?? 'default' };
   const m = /^\s*[[【]\s*([^\]】]{1,20}?)\s*[\]】]/.exec(i.title || '');
-  const t = m ? PREFIX[m[1]!.toLowerCase().replace(/\s+/g, ' ')] : undefined;
-  if (t) return { cat: t, src: 'title' };
+  const tv = m ? PREFIX[m[1]!.toLowerCase().replace(/\s+/g, ' ')] : undefined;
+  if (tv) return { cat: tv, src: 'title' };
   const side = repoSide(i.repo);
   if (side?.kind === 'front') return { cat: 'frontend', src: 'repo' };
   if (side?.kind === 'back') return { cat: 'backend', src: 'repo' };
@@ -56,11 +114,30 @@ export function categoryOf(i: Pick<Issue, 'title' | 'repo' | 'category' | 'categ
 }
 
 /** The requirement's ID: HUB-R3, else its ticket key, else ''. */
-export const reqId = (p: Pick<Project, 'rid' | 'key'> | undefined) => (p ? p.rid || p.key || '' : '');
+export const reqId = (p: Pick<Project, 'rid' | 'key'> | undefined) =>
+  p ? p.rid || p.key || '' : '';
 
-const THEME_COLORS = ['#85b8ff', '#b8acf6', '#4bce97', '#f797d2', '#fea362', '#9dd9ee', '#f5cd47', '#b3df72'];
+const THEME_COLORS = [
+  '#85b8ff',
+  '#b8acf6',
+  '#4bce97',
+  '#f797d2',
+  '#fea362',
+  '#9dd9ee',
+  '#f5cd47',
+  '#b3df72',
+];
 // the artboard's three, then the obvious ones; other names get a stable pick from the palette
-const KNOWN_THEME: Record<string, string> = { 前端: '#85b8ff', 协作: '#b8acf6', 数据: '#4bce97', 后端: '#7ee2b8', 设计: '#f797d2', 测试: '#f5cd47', 运维: '#fea362', 文档: '#9dd9ee' };
+const KNOWN_THEME: Record<string, string> = {
+  前端: '#85b8ff',
+  协作: '#b8acf6',
+  数据: '#4bce97',
+  后端: '#7ee2b8',
+  设计: '#f797d2',
+  测试: '#f5cd47',
+  运维: '#fea362',
+  文档: '#9dd9ee',
+};
 /** A theme's colour square: the artboard's colour for its themes, else a stable pick from the board-v2 palette. */
 export function themeColor(name: string): string {
   if (KNOWN_THEME[name]) return KNOWN_THEME[name];
@@ -73,20 +150,27 @@ export type ThemeGroup = { theme: string; color: string; items: Project[] };
 /** Requirements of one space grouped by theme, themes in the board's requirement order (pinned, then most recent),
  *  未分主题 last; archived ones left out. */
 export function themeTree(b: Board | undefined, space: string | undefined): ThemeGroup[] {
-  const ps = (b?.projects ?? []).filter((p) => !p.archived && (!space || (p.space ?? '') === space));
+  const ps = (b?.projects ?? []).filter(
+    (p) => !p.archived && (!space || (p.space ?? '') === space),
+  );
   const by = new Map<string, Project[]>();
   for (const p of ps) {
-    const t = (p.theme ?? '').trim();
-    by.set(t, [...(by.get(t) ?? []), p]);
+    const tv = (p.theme ?? '').trim();
+    by.set(tv, [...(by.get(tv) ?? []), p]);
   }
   const themes = [...by.keys()].filter(Boolean);
-  const out = themes.map((t) => ({ theme: t, color: themeColor(t), items: by.get(t)! }));
+  const out = themes.map((tv) => ({ theme: tv, color: themeColor(tv), items: by.get(tv)! }));
   if (by.has('')) out.push({ theme: '', color: '#8c8f97', items: by.get('')! });
   return out;
 }
 
 /** 完成 / 进行中 / 待办 counts of a requirement's live tasks (attention and review count as 进行中). */
-export function progressOf(list: Issue[]): { done: number; doing: number; todo: number; pct: number } {
+export function progressOf(list: Issue[]): {
+  done: number;
+  doing: number;
+  todo: number;
+  pct: number;
+} {
   const live = list.filter((i) => !i.archived);
   const done = live.filter((i) => i.column === 'done').length;
   const todo = live.filter((i) => i.column === 'todo').length;
@@ -108,13 +192,19 @@ export function reqDescription(p: Project, list: Issue[]): string {
   if (p.body) return p.body;
   const old = [...list].sort((a, z) => (a.num ?? 0) - (z.num ?? 0));
   for (const i of old) {
-    const t = (i.claims ?? []).map((c) => c.text).find(Boolean);
-    if (t) return t;
+    const tv = (i.claims ?? []).map((c) => c.text).find(Boolean);
+    if (tv) return tv;
   }
   return old.map((i) => i.body).find((x) => !!x) ?? '';
 }
 
-export type Activity = { ts: number; kind: 'state' | 'pr' | 'claim' | 'doc' | 'event' | 'created'; text: string; issueId: string; count?: number };
+export type Activity = {
+  ts: number;
+  kind: 'state' | 'pr' | 'claim' | 'doc' | 'event' | 'created';
+  text: string;
+  issueId: string;
+  count?: number;
+};
 
 /** Jira's Activity → History from what the board already has, newest first: board events (等你处理 / 跑完 / CI /
  *  可合并 / 突破), PRs opened or updated, agent claims and their status lines, each task's latest activity. */
@@ -128,8 +218,26 @@ export function activityOf(b: Board | undefined, list: Issue[], limit = 30): Act
   for (const i of list) {
     const id = taskId(i);
     for (const c of i.claims ?? []) {
-      if (c.claimed_at) out.push({ ts: c.claimed_at, kind: 'claim', text: `${c.agent || 'agent'} 认领了 ${id}${c.requirement ? `，归到「${c.requirement}」` : ''}`, issueId: i.id });
-      if (c.text && c.updated_at && c.updated_at !== c.claimed_at) out.push({ ts: c.updated_at, kind: 'claim', text: `${id}：${c.text}`, issueId: i.id });
+      if (c.claimed_at)
+        out.push({
+          ts: c.claimed_at,
+          kind: 'claim',
+          text: t('{v0} claimed {id}{v2}', {
+            v0: c.agent || 'agent',
+            id,
+            v2: c.requirement
+              ? t(', filed under "{requirement}"', { requirement: c.requirement })
+              : '',
+          }),
+          issueId: i.id,
+        });
+      if (c.text && c.updated_at && c.updated_at !== c.claimed_at)
+        out.push({
+          ts: c.updated_at,
+          kind: 'claim',
+          text: t('{id}: {text}', { id, text: c.text }),
+          issueId: i.id,
+        });
     }
     const seen = new Set<string>();
     for (const w of i.workspaces) {
@@ -137,25 +245,70 @@ export function activityOf(b: Board | undefined, list: Issue[], limit = 30): Act
         if (seen.has(p.url)) continue;
         seen.add(p.url);
         const ts = p.updated_at ? Date.parse(p.updated_at) / 1000 : 0;
-        if (ts) out.push({ ts, kind: 'pr', text: `${id} 的 PR #${p.number} ${p.state === 'MERGED' ? '已合并' : p.state === 'CLOSED' ? '已关闭' : '更新'}`, issueId: i.id });
+        if (ts)
+          out.push({
+            ts,
+            kind: 'pr',
+            text: t('{id} PR #{number} {v2}', {
+              id,
+              number: p.number,
+              v2:
+                p.state === 'MERGED'
+                  ? t('merged')
+                  : p.state === 'CLOSED'
+                    ? t('closed')
+                    : t('updated'),
+            }),
+            issueId: i.id,
+          });
       }
     }
-    if (i.last_at) out.push({ ts: i.last_at, kind: 'state', text: `${id} 现在是「${COL_ZH[i.column] ?? i.column}」· ${i.title}`, issueId: i.id });
+    if (i.last_at)
+      out.push({
+        ts: i.last_at,
+        kind: 'state',
+        text: t('{id} is now "{v1}" · {title}', {
+          id,
+          v1: COL_ZH[i.column] ?? i.column,
+          title: i.title,
+        }),
+        issueId: i.id,
+      });
   }
   // Back-to-back repeats of the same line (an agent's turns: 跑完了 × 12) fold into one row with a count, like
   // the timeline does.
   const folded: Activity[] = [];
   for (const a of out.sort((x, z) => z.ts - x.ts)) {
     const last = folded[folded.length - 1];
-    if (last && last.kind === a.kind && last.text === a.text && last.issueId === a.issueId) last.count = (last.count ?? 1) + 1;
+    if (last && last.kind === a.kind && last.text === a.text && last.issueId === a.issueId)
+      last.count = (last.count ?? 1) + 1;
     else folded.push({ ...a });
   }
   return folded.slice(0, limit);
 }
-const COL_ZH: Record<string, string> = { todo: '待办', attention: '等你处理', running: '进行中', review: '待 review', done: '已完成' };
+const COL_ZH: Record<string, string> = {
+  get todo() {
+    return t('To do');
+  },
+  get attention() {
+    return t('Needs you');
+  },
+  get running() {
+    return t('In progress');
+  },
+  get review() {
+    return t('In review');
+  },
+  get done() {
+    return t('Done');
+  },
+};
 
 /** Tasks linked to a requirement's tasks from outside it (Jira's "Linked work items"). */
-export function linkedOutside(b: Board | undefined, list: Issue[]): Array<{ from: Issue; type: string; to: Issue }> {
+export function linkedOutside(
+  b: Board | undefined,
+  list: Issue[],
+): Array<{ from: Issue; type: string; to: Issue }> {
   const ids = new Set(list.map((i) => i.id));
   const out: Array<{ from: Issue; type: string; to: Issue }> = [];
   for (const i of list)
@@ -163,7 +316,12 @@ export function linkedOutside(b: Board | undefined, list: Issue[]): Array<{ from
       const to = issueById(b, r.issue_id);
       if (to) out.push({ from: i, type: r.type, to });
     }
-  return out.filter((x, n, arr) => arr.findIndex((y) => y.from.id === x.from.id && y.to.id === x.to.id && y.type === x.type) === n && (ids.has(x.from.id) || ids.has(x.to.id)));
+  return out.filter(
+    (x, n, arr) =>
+      arr.findIndex((y) => y.from.id === x.from.id && y.to.id === x.to.id && y.type === x.type) ===
+        n &&
+      (ids.has(x.from.id) || ids.has(x.to.id)),
+  );
 }
 
 /** Date helpers for the ETA rows: today's YYYY-MM-DD (local time) and whether a date is past. */

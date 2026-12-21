@@ -1,6 +1,17 @@
-import { ApiError, decideApproval, decisionToken, deleteRelation, NO_TOKEN, patchIssueMeta, read, rejectRunRequest, write } from './api';
+import {
+  ApiError,
+  decideApproval,
+  decisionToken,
+  deleteRelation,
+  NO_TOKEN,
+  patchIssueMeta,
+  read,
+  rejectRunRequest,
+  write,
+} from './api';
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 type Call = [string, RequestInit];
 
 function pageWithToken(token: string | null): Document {
@@ -27,7 +38,11 @@ describe('write', () => {
 
   it('encodes ids and sends the meta body as is', async () => {
     const f = vi.fn(async () => json({ ok: true, changed: ['priority'] }));
-    await patchIssueMeta('i/x y', { priority: 'high', tags: ['t_fe'] }, f as unknown as typeof fetch);
+    await patchIssueMeta(
+      'i/x y',
+      { priority: 'high', tags: ['t_fe'] },
+      f as unknown as typeof fetch,
+    );
     const [url, init] = f.mock.calls[0] as unknown as Call;
     expect(url).toBe('/api/v2/issues/i%2Fx%20y/meta');
     expect(init.method).toBe('PATCH');
@@ -36,7 +51,12 @@ describe('write', () => {
 
   it('decision routes add X-Agent-Hub-Token from the page meta tag', async () => {
     const f = vi.fn(async () => json({ ok: true, approval: { id: 'ap_1', state: 'allowed' } }));
-    await decideApproval('ap_1', { decision: 'allow', remember: true }, f as unknown as typeof fetch, pageWithToken('tok-123'));
+    await decideApproval(
+      'ap_1',
+      { decision: 'allow', remember: true },
+      f as unknown as typeof fetch,
+      pageWithToken('tok-123'),
+    );
     const [url, init] = f.mock.calls[0] as unknown as Call;
     expect(url).toBe('/api/v2/approvals/ap_1');
     expect(init.headers).toMatchObject({ 'X-Agent-Hub': '1', 'X-Agent-Hub-Token': 'tok-123' });
@@ -45,9 +65,14 @@ describe('write', () => {
 
   it('refuses a decision without a token (no request, a Chinese reason)', async () => {
     const f = vi.fn(async () => json({ ok: true }));
-    const e = await rejectRunRequest('rq_1', {}, f as unknown as typeof fetch, pageWithToken(null)).catch((x) => x);
+    const e = await rejectRunRequest(
+      'rq_1',
+      {},
+      f as unknown as typeof fetch,
+      pageWithToken(null),
+    ).catch((x) => x);
     expect(e).toBeInstanceOf(ApiError);
-    expect(e.message).toBe(NO_TOKEN);
+    expect(e.message).toBe(NO_TOKEN());
     expect(e.status).toBe(403);
     expect(f).not.toHaveBeenCalled();
   });
@@ -59,15 +84,23 @@ describe('write', () => {
 
   it('maps server errors, network failures and non-JSON replies to Chinese sentences', async () => {
     const bad = vi.fn(async () => json({ ok: false, error: '没有这个标签：t_x' }, 404));
-    await expect(write('POST', '/api/v2/x', {}, bad as unknown as typeof fetch)).rejects.toMatchObject({ message: '没有这个标签：t_x', status: 404 });
+    await expect(
+      write('POST', '/api/v2/x', {}, bad as unknown as typeof fetch),
+    ).rejects.toMatchObject({ message: '没有这个标签：t_x', status: 404 });
     const down = vi.fn(async () => {
       throw new TypeError('Failed to fetch');
     });
-    await expect(write('POST', '/api/v2/x', {}, down as unknown as typeof fetch)).rejects.toMatchObject({ message: '连不上 Agent Hub 服务，没有保存', status: 0 });
+    await expect(
+      write('POST', '/api/v2/x', {}, down as unknown as typeof fetch),
+    ).rejects.toMatchObject({ message: '连不上 Agent Hub 服务，没有保存', status: 0 });
     const html = vi.fn(async () => new Response('<html>', { status: 200 }));
-    await expect(write('POST', '/api/v2/x', {}, html as unknown as typeof fetch)).rejects.toThrow('服务回的不是 JSON');
+    await expect(write('POST', '/api/v2/x', {}, html as unknown as typeof fetch)).rejects.toThrow(
+      '服务回的不是 JSON',
+    );
     const plain = vi.fn(async () => new Response('forbidden', { status: 403 }));
-    await expect(write('POST', '/api/v2/x', {}, plain as unknown as typeof fetch)).rejects.toMatchObject({ message: 'forbidden', status: 403 });
+    await expect(
+      write('POST', '/api/v2/x', {}, plain as unknown as typeof fetch),
+    ).rejects.toMatchObject({ message: 'forbidden', status: 403 });
   });
 });
 
@@ -78,6 +111,9 @@ describe('read', () => {
     const [, init] = f.mock.calls[0] as unknown as Call;
     expect(init.method).toBeUndefined();
     const nf = vi.fn(async () => json({ ok: false, error: '找不到这个执行' }, 404));
-    await expect(read('/api/v2/runs/r', nf as unknown as typeof fetch)).rejects.toMatchObject({ message: '找不到这个执行', status: 404 });
+    await expect(read('/api/v2/runs/r', nf as unknown as typeof fetch)).rejects.toMatchObject({
+      message: '找不到这个执行',
+      status: 404,
+    });
   });
 });

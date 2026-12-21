@@ -1,10 +1,12 @@
 'use client';
 
-import { Button, THEME_LABEL, useSkin, useTheme } from '@agent-hub/ui';
+import { Button, useSkin, useTheme } from '@agent-hub/ui';
 import type { Board, BoardEvent } from '@shared/types';
 import { useRouter } from 'next/navigation';
 
 import { foldChurn } from '@/features/timeline/Timeline';
+import { t } from '@/i18n';
+import { themeLabel } from '@/i18n/labels';
 import { ago, keyOfRef } from '@/lib/board';
 import { useUrlState } from '@/lib/url-state';
 
@@ -39,13 +41,20 @@ export function Bell({
   const evs = (board?.events ?? []).slice().sort((a, b) => b.ts - a.ts || b.id - a.id);
   const rows = foldChurn(evs);
   const now = board?.now ?? 0;
-  const col = (e: BoardEvent) => (TONE[e.kind] ?? ['var(--blue)', 'var(--md-sys-color-tertiary)'])[skin === 'material3' ? 1 : 0];
+  const col = (e: BoardEvent) =>
+    (TONE[e.kind] ?? ['var(--blue)', 'var(--md-sys-color-tertiary)'])[skin === 'material3' ? 1 : 0];
   return (
-    <div className={open ? 'bell on' : 'bell'} id="ov-bell" role="dialog" aria-label="通知" hidden={!open}>
+    <div
+      className={open ? 'bell on' : 'bell'}
+      id="ov-bell"
+      role="dialog"
+      aria-label={t('Notifications')}
+      hidden={!open}
+    >
       <div className="h">
-        通知
+        {t('Notifications')}
         <button className="link linkbtn" type="button" onClick={() => onRead(evs.map((e) => e.id))}>
-          全部标为已读
+          {t('Mark all as read')}
         </button>
       </div>
       <div className="bell-list">
@@ -71,25 +80,31 @@ export function Bell({
                   <div className="m">
                     {key ? `${key} · ` : ''}
                     {ago(e.ts, now)}
-                    {folded.length ? ` · 之前还有 ${folded.length} 条` : ''}
+                    {folded.length ? t(' · {n} earlier', { n: folded.length }) : ''}
                   </div>
                 </div>
               </button>
             );
           })
         ) : (
-          <div className="ev">没有通知</div>
+          <div className="ev">{t('No notifications')}</div>
         )}
       </div>
       {/* narrow screens hide the top bar's theme / skin buttons (as phase 1); they live here instead */}
       <div className="bell-tools">
-        <Button onClick={cycle}>明暗：{THEME_LABEL[theme]}</Button>
+        <Button onClick={cycle}>
+          {t('Theme: ')}
+          {themeLabel(theme)}
+        </Button>
         <Button onClick={() => setSkinPreview(skin === 'material3' ? 'board-v2' : 'material3')}>
-          界面：{skin === 'material3' ? 'Material 3' : 'board-v2'}
+          {t('Skin: ')}
+          {skin === 'material3' ? 'Material 3' : 'board-v2'}
         </Button>
       </div>
       <div className="hint" style={{ margin: '10px 14px' }}>
-        浏览器通知和提示音：<b>还没开</b>（要你点头后才加这个开关）。
+        {t('Browser notifications and sound: ')}
+        <b>{t('not on yet')}</b>
+        {t(' (this switch is added only after you agree).')}
       </div>
     </div>
   );

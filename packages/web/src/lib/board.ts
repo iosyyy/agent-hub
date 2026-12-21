@@ -1,15 +1,30 @@
 // Pure helpers over the board payload (ported from the phase-1 front end, web/js/util.js + store.js).
-import type { Board, BoardEvent, Claim, Column, Issue, Pr, Priority, Project, RelationType, Space, Tag, Workspace } from '@shared/types';
+import type {
+  Board,
+  BoardEvent,
+  Claim,
+  Column,
+  Issue,
+  Pr,
+  Priority,
+  Project,
+  RelationType,
+  Space,
+  Tag,
+  Workspace,
+} from '@shared/types';
+
+import { lazyRows, t } from '@/i18n';
 
 import type { ApprovalX, IssueX, RunRequest } from './types-extra';
 
-export const COLS: ReadonlyArray<readonly [Column, string]> = [
-  ['todo', '待办'],
-  ['attention', '等你处理'],
-  ['running', '进行中'],
-  ['review', '待 review'],
-  ['done', '已完成'],
-];
+export const COLS = lazyRows<readonly [Column, string]>([
+  ['todo', () => t('To do')],
+  ['attention', () => t('Needs you')],
+  ['running', () => t('In progress')],
+  ['review', () => t('In review')],
+  ['done', () => t('Done')],
+]);
 export const colLabel = (id: string) => COLS.find((c) => c[0] === id)?.[1] ?? id;
 
 export const TYPES: Record<string, readonly [string, string, string]> = {
@@ -18,7 +33,7 @@ export const TYPES: Record<string, readonly [string, string, string]> = {
   task: ['#4688ec', '✓', 'check'],
   story: ['#63ba3c', '▲', 'bookmark'],
 };
-export const typeOf = (t: string) => TYPES[t] ?? TYPES.task!;
+export const typeOf = (tv: string) => TYPES[tv] ?? TYPES.task!;
 
 export const AV: Record<string, string> = { O: '#d97757', S: '#b4a7f5', C: '#e2e2e2' };
 /** Avatar colours of board design B (docs/design-b.md; the board-v2 skin). */
@@ -29,19 +44,46 @@ export const SOURCE_LABEL: Record<string, string> = {
   claude_cli: 'CLI',
   cli: 'CLI',
   codex: 'Codex',
-  manual: '手动登记',
+  get manual() {
+    return t('Registered by hand');
+  },
   'hub-run': 'Agent Hub',
 };
 export const WS_KIND: Record<string, string> = {
-  desktop: 'Desktop 对话',
-  'claude-cli': 'CLI 会话',
-  claude_cli: 'CLI 会话',
-  cli: 'CLI 会话',
+  get desktop() {
+    return t('Desktop conversation');
+  },
+  get 'claude-cli'() {
+    return t('CLI session');
+  },
+  get claude_cli() {
+    return t('CLI session');
+  },
+  get cli() {
+    return t('CLI session');
+  },
   codex: 'exec',
-  manual: '手动登记',
-  'hub-run': 'Agent Hub 派发',
+  get manual() {
+    return t('Registered by hand');
+  },
+  get 'hub-run'() {
+    return t('Agent Hub dispatch');
+  },
 };
-export const DOC_KIND: Record<string, string> = { design: '设计稿', spec: '规格', report: '报告', note: '笔记' };
+export const DOC_KIND: Record<string, string> = {
+  get design() {
+    return t('Design draft');
+  },
+  get spec() {
+    return t('Spec');
+  },
+  get report() {
+    return t('Report');
+  },
+  get note() {
+    return t('Note');
+  },
+};
 
 // Short names for the sample repos of the bundled fixture board; any other repo shows its own name.
 const REPO_SHORT: Record<string, string> = {
@@ -49,7 +91,12 @@ const REPO_SHORT: Record<string, string> = {
   'acme/acme-backend': 'backend',
   'acme/acme-data': 'data',
 };
-export const repoShort = (full: string) => REPO_SHORT[full] ?? (String(full || '').split('/').pop() || '—');
+export const repoShort = (full: string) =>
+  REPO_SHORT[full] ??
+  (String(full || '')
+    .split('/')
+    .pop() ||
+    '—');
 export const prLabel = (p: Pick<Pr, 'repo' | 'number'>) => `${repoShort(p.repo)}#${p.number}`;
 
 export function agentLetter(model: string | null | undefined): string {
@@ -62,7 +109,18 @@ export function agentLetter(model: string | null | undefined): string {
 }
 // ---- card meta row (board-v2, Jira-like: side · task ID · PR … priority · agent) -------------------------------
 const FRONT = new Set(['h5', 'web', 'front', 'frontend', 'ui', 'app', 'next']);
-const BACK = new Set(['backend', 'server', 'api', 'data', 'java', 'service', 'worker', 'signer', 'dwh', 'acme-data']);
+const BACK = new Set([
+  'backend',
+  'server',
+  'api',
+  'data',
+  'java',
+  'service',
+  'worker',
+  'signer',
+  'dwh',
+  'acme-data',
+]);
 export type RepoSide = { kind: 'front' | 'back' | 'other'; label: string };
 /** 前端 / 后端 from the repo name (its short form or any dash/slash part of it), else the repo itself; null without a
  *  repo. `label` is the icon's title: "前端 · h5", "后端 · backend", or the repo name. */
@@ -72,8 +130,10 @@ export function repoSide(repo: string | null | undefined): RepoSide | null {
   const short = repoShort(r);
   const low = short.toLowerCase();
   const parts = [low, r.toLowerCase(), ...low.split(/[-_./]/)];
-  if (parts.some((x) => BACK.has(x))) return { kind: 'back', label: `后端 · ${short}` };
-  if (parts.some((x) => FRONT.has(x))) return { kind: 'front', label: `前端 · ${short}` };
+  if (parts.some((x) => BACK.has(x)))
+    return { kind: 'back', label: t('Backend · {short}', { short }) };
+  if (parts.some((x) => FRONT.has(x)))
+    return { kind: 'front', label: t('Frontend · {short}', { short }) };
   return { kind: 'other', label: short };
 }
 
@@ -89,13 +149,18 @@ export function handlingWorkspace(i: Pick<Issue, 'workspaces'>): Workspace | und
   const ws = i.workspaces ?? [];
   const live = ws.filter((w) => w.live);
   const pool = live.length ? live : ws;
-  return pool.reduce<Workspace | undefined>((best, w) => (!best || (w.last_at || 0) > (best.last_at || 0) ? w : best), undefined);
+  return pool.reduce<Workspace | undefined>(
+    (best, w) => (!best || (w.last_at || 0) > (best.last_at || 0) ? w : best),
+    undefined,
+  );
 }
 
 export type AgentVendor = 'claude' | 'openai' | 'gemini';
 /** The agent behind a model: vendor (for its logo), two-letter mark (agent + tier; the fallback when there is no
  *  logo) and the mark's colour. null without a model. */
-export function agentMark(model: string | null | undefined): { mark: string; color: string; vendor: AgentVendor | null } | null {
+export function agentMark(
+  model: string | null | undefined,
+): { mark: string; color: string; vendor: AgentVendor | null } | null {
   const m = String(model || '').trim();
   if (!m) return null;
   if (/opus/i.test(m)) return { mark: 'Op', color: '#e2825f', vendor: 'claude' };
@@ -105,13 +170,20 @@ export function agentMark(model: string | null | undefined): { mark: string; col
   if (/gemini/i.test(m)) return { mark: 'Ge', color: '#85b8ff', vendor: 'gemini' };
   const letters = m.replace(/[^A-Za-z]/g, '');
   const two = (letters || m).slice(0, 2);
-  return { mark: two.charAt(0).toUpperCase() + two.slice(1).toLowerCase(), color: '#a9abaf', vendor: /claude/i.test(m) ? 'claude' : null };
+  return {
+    mark: two.charAt(0).toUpperCase() + two.slice(1).toLowerCase(),
+    color: '#a9abaf',
+    vendor: /claude/i.test(m) ? 'claude' : null,
+  };
 }
 
 /** Vendor logos shipped in public/agents (Gemini has none yet: it shows its initials). */
 
 /** Sub-tasks of an issue on the board (its `children`, plus any issue naming it as parent): done / total. */
-export function subtaskCount(b: Board | undefined, i: Pick<Issue, 'id' | 'children'>): { done: number; total: number } {
+export function subtaskCount(
+  b: Board | undefined,
+  i: Pick<Issue, 'id' | 'children'>,
+): { done: number; total: number } {
   const ids = new Set(i.children ?? []);
   for (const x of b?.issues ?? []) if (x.parent_id === i.id) ids.add(x.id);
   let done = 0;
@@ -128,21 +200,37 @@ export function subtaskCount(b: Board | undefined, i: Pick<Issue, 'id' | 'childr
 /** Where a workspace came from, in Chinese (card avatar title). */
 export const WS_SOURCE_ZH: Record<string, string> = {
   desktop: 'Desktop',
-  cli: '命令行',
-  'claude-cli': '命令行',
-  claude_cli: '命令行',
+  get cli() {
+    return t('CLI');
+  },
+  get 'claude-cli'() {
+    return t('CLI');
+  },
+  get claude_cli() {
+    return t('CLI');
+  },
   codex: 'Codex',
-  run: '派发',
-  'hub-run': '派发',
-  chat: '看板聊天',
-  'board-chat': '看板聊天',
+  get run() {
+    return t('Dispatch');
+  },
+  get 'hub-run'() {
+    return t('Dispatch');
+  },
+  get chat() {
+    return t('Board chat');
+  },
+  get 'board-chat'() {
+    return t('Board chat');
+  },
 };
 
 /** "<model> · <source> · 对话「<title>」" for the card avatar (parts that are missing are left out). */
 export function agentLabel(w: Pick<Workspace, 'model' | 'source' | 'title' | 'run'>): string {
   const model = w.model || w.run?.model || '';
   const src = w.source ? (WS_SOURCE_ZH[w.source] ?? w.source) : '';
-  return [model, src, w.title ? `对话「${w.title}」` : ''].filter(Boolean).join(' · ');
+  return [model, src, w.title ? t('Conversation "{title}"', { title: w.title }) : '']
+    .filter(Boolean)
+    .join(' · ');
 }
 
 export const profileLetter = (p: string) =>
@@ -150,10 +238,10 @@ export const profileLetter = (p: string) =>
 
 export function ago(ts: number, now: number): string {
   const d = Math.max(0, now - (Number(ts) || 0));
-  if (d < 60) return '刚刚';
-  if (d < 3600) return `${Math.floor(d / 60)} 分钟前`;
-  if (d < 86400) return `${Math.floor(d / 3600)} 小时前`;
-  return `${Math.floor(d / 86400)} 天前`;
+  if (d < 60) return t('just now');
+  if (d < 3600) return t('{v0} min ago', { v0: Math.floor(d / 60) });
+  if (d < 86400) return t('{v0} h ago', { v0: Math.floor(d / 3600) });
+  return t('{v0} d ago', { v0: Math.floor(d / 86400) });
 }
 
 export function hhmm(ts: number): string {
@@ -165,40 +253,50 @@ export function hhmm(ts: number): string {
 export type Tone = 'ok' | 'warn' | 'bad';
 export const ctxTone = (v: number): Tone => (v > 0.8 ? 'bad' : v > 0.6 ? 'warn' : 'ok');
 export const kfmt = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(n || 0));
-export const pct = (v: number) => (Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v * 100))) : 0);
+export const pct = (v: number) =>
+  Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v * 100))) : 0;
 
 export type CiState = { tone: Tone; text: string; fail: number };
 export function ciOf(p: Pick<Pr, 'ci'> | null | undefined): CiState {
   const ci = (p?.ci ?? {}) as { fail?: number; pending?: number };
   const fail = ci.fail ?? 0;
-  if (fail > 0) return { tone: 'bad', text: `CI 失败 ${fail} 项`, fail };
-  if ((ci.pending ?? 0) > 0) return { tone: 'warn', text: 'CI 进行中', fail: 0 };
-  return { tone: 'ok', text: 'CI 通过', fail: 0 };
+  if (fail > 0) return { tone: 'bad', text: t('CI: {fail} failed', { fail }), fail };
+  if ((ci.pending ?? 0) > 0) return { tone: 'warn', text: t('CI running'), fail: 0 };
+  return { tone: 'ok', text: t('CI passed'), fail: 0 };
 }
 
 export function prStatusText(p: Pr): string {
-  if (p.state === 'MERGED') return '已合并';
-  if (p.state === 'CLOSED') return '已关闭';
+  if (p.state === 'MERGED') return t('Merged');
+  if (p.state === 'CLOSED') return t('Closed');
   const ci = ciOf(p);
   const parts = [ci.text];
   if (!ci.fail) {
-    parts.push(p.review === 'APPROVED' ? '已批准' : '待 review');
-    if (p.merge_state === 'CLEAN') parts.push('可合并');
+    parts.push(p.review === 'APPROVED' ? t('Approved') : t('In review'));
+    if (p.merge_state === 'CLEAN') parts.push(t('Mergeable'));
   }
-  if (p.draft) parts.push('草稿');
+  if (p.draft) parts.push(t('Draft'));
   return parts.join(' · ');
 }
 
 export const stepTone = (s: string): Tone | 'none' =>
-  (({ PASS: 'ok', DONE: 'ok', FAIL: 'bad', RUNNING: 'warn', WARN: 'warn' }) as Record<string, Tone>)[s] ?? 'none';
+  (
+    ({ PASS: 'ok', DONE: 'ok', FAIL: 'bad', RUNNING: 'warn', WARN: 'warn' }) as Record<string, Tone>
+  )[s] ?? 'none';
 
 // ---- lookups --------------------------------------------------------------------------------------
-export const projectById = (b: Board | undefined, id: string | null | undefined): Project | undefined =>
-  id ? b?.projects.find((p) => p.id === id) : undefined;
-export const issueById = (b: Board | undefined, id: string | null | undefined): Issue | undefined =>
-  id ? b?.issues.find((i) => i.id === id) : undefined;
+export const projectById = (
+  b: Board | undefined,
+  id: string | null | undefined,
+): Project | undefined => (id ? b?.projects.find((p) => p.id === id) : undefined);
+export const issueById = (
+  b: Board | undefined,
+  id: string | null | undefined,
+): Issue | undefined => (id ? b?.issues.find((i) => i.id === id) : undefined);
 /** The task page's `?id=`: an issue id, or a task key as people type it (HUB-1, hub-1, a ticket key, an older ID). */
-export function issueByRef(b: Board | undefined, ref: string | null | undefined): Issue | undefined {
+export function issueByRef(
+  b: Board | undefined,
+  ref: string | null | undefined,
+): Issue | undefined {
   const r = String(ref ?? '').trim();
   if (!r) return undefined;
   const byId = issueById(b, r);
@@ -213,16 +311,16 @@ export function issueByRef(b: Board | undefined, ref: string | null | undefined)
 }
 /** A requirement's name: its ticket key before the title, unless the title already starts with it. */
 /** A requirement the board grouped without a name of its own shows this until an agent or the user names it. */
-export const UNNAMED_REQ = '未命名需求';
+export const UNNAMED_REQ = (): string => t('Untitled requirement');
 
 /** True when the requirement has no name yet (projectName then answers 未命名需求). */
 export const projectUnnamed = (p: Project | undefined) => !!p && !(p.title ?? '').trim();
 
 export const projectName = (p: Project | undefined) => {
-  if (!p) return '未归类';
-  const t = (p.title ?? '').trim();
-  if (!t) return p.key ? `${p.key} ${UNNAMED_REQ}` : UNNAMED_REQ;
-  return p.key && !t.toUpperCase().startsWith(p.key.toUpperCase()) ? `${p.key} ${t}` : t;
+  if (!p) return t('Unsorted');
+  const tv = (p.title ?? '').trim();
+  if (!tv) return p.key ? `${p.key} ${UNNAMED_REQ()}` : UNNAMED_REQ();
+  return p.key && !tv.toUpperCase().startsWith(p.key.toUpperCase()) ? `${p.key} ${tv}` : tv;
 };
 
 export function issuePrs(i: Issue): Pr[] {
@@ -244,18 +342,42 @@ export const isLive = (i: Issue) => i.workspaces.some((w) => w.live);
 export function isAutoMember(b: Board | undefined, i: Issue): boolean {
   const m = i.membership;
   const p = projectById(b, i.project_id);
-  if (!p || !m || m.locked || m.source === 'manual' || m.source === 'inbox' || m.source === 'agent') return false;
+  if (!p || !m || m.locked || m.source === 'manual' || m.source === 'inbox' || m.source === 'agent')
+    return false;
   if (m.source === 'ticket' && i.key && p.key && i.key === p.key) return false;
   return true;
 }
 
 /** `prio`: a Priority, 'none' (unset) or '' (all). `tag`: a tag id or ''. `agent`: an agent tier (profile, e.g. opus) or ''. */
 /** `space`: the project switcher (design P2, 2026-12-20): a space key (SHOP, HUB …); '' = 全部项目. */
-export type Filters = { repo: string; mine: boolean; archived: boolean; older: boolean; q: string; prio: string; tag: string; agent: string; space: string };
-export const EMPTY_FILTERS: Filters = { repo: '', mine: false, archived: false, older: false, q: '', prio: '', tag: '', agent: '', space: '' };
+export type Filters = {
+  repo: string;
+  mine: boolean;
+  archived: boolean;
+  older: boolean;
+  q: string;
+  prio: string;
+  tag: string;
+  agent: string;
+  space: string;
+};
+export const EMPTY_FILTERS: Filters = {
+  repo: '',
+  mine: false,
+  archived: false,
+  older: false,
+  q: '',
+  prio: '',
+  tag: '',
+  agent: '',
+  space: '',
+};
 
 /** A space by key (board `spaces`). */
-export const spaceByKey = (b: Board | undefined, key: string | null | undefined): Space | undefined => (key ? (b?.spaces ?? []).find((x) => x.key === key) : undefined);
+export const spaceByKey = (
+  b: Board | undefined,
+  key: string | null | undefined,
+): Space | undefined => (key ? (b?.spaces ?? []).find((x) => x.key === key) : undefined);
 
 /** The switcher's two-letter mark: "Shop" -> SO, "Labs" -> CR, "其他" -> 其他. */
 export function spaceMark(s: Pick<Space, 'key' | 'name'>): string {
@@ -265,13 +387,16 @@ export function spaceMark(s: Pick<Space, 'key' | 'name'>): string {
 }
 
 /** The first crumb of the board's views: the chosen space's name, else 全部项目. */
-export const spaceCrumb = (b: Board | undefined, key: string) => spaceByKey(b, key)?.name ?? (key || '全部项目');
+export const spaceCrumb = (b: Board | undefined, key: string) =>
+  spaceByKey(b, key)?.name ?? (key || t('All projects'));
 
 /** Whether an agent of tier `profile` (opus / sonnet / codex) works on the issue: a hub run of that profile, or a
  *  conversation whose model maps to the tier's letter. */
 export function issueHasAgent(i: Issue, profile: string): boolean {
   const L = profileLetter(profile);
-  return i.workspaces.some((w) => w.run?.profile === profile || agentLetter(w.model || w.run?.model) === L);
+  return i.workspaces.some(
+    (w) => w.run?.profile === profile || agentLetter(w.model || w.run?.model) === L,
+  );
 }
 
 export function filterIssues(b: Board | undefined, list: Issue[], f: Filters): Issue[] {
@@ -286,8 +411,17 @@ export function filterIssues(b: Board | undefined, list: Issue[], f: Filters): I
     if (f.agent && !issueHasAgent(i, f.agent)) return false;
     if (q) {
       const p = projectById(b, i.project_id);
-      const tagNames = (i.tags ?? []).map((t) => tagById(b, t)?.name ?? '');
-      const hay = [i.title, i.key, i.repo, i.needs, i.last_step, p && projectName(p), ...tagNames, ...i.workspaces.map((w) => w.branch)]
+      const tagNames = (i.tags ?? []).map((tv) => tagById(b, tv)?.name ?? '');
+      const hay = [
+        i.title,
+        i.key,
+        i.repo,
+        i.needs,
+        i.last_step,
+        p && projectName(p),
+        ...tagNames,
+        ...i.workspaces.map((w) => w.branch),
+      ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
@@ -305,7 +439,11 @@ export function repoFacets(list: Issue[]): Array<[string, number]> {
 }
 
 /** 已完成 shows the last 24 hours (of the server clock) unless `older` is on. */
-export function splitDone(cards: Issue[], now: number, older: boolean): { shown: Issue[]; hidden: number } {
+export function splitDone(
+  cards: Issue[],
+  now: number,
+  older: boolean,
+): { shown: Issue[]; hidden: number } {
   if (older) return { shown: cards, hidden: 0 };
   const cut = now - 86400;
   const shown = cards.filter((i) => i.last_at >= cut);
@@ -329,22 +467,37 @@ export function keyOfRef(b: Board | undefined, ref: string): string {
 
 // ---- priority, tags, relations (docs/api-v3.md § H) ---------------------------------------------------
 /** [id, label, board-v2 glyph, Material Symbol] in rank order. */
-export const PRIORITIES: ReadonlyArray<readonly [Priority, string, string, string]> = [
-  ['urgent', '紧急', '⇈', 'keyboard_double_arrow_up'],
-  ['high', '高', '↑', 'keyboard_arrow_up'],
-  ['medium', '中', '＝', 'drag_handle'],
-  ['low', '低', '↓', 'keyboard_arrow_down'],
-];
+export const PRIORITIES = lazyRows<readonly [Priority, string, string, string]>([
+  ['urgent', () => t('Urgent'), '⇈', 'keyboard_double_arrow_up'],
+  ['high', () => t('High'), '↑', 'keyboard_arrow_up'],
+  ['medium', () => t('Medium'), '＝', 'drag_handle'],
+  ['low', () => t('Low'), '↓', 'keyboard_arrow_down'],
+]);
 export const prioOf = (p: string | null | undefined) => PRIORITIES.find((x) => x[0] === p);
 export const prioRank = (p: string | null | undefined) => {
   const n = PRIORITIES.findIndex((x) => x[0] === p);
   return n < 0 ? PRIORITIES.length : n;
 };
 
-export const tagById = (b: Board | undefined, id: string): Tag | undefined => b?.tags?.find((t) => t.id === id);
-export const issueTags = (b: Board | undefined, i: Issue): Tag[] => (i.tags ?? []).map((id) => tagById(b, id)).filter((t): t is Tag => !!t);
+export const tagById = (b: Board | undefined, id: string): Tag | undefined =>
+  b?.tags?.find((tv) => tv.id === id);
+export const issueTags = (b: Board | undefined, i: Issue): Tag[] =>
+  (i.tags ?? []).map((id) => tagById(b, id)).filter((tv): tv is Tag => !!tv);
 
-export const RELATION_LABEL: Record<RelationType, string> = { blocks: '阻塞', blocked_by: '被阻塞', related: '相关', duplicate: '重复' };
+export const RELATION_LABEL: Record<RelationType, string> = {
+  get blocks() {
+    return t('Blocks');
+  },
+  get blocked_by() {
+    return t('Blocked by');
+  },
+  get related() {
+    return t('Related');
+  },
+  get duplicate() {
+    return t('Duplicate');
+  },
+};
 export const RELATION_TYPES: RelationType[] = ['blocks', 'blocked_by', 'related', 'duplicate'];
 
 /** Pending approvals of an issue: the issue's own list (server), else the board's list matched by issue / run. */
@@ -352,9 +505,12 @@ export function issueApprovals(b: Board | undefined, i: Issue): ApprovalX[] {
   const own = (i as IssueX).approvals;
   if (Array.isArray(own)) return own.filter((a) => a.state === 'pending');
   const runs = new Set(i.workspaces.map((w) => w.run?.id).filter(Boolean));
-  return ((b?.approvals ?? []) as ApprovalX[]).filter((a) => a.state === 'pending' && (a.issue_id === i.id || runs.has(a.run_id)));
+  return ((b?.approvals ?? []) as ApprovalX[]).filter(
+    (a) => a.state === 'pending' && (a.issue_id === i.id || runs.has(a.run_id)),
+  );
 }
-export const issueRunRequests = (i: Issue): RunRequest[] => ((i as IssueX).run_requests ?? []).filter((r) => r.state === 'pending');
+export const issueRunRequests = (i: Issue): RunRequest[] =>
+  ((i as IssueX).run_requests ?? []).filter((r) => r.state === 'pending');
 
 /** Every issue below `id` (children of children…), to keep the parent picker free of cycles. */
 export function descendants(b: Board | undefined, id: string): Set<string> {
@@ -379,7 +535,12 @@ export function shiftColumn(col: Column, dir: -1 | 1): Column | null {
 }
 /** The board with one issue placed by hand in a column (column_source manual). Pure; used for optimistic updates. */
 export function withColumn(b: Board, id: string, col: Column): Board {
-  return { ...b, issues: b.issues.map((i) => (i.id === id ? { ...i, column: col, column_source: 'manual' as const } : i)) };
+  return {
+    ...b,
+    issues: b.issues.map((i) =>
+      i.id === id ? { ...i, column: col, column_source: 'manual' as const } : i,
+    ),
+  };
 }
 /** Any patch of one issue (optimistic writes). */
 export function withIssue(b: Board, id: string, patch: Partial<IssueX>): Board {
@@ -390,7 +551,12 @@ export function withIssue(b: Board, id: string, patch: Partial<IssueX>): Board {
 export type SortBy = '' | 'key' | 'title' | 'priority' | 'project' | 'repo' | 'updated' | 'column';
 const colRank = (c: string) => COLUMN_IDS.indexOf(c as Column);
 /** Stable sort. Default ('') = column order, then priority, then latest activity first. */
-export function sortIssues(b: Board | undefined, list: Issue[], by: SortBy, desc: boolean): Issue[] {
+export function sortIssues(
+  b: Board | undefined,
+  list: Issue[],
+  by: SortBy,
+  desc: boolean,
+): Issue[] {
   const name = (i: Issue) => projectName(projectById(b, i.project_id));
   const cmp: Record<string, (x: Issue, y: Issue) => number> = {
     key: (x, y) => (x.key || '~').localeCompare(y.key || '~', 'zh-CN', { numeric: true }),
@@ -401,7 +567,10 @@ export function sortIssues(b: Board | undefined, list: Issue[], by: SortBy, desc
     updated: (x, y) => y.last_at - x.last_at,
     column: (x, y) => colRank(x.column) - colRank(y.column),
   };
-  const base = (x: Issue, y: Issue) => colRank(x.column) - colRank(y.column) || prioRank(x.priority) - prioRank(y.priority) || y.last_at - x.last_at;
+  const base = (x: Issue, y: Issue) =>
+    colRank(x.column) - colRank(y.column) ||
+    prioRank(x.priority) - prioRank(y.priority) ||
+    y.last_at - x.last_at;
   const f = by ? cmp[by]! : base;
   return list
     .map((i, n) => [i, n] as const)
@@ -411,8 +580,12 @@ export function sortIssues(b: Board | undefined, list: Issue[], by: SortBy, desc
 
 export type Group = { key: string; label: string; color?: string; items: Issue[] };
 /** Groups in column order ('' = by column), by requirement (most issues first, 未归类 last), or one group. */
-export function groupIssues(b: Board | undefined, list: Issue[], by: '' | 'project' | 'none'): Group[] {
-  if (by === 'none') return [{ key: 'all', label: '全部', items: list }];
+export function groupIssues(
+  b: Board | undefined,
+  list: Issue[],
+  by: '' | 'project' | 'none',
+): Group[] {
+  if (by === 'none') return [{ key: 'all', label: t('All'), items: list }];
   if (by === 'project') {
     const m = new Map<string, Issue[]>();
     for (const i of list) m.set(i.project_id ?? '', [...(m.get(i.project_id ?? '') ?? []), i]);
@@ -421,41 +594,80 @@ export function groupIssues(b: Board | undefined, list: Issue[], by: '' | 'proje
         const p = projectById(b, pid);
         return { key: pid || 'inbox', label: projectName(p), color: p?.color || '#738496', items };
       })
-      .sort((x, y) => Number(x.key === 'inbox') - Number(y.key === 'inbox') || y.items.length - x.items.length);
+      .sort(
+        (x, y) =>
+          Number(x.key === 'inbox') - Number(y.key === 'inbox') || y.items.length - x.items.length,
+      );
   }
-  return COLS.map(([id, label]) => ({ key: id, label, items: list.filter((i) => i.column === id) })).filter((g) => g.items.length);
+  return COLS.map(([id, label]) => ({
+    key: id,
+    label,
+    items: list.filter((i) => i.column === id),
+  })).filter((g) => g.items.length);
 }
 
 /** Where a session's state came from (docs/api-v3.md § M): shown next to 状态 in the panel. */
 export const STATE_SOURCE_LABEL: Record<string, string> = {
-  hook: 'hook 上报',
-  agent: 'agent 自报',
+  get hook() {
+    return t('reported by hook');
+  },
+  get agent() {
+    return t('self-reported by the agent');
+  },
   record: '',
-  inferred: '状态为推断',
+  get inferred() {
+    return t('status inferred');
+  },
 };
 
 /** One "由 agent 自己声明" line: who, what it holds, its own status, when. */
 export function claimText(c: Claim, now: number): string {
-  const who = `${c.agent === 'codex' ? 'Codex' : c.agent === 'claude' ? 'Claude' : 'agent'}${c.title ? `「${c.title}」` : ''}`;
-  const what = [c.issue_key ? `认领 ${c.issue_key}` : '', c.requirement ? `归入需求「${c.requirement}」${c.theme ? `（${c.theme}）` : ''}` : '']
+  const who = `${c.agent === 'codex' ? 'Codex' : c.agent === 'claude' ? 'Claude' : 'agent'}${c.title ? t('"{title}"', { title: c.title }) : ''}`;
+  const what = [
+    c.issue_key ? t('Claimed {issue_key}', { issue_key: c.issue_key }) : '',
+    c.requirement
+      ? t('Filed under the requirement "{requirement}"{v1}', {
+          requirement: c.requirement,
+          v1: c.theme ? t(' ({theme})', { theme: c.theme }) : '',
+        })
+      : '',
+  ]
     .filter(Boolean)
-    .join('，');
-  const tail = [c.text ? `“${c.text}”` : '', c.updated_at ? ago(c.updated_at, now) : '', c.live === false ? '对话已不在跑' : '']
+    .join(t(', '));
+  const tail = [
+    c.text ? t('“{text}”', { text: c.text }) : '',
+    c.updated_at ? ago(c.updated_at, now) : '',
+    c.live === false ? t('The conversation is no longer running') : '',
+  ]
     .filter(Boolean)
     .join(' · ');
   return [who, what, tail].filter(Boolean).join(' · ');
 }
 
 /** The agent's own progress on a task (its newest claim with one): "60" percent or "3/5" steps. */
-export function agentProgress(i: Pick<Issue, 'claims'>): { pct: number; label: string; title: string } | null {
-  const c = [...(i.claims ?? [])].sort((a, z) => (z.updated_at ?? 0) - (a.updated_at ?? 0)).find((x) => x.progress);
+export function agentProgress(
+  i: Pick<Issue, 'claims'>,
+): { pct: number; label: string; title: string } | null {
+  const c = [...(i.claims ?? [])]
+    .sort((a, z) => (z.updated_at ?? 0) - (a.updated_at ?? 0))
+    .find((x) => x.progress);
   const v = c?.progress;
   if (!v) return null;
   const m = /^(\d+)\/(\d+)$/.exec(v);
   if (m) {
     const pct = Math.round((Number(m[1]) / Number(m[2])) * 100);
-    return { pct, label: `${m[1]}/${m[2]}`, title: `agent 报的完成进度：第 ${m[1]} 步，共 ${m[2]} 步（${pct}%）` };
+    return {
+      pct,
+      label: `${m[1]}/${m[2]}`,
+      title: t('Progress reported by the agent: step {v0} of {v1} ({pct}%)', {
+        v0: m[1],
+        v1: m[2],
+        pct,
+      }),
+    };
   }
   const pct = Math.max(0, Math.min(100, Number(v)));
-  return Number.isFinite(pct) ? { pct, label: `${pct}%`, title: `agent 报的完成进度：${pct}%` } : null;
+  return Number.isFinite(pct)
+    ? { pct, label: `${pct}%`, title: t('Progress reported by the agent: {pct}%', { pct }) }
+    : null;
 }

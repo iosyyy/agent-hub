@@ -3,6 +3,8 @@
 import { type TabItem, Tabs } from '@agent-hub/ui';
 import { useState } from 'react';
 
+import { t } from '@/i18n';
+
 import { useDiffFiles } from '../changes/queries';
 import { type WorkspaceTab, workspaceTabs } from './registry';
 import { useWorkspace } from './workspace';
@@ -11,16 +13,16 @@ import { useWorkspace } from './workspace';
 export function useWorkspaceTabs(wid: string): { tabs: WorkspaceTab[]; items: TabItem[] } {
   const { workspace } = useWorkspace(wid);
   const tabs = workspace
-    ? workspaceTabs.filter((t) => t.when(workspace as unknown as Record<string, unknown>))
+    ? workspaceTabs.filter((tv) => tv.when(workspace as unknown as Record<string, unknown>))
     : [];
   const diff = useDiffFiles(
     wid,
-    tabs.some((t) => t.id === 'changes'),
+    tabs.some((tv) => tv.id === 'changes'),
   );
   const n = diff.data?.files.length;
-  const items = tabs.map((t) => ({
-    id: t.id,
-    label: t.id === 'changes' && n !== undefined ? `${t.label} ${n}` : t.label,
+  const items = tabs.map((tv) => ({
+    id: tv.id,
+    label: tv.id === 'changes' && n !== undefined ? `${tv.label} ${n}` : tv.label,
   }));
   return { tabs, items };
 }
@@ -55,11 +57,11 @@ export function WorkspaceTabsHost({
 }) {
   const { tabs, items } = useWorkspaceTabs(workspaceId);
   const [picked, setPicked] = useState(initial ?? '');
-  const tab = tabs.find((t) => t.id === picked) ?? tabs[0];
+  const tab = tabs.find((tv) => tv.id === picked) ?? tabs[0];
   if (!tabs.length) return null;
   return (
     <div className="wtabs">
-      <Tabs items={items} active={tab?.id ?? ''} onChange={setPicked} label="工作区" />
+      <Tabs items={items} active={tab?.id ?? ''} onChange={setPicked} label={t('Workspace')} />
       <WorkspaceTabBody tab={tab} issueId={issueId} workspaceId={workspaceId} />
     </div>
   );

@@ -7,7 +7,18 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { ThemeLabel } from '@/features/hierarchy/bits';
-import { agentMark, type AgentVendor, AV_B, ciOf, issuePrs, needsMe, profileLetter, projectName, projectUnnamed } from '@/lib/board';
+import { t } from '@/i18n';
+import {
+  agentMark,
+  type AgentVendor,
+  AV_B,
+  ciOf,
+  issuePrs,
+  needsMe,
+  profileLetter,
+  projectName,
+  projectUnnamed,
+} from '@/lib/board';
 import { useDocCounts } from '@/lib/queries';
 import { useUrlState } from '@/lib/url-state';
 
@@ -21,8 +32,13 @@ const DAY = 86400;
 const REQ_CARDS = 5;
 
 type HealthTone = 'ok' | 'warn' | 'bad';
-const healthTone = (h: Health): HealthTone => (h.ok === false || h.level === 'error' ? 'bad' : h.level === 'warn' ? 'warn' : 'ok');
-const TONE_COLOR: Record<HealthTone, string> = { ok: 'var(--green)', warn: 'var(--yellow)', bad: 'var(--red)' };
+const healthTone = (h: Health): HealthTone =>
+  h.ok === false || h.level === 'error' ? 'bad' : h.level === 'warn' ? 'warn' : 'ok';
+const TONE_COLOR: Record<HealthTone, string> = {
+  ok: 'var(--green)',
+  warn: 'var(--yellow)',
+  bad: 'var(--red)',
+};
 
 /** The data sources' state and the popover with every source and the Agent 档位 (an agent row opens 设置). */
 function useHealth(board: Board | undefined) {
@@ -33,10 +49,14 @@ function useHealth(board: Board | undefined) {
   const warn = hs.filter((h) => healthTone(h) === 'warn');
   const tone: HealthTone = bad.length ? 'bad' : warn.length ? 'warn' : 'ok';
   const worst = bad[0] ?? warn[0];
-  const text = worst ? worst.note || worst.source : '数据源正常';
+  const text = worst ? worst.note || worst.source : t('Data sources OK');
   const open = (anchor: HTMLElement) => {
     if (!board) return;
-    const sources: PickerItem[] = hs.map((h) => ({ value: `h:${h.source}`, label: h.note || h.source, icon: <i className="dot" style={{ background: TONE_COLOR[healthTone(h)] }} /> }));
+    const sources: PickerItem[] = hs.map((h) => ({
+      value: `h:${h.source}`,
+      label: h.note || h.source,
+      icon: <i className="dot" style={{ background: TONE_COLOR[healthTone(h)] }} />,
+    }));
     const agents: PickerItem[] = (board.agents ?? []).map((a) => {
       const L = profileLetter(a.profile);
       const busy = (a.running || 0) > 0;
@@ -44,17 +64,22 @@ function useHealth(board: Board | undefined) {
       return {
         value: `a:${a.profile}`,
         label: a.label || a.profile,
-        icon: <AgentBadge name={`${a.label} ${a.profile}`} letter={L} color={AV_B[L] ?? '#9fadbc'} />,
-        sub: blocked && !busy ? `暂不可用：${blocked.reason}` : `${a.running || 0} / ${a.cap || 0} ${busy ? '在跑' : '空闲'}`,
+        icon: (
+          <AgentBadge name={`${a.label} ${a.profile}`} letter={L} color={AV_B[L] ?? '#9fadbc'} />
+        ),
+        sub:
+          blocked && !busy
+            ? t('Unavailable for now: {reason}', { reason: blocked.reason })
+            : `${a.running || 0} / ${a.cap || 0} ${busy ? t('running') : t('idle')}`,
       };
     });
     pick({
       anchor,
-      title: '数据源与 Agent 档位',
+      title: t('Data sources and agent profiles'),
       search: false,
       groups: [
-        { label: '数据源', items: sources },
-        { label: 'Agent 档位（点一下去设置）', items: agents },
+        { label: t('Data sources'), items: sources },
+        { label: t('Agent profiles (click to open settings)'), items: agents },
       ],
       onPick: (v) => {
         if (v.startsWith('a:')) router.push('/settings');
@@ -66,29 +91,42 @@ function useHealth(board: Board | undefined) {
 
 /** A requirement card's state, right of the agent logos: 等你处理 (yellow) / an open PR / 进行中 / the last PR / 已完成. */
 function reqStatus(issues: Issue[]): { text: string; warn?: boolean } {
-  if (issues.some(needsMe)) return { text: '等你处理', warn: true };
-  const prs = issues.flatMap(issuePrs).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
+  if (issues.some(needsMe)) return { text: t('Needs you'), warn: true };
+  const prs = issues
+    .flatMap(issuePrs)
+    .sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
   const open = prs.find((p) => p.state === 'OPEN');
-  if (open) return { text: `PR #${open.number} ${ciOf(open).fail ? 'CI 失败' : '待合并'}` };
-  if (issues.some((i) => i.column === 'running')) return { text: '进行中' };
+  if (open)
+    return { text: `PR #${open.number} ${ciOf(open).fail ? t('CI failed') : t('Ready to merge')}` };
+  if (issues.some((i) => i.column === 'running')) return { text: t('In progress') };
   const last = prs[0];
-  if (last) return { text: `PR #${last.number} ${last.state === 'MERGED' ? '已合并' : '已关闭'}` };
-  if (issues.length && issues.every((i) => i.column === 'done')) return { text: '已完成' };
-  return { text: issues.length ? '待办' : '还没有任务' };
+  if (last)
+    return { text: `PR #${last.number} ${last.state === 'MERGED' ? t('Merged') : t('Closed')}` };
+  if (issues.length && issues.every((i) => i.column === 'done')) return { text: t('Done') };
+  return { text: issues.length ? t('To do') : t('No tasks yet') };
 }
 
 /** The agents that worked on a requirement, by their last activity (oldest first), one per vendor / tier mark (logos, initials fallback). */
 function reqAgents(issues: Issue[]) {
   const seen = new Set<string>();
-  const out: { key: string; label: string; vendor?: AgentVendor; mark: string; color: string }[] = [];
-  const ws = issues.flatMap((i) => i.workspaces).sort((a, b) => (a.last_at || 0) - (b.last_at || 0));
+  const out: { key: string; label: string; vendor?: AgentVendor; mark: string; color: string }[] =
+    [];
+  const ws = issues
+    .flatMap((i) => i.workspaces)
+    .sort((a, b) => (a.last_at || 0) - (b.last_at || 0));
   for (const w of ws) {
     const m = agentMark(w.model || w.run?.model);
     if (!m) continue;
     const key = m.vendor ?? m.mark;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ key, label: w.model || w.run?.model || m.mark, vendor: hasAgentLogo(m.vendor) ? m.vendor : undefined, mark: m.mark, color: m.color });
+    out.push({
+      key,
+      label: w.model || w.run?.model || m.mark,
+      vendor: hasAgentLogo(m.vendor) ? m.vendor : undefined,
+      mark: m.mark,
+      color: m.color,
+    });
   }
   return out.slice(0, 4);
 }
@@ -102,11 +140,16 @@ function ReqCard({ p, issues, active }: { p: Project; issues: Issue[]; active: b
   const agents = reqAgents(issues);
   const name = projectName(p);
   return (
-    <a className={active ? 'reqc on' : 'reqc'} href={`/project?id=${encodeURIComponent(p.id)}`} title={name} aria-current={active ? 'page' : undefined}>
+    <a
+      className={active ? 'reqc on' : 'reqc'}
+      href={`/project?id=${encodeURIComponent(p.id)}`}
+      title={name}
+      aria-current={active ? 'page' : undefined}
+    >
       <span className="rt">
         <ThemeLabel theme={p.theme} />
         <span className={projectUnnamed(p) ? 'rn untitled' : 'rn'}>{name}</span>
-        <span className="rc" aria-label={`${done} / ${total} 个任务完成`}>
+        <span className="rc" aria-label={t('{done} / {total} tasks done', { done, total })}>
           {done}/{total}
         </span>
       </span>
@@ -145,19 +188,40 @@ function Activity({ board }: { board: Board | undefined }) {
   const max = Math.max(1, ...hours);
   return (
     <div className="act">
-      <div className="slabel">近 24 小时</div>
+      <div className="slabel">{t('Last 24 hours')}</div>
       <div className="actl">
-        <span>{board ? `${board.events_24h ?? hours.reduce((a, b) => a + b, 0)} 次事件` : ''}</span>
+        <span>
+          {board
+            ? t('{v0} events', { v0: board.events_24h ?? hours.reduce((a, b) => a + b, 0) })
+            : ''}
+        </span>
         {board ? (
-          <button type="button" className={`hst ${health.tone}`} aria-haspopup="dialog" title="数据源与 Agent 档位" onClick={(e) => health.open(e.currentTarget)}>
+          <button
+            type="button"
+            className={`hst ${health.tone}`}
+            aria-haspopup="dialog"
+            title={t('Data sources and agent profiles')}
+            onClick={(e) => health.open(e.currentTarget)}
+          >
             <i className="dot" style={{ background: TONE_COLOR[health.tone] }} />
             {health.text}
           </button>
         ) : null}
       </div>
-      <div className="hist" role="img" aria-label={`每小时事件数：${hours.map((v, h) => `${h} 点 ${v}`).join('，')}`}>
+      <div
+        className="hist"
+        role="img"
+        aria-label={t('Events per hour: {v0}', {
+          v0: hours.map((v, h) => t('{h}:00 {v}', { h, v })).join(t(', ')),
+        })}
+      >
         {hours.map((v, h) => (
-          <i key={h} className={v ? 'on' : undefined} style={{ height: Math.max(3, Math.round((v / max) * 40)) }} title={`${String(h).padStart(2, '0')}:00 · ${v} 次`} />
+          <i
+            key={h}
+            className={v ? 'on' : undefined}
+            style={{ height: Math.max(3, Math.round((v / max) * 40)) }}
+            title={t('{v0}:00 · {v}', { v0: String(h).padStart(2, '0'), v })}
+          />
         ))}
       </div>
       <div className="ticks" aria-hidden="true">
@@ -172,7 +236,15 @@ function Activity({ board }: { board: Board | undefined }) {
 }
 
 const SearchGlyph = (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    aria-hidden="true"
+  >
     <circle cx="11" cy="11" r="7" />
     <path d="m20 20-3.5-3.5" />
   </svg>
@@ -184,7 +256,15 @@ const SearchGlyph = (
  * 置顶需求 as cards of the current space (pinned, then recent), the last 24 hours (events, data sources, an hourly
  * chart), and "你 · 本机 · Agent Hub <version>" with ⚙ 设置.
  */
-export function Sidebar({ board, onNew, onNewProject }: { board: Board | undefined; onNew: () => void; onNewProject: () => void }) {
+export function Sidebar({
+  board,
+  onNew,
+  onNewProject,
+}: {
+  board: Board | undefined;
+  onNew: () => void;
+  onNewProject: () => void;
+}) {
   const m3 = useSkin() === 'material3';
   const { openPalette } = useShell();
   const path = usePathname();
@@ -203,59 +283,139 @@ export function Sidebar({ board, onNew, onNewProject }: { board: Board | undefin
   const recent = ps.filter((p) => p.pinned || now - (p.last_at || 0) <= 14 * DAY);
   const cards = all ? ps : (recent.length ? recent : ps).slice(0, REQ_CARDS);
   const sq = space ? `space=${encodeURIComponent(space)}` : '';
-  const href = (to: string, q = '') => `${to}${q || sq ? '?' : ''}${[q, sq].filter(Boolean).join('&')}`;
+  const href = (to: string, q = '') =>
+    `${to}${q || sq ? '?' : ''}${[q, sq].filter(Boolean).join('&')}`;
   const onBoard = path === '/';
   const icon = (symbol: string, glyph: string) => ({ symbol, glyph, color: 'transparent' });
   const router = useRouter();
-  const targets = [href('/'), href('/', 'mine=1'), href('/inbox'), href('/docs'), '/worktrees', '/settings', ...cards.map((p) => `/project?id=${encodeURIComponent(p.id)}`)];
+  const targets = [
+    href('/'),
+    href('/', 'mine=1'),
+    href('/inbox'),
+    href('/docs'),
+    '/worktrees',
+    '/settings',
+    ...cards.map((p) => `/project?id=${encodeURIComponent(p.id)}`),
+  ];
   const key = targets.join('|');
   // warm every page the sidebar links to, so switching only swaps the main area and shows at once
   useEffect(() => {
-    key.split('|').forEach((t) => router.prefetch?.(t));
+    key.split('|').forEach((tv) => router.prefetch?.(tv));
   }, [key, router]);
   return (
     <NavRail className="s3">
       <div className="s3-top">
         <SpaceSwitcher board={board} />
         {m3 ? (
-          <IconButton icon="add" label="新建任务（C）" className="s3-new" onClick={onNew} />
+          <IconButton icon="add" label={t('New task (C)')} className="s3-new" onClick={onNew} />
         ) : (
-          <button type="button" className="s3-new" title="新建任务（C）" aria-label="新建任务" onClick={onNew}>
+          <button
+            type="button"
+            className="s3-new"
+            title={t('New task (C)')}
+            aria-label={t('New task')}
+            onClick={onNew}
+          >
             ＋
           </button>
         )}
       </div>
-      <button type="button" className="s3-search" aria-label="搜索任务、文档（⌘K）" onClick={() => openPalette()}>
+      <button
+        type="button"
+        className="s3-search"
+        aria-label={t('Search tasks and docs (⌘K)')}
+        onClick={() => openPalette()}
+      >
         {m3 ? <span className="sym">search</span> : SearchGlyph}
-        <span className="st">搜索任务、文档</span>
+        <span className="st">{t('Search tasks and docs')}</span>
         <kbd>⌘K</kbd>
         {m3 ? <md-ripple /> : null}
       </button>
       <div className="s3-nav">
-        <NavItem href={href('/')} label="看板" icon={icon('view_kanban', '▦')} count={loaded ? live.length : ''} active={onBoard && !mine} />
-        <NavItem href={href('/', 'mine=1')} label="等我处理" icon={icon('back_hand', '✋')} countTone="warn" count={loaded ? live.filter(needsMe).length : ''} active={onBoard && mine} />
-        <NavItem href={href('/inbox')} label="未归类" icon={icon('inbox', '?')} count={loaded ? live.filter((i) => !i.project_id).length : ''} active={path === '/inbox'} />
-        <NavItem href={href('/docs')} label="文档" icon={icon('description', '▤')} count={loaded ? (space ? (docCounts.data?.spaces.find((x) => x.key === space)?.count ?? (docCounts.data ? 0 : '')) : (board?.docs_count ?? '')) : ''} active={path === '/docs'} />
-        <NavItem href="/worktrees" label="Worktree" icon={icon('account_tree', '⑂')} active={path.startsWith('/worktrees')} />
+        <NavItem
+          href={href('/')}
+          label={t('Board')}
+          icon={icon('view_kanban', '▦')}
+          count={loaded ? live.length : ''}
+          active={onBoard && !mine}
+        />
+        <NavItem
+          href={href('/', 'mine=1')}
+          label={t('Needs me')}
+          icon={icon('back_hand', '✋')}
+          countTone="warn"
+          count={loaded ? live.filter(needsMe).length : ''}
+          active={onBoard && mine}
+        />
+        <NavItem
+          href={href('/inbox')}
+          label={t('Unsorted')}
+          icon={icon('inbox', '?')}
+          count={loaded ? live.filter((i) => !i.project_id).length : ''}
+          active={path === '/inbox'}
+        />
+        <NavItem
+          href={href('/docs')}
+          label={t('Docs')}
+          icon={icon('description', '▤')}
+          count={
+            loaded
+              ? space
+                ? (docCounts.data?.spaces.find((x) => x.key === space)?.count ??
+                  (docCounts.data ? 0 : ''))
+                : (board?.docs_count ?? '')
+              : ''
+          }
+          active={path === '/docs'}
+        />
+        <NavItem
+          href="/worktrees"
+          label="Worktree"
+          icon={icon('account_tree', '⑂')}
+          active={path.startsWith('/worktrees')}
+        />
       </div>
-      <section className="s3-reqs" aria-label="置顶需求">
+      <section className="s3-reqs" aria-label={t('Pinned requirements')}>
         <div className="slabel">
-          置顶需求
+          {t('Pinned requirements')}
           {m3 ? (
-            <IconButton icon="add" label="新建需求" className="h4add" onClick={onNewProject} />
+            <IconButton
+              icon="add"
+              label={t('New requirement')}
+              className="h4add"
+              onClick={onNewProject}
+            />
           ) : (
-            <button className="h4add" type="button" title="新建需求" aria-label="新建需求" onClick={onNewProject}>
+            <button
+              className="h4add"
+              type="button"
+              title={t('New requirement')}
+              aria-label={t('New requirement')}
+              onClick={onNewProject}
+            >
               ＋
             </button>
           )}
         </div>
         {cards.map((p) => (
-          <ReqCard key={p.id} p={p} issues={live.filter((i) => i.project_id === p.id)} active={path === '/project' && pageId === p.id} />
+          <ReqCard
+            key={p.id}
+            p={p}
+            issues={live.filter((i) => i.project_id === p.id)}
+            active={path === '/project' && pageId === p.id}
+          />
         ))}
-        {loaded && !ps.length ? <div className="s3-none">这个项目还没有需求</div> : null}
+        {loaded && !ps.length ? (
+          <div className="s3-none">{t('This project has no requirements yet')}</div>
+        ) : null}
         {ps.length > cards.length || all ? (
-          <button type="button" className="linkbtn s3-all" onClick={() => setAll((x) => !x)} aria-expanded={all}>
-            {all ? '收起' : `显示全部 ${ps.length} 个`}
+          <button
+            type="button"
+            className="linkbtn s3-all"
+            onClick={() => setAll((x) => !x)}
+            aria-expanded={all}
+          >
+            {all ? t('Show less') : t('Show all {n}', { n: ps.length })}
           </button>
         ) : null}
       </section>
@@ -263,18 +423,28 @@ export function Sidebar({ board, onNew, onNewProject }: { board: Board | undefin
         <Activity board={board} />
         <div className="me">
           <span className="meav" aria-hidden="true">
-            你
+            {t('You')}
           </span>
           <span className="met">
-            <span className="mn">本机</span>
+            <span className="mn">{t('This machine')}</span>
             <span className="mv">Agent Hub {board?.version ?? ''}</span>
           </span>
           {m3 ? (
-            <md-icon-button href="/settings" aria-label="设置" title="设置" class={path === '/settings' ? 'gear on' : 'gear'}>
+            <md-icon-button
+              href="/settings"
+              aria-label={t('Settings')}
+              title={t('Settings')}
+              class={path === '/settings' ? 'gear on' : 'gear'}
+            >
               <md-icon>settings</md-icon>
             </md-icon-button>
           ) : (
-            <a className={path === '/settings' ? 'gear on' : 'gear'} href="/settings" aria-label="设置" title="设置">
+            <a
+              className={path === '/settings' ? 'gear on' : 'gear'}
+              href="/settings"
+              aria-label={t('Settings')}
+              title={t('Settings')}
+            >
               ⚙
             </a>
           )}

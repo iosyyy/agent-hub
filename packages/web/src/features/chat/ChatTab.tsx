@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { t } from '@/i18n';
+
 import type { WorkspaceTabProps } from '../workspace-tabs/registry';
 import { useWorkspace } from '../workspace-tabs/workspace';
 import { ChatPane } from './ChatPane';
@@ -67,7 +69,7 @@ export function ChatTab({ issueId, workspaceId: wid }: WorkspaceTabProps) {
         />
       );
     }
-    if (conv.isLoading) return <div className="msg sys">正在读对话…</div>;
+    if (conv.isLoading) return <div className="msg sys">{t('Reading the chat…')}</div>;
   }
   return (
     <ChatPane

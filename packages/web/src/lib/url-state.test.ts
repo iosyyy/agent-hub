@@ -1,4 +1,11 @@
-import { carryQuery, issuePageHref, issuePanelHref, parseSearch, toSearch, useUrlState } from './url-state';
+import {
+  carryQuery,
+  issuePageHref,
+  issuePanelHref,
+  parseSearch,
+  toSearch,
+  useUrlState,
+} from './url-state';
 
 describe('URL state', () => {
   beforeEach(() => {
@@ -8,7 +15,15 @@ describe('URL state', () => {
 
   it('parses and writes the same query', () => {
     const s = parseSearch('?repo=h5&mine=1&q=merge&issue=i_1&fixture=1&skin=material3');
-    expect(s).toMatchObject({ repo: 'h5', mine: true, archived: false, q: 'merge', issue: 'i_1', fixture: true, skin: 'material3' });
+    expect(s).toMatchObject({
+      repo: 'h5',
+      mine: true,
+      archived: false,
+      q: 'merge',
+      issue: 'i_1',
+      fixture: true,
+      skin: 'material3',
+    });
     expect(toSearch(s)).toBe('?repo=h5&mine=1&q=merge&issue=i_1&fixture=1&skin=material3');
   });
 
@@ -45,12 +60,22 @@ describe('URL state · list view and new filters', () => {
 
   it('round-trips priority, tag, group, sort and direction', () => {
     const s = parseSearch('?prio=high&tag=t_fe&group=project&sort=priority&dir=desc');
-    expect(s).toMatchObject({ prio: 'high', tag: 't_fe', group: 'project', sort: 'priority', dir: 'desc' });
+    expect(s).toMatchObject({
+      prio: 'high',
+      tag: 't_fe',
+      group: 'project',
+      sort: 'priority',
+      dir: 'desc',
+    });
     expect(toSearch(s)).toBe('?prio=high&tag=t_fe&group=project&sort=priority&dir=desc');
   });
 
   it('drops unknown group / sort values', () => {
-    expect(parseSearch('?group=weird&sort=nope&dir=up')).toMatchObject({ group: '', sort: '', dir: '' });
+    expect(parseSearch('?group=weird&sort=nope&dir=up')).toMatchObject({
+      group: '',
+      sort: '',
+      dir: '',
+    });
   });
 
   it('setList and setFilters replace the entry', () => {
@@ -58,15 +83,23 @@ describe('URL state · list view and new filters', () => {
     useUrlState.getState().setList({ sort: 'updated', dir: 'desc' });
     useUrlState.getState().setFilters({ prio: 'urgent' });
     expect(window.location.pathname).toBe('/list');
-    expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({ prio: 'urgent', sort: 'updated', dir: 'desc' });
+    expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({
+      prio: 'urgent',
+      sort: 'updated',
+      dir: 'desc',
+    });
     expect(window.history.length).toBe(before);
   });
 });
 
 describe('URL state · switching views', () => {
   it('carries filters, chat, skin and fixture; leaves the task panel and list sort behind', () => {
-    const s = parseSearch('?repo=h5&mine=1&q=merge&prio=high&tag=t1&issue=i_1&chat=c_9&group=project&sort=title&dir=desc&fixture=1&skin=material3');
-    expect(carryQuery(s)).toBe('?repo=h5&mine=1&q=merge&prio=high&tag=t1&chat=c_9&fixture=1&skin=material3');
+    const s = parseSearch(
+      '?repo=h5&mine=1&q=merge&prio=high&tag=t1&issue=i_1&chat=c_9&group=project&sort=title&dir=desc&fixture=1&skin=material3',
+    );
+    expect(carryQuery(s)).toBe(
+      '?repo=h5&mine=1&q=merge&prio=high&tag=t1&chat=c_9&fixture=1&skin=material3',
+    );
     expect(carryQuery(parseSearch(''))).toBe('');
   });
 });
@@ -92,11 +125,16 @@ describe('URL state · board design B', () => {
     useUrlState.getState().setLanes('');
     expect(window.location.search).toBe('');
     expect(window.history.length).toBe(before);
-    expect(parseSearch('?group=project&lanes=none')).toMatchObject({ group: 'project', lanes: 'none' });
+    expect(parseSearch('?group=project&lanes=none')).toMatchObject({
+      group: 'project',
+      lanes: 'none',
+    });
   });
 
   it('switching views carries the agent filter; the board grouping stays behind like the list grouping', () => {
-    expect(carryQuery(parseSearch('?agent=codex&lanes=none&group=project&repo=h5'))).toBe('?repo=h5&agent=codex');
+    expect(carryQuery(parseSearch('?agent=codex&lanes=none&group=project&repo=h5'))).toBe(
+      '?repo=h5&agent=codex',
+    );
   });
 });
 
@@ -112,7 +150,11 @@ describe('URL state · project switcher (P2)', () => {
 describe('task page links', () => {
   it('open the full page and come back to the panel, keeping the skin preview and fixture mode', () => {
     expect(issuePageHref('i_hub12')).toBe('/issue?id=i_hub12');
-    expect(issuePageHref('i 1', { skin: 'board-v2', fixture: true })).toBe('/issue?id=i%201&skin=board-v2&fixture=1');
-    expect(issuePanelHref('i_hub12', { skin: 'board-v2', fixture: false })).toBe('/?issue=i_hub12&skin=board-v2');
+    expect(issuePageHref('i 1', { skin: 'board-v2', fixture: true })).toBe(
+      '/issue?id=i%201&skin=board-v2&fixture=1',
+    );
+    expect(issuePanelHref('i_hub12', { skin: 'board-v2', fixture: false })).toBe(
+      '/?issue=i_hub12&skin=board-v2',
+    );
   });
 });

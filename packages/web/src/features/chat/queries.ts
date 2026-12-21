@@ -3,6 +3,8 @@
 import type { ChatMessage, ConversationReply, CreateChatBody } from '@shared/types';
 import { useQuery } from '@tanstack/react-query';
 
+import { t } from '@/i18n';
+
 import { enc, getJson, post } from '../workspace-tabs/http';
 import type { ApprovalRow, ChatRow, SettingsData, UploadReply } from '../workspace-tabs/types';
 
@@ -70,12 +72,13 @@ export const MAX_IMAGE = 10 * 1024 * 1024;
 
 /** Reads a pasted / picked image and stores it through POST /api/v2/uploads (docs/api-v3.md § G). */
 export async function uploadImage(file: File): Promise<UploadReply> {
-  if (!IMAGE_TYPES.includes(file.type)) throw new Error('只能附 png / jpg / gif / webp 图片');
-  if (file.size > MAX_IMAGE) throw new Error('图片超过 10 MB');
+  if (!IMAGE_TYPES.includes(file.type))
+    throw new Error(t('Only png / jpg / gif / webp images can be attached'));
+  if (file.size > MAX_IMAGE) throw new Error(t('The image is over 10 MB'));
   const data = await new Promise<string>((res, rej) => {
     const r = new FileReader();
     r.onload = () => res(String(r.result).replace(/^data:[^,]*,/, ''));
-    r.onerror = () => rej(new Error('读不了这张图片'));
+    r.onerror = () => rej(new Error(t('Cannot read this image')));
     r.readAsDataURL(file);
   });
   return post<UploadReply>('/api/v2/uploads', {
@@ -93,7 +96,8 @@ export function useConversation(wid: string) {
   return useQuery({
     queryKey: conversationKey(wid),
     queryFn: async () =>
-      (await getJson<ConversationReply>(`/api/v2/workspaces/${enc(wid)}/conversation`)).conversation,
+      (await getJson<ConversationReply>(`/api/v2/workspaces/${enc(wid)}/conversation`))
+        .conversation,
     enabled: !!wid,
     retry: false,
     refetchOnWindowFocus: false,

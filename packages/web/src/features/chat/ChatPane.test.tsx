@@ -117,7 +117,7 @@ describe('ChatPane', () => {
     );
     await waitFor(() => expect(screen.getByLabelText('模型')).toHaveValue('sonnet'));
     expect(screen.getByLabelText('权限')).toHaveValue('acceptEdits');
-    expect(screen.getByLabelText('预算 $')).toHaveValue('');      // empty = 不限 (or the configured default)
+    expect(screen.getByLabelText('预算 $')).toHaveValue(''); // empty = 不限 (or the configured default)
     fireEvent.change(screen.getByLabelText('权限'), { target: { value: 'approve' } });
     fireEvent.change(screen.getByLabelText('消息'), { target: { value: '把 store 拆成两个文件' } });
     fireEvent.click(screen.getByRole('button', { name: '开始对话' }));
@@ -227,7 +227,9 @@ describe('ChatPane', () => {
     await waitFor(() => expect(screen.getByLabelText('模型')).toHaveValue('sonnet'));
     fireEvent.change(screen.getByLabelText('消息'), { target: { value: '看看 README' } });
     fireEvent.click(screen.getByRole('button', { name: '开始对话' }));
-    await waitFor(() => expect(api.calls.some((c) => c.url === '/api/v2/chats/c_1/messages')).toBe(true));
+    await waitFor(() =>
+      expect(api.calls.some((c) => c.url === '/api/v2/chats/c_1/messages')).toBe(true),
+    );
     const create = api.calls.find((c) => c.method === 'POST' && c.url === '/api/v2/chats')!;
     expect(create.body).toMatchObject({ executor: 'claude', repo: 'agent-hub' });
     expect(create.body).not.toHaveProperty('wid');

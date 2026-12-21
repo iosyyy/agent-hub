@@ -31,7 +31,7 @@ describe('Picker', () => {
       expect(pop.querySelector('.pop-h')).toHaveTextContent('放进需求');
       expect(pop.querySelectorAll('.it')).toHaveLength(3);
       expect(!!pop.querySelector('md-ripple')).toBe(skin === 'material3');
-      fireEvent.change(getByLabelText('筛选'), { target: { value: 'hub' } });
+      fireEvent.change(getByLabelText('Filter'), { target: { value: 'hub' } });
       expect([...pop.querySelectorAll('.it .itt')].map((x) => x.textContent)).toEqual(['Agent Hub 本地工作台']);
       fireEvent.click(pop.querySelector('.it')!);
       expect(onPick).toHaveBeenCalledWith('p2', expect.objectContaining({ value: 'p2' }));
@@ -50,7 +50,7 @@ describe('Picker', () => {
     fireEvent.keyDown(pop, { key: 'Enter' });
     expect(onPick).toHaveBeenCalledWith('p2', expect.anything());
     expect(onClose).not.toHaveBeenCalled();
-    fireEvent.change(getByLabelText('筛选'), { target: { value: '回归' } });
+    fireEvent.change(getByLabelText('Filter'), { target: { value: '回归' } });
     expect(pop.querySelector('.it .itt')).toHaveTextContent('＋ 新建标签「回归」');
     fireEvent.keyDown(pop, { key: 'Escape' });
     expect(onClose).toHaveBeenCalled();

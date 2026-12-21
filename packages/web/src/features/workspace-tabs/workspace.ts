@@ -2,6 +2,7 @@
 
 import type { Board, Issue, Workspace } from '@shared/types';
 
+import { t } from '@/i18n';
 import { useBoard } from '@/lib/queries';
 
 export type WsRecord = Record<string, unknown>;
@@ -37,12 +38,20 @@ export function useWorkspace(wid: string) {
 }
 
 const KIND: Record<string, string> = {
-  desktop: 'Desktop 对话',
+  get desktop() {
+    return t('Desktop conversation');
+  },
   'claude-cli': 'Claude Code CLI',
   codex: 'Codex',
-  'hub-run': 'Agent Hub 派发',
-  'hub-chat': '看板聊天',
-  manual: '手动',
+  get 'hub-run'() {
+    return t('Agent Hub dispatch');
+  },
+  get 'hub-chat'() {
+    return t('Board chat');
+  },
+  get manual() {
+    return t('Manual');
+  },
 };
 export const wsKind = (w: Workspace) => KIND[w.source] ?? w.source;
 
@@ -60,22 +69,47 @@ export function costLine(
   cost: number | null | undefined,
   budget: number | null | undefined,
 ): string {
-  const lim = typeof budget === 'number' && budget > 0 ? ` / 上限 ${money(budget)}` : ' / 不限';
-  return `已花 ${money(cost ?? 0)}${lim}`;
+  const lim =
+    typeof budget === 'number' && budget > 0
+      ? t(' / cap {v0}', { v0: money(budget) })
+      : t(' / no cap');
+  return t('Spent {v0}{lim}', { v0: money(cost ?? 0), lim });
 }
 
 export const STATE_LABEL: Record<string, string> = {
-  running: '在跑',
-  starting: '启动中',
-  queued: '排队中',
-  done: '完成',
-  failed: '失败',
-  stopped: '已停止',
-  waiting: '等你',
-  idle: '空闲',
-  none: '没启动',
-  closed: '已关闭',
-  error: '出错',
+  get running() {
+    return t('Active');
+  },
+  get starting() {
+    return t('Starting');
+  },
+  get queued() {
+    return t('Queued');
+  },
+  get done() {
+    return t('Complete');
+  },
+  get failed() {
+    return t('Failed');
+  },
+  get stopped() {
+    return t('Stopped');
+  },
+  get waiting() {
+    return t('Waiting on you');
+  },
+  get idle() {
+    return t('Idle');
+  },
+  get none() {
+    return t('Not started');
+  },
+  get closed() {
+    return t('Closed');
+  },
+  get error() {
+    return t('Errored');
+  },
 };
 export type Tone = 'green' | 'yellow' | 'red' | 'grey' | 'blue';
 export const STATE_TONE: Record<string, Tone> = {
@@ -112,9 +146,9 @@ export function toneVar(tone: Tone, m3: boolean): string {
 }
 
 /** "12-19 23:02" in local time from epoch seconds or an ISO string. */
-export function shortTime(t: number | string | null | undefined): string {
-  if (t === null || t === undefined || t === '') return '';
-  const d = typeof t === 'number' ? new Date(t * 1000) : new Date(t);
+export function shortTime(tv: number | string | null | undefined): string {
+  if (tv === null || tv === undefined || tv === '') return '';
+  const d = typeof tv === 'number' ? new Date(tv * 1000) : new Date(tv);
   if (Number.isNaN(d.getTime())) return '';
   const p = (n: number) => String(n).padStart(2, '0');
   return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
@@ -128,9 +162,9 @@ export function duration(
 ): string {
   if (!start) return '';
   const s = Math.max(0, Math.round((end ?? now) - start));
-  if (s < 60) return `${s} 秒`;
-  if (s < 3600) return `${Math.round(s / 60)} 分钟`;
-  return `${(s / 3600).toFixed(s < 36000 ? 1 : 0)} 小时`;
+  if (s < 60) return t('{s} s', { s });
+  if (s < 3600) return t('{v0} min', { v0: Math.round(s / 60) });
+  return t('{v0} h', { v0: (s / 3600).toFixed(s < 36000 ? 1 : 0) });
 }
 
 /** "402 MB" / "1.7 GB" from KB. */

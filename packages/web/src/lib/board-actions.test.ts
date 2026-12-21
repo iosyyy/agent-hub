@@ -1,5 +1,16 @@
 import { fixtureBoard } from './api';
-import { descendants, EMPTY_FILTERS, filterIssues, groupIssues, issueApprovals, issueRunRequests, prioRank, shiftColumn, sortIssues, withColumn } from './board';
+import {
+  descendants,
+  EMPTY_FILTERS,
+  filterIssues,
+  groupIssues,
+  issueApprovals,
+  issueRunRequests,
+  prioRank,
+  shiftColumn,
+  sortIssues,
+  withColumn,
+} from './board';
 
 const b = fixtureBoard();
 
@@ -7,11 +18,19 @@ describe('priority / tag filters', () => {
   it('filters by priority, unset priority and tag', () => {
     const urgent = filterIssues(b, b.issues, { ...EMPTY_FILTERS, prio: 'urgent' });
     expect(urgent.map((i) => i.id).sort()).toEqual(['i_be3150', 'i_local_0f0f0f0f']);
-    expect(filterIssues(b, b.issues, { ...EMPTY_FILTERS, prio: 'none' }).every((i) => !i.priority)).toBe(true);
-    expect(filterIssues(b, b.issues, { ...EMPTY_FILTERS, tag: 't_design' }).every((i) => i.tags?.includes('t_design'))).toBe(true);
+    expect(
+      filterIssues(b, b.issues, { ...EMPTY_FILTERS, prio: 'none' }).every((i) => !i.priority),
+    ).toBe(true);
+    expect(
+      filterIssues(b, b.issues, { ...EMPTY_FILTERS, tag: 't_design' }).every((i) =>
+        i.tags?.includes('t_design'),
+      ),
+    ).toBe(true);
   });
   it('the text filter also matches tag names', () => {
-    expect(filterIssues(b, b.issues, { ...EMPTY_FILTERS, q: '回归' }).map((i) => i.id)).toEqual(['i_hub14']);
+    expect(filterIssues(b, b.issues, { ...EMPTY_FILTERS, q: '回归' }).map((i) => i.id)).toEqual([
+      'i_hub14',
+    ]);
   });
 });
 
@@ -28,7 +47,13 @@ describe('sort and group', () => {
     expect(s[0]!.id).toBe('i_hub14'); // high before medium
   });
   it('groups by column (non-empty, board order) and by requirement (未归类 last)', () => {
-    expect(groupIssues(b, b.issues, '').map((g) => g.key)).toEqual(['todo', 'attention', 'running', 'review', 'done']);
+    expect(groupIssues(b, b.issues, '').map((g) => g.key)).toEqual([
+      'todo',
+      'attention',
+      'running',
+      'review',
+      'done',
+    ]);
     const byP = groupIssues(b, b.issues, 'project');
     expect(byP.at(-1)!.label).toBe('未归类');
     expect(byP.reduce((n, g) => n + g.items.length, 0)).toBe(b.issues.length);
@@ -44,7 +69,10 @@ describe('columns, approvals, tree', () => {
   });
   it('withColumn marks the column as manual', () => {
     const nb = withColumn(b, 'i_hub14', 'done');
-    expect(nb.issues.find((i) => i.id === 'i_hub14')).toMatchObject({ column: 'done', column_source: 'manual' });
+    expect(nb.issues.find((i) => i.id === 'i_hub14')).toMatchObject({
+      column: 'done',
+      column_source: 'manual',
+    });
     expect(b.issues.find((i) => i.id === 'i_hub14')!.column).toBe('todo');
   });
   it('finds pending approvals and run requests', () => {
@@ -53,7 +81,9 @@ describe('columns, approvals, tree', () => {
     const { approvals: _drop, ...noOwn } = i as typeof i & { approvals?: unknown };
     void _drop;
     expect(issueApprovals(b, noOwn as typeof i).map((a) => a.id)).toEqual(['ap_1']); // via run id on the board list
-    expect(issueRunRequests(b.issues.find((x) => x.id === 'i_codex_ckb')!).map((r) => r.id)).toEqual(['rq_1']);
+    expect(
+      issueRunRequests(b.issues.find((x) => x.id === 'i_codex_ckb')!).map((r) => r.id),
+    ).toEqual(['rq_1']);
   });
   it('descendants walks children of children', () => {
     expect([...descendants(b, 'i_hub12')].sort()).toEqual(['i_hub_design', 'i_hub_disc']);

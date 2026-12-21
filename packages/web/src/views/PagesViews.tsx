@@ -10,8 +10,21 @@ import { useShell } from '@/components/shell-context';
 import { BoardChat } from '@/features/chat/BoardChat';
 import { useIssuePickers } from '@/features/issues/pickers';
 import { BoardTimeline } from '@/features/timeline/Timeline';
+import { t } from '@/i18n';
 import { getDoc, inboxAccept, inboxClassify, linkDoc, patchIssue } from '@/lib/api';
-import { ago, ciOf, DOC_KIND, filterIssues, issueById, prLabel, projectById, projectName, prStatusText, spaceCrumb, withIssue } from '@/lib/board';
+import {
+  ago,
+  ciOf,
+  DOC_KIND,
+  filterIssues,
+  issueById,
+  prLabel,
+  projectById,
+  projectName,
+  prStatusText,
+  spaceCrumb,
+  withIssue,
+} from '@/lib/board';
 import { useAction } from '@/lib/mutations';
 import { useBoard } from '@/lib/queries';
 import { selectFilters, useUrlState } from '@/lib/url-state';
@@ -31,44 +44,82 @@ export function InboxView() {
   const { openProject, fixture } = useShell();
   const act = useAction(fixture);
   const pk = useIssuePickers(board);
-  const list = (board?.issues ?? []).filter((i) => !i.project_id && !i.archived && (!s.space || i.space === s.space)).sort((a, b) => b.last_at - a.last_at);
+  const list = (board?.issues ?? [])
+    .filter((i) => !i.project_id && !i.archived && (!s.space || i.space === s.space))
+    .sort((a, b) => b.last_at - a.last_at);
   const sel = issueById(board, s.issue);
   const suggestion = (i: Issue) => board?.inbox_suggestions.find((x) => x.issue_id === i.id);
   const ai = board?.inbox_ai;
   const running = ai?.state === 'running';
   const now = board?.now ?? 0;
   const aiLine = !ai
-    ? 'AI 只看标题、来源、仓库、分支、目录名和时间，不读对话内容；给的是建议，每条要你确认才生效。'
+    ? t(
+        'The AI reads only titles, sources, repos, branches, directory names and times, never the conversations; it gives suggestions, and each takes effect only after you confirm it.',
+      )
     : running
-      ? `AI 正在看 ${ai.count ?? ''} 个任务…`
+      ? t('The AI is looking at {v0} tasks…', { v0: ai.count ?? '' })
       : ai.state === 'failed'
-        ? `上次 AI 分类没成功（${ago(ai.finished_at || ai.at, now)}）：${ai.error || '没有结果'}`
-        : `上次 AI 分类 ${ago(ai.finished_at || ai.at, now)} · 看了 ${ai.count ?? 0} 个 · 给出 ${ai.suggested ?? 0} 条建议 · 花费 $${(ai.cost ?? 0).toFixed(2)}`;
+        ? t('The last AI sorting failed ({v0}): {v1}', {
+            v0: ago(ai.finished_at || ai.at, now),
+            v1: ai.error || t('no result'),
+          })
+        : t('Last AI sorting {v0} · looked at {v1} · {v2} suggestions · cost ${v3}', {
+            v0: ago(ai.finished_at || ai.at, now),
+            v1: ai.count ?? 0,
+            v2: ai.suggested ?? 0,
+            v3: (ai.cost ?? 0).toFixed(2),
+          });
   // one click for the AI answers that need no dialog: put into an existing requirement, or archive
-  const bulk = list.map((i) => ({ i, sg: suggestion(i) })).filter(({ sg }) => sg?.source === 'ai' && (sg.action === 'archive' || (sg.action === 'project' && projectById(board, sg.project_id))));
+  const bulk = list
+    .map((i) => ({ i, sg: suggestion(i) }))
+    .filter(
+      ({ sg }) =>
+        sg?.source === 'ai' &&
+        (sg.action === 'archive' || (sg.action === 'project' && projectById(board, sg.project_id))),
+    );
   const acceptAll = () =>
     act(
       () =>
         Promise.all(
-          bulk.map(({ i, sg }) => (sg!.action === 'archive' ? patchIssue(i.id, { archived: true }) : inboxAccept({ issue_id: i.id, project_id: sg!.project_id }))),
+          bulk.map(({ i, sg }) =>
+            sg!.action === 'archive'
+              ? patchIssue(i.id, { archived: true })
+              : inboxAccept({ issue_id: i.id, project_id: sg!.project_id }),
+          ),
         ),
-      { ok: `已确认 ${bulk.length} 条 AI 建议` },
+      { ok: t('Accepted {n} AI suggestions', { n: bulk.length }) },
     );
   return (
     <>
       <div className="head">
-        <div className="crumb">{spaceCrumb(board, s.space)} / 未归类</div>
+        <div className="crumb">
+          {spaceCrumb(board, s.space)} {t('/ Unsorted')}
+        </div>
         <div className="title">
-          <h1>未归类</h1>
+          <h1>{t('Unsorted')}</h1>
           <FixtureTag on={!!data?.fixture} />
           <span className="grow" />
-          {bulk.length ? <Button onClick={acceptAll}>确认全部 AI 建议（{bulk.length}）</Button> : null}
-          <Button variant="primary" disabled={running || !list.length} onClick={() => act(() => inboxClassify(), { ok: (r) => r.message })}>
-            {running ? 'AI 分类中…' : '让 AI 分类'}
+          {bulk.length ? (
+            <Button onClick={acceptAll}>
+              {t('Accept all AI suggestions (')}
+              {bulk.length}
+              {t(')')}
+            </Button>
+          ) : null}
+          <Button
+            variant="primary"
+            disabled={running || !list.length}
+            onClick={() => act(() => inboxClassify(), { ok: (r) => r.message })}
+          >
+            {running ? t('AI sorting…') : t('Let the AI sort')}
           </Button>
         </div>
       </div>
-      <div className="note">找不到单号、也不在任何派生树里的任务放这里。确认后会记成&quot;手动固定&quot;，之后自动规则不再改它。</div>
+      <div className="note">
+        {t(
+          'Tasks with no ticket key and outside every spawn tree land here. Confirming records them as "pinned by hand", and the automatic rules no longer change them.',
+        )}
+      </div>
       <div className="note" data-inbox-ai={ai?.state ?? 'none'}>
         {aiLine}
       </div>
@@ -77,66 +128,145 @@ export function InboxView() {
           {list.length ? (
             list.map((i) => {
               const sg = suggestion(i);
-              const p = sg && (sg.action ?? 'project') === 'project' ? projectById(board, sg.project_id) : undefined;
+              const p =
+                sg && (sg.action ?? 'project') === 'project'
+                  ? projectById(board, sg.project_id)
+                  : undefined;
               const isNew = sg?.action === 'new' && !!sg.new_title;
               const isArchive = sg?.action === 'archive';
               // every inbox task the AI wants in the same new requirement goes in with this one
-              const sameNew = isNew ? list.filter((x) => { const y = suggestion(x); return y?.action === 'new' && y.new_title === sg!.new_title; }) : [];
+              const sameNew = isNew
+                ? list.filter((x) => {
+                    const y = suggestion(x);
+                    return y?.action === 'new' && y.new_title === sg!.new_title;
+                  })
+                : [];
               return (
                 <div className="sug" key={i.id}>
                   <div>
                     <Link className="plain" href={`/inbox?issue=${encodeURIComponent(i.id)}`}>
-                      <b><IssueTitle title={i.title} /></b>
+                      <b>
+                        <IssueTitle title={i.title} />
+                      </b>
                     </Link>
                     <div className="why">
                       {sg && p ? (
                         <>
-                          建议归入 <b>{projectName(p)}</b> · 依据：{sg.evidence}
+                          {t('Suggested requirement')} <b>{projectName(p)}</b> {t('· evidence: ')}
+                          {sg.evidence}
                         </>
                       ) : isNew ? (
                         <>
-                          建议新建需求 <b>{sg!.new_title}</b>
-                          {sameNew.length > 1 ? `（共 ${sameNew.length} 个任务，确认时一起放进去）` : ''} · 依据：{sg!.evidence}
+                          {t('Suggested new requirement')} <b>{sg!.new_title}</b>
+                          {sameNew.length > 1
+                            ? t(' ({n} tasks in all, moved together when you confirm)', {
+                                n: sameNew.length,
+                              })
+                            : ''}{' '}
+                          {t('· evidence: ')}
+                          {sg!.evidence}
                         </>
                       ) : isArchive ? (
-                        <>建议归档 · 依据：{sg!.evidence}</>
+                        <>
+                          {t('Suggested archive · evidence: ')}
+                          {sg!.evidence}
+                        </>
                       ) : (
-                        `没有建议 · ${i.repo || '没有仓库'} · ${ago(i.last_at, board?.now ?? 0)}`
+                        t('No suggestion · {v0} · {v1}', {
+                          v0: i.repo || t('no repo'),
+                          v1: ago(i.last_at, board?.now ?? 0),
+                        })
                       )}
                     </div>
                   </div>
                   <div className="btnrow" style={{ margin: 0 }}>
                     {sg && p ? (
-                      <Button variant="primary" onClick={() => act(() => inboxAccept({ issue_id: i.id, project_id: p.id }), { ok: `已归入 ${projectName(p)}`, optimistic: (b) => withIssue(b, i.id, { project_id: p.id }) })}>
-                        确认
+                      <Button
+                        variant="primary"
+                        onClick={() =>
+                          act(() => inboxAccept({ issue_id: i.id, project_id: p.id }), {
+                            ok: t('Filed under {v0}', { v0: projectName(p) }),
+                            optimistic: (b) => withIssue(b, i.id, { project_id: p.id }),
+                          })
+                        }
+                      >
+                        {t('Confirm')}
                       </Button>
                     ) : isNew ? (
                       <Button
                         variant="primary"
                         onClick={() =>
                           openProject(
-                            (pid) => void act(() => Promise.all(sameNew.map((x) => inboxAccept({ issue_id: x.id, project_id: pid }))), { ok: `已放进新需求（${sameNew.length} 个任务）` }),
+                            (pid) =>
+                              void act(
+                                () =>
+                                  Promise.all(
+                                    sameNew.map((x) =>
+                                      inboxAccept({ issue_id: x.id, project_id: pid }),
+                                    ),
+                                  ),
+                                {
+                                  ok: t('Moved to the new requirement ({n} tasks)', {
+                                    n: sameNew.length,
+                                  }),
+                                },
+                              ),
                             sg!.new_title,
                           )
                         }
                       >
-                        确认
+                        {t('Confirm')}
                       </Button>
                     ) : isArchive ? (
-                      <Button variant="primary" onClick={() => act(() => patchIssue(i.id, { archived: true }), { ok: '已归档', optimistic: (b) => withIssue(b, i.id, { archived: true }) })}>
-                        确认
+                      <Button
+                        variant="primary"
+                        onClick={() =>
+                          act(() => patchIssue(i.id, { archived: true }), {
+                            ok: t('Archived'),
+                            optimistic: (b) => withIssue(b, i.id, { archived: true }),
+                          })
+                        }
+                      >
+                        {t('Confirm')}
                       </Button>
                     ) : null}
-                    <Button onClick={(e: MouseEvent<HTMLElement>) => pk.project(e.currentTarget as HTMLElement, i)}>{sg ? '换一个需求' : '放进需求'}</Button>
-                    <Button onClick={() => openProject((pid) => void act(() => patchIssue(i.id, { project_id: pid }), { ok: '已放进新需求' }))}>新建需求</Button>
-                    <Button onClick={() => act(() => patchIssue(i.id, { archived: true }), { ok: '已归档', optimistic: (b) => withIssue(b, i.id, { archived: true }) })}>归档</Button>
+                    <Button
+                      onClick={(e: MouseEvent<HTMLElement>) =>
+                        pk.project(e.currentTarget as HTMLElement, i)
+                      }
+                    >
+                      {sg ? t('Pick another requirement') : t('Move to a requirement')}
+                    </Button>
+                    <Button
+                      onClick={() =>
+                        openProject(
+                          (pid) =>
+                            void act(() => patchIssue(i.id, { project_id: pid }), {
+                              ok: t('Moved to the new requirement'),
+                            }),
+                        )
+                      }
+                    >
+                      {t('New requirement')}
+                    </Button>
+                    <Button
+                      onClick={() =>
+                        act(() => patchIssue(i.id, { archived: true }), {
+                          ok: t('Archived'),
+                          optimistic: (b) => withIssue(b, i.id, { archived: true }),
+                        })
+                      }
+                    >
+                      {t('Archive')}
+                    </Button>
                   </div>
                 </div>
               );
             })
           ) : (
             <div className="empty">
-              <h3>没有未归类的任务</h3>每个任务都已经放进需求了
+              <h3>{t('No unsorted tasks')}</h3>
+              {t('Every task is under a requirement')}
             </div>
           )}
         </div>
@@ -155,17 +285,23 @@ export function PrsView() {
   const space = useUrlState((x) => x.space);
   const prs = (board?.prs ?? [])
     .filter((p) => !space || issueById(board, p.issue_id)?.space === space)
-    .sort((a, b) => ciOf(b).fail - ciOf(a).fail || String(b.updated_at).localeCompare(String(a.updated_at)));
+    .sort(
+      (a, b) =>
+        ciOf(b).fail - ciOf(a).fail || String(b.updated_at).localeCompare(String(a.updated_at)),
+    );
   const red = prs.filter((p) => ciOf(p).fail).length;
   return (
     <>
       <div className="head">
-        <div className="crumb">{spaceCrumb(board, space)} / PR 与 CI</div>
+        <div className="crumb">
+          {spaceCrumb(board, space)} {t('/ PRs & CI')}
+        </div>
         <div className="title">
-          <h1>PR 与 CI</h1>
+          <h1>{t('PRs & CI')}</h1>
           <FixtureTag on={!!data?.fixture} />
           <span className="tag">
-            {prs.length} 个打开的 PR{red ? ` · ${red} 个 CI 失败` : ''}
+            {prs.length} {t(' open PRs')}
+            {red ? t(' · {red} with CI failing', { red }) : ''}
           </span>
         </div>
         <BoardTabs active="prs" />
@@ -191,7 +327,16 @@ export function PrsView() {
                     </div>
                   </div>
                   {i ? (
-                    <Link className="link" href={issueHref(i.id)} style={{ maxWidth: '40%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <Link
+                      className="link"
+                      href={issueHref(i.id)}
+                      style={{
+                        maxWidth: '40%',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
                       <IssueTitle title={i.title} />
                     </Link>
                   ) : null}
@@ -199,8 +344,11 @@ export function PrsView() {
               );
             })
           ) : (
-            <div className="step" style={{ color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' }}>
-              没有打开的 PR
+            <div
+              className="step"
+              style={{ color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' }}
+            >
+              {t('No open PRs')}
             </div>
           )}
         </div>
@@ -210,12 +358,25 @@ export function PrsView() {
 }
 
 /** What the doc frame shows instead of the page (Chinese). */
-export function docNote(url: string, frameUrl: string, state: 'probing' | 'ok' | 'down', contentPort: number | undefined): string {
-  if (!url) return '这篇文档没有地址';
-  if (!contentPort) return '不知道只读内容端口（看板数据里没有 content_port），为了安全不在看板里打开；可以用「新标签页打开」';
-  if (!frameUrl) return `这篇文档不在只读内容端口 ${contentPort} 的 /d/ 下，为了安全不在看板里打开；可以用「新标签页打开」`;
-  if (state === 'down') return '打不开这篇文档：内容端口没有在跑，或者文档已被删除。';
-  return '正在打开…';
+export function docNote(
+  url: string,
+  frameUrl: string,
+  state: 'probing' | 'ok' | 'down',
+  contentPort: number | undefined,
+): string {
+  if (!url) return t('This doc has no address');
+  if (!contentPort)
+    return t(
+      'The read-only content port is unknown (the board data has no content_port), so it is not opened on the board, for safety; use "Open in a new tab"',
+    );
+  if (!frameUrl)
+    return t(
+      'This doc is not under /d/ of the read-only content port {contentPort}, so it is not opened on the board, for safety; use "Open in a new tab"',
+      { contentPort },
+    );
+  if (state === 'down')
+    return t('Cannot open this doc: the content port is not running, or the doc was deleted.');
+  return t('Opening…');
 }
 
 /** /doc?id= — the draft's doc page (screen 3): the doc framed from the read-only content port, links, actions. */
@@ -225,8 +386,15 @@ export function DocView() {
   const id = useUrlState((s) => s.id);
   const { pick, fixture } = useShell();
   const act = useAction(fixture);
-  const fromBoard = board?.issues.flatMap((i) => i.docs).find((d) => d.id === id) ?? board?.projects.flatMap((p) => p.docs ?? []).find((d) => d.id === id);
-  const detail = useQuery({ queryKey: ['doc', id], queryFn: () => getDoc(id), enabled: !!id && !fixture, retry: false });
+  const fromBoard =
+    board?.issues.flatMap((i) => i.docs).find((d) => d.id === id) ??
+    board?.projects.flatMap((p) => p.docs ?? []).find((d) => d.id === id);
+  const detail = useQuery({
+    queryKey: ['doc', id],
+    queryFn: () => getDoc(id),
+    enabled: !!id && !fixture,
+    retry: false,
+  });
   const doc = detail.data?.doc ?? fromBoard;
   const url = safeUrl(doc?.url);
   // Framed only from the read-only content port (never the app's origin); the probe goes to that URL only.
@@ -246,35 +414,48 @@ export function DocView() {
   }, [frameUrl]);
   const state = probe?.url === frameUrl ? (probe.ok ? 'ok' : 'down') : 'probing';
   const linkedIssues = board?.issues.filter((i) => i.docs.some((d) => d.id === id)) ?? [];
-  const linkedProjects = board?.projects.filter((p) => (p.docs ?? []).some((d) => d.id === id)) ?? [];
+  const linkedProjects =
+    board?.projects.filter((p) => (p.docs ?? []).some((d) => d.id === id)) ?? [];
   const crumbProject = linkedProjects[0] ?? projectById(board, linkedIssues[0]?.project_id);
   const link = (anchor: HTMLElement) =>
     pick({
       anchor,
-      title: '关联到',
-      placeholder: '搜任务或需求',
+      title: t('Link to'),
+      placeholder: t('Search tasks or requirements'),
       groups: [
-        { label: '任务', items: (board?.issues ?? []).filter((i) => !i.archived && !linkedIssues.includes(i)).map((i) => ({ value: `issue:${i.id}`, label: titleText(i.title), sub: i.key })) },
-        { label: '需求', items: (board?.projects ?? []).filter((p) => !p.archived && !linkedProjects.includes(p)).map((p) => ({ value: `project:${p.id}`, label: projectName(p) })) },
+        {
+          label: t('Tasks'),
+          items: (board?.issues ?? [])
+            .filter((i) => !i.archived && !linkedIssues.includes(i))
+            .map((i) => ({ value: `issue:${i.id}`, label: titleText(i.title), sub: i.key })),
+        },
+        {
+          label: t('Requirements'),
+          items: (board?.projects ?? [])
+            .filter((p) => !p.archived && !linkedProjects.includes(p))
+            .map((p) => ({ value: `project:${p.id}`, label: projectName(p) })),
+        },
       ],
       onPick: (v) => {
         const [k, x] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
-        void act(() => linkDoc(id, k === 'issue' ? { issue_id: x } : { project_id: x }), { ok: '已关联' });
+        void act(() => linkDoc(id, k === 'issue' ? { issue_id: x } : { project_id: x }), {
+          ok: t('Linked'),
+        });
       },
     });
   if (!doc)
     return (
       <>
         <div className="head">
-          <div className="crumb">文档</div>
+          <div className="crumb">{t('Docs')}</div>
           <div className="title">
-            <h1>{detail.isPending && !fixture ? '加载中…' : '找不到这篇文档'}</h1>
+            <h1>{detail.isPending && !fixture ? t('Loading…') : t('Doc not found')}</h1>
           </div>
         </div>
         <div className="note">
-          它可能已经被删除。
+          {t('It may have been deleted.')}
           <Link className="link" href="/">
-            回到看板
+            {t('Back to the board')}
           </Link>
         </div>
       </>
@@ -282,7 +463,11 @@ export function DocView() {
   return (
     <div className="docview">
       <div className="docbar">
-        <span className="crumb">{crumbProject ? `${crumbProject.key || crumbProject.title} / 文档 /` : '文档 /'}</span>
+        <span className="crumb">
+          {crumbProject
+            ? t('{v0} / Docs /', { v0: crumbProject.key || crumbProject.title })
+            : t('Docs /')}
+        </span>
         <b>
           {doc.title} · {DOC_KIND[doc.kind] ?? doc.kind}
         </b>
@@ -290,22 +475,39 @@ export function DocView() {
         <FixtureTag on={!!data?.fixture} />
         <span className="grow" />
         <span style={{ fontSize: 13, opacity: 0.8 }}>
-          关联：
-          {[...linkedProjects.map((p) => p.key || p.title), ...linkedIssues.map((i) => i.key || i.title)].join(' · ') || '无'}
+          {t('Linked: ')}
+          {[
+            ...linkedProjects.map((p) => p.key || p.title),
+            ...linkedIssues.map((i) => i.key || i.title),
+          ].join(' · ') || t('none')}
         </span>
-        <Button onClick={(e: MouseEvent<HTMLElement>) => link(e.currentTarget as HTMLElement)}>＋ 关联</Button>
-        <Button href={url || undefined} target="_blank" disabled={!url}>
-          新标签页打开
+        <Button onClick={(e: MouseEvent<HTMLElement>) => link(e.currentTarget as HTMLElement)}>
+          {t('+ Link')}
         </Button>
-        <Button disabled title="发布到 claude.ai 的开关还没开（每篇要你点头）">
-          发布到 claude.ai（每篇要你点头）
+        <Button href={url || undefined} target="_blank" disabled={!url}>
+          {t('Open in a new tab')}
+        </Button>
+        <Button
+          disabled
+          title={t(
+            'The switch for publishing to claude.ai is not on yet (each doc needs your go-ahead)',
+          )}
+        >
+          {t('Publish to claude.ai (each doc needs your go-ahead)')}
         </Button>
       </div>
       <div className="frame">
         {frameUrl && state === 'ok' ? (
-          <iframe title={doc.title} src={frameUrl} sandbox="allow-scripts allow-popups" referrerPolicy="no-referrer" />
+          <iframe
+            title={doc.title}
+            src={frameUrl}
+            sandbox="allow-scripts allow-popups"
+            referrerPolicy="no-referrer"
+          />
         ) : (
-          <span className="frame-note">{docNote(url, frameUrl, state, board?.capabilities?.content_port)}</span>
+          <span className="frame-note">
+            {docNote(url, frameUrl, state, board?.capabilities?.content_port)}
+          </span>
         )}
       </div>
     </div>
@@ -323,10 +525,10 @@ export function TimelineView() {
     <>
       <div className="head">
         <div className="crumb">
-          {spaceCrumb(board, s.space)} / {s.mine ? '等我处理' : '时间线'}
+          {spaceCrumb(board, s.space)} / {s.mine ? t('Needs me') : t('Timeline')}
         </div>
         <div className="title">
-          <h1>时间线</h1>
+          <h1>{t('Timeline')}</h1>
           <FixtureTag on={!!data?.fixture} />
         </div>
         <BoardTabs active="timeline" />
@@ -335,7 +537,13 @@ export function TimelineView() {
       <div className="body">
         <div className="page" data-scroll="timeline">
           <div style={{ height: 12 }} />
-          <div className="box">{isPending || !board ? <div className="step">加载中…</div> : <BoardTimeline board={board} list={list} />}</div>
+          <div className="box">
+            {isPending || !board ? (
+              <div className="step">{t('Loading…')}</div>
+            ) : (
+              <BoardTimeline board={board} list={list} />
+            )}
+          </div>
         </div>
         {sel && board ? <IssuePanel board={board} issue={sel} onClose={s.closeIssue} /> : null}
         <BoardChat />

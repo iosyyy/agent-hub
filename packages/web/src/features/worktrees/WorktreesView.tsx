@@ -6,6 +6,7 @@ import { Button, Dialog, IconButton, Switch, useSkin, useToast } from '@agent-hu
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { t } from '@/i18n';
 import { issueById } from '@/lib/board';
 import { useBoard } from '@/lib/queries';
 
@@ -15,7 +16,7 @@ import type { CleanupReply, WorktreeRow } from '../workspace-tabs/types';
 import { sizeText } from '../workspace-tabs/workspace';
 import { cleanupResult, OPEN_APPS, shortPath, summary, widOf } from './worktrees';
 
-const NO_RUN = '没有对应的执行，不能从看板打开';
+const NO_RUN = (): string => t('No run belongs to it, so it cannot be opened from the board');
 
 /** /worktrees: hub worktrees with size and run, open in editor / terminal / Finder, delete, orphan clean-up (§ I). */
 export function WorktreesView() {
@@ -41,7 +42,9 @@ export function WorktreesView() {
   const preview = useMutation({
     mutationFn: () => post<CleanupReply>('/api/v2/worktrees/cleanup', { dry_run: true }),
     onSuccess: (r) =>
-      r.would_remove.length ? setDry(r) : toast.show('没有孤儿 worktree，不用清理', 'ok'),
+      r.would_remove.length
+        ? setDry(r)
+        : toast.show(t('No orphan worktrees; nothing to clean'), 'ok'),
     onError: fail,
   });
   const clean = useMutation({
@@ -58,7 +61,7 @@ export function WorktreesView() {
       post<{ opened: string; dir: string }>(`/api/v2/workspaces/${enc(v.wid)}/open`, {
         app: v.app,
       }),
-    onSuccess: (r) => toast.show(`已打开 ${r.dir}`, 'ok'),
+    onSuccess: (r) => toast.show(t('Opened {dir}', { dir: r.dir }), 'ok'),
     onError: fail,
   });
   const remove = useMutation({
@@ -68,7 +71,7 @@ export function WorktreesView() {
         v.force ? { confirm: 1, force: 1 } : { confirm: 1 },
       ),
     onSuccess: () => {
-      toast.show('工作区已删除', 'ok');
+      toast.show(t('Workspace deleted'), 'ok');
       setDeleting(null);
       setForce(false);
       refresh();
@@ -80,45 +83,62 @@ export function WorktreesView() {
   return (
     <>
       <div className="head">
-        <div className="crumb">设置 / Worktree</div>
+        <div className="crumb">{t('Settings / Worktrees')}</div>
         <div className="title">
           <h1>Worktree</h1>
           {q.data ? (
             <span className="tag">
-              {sum.count} 个 · 共 {sum.size}
+              {sum.count} {t(' · total')} {sum.size}
             </span>
           ) : null}
-          {sum.orphans ? <span className="tag guess">{sum.orphans} 个孤儿</span> : null}
+          {sum.orphans ? (
+            <span className="tag guess">
+              {sum.orphans} {t('orphans')}
+            </span>
+          ) : null}
         </div>
       </div>
       <div className="bar">
         <span className="why">
-          Agent Hub 派发时建的 worktree。孤儿 = 没有执行在用（执行被删了或从没记上）。
+          {t(
+            'Worktrees created by Agent Hub dispatches. Orphan = no run uses it (the run was deleted or never recorded).',
+          )}
         </span>
         <span className="grow" />
         <Button icon="refresh" onClick={refresh}>
-          刷新
+          {t('Refresh')}
         </Button>
         <Button
           variant="primary"
           icon="cleaning_services"
           onClick={() => preview.mutate()}
           disabled={preview.isPending || !sum.orphans}
-          title={sum.orphans ? '先预演，列出会删的，再由你确认' : '没有孤儿'}
+          title={
+            sum.orphans
+              ? t('A dry run first lists what would be deleted; then you confirm')
+              : t('No orphans')
+          }
         >
-          清理孤儿…
+          {t('Clean up orphans…')}
         </Button>
       </div>
       <div className="page">
-        {q.isLoading ? <Note>正在读 worktree（要算大小，可能慢一点）…</Note> : null}
-        {q.error ? <Note error>读不到 worktree：{errMsg(q.error)}</Note> : null}
-        {q.data && !rows.length ? <Note>还没有 Agent Hub 建的 worktree。</Note> : null}
+        {q.isLoading ? (
+          <Note>{t('Reading worktrees (sizes are computed, so this can be slow)…')}</Note>
+        ) : null}
+        {q.error ? (
+          <Note error>
+            {t('Cannot read worktrees: ')}
+            {errMsg(q.error)}
+          </Note>
+        ) : null}
+        {q.data && !rows.length ? <Note>{t('No worktrees created by Agent Hub yet.')}</Note> : null}
         {rows.length ? (
           <div className="wtl">
             <div className="wtr hd">
-              <span>路径</span>
-              <span>大小</span>
-              <span className="rs">执行</span>
+              <span>{t('Path')}</span>
+              <span>{t('Size')}</span>
+              <span className="rs">{t('Run')}</span>
               <span />
             </div>
             {rows.map((w) => {
@@ -131,14 +151,14 @@ export function WorktreesView() {
                       {shortPath(w)}
                     </span>
                     <span>
-                      {w.repo} · {w.branch || '（没有分支）'}
+                      {w.repo} · {w.branch || t('(no branch)')}
                       {w.orphaned ? (
                         <>
                           {' · '}
                           <b
                             style={{ color: m3 ? 'var(--md-sys-color-warning)' : 'var(--yellow)' }}
                           >
-                            孤儿
+                            {t('orphan')}
                           </b>
                         </>
                       ) : null}
@@ -147,7 +167,7 @@ export function WorktreesView() {
                   <span className="sz">{sizeText(w.size_kb)}</span>
                   <span className="rs">
                     {w.orphaned || !w.run_state ? (
-                      <span className="why">没有执行</span>
+                      <span className="why">{t('no run')}</span>
                     ) : (
                       <>
                         <StateBadge state={w.run_state} />
@@ -162,7 +182,7 @@ export function WorktreesView() {
                         className="sm"
                         href={`/worktrees/view?wid=${enc(wid)}`}
                       >
-                        打开
+                        {t('Open')}
                       </Button>
                     ) : null}
                     {OPEN_APPS.map((a) =>
@@ -170,7 +190,7 @@ export function WorktreesView() {
                         <IconButton
                           key={a.app}
                           icon={a.icon}
-                          label={wid && !w.orphaned ? a.title : NO_RUN}
+                          label={wid && !w.orphaned ? a.title : NO_RUN()}
                           disabled={!wid || w.orphaned || open.isPending}
                           onClick={() => open.mutate({ wid, app: a.app })}
                         />
@@ -179,7 +199,7 @@ export function WorktreesView() {
                           key={a.app}
                           className="sm"
                           disabled={!wid || w.orphaned || open.isPending}
-                          title={wid && !w.orphaned ? a.title : NO_RUN}
+                          title={wid && !w.orphaned ? a.title : NO_RUN()}
                           onClick={() => open.mutate({ wid, app: a.app })}
                         >
                           {a.label}
@@ -188,10 +208,14 @@ export function WorktreesView() {
                     )}
                     {wid && !w.orphaned ? (
                       m3 ? (
-                        <IconButton icon="delete" label="删除" onClick={() => setDeleting(w)} />
+                        <IconButton
+                          icon="delete"
+                          label={t('Delete')}
+                          onClick={() => setDeleting(w)}
+                        />
                       ) : (
                         <Button variant="danger" className="sm" onClick={() => setDeleting(w)}>
-                          删除
+                          {t('Delete')}
                         </Button>
                       )
                     ) : null}
@@ -205,21 +229,23 @@ export function WorktreesView() {
       <Dialog
         open={!!dry}
         onClose={() => setDry(null)}
-        title="清理孤儿 worktree · 预演"
+        title={t('Clean up orphan worktrees · dry run')}
         actions={
           <>
             <Button variant={m3 ? 'text' : 'secondary'} onClick={() => setDry(null)}>
-              取消
+              {t('Cancel')}
             </Button>
             <Button variant="danger" onClick={() => clean.mutate()} disabled={clean.isPending}>
-              确认删除 {dry?.would_remove.length ?? 0} 个
+              {t('Confirm deleting {n}', { n: dry?.would_remove.length ?? 0 })}
             </Button>
           </>
         }
       >
         <div className="hint" style={m3 ? undefined : { marginBottom: 12 }}>
-          预演结果：下面 {dry?.would_remove.length ?? 0} 个会被删除（git worktree remove，不加
-          --force，有没提交改动的会保留）。分支都保留。
+          {t('Dry run: these')} {dry?.would_remove.length ?? 0}{' '}
+          {t(
+            'will be deleted (git worktree remove without --force; ones with uncommitted changes are kept). Branches are all kept.',
+          )}
         </div>
         <div className="dry">
           {(dry?.would_remove ?? []).map((w) => (
@@ -235,18 +261,18 @@ export function WorktreesView() {
       <Dialog
         open={!!deleting}
         onClose={() => setDeleting(null)}
-        title="删除这个工作区？"
+        title={t('Delete this workspace?')}
         actions={
           <>
             <Button variant={m3 ? 'text' : 'secondary'} onClick={() => setDeleting(null)}>
-              取消
+              {t('Cancel')}
             </Button>
             <Button
               variant="danger"
               onClick={() => deleting && remove.mutate({ wid: widOf(board, deleting), force })}
               disabled={remove.isPending}
             >
-              删除
+              {t('Delete')}
             </Button>
           </>
         }
@@ -258,8 +284,9 @@ export function WorktreesView() {
           {deleting ? shortPath(deleting) : ''}
         </div>
         <div className="hint" style={m3 ? undefined : { marginBottom: 12 }}>
-          会先停掉 agent、等清理脚本跑完，再 git worktree
-          remove。分支只在已合并时删除。删了就找不回来。
+          {t(
+            'The agent is stopped first and the cleanup script runs, then git worktree remove. The branch is deleted only when merged. Deleted means gone.',
+          )}
         </div>
         <label
           className="chk"
@@ -269,8 +296,12 @@ export function WorktreesView() {
               : { display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, marginBottom: 6 }
           }
         >
-          <Switch checked={force} onChange={setForce} label="分支没合并也删（force）" />
-          分支没合并也删（force）
+          <Switch
+            checked={force}
+            onChange={setForce}
+            label={t('Delete even if the branch is not merged (force)')}
+          />
+          {t('Delete even if the branch is not merged (force)')}
         </label>
       </Dialog>
     </>

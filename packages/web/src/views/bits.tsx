@@ -5,18 +5,38 @@ import type { ContextUse, Workspace } from '@shared/types';
 import { type MouseEvent, type ReactNode } from 'react';
 
 import { AgentLogo, hasAgentLogo } from '@/components/AgentLogo';
-import { agentLabel, agentLetter, agentMark, AV_B, ctxTone, kfmt, pct, prioOf, type Tone, typeOf } from '@/lib/board';
+import { t } from '@/i18n';
+import {
+  agentLabel,
+  agentLetter,
+  agentMark,
+  AV_B,
+  ctxTone,
+  kfmt,
+  pct,
+  prioOf,
+  type Tone,
+  typeOf,
+} from '@/lib/board';
 
 /** Status colours. Both skins carry the board-v2 palette (material3 maps it onto the M3 roles). */
 export function useToneColor() {
-  return (t: Tone | 'none' | 'blue' | 'purple') => ({ ok: 'var(--green)', warn: 'var(--yellow)', bad: 'var(--red)', none: 'var(--line2)', blue: 'var(--blue)', purple: 'var(--purple)' })[t];
+  return (tv: Tone | 'none' | 'blue' | 'purple') =>
+    ({
+      ok: 'var(--green)',
+      warn: 'var(--yellow)',
+      bad: 'var(--red)',
+      none: 'var(--line2)',
+      blue: 'var(--blue)',
+      purple: 'var(--purple)',
+    })[tv];
 }
 
 /** `live` (board-v2, design B cards): the 8 px green dot at the bottom right. */
 export function Avatar({ model, live }: { model?: string | null; live?: boolean }) {
   const m3 = useSkin() === 'material3';
   const l = agentLetter(model);
-  const dot = live && !m3 ? <i className="lv" aria-label="在跑" /> : null;
+  const dot = live && !m3 ? <i className="lv" aria-label={t('running')} /> : null;
   const mk = agentMark(model);
   if (mk && hasAgentLogo(mk.vendor))
     return (
@@ -29,8 +49,15 @@ export function Avatar({ model, live }: { model?: string | null; live?: boolean 
     return (
       <span
         className="av"
-        style={m3 ? { background: 'var(--md-sys-color-surface-container-highest)', color: 'var(--md-sys-color-on-surface-variant)' } : { background: 'var(--line2)', color: 'var(--ter)' }}
-        title="未派发"
+        style={
+          m3
+            ? {
+                background: 'var(--md-sys-color-surface-container-highest)',
+                color: 'var(--md-sys-color-on-surface-variant)',
+              }
+            : { background: 'var(--line2)', color: 'var(--ter)' }
+        }
+        title={t('not dispatched')}
       >
         －{dot}
       </span>
@@ -46,7 +73,15 @@ export function Avatar({ model, live }: { model?: string | null; live?: boolean 
 /** Design B's type icons (16 px, a 12 px rounded square with a mark), board-v2 only. */
 const TYPE_MARK: Record<string, ReactNode> = {
   task: <path d="m8 12 3 3 5-6" fill="none" stroke="var(--bg)" strokeWidth="2.4" />,
-  bug: <path d="M12 7.5v5M12 16.5h.01" fill="none" stroke="var(--bg)" strokeWidth="2.4" strokeLinecap="round" />,
+  bug: (
+    <path
+      d="M12 7.5v5M12 16.5h.01"
+      fill="none"
+      stroke="var(--bg)"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    />
+  ),
   story: <path d="M9 7h6v10l-3-2.2L9 17z" fill="var(--bg)" />,
 };
 
@@ -56,7 +91,14 @@ export function TypeIcon({ type }: { type: string }) {
   if (!m3)
     return (
       <svg className="ty" width="16" height="16" viewBox="0 0 24 24" role="img" aria-label={type}>
-        <rect x="3" y="3" width="18" height="18" rx="4" fill={type === 'task' || !TYPE_MARK[type] ? 'var(--blue)' : color} />
+        <rect
+          x="3"
+          y="3"
+          width="18"
+          height="18"
+          rx="4"
+          fill={type === 'task' || !TYPE_MARK[type] ? 'var(--blue)' : color}
+        />
         {TYPE_MARK[type] ?? TYPE_MARK.task}
       </svg>
     );
@@ -73,8 +115,8 @@ export function CtxBar({ c, suffix = '' }: { c: ContextUse | null | undefined; s
   const tone = ctxTone(v);
   return (
     <div className={tone === 'ok' ? 'ctx' : `ctx ${tone === 'warn' ? 'warn' : 'bad'}`}>
-      上下文
-      <LinearProgress value={v} tone={tone} label="上下文占用" />
+      {t('Context')}
+      <LinearProgress value={v} tone={tone} label={t('Context used')} />
       {pct(v)}%{suffix}
     </div>
   );
@@ -85,8 +127,13 @@ export const ctxSuffix = (c: ContextUse) => ` · ${kfmt(c.used)} / ${kfmt(c.wind
 export function FixtureTag({ on }: { on: boolean }) {
   if (!on) return null;
   return (
-    <span className="tag" title="没有连上 /api/v2/board，显示的是打包在前端里的示例数据">
-      示例数据
+    <span
+      className="tag"
+      title={t(
+        'Not connected to /api/v2/board; showing the sample data bundled with the front end',
+      )}
+    >
+      {t('Sample data')}
     </span>
   );
 }
@@ -100,7 +147,15 @@ export function Sym({ name }: { name: string }) {
 }
 
 /** Priority chip (`.prio.<p>`): board-v2 arrows, material3 Material Symbols. `button` makes it a picker trigger. */
-export function PrioChip({ p, onClick, id }: { p: string | null | undefined; onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void; id?: string }) {
+export function PrioChip({
+  p,
+  onClick,
+  id,
+}: {
+  p: string | null | undefined;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
+  id?: string;
+}) {
   const m3 = useSkin() === 'material3';
   const x = prioOf(p);
   const inner = x ? (
@@ -109,17 +164,24 @@ export function PrioChip({ p, onClick, id }: { p: string | null | undefined; onC
       {x[1]}
     </>
   ) : (
-    '未定'
+    t('Not set')
   );
   const cls = `prio ${x ? x[0] : 'none'}`;
   if (onClick)
     return (
-      <button type="button" className={cls} onClick={onClick} id={id} title={x ? `优先级：${x[1]}（点一下修改）` : '设置优先级'} aria-haspopup="dialog">
+      <button
+        type="button"
+        className={cls}
+        onClick={onClick}
+        id={id}
+        title={x ? t('Priority: {v0} (click to change)', { v0: x[1] }) : t('Set priority')}
+        aria-haspopup="dialog"
+      >
         {inner}
       </button>
     );
   return (
-    <span className={cls} title={`优先级：${x ? x[1] : '未定'}`}>
+    <span className={cls} title={t('Priority: {v0}', { v0: x ? x[1] : t('Not set') })}>
       {inner}
     </span>
   );
@@ -138,7 +200,15 @@ export function TagChip({ name, color }: { name: string; color: string }) {
 /** Design B's needs / CI mark: a 14 px circle with "!" (board-v2). */
 export function NeedIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7v6M12 17h.01" />
     </svg>
@@ -153,10 +223,22 @@ export function CtxRing({ c }: { c: ContextUse | null | undefined }) {
   const tone = ctxTone(v);
   const color = tone === 'ok' ? 'var(--green)' : tone === 'warn' ? 'var(--yellow)' : 'var(--red)';
   return (
-    <span className="cring" title={`上下文已用 ${kfmt(c.used)} / ${kfmt(c.window)}`}>
+    <span
+      className="cring"
+      title={t('Context used {v0} / {v1}', { v0: kfmt(c.used), v1: kfmt(c.window) })}
+    >
       <svg width="14" height="14" viewBox="0 0 36 36" aria-hidden="true">
         <circle cx="18" cy="18" r="15" fill="none" stroke="var(--line2)" strokeWidth="5" />
-        <circle cx="18" cy="18" r="15" fill="none" stroke={color} strokeWidth="5" strokeDasharray={`${(p * 0.942).toFixed(1)} 94.2`} transform="rotate(-90 18 18)" />
+        <circle
+          cx="18"
+          cy="18"
+          r="15"
+          fill="none"
+          stroke={color}
+          strokeWidth="5"
+          strokeDasharray={`${(p * 0.942).toFixed(1)} 94.2`}
+          transform="rotate(-90 18 18)"
+        />
       </svg>
       {p}%
     </span>
@@ -165,16 +247,30 @@ export function CtxRing({ c }: { c: ContextUse | null | undefined }) {
 
 /** The priority as a bare glyph (design B card meta; the full chip stays in the panel). `always`: an unset priority
  *  still shows, as a muted "＝" (Jira shows medium the same way). */
-export function PrioIcon({ p, always = false }: { p: string | null | undefined; always?: boolean }) {
+export function PrioIcon({
+  p,
+  always = false,
+}: {
+  p: string | null | undefined;
+  always?: boolean;
+}) {
   const x = prioOf(p);
   if (!x)
     return always ? (
-      <span className="picon none" title="优先级：未定" aria-label="优先级：未定">
+      <span
+        className="picon none"
+        title={t('Priority: not set')}
+        aria-label={t('Priority: not set')}
+      >
         ＝
       </span>
     ) : null;
   return (
-    <span className={`picon ${x[0]}`} title={`优先级：${x[1]}`} aria-label={`优先级：${x[1]}`}>
+    <span
+      className={`picon ${x[0]}`}
+      title={t('Priority: {v0}', { v0: x[1] })}
+      aria-label={t('Priority: {v0}', { v0: x[1] })}
+    >
       {x[2]}
     </span>
   );
@@ -184,12 +280,17 @@ export function PrioIcon({ p, always = false }: { p: string | null | undefined; 
  *  else (no logo, or it failed to load) the two-letter mark (Op / So / Ha / Cx / Ge …); no workspace = 未派发.
  *  The live dot stays; the tier (Opus vs Sonnet) is in the title. */
 export function AgentAvatar({ ws, live }: { ws: Workspace | undefined; live?: boolean }) {
-  const dot = live ? <i className="lv" aria-label="在跑" /> : null;
+  const dot = live ? <i className="lv" aria-label={t('running')} /> : null;
   const m = agentMark(ws?.model || ws?.run?.model);
   if (!ws || !m) {
-    const t = (ws && agentLabel(ws)) || '未派发';
+    const tv = (ws && agentLabel(ws)) || t('not dispatched');
     return (
-      <span className="av" style={{ background: 'var(--line2)', color: 'var(--ter)' }} title={t} aria-label={t}>
+      <span
+        className="av"
+        style={{ background: 'var(--line2)', color: 'var(--ter)' }}
+        title={tv}
+        aria-label={tv}
+      >
         －{dot}
       </span>
     );
@@ -212,12 +313,20 @@ export function AgentAvatar({ ws, live }: { ws: Workspace | undefined; live?: bo
 
 /** board-v2 card: the requirement in Jira-epic style (bordered, colour square, "key title" cut to one line, ▾); a
  *  button that opens the requirement picker without opening the card. */
-export function ReqChip({ name, color, onPick }: { name: string; color: string; onPick: (anchor: HTMLElement) => void }) {
+export function ReqChip({
+  name,
+  color,
+  onPick,
+}: {
+  name: string;
+  color: string;
+  onPick: (anchor: HTMLElement) => void;
+}) {
   return (
     <button
       type="button"
       className="proj"
-      title={`需求：${name}（点一下修改）`}
+      title={t('Requirement: {name} (click to change)', { name })}
       aria-haspopup="dialog"
       onClick={(e: MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
@@ -235,13 +344,13 @@ export function ReqChip({ name, color, onPick }: { name: string; color: string; 
 }
 
 /** A task created without a title shows 未命名 (muted) until the agent that takes it names it. */
-export const UNTITLED = '未命名';
+export const UNTITLED = (): string => t('Untitled');
 
 /** The title as plain text (labels, tooltips, pickers): 未命名 when it is empty. */
-export const titleText = (t: string | null | undefined) => (t ?? '').trim() || UNTITLED;
+export const titleText = (tv: string | null | undefined) => (tv ?? '').trim() || UNTITLED();
 
 /** The title as an element: the muted 未命名 placeholder when it is empty. */
 export function IssueTitle({ title }: { title: string | null | undefined }) {
-  const t = (title ?? '').trim();
-  return t ? <>{t}</> : <span className="untitled">{UNTITLED}</span>;
+  const tv = (title ?? '').trim();
+  return tv ? <>{tv}</> : <span className="untitled">{UNTITLED()}</span>;
 }

@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { useShell } from '@/components/shell-context';
 import { AttachButton, Thumbs, useImages } from '@/features/issues/images';
+import { t } from '@/i18n';
 import { messageRun } from '@/lib/api';
 import { useAction } from '@/lib/mutations';
 
@@ -25,19 +26,26 @@ export function Composer({ target, onClose }: { target: Workspace | null; onClos
   const running = !!run && (run.state === 'running' || run.state === 'queued');
   const who = target ? [target.model, target.branch].filter(Boolean).join(' · ') : '';
   const send = async () => {
-    if (!text.trim()) return toast.show('消息不能为空', 'error');
+    if (!text.trim()) return toast.show(t('The message cannot be empty'), 'error');
     if (!run) {
       try {
         await navigator.clipboard.writeText(text);
-        toast.show('已复制到剪贴板，去 Claude 里粘贴', 'ok');
+        toast.show(t('Copied to the clipboard; paste it into Claude'), 'ok');
       } catch {
-        toast.show('浏览器不让复制，手动选中复制吧', 'error');
+        toast.show(t('The browser does not allow copying; select and copy it by hand'), 'error');
       }
       return;
     }
-    if (images.uploading) return toast.show('图片还在上传', 'error');
+    if (images.uploading) return toast.show(t('Images are still uploading'), 'error');
     setBusy(true);
-    const r = await act(() => messageRun(run.id, { text: text.trim(), ...(images.paths.length ? { images: images.paths } : {}) }), { ok: '已发给 agent，它接着做' });
+    const r = await act(
+      () =>
+        messageRun(run.id, {
+          text: text.trim(),
+          ...(images.paths.length ? { images: images.paths } : {}),
+        }),
+      { ok: t('Sent to the agent; it continues') },
+    );
     setBusy(false);
     if (r) {
       setText('');
@@ -57,23 +65,47 @@ export function Composer({ target, onClose }: { target: Workspace | null; onClos
       }}
     >
       <div className="to">
-        {run ? `发给：${who}` : `${who || '这个对话'}不是 Agent Hub 派发的，只能复制到剪贴板`}
-        {running ? '（还在跑，要等它停下才能发）' : ''}
+        {run
+          ? t('To: {who}', { who })
+          : t('{v0} was not dispatched by Agent Hub; it can only be copied to the clipboard', {
+              v0: who || t('this conversation'),
+            })}
+        {running ? t(' (still running; wait until it stops to send)') : ''}
       </div>
       {m3 ? (
-        <TextArea value={text} onChange={setText} rows={2} placeholder="接着说…（⌘↵ 发送，可粘贴图片）" ariaLabel="发给 agent 的消息" />
+        <TextArea
+          value={text}
+          onChange={setText}
+          rows={2}
+          placeholder={t('Continue… (⌘↵ to send, images can be pasted)')}
+          ariaLabel={t('Message to the agent')}
+        />
       ) : (
-        <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="接着说…（⌘↵ 发送，可粘贴图片）" aria-label="发给 agent 的消息" autoFocus />
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={t('Continue… (⌘↵ to send, images can be pasted)')}
+          aria-label={t('Message to the agent')}
+          autoFocus
+        />
       )}
       <Thumbs images={images} />
       <div className="act">
-        {run ? <AttachButton images={images} hint="可直接粘贴截图" compact /> : null}
+        {run ? (
+          <AttachButton images={images} hint={t('Screenshots can be pasted')} compact />
+        ) : null}
         <span className="grow" />
         <Button variant={m3 ? 'text' : 'secondary'} className="sm" onClick={onClose}>
-          取消
+          {t('Cancel')}
         </Button>
-        <Button variant="primary" className="sm" onClick={send} disabled={busy || running} title={running ? '它还在跑，等它停下再发' : undefined}>
-          {run ? '发送' : '复制'}
+        <Button
+          variant="primary"
+          className="sm"
+          onClick={send}
+          disabled={busy || running}
+          title={running ? t('It is still running; wait until it stops to send') : undefined}
+        >
+          {run ? t('Send') : t('Copy')}
         </Button>
       </div>
     </div>

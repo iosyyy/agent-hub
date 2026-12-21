@@ -3,6 +3,8 @@
 import { IconButton, TextArea, useSkin, useToast } from '@agent-hub/ui';
 import { type ClipboardEvent, type KeyboardEvent, type ReactNode, useRef, useState } from 'react';
 
+import { t } from '@/i18n';
+
 import { errMsg } from '../workspace-tabs/http';
 import { uploadImage } from './queries';
 
@@ -79,7 +81,7 @@ export function Composer({
               <img src={a.url} alt={a.name} />
               <button
                 type="button"
-                aria-label="去掉这张图"
+                aria-label={t('Remove this image')}
                 onClick={() => c.setAtts((xs) => xs.filter((x) => x !== a))}
               >
                 ✕
@@ -91,13 +93,29 @@ export function Composer({
       {/* the text with its buttons: image and send side by side at the bottom right, same size, centred */}
       <div className="inrow">
         {m3 ? (
-          <TextArea value={c.text} onChange={c.setText} rows={2} placeholder={placeholder} ariaLabel="消息" />
+          <TextArea
+            value={c.text}
+            onChange={c.setText}
+            rows={2}
+            placeholder={placeholder}
+            ariaLabel={t('Message')}
+          />
         ) : (
-          <TextArea value={c.text} onChange={c.setText} placeholder={placeholder} ariaLabel="消息" />
+          <TextArea
+            value={c.text}
+            onChange={c.setText}
+            placeholder={placeholder}
+            ariaLabel={t('Message')}
+          />
         )}
         <div className="sendrow">
           {extra}
-          <IconButton icon="image" glyph="🖼" label="添加图片" onClick={() => file.current?.click()} />
+          <IconButton
+            icon="image"
+            glyph="🖼"
+            label={t('Add an image')}
+            onClick={() => file.current?.click()}
+          />
           <IconButton
             icon="send"
             glyph="➤"

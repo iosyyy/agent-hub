@@ -5,6 +5,7 @@ import type { DocsTree } from '@shared/types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { toggleDocGroup, useFoldedDocGroups } from '@/features/board/lane-fold';
+import { t } from '@/i18n';
 import { buildTree, GROUP_MORE, GROUP_PAGE, visibleDocs } from '@/lib/docs';
 import { errorMessage } from '@/lib/mutations';
 
@@ -28,7 +29,16 @@ type Props = {
  * remembered in this browser) with their docs (type chip + title; the selected one blue), 未归类 last in each space.
  * A group shows GROUP_PAGE docs and a "再显示 N 个" row; the selected doc is always shown.
  */
-export function DocTree({ tree, loading, error, onRetry, selected, filter, onFilter, onSelect }: Props) {
+export function DocTree({
+  tree,
+  loading,
+  error,
+  onRetry,
+  selected,
+  filter,
+  onFilter,
+  onSelect,
+}: Props) {
   const folded = useFoldedDocGroups();
   const [limits, setLimits] = useState<Record<string, number>>({});
   const spaces = useMemo(() => buildTree(tree, filter), [tree, filter]);
@@ -42,26 +52,51 @@ export function DocTree({ tree, loading, error, onRetry, selected, filter, onFil
     asideRef.current?.querySelector<HTMLElement>('.drow.on')?.scrollIntoView?.({ block: 'center' });
   }, [loaded, selected]);
   return (
-    <aside className="dtree" aria-label="页面树" ref={asideRef}>
+    <aside className="dtree" aria-label={t('Page tree')} ref={asideRef}>
       <label className="dfilter">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
           <circle cx="11" cy="11" r="7" />
           <path d="M20 20l-3.5-3.5" />
         </svg>
-        <input value={filter} onChange={(e) => onFilter(e.target.value)} placeholder="筛选页面" aria-label="筛选页面" data-keep="filter" />
+        <input
+          value={filter}
+          onChange={(e) => onFilter(e.target.value)}
+          placeholder={t('Filter pages')}
+          aria-label={t('Filter pages')}
+          data-keep="filter"
+        />
       </label>
-      {scanning ? <div className="dmsg">正在收录文档…{tree?.total ? `（已收录 ${tree.total} 篇）` : ''}</div> : null}
-      {tree?.scan.error ? <div className="dmsg bad">上次收录出错：{tree.scan.error}</div> : null}
+      {scanning ? (
+        <div className="dmsg">
+          {t('Scanning docs…')}
+          {tree?.total ? t(' ({total} found so far)', { total: tree.total }) : ''}
+        </div>
+      ) : null}
+      {tree?.scan.error ? (
+        <div className="dmsg bad">
+          {t('The last scan failed: ')}
+          {tree.scan.error}
+        </div>
+      ) : null}
       {error && !tree ? (
         <div className="dmsg bad" role="alert">
-          读不到文档：{errorMessage(error, '没有读到')}{' '}
+          {t('Cannot read the docs: ')}
+          {errorMessage(error, t('nothing was read'))}{' '}
           <button type="button" className="linkbtn" onClick={onRetry}>
-            重试
+            {t('Retry')}
           </button>
         </div>
       ) : null}
       {loading && !tree ? (
-        <div className="dskel" aria-label="正在加载">
+        <div className="dskel" aria-label={t('Loading')}>
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <i key={i} />
           ))}
@@ -69,7 +104,11 @@ export function DocTree({ tree, loading, error, onRetry, selected, filter, onFil
       ) : null}
       {tree && !spaces.length ? (
         <div className="dmsg">
-          {filtering ? `没有标题或路径含「${filter.trim()}」的文档` : scanning ? '还没有找到文档，收录完会出现在这里' : '还没有收录到文档。可以在 设置 → 文档目录 里加目录。'}
+          {filtering
+            ? t('No doc has "{v0}" in its title or path', { v0: filter.trim() })
+            : scanning
+              ? t('No docs found yet; they appear here once the scan finishes')
+              : t('No docs found yet. Add directories under Settings → Doc directories.')}
         </div>
       ) : null}
       {spaces.map((sp) => (
@@ -83,7 +122,19 @@ export function DocTree({ tree, loading, error, onRetry, selected, filter, onFil
             const { shown, hidden } = visibleDocs(g.docs, limits[g.key] ?? GROUP_PAGE, selected);
             return (
               <div className="dgroup" key={g.key}>
-                <button type="button" className="dgh" aria-expanded={open} onClick={() => !filtering && toggleDocGroup(g.key)} title={filtering ? '筛选时全部展开' : open ? '收起' : '展开'}>
+                <button
+                  type="button"
+                  className="dgh"
+                  aria-expanded={open}
+                  onClick={() => !filtering && toggleDocGroup(g.key)}
+                  title={
+                    filtering
+                      ? t('Everything is expanded while filtering')
+                      : open
+                        ? t('Collapse')
+                        : t('Expand')
+                  }
+                >
                   <span className="car" aria-hidden="true">
                     {open ? '▾' : '▸'}
                   </span>
@@ -110,8 +161,13 @@ export function DocTree({ tree, loading, error, onRetry, selected, filter, onFil
                     ))
                   : null}
                 {open && hidden ? (
-                  <button type="button" className="dmore" onClick={() => setLimits((m) => ({ ...m, [g.key]: shown.length + GROUP_MORE }))}>
-                    再显示 {Math.min(hidden, GROUP_MORE)} 个{hidden > GROUP_MORE ? `（还有 ${hidden} 个）` : ''}
+                  <button
+                    type="button"
+                    className="dmore"
+                    onClick={() => setLimits((m) => ({ ...m, [g.key]: shown.length + GROUP_MORE }))}
+                  >
+                    {t('Show')} {Math.min(hidden, GROUP_MORE)} {t('more')}
+                    {hidden > GROUP_MORE ? t(' ({hidden} more)', { hidden }) : ''}
                   </button>
                 ) : null}
               </div>

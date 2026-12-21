@@ -1,5 +1,7 @@
 // Settings page rules (docs/api-v3.md § I): which fields are editable over HTTP, what a PATCH may carry, and the
 // same checks the server makes, so the page says what is wrong before it asks.
+import { t } from '@/i18n';
+
 import type { ProfileSetting, RepoSetting, SettingsData } from '../workspace-tabs/types';
 
 /** File-only fields: they make the hub run a program or copy files, so only <data>/config.json changes them. */
@@ -16,7 +18,8 @@ export const EDITABLE_PROFILE = ['label', 'executor', 'model', 'cap', 'use_for']
 
 /** Where the user's config file is (GET /api/v2/settings → config_path; "config.json" until it has loaded). */
 export const configPath = (s: SettingsData | undefined) => s?.config_path || 'config.json';
-export const lockedNote = (s: SettingsData | undefined) => `只能在 ${configPath(s)} 里改`;
+export const lockedNote = (s: SettingsData | undefined) =>
+  t('Can only be changed in {v0}', { v0: configPath(s) });
 
 export type ProfileDraft = {
   label: string;
@@ -37,13 +40,13 @@ export const draftOf = (p: ProfileSetting): ProfileDraft => ({
 /** Chinese messages per field; empty object = fine. Mirrors agent_hub/settings.py _check_profile. */
 export function validateProfile(d: ProfileDraft): Partial<Record<keyof ProfileDraft, string>> {
   const e: Partial<Record<keyof ProfileDraft, string>> = {};
-  if (d.label.length > 60) e.label = '显示名最多 60 个字';
-  if (!d.model.trim()) e.model = '模型不能为空';
-  else if (d.model.length > 100) e.model = '模型名最多 100 个字';
-  if (d.use_for.length > 100) e.use_for = '最多 100 个字';
+  if (d.label.length > 60) e.label = t('The display name is at most 60 characters');
+  if (!d.model.trim()) e.model = t('The model cannot be empty');
+  else if (d.model.length > 100) e.model = t('The model name is at most 100 characters');
+  if (d.use_for.length > 100) e.use_for = t('At most 100 characters');
   if (d.cap.trim() !== '') {
     const n = Number(d.cap);
-    if (!Number.isInteger(n) || n < 1 || n > 8) e.cap = '要是 1-8 的整数';
+    if (!Number.isInteger(n) || n < 1 || n > 8) e.cap = t('Must be an integer from 1 to 8');
   }
   return e;
 }
@@ -125,9 +128,11 @@ const RESERVED_PREFIX = [
 export function validatePortEnv(v: string): string {
   const s = v.trim() || 'PORT';
   if (!/^[A-Z_][A-Z0-9_]{0,63}$/.test(s))
-    return '要是环境变量名（大写字母、数字、下划线），比如 PORT';
+    return t(
+      'Must be an environment variable name (capital letters, digits, underscores), like PORT',
+    );
   if (RESERVED_ENV.has(s) || RESERVED_PREFIX.some((p) => s.startsWith(p)))
-    return `不能用系统保留的变量 ${s}`;
+    return t('Cannot use the reserved variable {s}', { s });
   return '';
 }
 
@@ -137,20 +142,44 @@ export const repoPatch = (envName: string) => ({ dev_port_env: envName.trim() ||
 /** The repo row's second line. */
 export function repoLine(r: RepoSetting | undefined, fallbackPath: string | null): string {
   const path = r?.path ?? fallbackPath;
-  if (!path) return '没找到本地仓库，不能派发';
+  if (!path) return t('No local repo found; cannot dispatch');
   const bits = [path];
-  if (r?.dev_script) bits.push(`dev 脚本 ${r.dev_script}`);
-  if (r) bits.push(`端口变量 ${r.dev_port_env || 'PORT'}`);
+  if (r?.dev_script) bits.push(t('dev script {dev_script}', { dev_script: r.dev_script }));
+  if (r) bits.push(t('port variable {v0}', { v0: r.dev_port_env || 'PORT' }));
   return bits.join(' · ');
 }
 
 export const SWITCH_TEXT: Record<string, [string, string]> = {
-  browser_notifications: ['浏览器通知', '等你处理、CI 失败、突破时弹系统通知'],
-  sound: ['提示音', '和浏览器通知同时响'],
-  auto_dispatch_new_issues: ['自动接新任务', '新建的任务自动派给有空的档位'],
-  publish_docs_to_claude_ai: ['发布文档到 claude.ai', '每篇仍要你点头'],
+  get browser_notifications(): [string, string] {
+    return [
+      t('Browser notifications'),
+      t('A system notification when something needs you, CI fails or there is a breakthrough'),
+    ];
+  },
+  get sound(): [string, string] {
+    return [t('Sound'), t('Plays together with browser notifications')];
+  },
+  get auto_dispatch_new_issues(): [string, string] {
+    return [
+      t('Take new tasks automatically'),
+      t('New tasks are dispatched to a free profile automatically'),
+    ];
+  },
+  get publish_docs_to_claude_ai(): [string, string] {
+    return [t('Publish docs to claude.ai'), t('Each doc still needs your go-ahead')];
+  },
 };
 export const switchText = (k: string): [string, string] =>
-  SWITCH_TEXT[k] ?? [k, '（这个开关没有说明）'];
+  SWITCH_TEXT[k] ?? [k, t('(no description for this switch)')];
 
-export const SCOPE_LABEL: Record<string, string> = { user: '个人', project: '仓库', skill: '技能' };
+export const SCOPE_LABEL: Record<string, string> = {
+  get user() {
+    return t('Personal');
+  },
+  get project() {
+    return t('Repo');
+  },
+  get skill() {
+    return t('Skill');
+  },
+};

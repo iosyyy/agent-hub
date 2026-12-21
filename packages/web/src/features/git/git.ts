@@ -1,24 +1,32 @@
 // Pure helpers for the git header: state lines and why a button is disabled (docs/api-v3.md § G).
 import type { CiCounts } from '@shared/types';
 
+import { t } from '@/i18n';
+
 import type { GitStatus } from '../workspace-tabs/types';
 
-export const NEVER_MERGE = '按你的规矩不合并 PR';
+export const NEVER_MERGE = (): string => t('By your rules, PRs are not merged');
 
 export const trackedDirty = (s: GitStatus) => s.dirty.filter((d) => d.status !== '??');
 
 export function ciText(ci: CiCounts | undefined): string {
   if (!ci) return '';
-  if (ci.fail) return `CI 失败 ${ci.fail} 项`;
-  if (ci.pending) return `CI ${ci.pending} 项进行中`;
-  if (ci.pass) return 'CI 通过';
+  if (ci.fail) return t('CI: {fail} failed', { fail: ci.fail });
+  if (ci.pending) return t('CI: {pending} running', { pending: ci.pending });
+  if (ci.pass) return t('CI passed');
   return '';
 }
 
 export const PR_STATE: Record<string, string> = {
-  OPEN: '打开',
-  MERGED: '已合并',
-  CLOSED: '已关闭',
+  get OPEN() {
+    return t('Open');
+  },
+  get MERGED() {
+    return t('Merged');
+  },
+  get CLOSED() {
+    return t('Closed');
+  },
 };
 
 export type StateLine = {
@@ -31,13 +39,18 @@ export type StateLine = {
 /** The two state lines under the branch: remote, then PR. */
 export function stateLines(s: GitStatus): StateLine[] {
   const out: StateLine[] = [];
-  if (!s.remote) out.push({ tone: 'grey', text: '这个仓库没有 origin 远端，不能推送和建 PR' });
-  else if (!s.branch) out.push({ tone: 'red', text: '当前不在任何分支上（detached HEAD）' });
-  else if (s.remote_branch) out.push({ tone: 'green', text: `已推到 origin/${s.branch}` });
-  else out.push({ tone: 'yellow', text: '分支还没推到远端' });
+  if (!s.remote)
+    out.push({
+      tone: 'grey',
+      text: t('This repo has no origin remote, so it cannot push or create PRs'),
+    });
+  else if (!s.branch) out.push({ tone: 'red', text: t('Not on any branch (detached HEAD)') });
+  else if (s.remote_branch)
+    out.push({ tone: 'green', text: t('Pushed to origin/{branch}', { branch: s.branch }) });
+  else out.push({ tone: 'yellow', text: t('The branch is not pushed yet') });
   if (s.pr) {
     const bits = [
-      s.pr.draft && s.pr.state === 'OPEN' ? '草稿' : (PR_STATE[s.pr.state] ?? s.pr.state),
+      s.pr.draft && s.pr.state === 'OPEN' ? t('Draft') : (PR_STATE[s.pr.state] ?? s.pr.state),
       ciText(s.pr.ci),
     ].filter(Boolean);
     const tone = s.pr.ci?.fail
@@ -52,7 +65,7 @@ export function stateLines(s: GitStatus): StateLine[] {
       after: ` · ${bits.join(' · ')}`,
     });
   } else {
-    out.push({ tone: 'grey', text: '还没有 PR' });
+    out.push({ tone: 'grey', text: t('No PR yet') });
   }
   return out;
 }
@@ -60,36 +73,36 @@ export function stateLines(s: GitStatus): StateLine[] {
 /** Why each git button is off (undefined = on). */
 export function disabledWhy(s: GitStatus) {
   const pushWhy = !s.remote
-    ? '没有 origin 远端'
+    ? t('No origin remote')
     : s.rebase_in_progress
-      ? 'rebase 还没结束'
+      ? t('A rebase is not finished')
       : !s.branch
-        ? '当前不在任何分支上'
+        ? t('Not on any branch')
         : s.branch === s.base
-          ? '不在目标分支上直接推送'
+          ? t('Not pushing directly on the target branch')
           : undefined;
   const rebaseWhy = s.rebase_in_progress
-    ? '已经有一个 rebase 没结束'
+    ? t('A rebase is already unfinished')
     : trackedDirty(s).length
-      ? '有没提交的改动，先提交再 rebase'
+      ? t('There are uncommitted changes; commit before rebasing')
       : !s.base_ref
-        ? '找不到目标分支'
+        ? t('Target branch not found')
         : undefined;
   const prOpen = s.pr?.state === 'OPEN';
   const prWhy = !s.can.push
-    ? (pushWhy ?? '现在不能推送')
+    ? (pushWhy ?? t('Cannot push now'))
     : prOpen
-      ? '这个分支已经有打开的 PR'
+      ? t('This branch already has an open PR')
       : s.ahead <= 0
-        ? '比目标分支没有新提交'
+        ? t('No new commits compared with the target branch')
         : !s.can.pr_create
-          ? '这台电脑没装 gh（GitHub CLI）'
+          ? t('gh (GitHub CLI) is not installed on this computer')
           : undefined;
   return {
-    push: s.can.push ? undefined : (pushWhy ?? '现在不能推送'),
-    rebase: s.can.rebase ? undefined : (rebaseWhy ?? '现在不能 rebase'),
+    push: s.can.push ? undefined : (pushWhy ?? t('Cannot push now')),
+    rebase: s.can.rebase ? undefined : (rebaseWhy ?? t('Cannot rebase now')),
     prCreate: prWhy,
-    prUpdate: s.can.pr_update ? undefined : '这个分支没有打开的 PR',
-    merge: s.merge_blocked || NEVER_MERGE,
+    prUpdate: s.can.pr_update ? undefined : t('This branch has no open PR'),
+    merge: s.merge_blocked || NEVER_MERGE(),
   };
 }

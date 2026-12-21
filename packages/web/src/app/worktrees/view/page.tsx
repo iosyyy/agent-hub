@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 
 import { WorkspacePage } from '@/features/worktrees/WorkspacePage';
 
-export const metadata: Metadata = { title: '工作区 · Agent Hub' };
+export const metadata: Metadata = { title: 'Workspace · Agent Hub' };
 
 export default function Page() {
   return (

@@ -13,14 +13,34 @@ import { useBoardDnd } from '@/features/board/useBoardDnd';
 import { useLaneDrag } from '@/features/board/useLaneDrag';
 import { Danmaku } from '@/features/danmaku/Danmaku';
 import { ThemeLabel } from '@/features/hierarchy/bits';
-import { agentMark, AV_B, COLS, type Filters, prioOf, PRIORITIES, profileLetter, repoFacets, splitDone, tagById } from '@/lib/board';
+import { t } from '@/i18n';
+import {
+  agentMark,
+  AV_B,
+  COLS,
+  type Filters,
+  prioOf,
+  PRIORITIES,
+  profileLetter,
+  repoFacets,
+  splitDone,
+  tagById,
+} from '@/lib/board';
 import { applyLaneOrder, buildLanes, buildParentLanes, INBOX_LANE, type Lane } from '@/lib/lanes';
 import { carryQuery, useUrlState } from '@/lib/url-state';
 
 import { Sym } from './bits';
 import { IssueCard } from './IssueCard';
 
-const svg = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, 'aria-hidden': true } as const;
+const svg = {
+  width: 16,
+  height: 16,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  'aria-hidden': true,
+} as const;
 /** Design B's view-tab icons (board, list, PR, clock); board-v2 only. */
 const TAB_ICONS: Record<string, ReactNode> = {
   board: (
@@ -52,10 +72,34 @@ const TAB_ICONS: Record<string, ReactNode> = {
 };
 
 export const BOARD_TABS = [
-  { id: 'board', label: '看板', href: '/' },
-  { id: 'list', label: '列表', href: '/list' },
-  { id: 'prs', label: 'PR 与 CI', href: '/prs' },
-  { id: 'timeline', label: '时间线', href: '/timeline' },
+  {
+    id: 'board',
+    get label() {
+      return t('Board');
+    },
+    href: '/',
+  },
+  {
+    id: 'list',
+    get label() {
+      return t('List');
+    },
+    href: '/list',
+  },
+  {
+    id: 'prs',
+    get label() {
+      return t('PRs & CI');
+    },
+    href: '/prs',
+  },
+  {
+    id: 'timeline',
+    get label() {
+      return t('Timeline');
+    },
+    href: '/timeline',
+  },
 ];
 
 export function BoardTabs({ active }: { active: string }) {
@@ -63,12 +107,35 @@ export function BoardTabs({ active }: { active: string }) {
   const m3 = useSkin() === 'material3';
   const s = useUrlState();
   const q = carryQuery(s);
-  const items = BOARD_TABS.map((t) => ({ ...t, href: `${t.href}${q}`, icon: m3 ? undefined : TAB_ICONS[t.id] }));
-  return <Tabs label="视图" items={items} active={active} onChange={(id) => router.push(items.find((t) => t.id === id)?.href ?? '/')} />;
+  const items = BOARD_TABS.map((tv) => ({
+    ...tv,
+    href: `${tv.href}${q}`,
+    icon: m3 ? undefined : TAB_ICONS[tv.id],
+  }));
+  return (
+    <Tabs
+      label={t('View')}
+      items={items}
+      active={active}
+      onChange={(id) => router.push(items.find((tv) => tv.id === id)?.href ?? '/')}
+    />
+  );
 }
 
 /** A facet that opens a picker (repo / priority / tag / grouping): `.facet` in board-v2, md-filter-chip with an icon in M3. */
-function FacetMenu({ label, selected, icon, onOpen, id }: { label: string; selected: boolean; icon: string; onOpen: (anchor: HTMLElement) => void; id: string }) {
+function FacetMenu({
+  label,
+  selected,
+  icon,
+  onOpen,
+  id,
+}: {
+  label: string;
+  selected: boolean;
+  icon: string;
+  onOpen: (anchor: HTMLElement) => void;
+  id: string;
+}) {
   const m3 = useSkin() === 'material3';
   if (m3)
     return (
@@ -88,7 +155,14 @@ function FacetMenu({ label, selected, icon, onOpen, id }: { label: string; selec
       </md-filter-chip>
     );
   return (
-    <button id={id} type="button" className={selected ? 'facet on' : 'facet'} aria-pressed={selected} aria-haspopup="dialog" onClick={(e) => onOpen(e.currentTarget)}>
+    <button
+      id={id}
+      type="button"
+      className={selected ? 'facet on' : 'facet'}
+      aria-pressed={selected}
+      aria-haspopup="dialog"
+      onClick={(e) => onOpen(e.currentTarget)}
+    >
       {label}
     </button>
   );
@@ -104,7 +178,7 @@ function AgentFilter({ board }: { board: Board | undefined }) {
   if (!agents.length) return null;
   const pick = (p: string) => set({ agent: agent === p ? '' : p });
   return (
-    <div className="agents" role="group" aria-label="按 Agent 档位筛选">
+    <div className="agents" role="group" aria-label={t('Filter by agent profile')}>
       {agents.map((a) => {
         const L = profileLetter(a.profile);
         const on = agent === a.profile;
@@ -116,8 +190,12 @@ function AgentFilter({ board }: { board: Board | undefined }) {
             type="button"
             className={on ? 'agav on' : 'agav'}
             aria-pressed={on}
-            aria-label={`只看 ${name} 档位的任务`}
-            title={on ? `只看 ${name}（点一下取消）` : `只看 ${name} 档位的任务`}
+            aria-label={t('Only tasks of the {name} profile', { name })}
+            title={
+              on
+                ? t('Only {name} (click to clear)', { name })
+                : t('Only tasks of the {name} profile', { name })
+            }
             onClick={() => pick(a.profile)}
           >
             {mk && hasAgentLogo(mk.vendor) ? (
@@ -138,11 +216,21 @@ function AgentFilter({ board }: { board: Board | undefined }) {
 export function tierName(label: string): string {
   const m = /(opus|sonnet|haiku|codex|gemini)/i.exec(label);
   const w = m?.[1] ?? '';
-  return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : (label.split(/\s+/)[0] ?? label);
+  return w
+    ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+    : (label.split(/\s+/)[0] ?? label);
 }
 
 const SearchGlyph = (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    aria-hidden="true"
+  >
     <circle cx="11" cy="11" r="7" />
     <path d="m20 20-3.5-3.5" />
   </svg>
@@ -150,7 +238,19 @@ const SearchGlyph = (
 
 /** The filter row (all mirrored to the URL). board-v2 (design B): filter box, agent avatars, 仓库 ▾, 优先级 ▾, 标签 ▾,
  *  [分组 ▾ on the board], then 只看等我的 and 显示已归档 on the right. material3: the same filters as M3 filter chips. */
-export function FilterBar({ issues, board, search = true, padLeft = true, grouping = false }: { issues: Issue[]; board?: Board; search?: boolean; padLeft?: boolean; grouping?: boolean }) {
+export function FilterBar({
+  issues,
+  board,
+  search = true,
+  padLeft = true,
+  grouping = false,
+}: {
+  issues: Issue[];
+  board?: Board;
+  search?: boolean;
+  padLeft?: boolean;
+  grouping?: boolean;
+}) {
   const f = useUrlState();
   const set = useUrlState((s) => s.setFilters);
   const setLanes = useUrlState((s) => s.setLanes);
@@ -161,60 +261,162 @@ export function FilterBar({ issues, board, search = true, padLeft = true, groupi
   const tag = tagById(board, f.tag);
   const pickPrio = (anchor: HTMLElement) => {
     if (f.prio) return set({ prio: '' });
-    const n = (p: string) => issues.filter((i) => !i.archived && (p === 'none' ? !i.priority : i.priority === p)).length;
-    const items: PickerItem[] = [...PRIORITIES.map(([id, l, g]) => ({ value: id, label: m3 ? l : `${g} ${l}`, sub: String(n(id)) })), { value: 'none', label: '未定', sub: String(n('none')) }];
-    pick({ anchor, title: '按优先级筛选', search: false, groups: [{ items }], onPick: (v) => set({ prio: v }) });
+    const n = (p: string) =>
+      issues.filter((i) => !i.archived && (p === 'none' ? !i.priority : i.priority === p)).length;
+    const items: PickerItem[] = [
+      ...PRIORITIES.map(([id, l, g]) => ({
+        value: id,
+        label: m3 ? l : `${g} ${l}`,
+        sub: String(n(id)),
+      })),
+      { value: 'none', label: t('Not set'), sub: String(n('none')) },
+    ];
+    pick({
+      anchor,
+      title: t('Filter by priority'),
+      search: false,
+      groups: [{ items }],
+      onPick: (v) => set({ prio: v }),
+    });
   };
   const pickTag = (anchor: HTMLElement) => {
     if (f.tag) return set({ tag: '' });
-    const items: PickerItem[] = (board?.tags ?? []).map((t) => ({ value: t.id, label: t.name, sub: String(t.count ?? ''), icon: <i className="swc" style={{ background: t.color, borderRadius: '50%' }} /> }));
-    pick({ anchor, title: '按标签筛选', groups: [{ items }], onPick: (v) => set({ tag: v }) });
+    const items: PickerItem[] = (board?.tags ?? []).map((tv) => ({
+      value: tv.id,
+      label: tv.name,
+      sub: String(tv.count ?? ''),
+      icon: <i className="swc" style={{ background: tv.color, borderRadius: '50%' }} />,
+    }));
+    pick({
+      anchor,
+      title: t('Filter by tag'),
+      groups: [{ items }],
+      onPick: (v) => set({ tag: v }),
+    });
   };
   const pickRepo = (anchor: HTMLElement) => {
     if (f.repo) return set({ repo: '' });
     const items: PickerItem[] = facets.map(([r, n]) => ({ value: r, label: r, sub: String(n) }));
-    pick({ anchor, title: '按仓库筛选', search: items.length > 8, groups: [{ items }], onPick: (v) => set({ repo: v }) });
+    pick({
+      anchor,
+      title: t('Filter by repo'),
+      search: items.length > 8,
+      groups: [{ items }],
+      onPick: (v) => set({ repo: v }),
+    });
   };
   const pickGroup = (anchor: HTMLElement) => {
     const items: PickerItem[] = [
-      { value: 'project', label: '需求', sub: f.lanes ? '' : '当前' },
-      { value: 'parent', label: '子任务', sub: f.lanes === 'parent' ? '当前' : '' },
-      { value: 'none', label: '不分组', sub: f.lanes === 'none' ? '当前' : '' },
+      { value: 'project', label: t('Requirement'), sub: f.lanes ? '' : t('current') },
+      { value: 'parent', label: t('Subtasks'), sub: f.lanes === 'parent' ? t('current') : '' },
+      { value: 'none', label: t('No grouping'), sub: f.lanes === 'none' ? t('current') : '' },
     ];
-    pick({ anchor, title: '看板分组', search: false, groups: [{ items }], onPick: (v) => setLanes(v === 'none' ? 'none' : v === 'parent' ? 'parent' : '') });
+    pick({
+      anchor,
+      title: t('Board grouping'),
+      search: false,
+      groups: [{ items }],
+      onPick: (v) => setLanes(v === 'none' ? 'none' : v === 'parent' ? 'parent' : ''),
+    });
   };
-  const prioLabel = f.prio ? `优先级：${f.prio === 'none' ? '未定' : (pr?.[1] ?? f.prio)}` : '优先级';
-  const tagLabel = f.tag ? `标签：${tag?.name ?? f.tag}` : '标签';
-  const groupLabel = `分组：${f.lanes === 'none' ? '不分组' : f.lanes === 'parent' ? '子任务' : '需求'}`;
+  const prioLabel = f.prio
+    ? t('Priority: {v0}', { v0: f.prio === 'none' ? t('Not set') : (pr?.[1] ?? f.prio) })
+    : t('Priority');
+  const tagLabel = f.tag ? t('Tag: {v0}', { v0: tag?.name ?? f.tag }) : t('Tag');
+  const groupLabel = t('Group: {v0}', {
+    v0:
+      f.lanes === 'none'
+        ? t('No grouping')
+        : f.lanes === 'parent'
+          ? t('Subtasks')
+          : t('Requirement'),
+  });
   return (
     <div className="bar" style={padLeft ? undefined : { paddingLeft: 0 }}>
       {search ? (
         m3 ? (
-          <TextField variant="filter" value={f.q} onChange={(q) => set({ q })} placeholder="筛选看板（/）" ariaLabel="筛选看板" leadingIcon="filter_list" dataKeep="filter" />
+          <TextField
+            variant="filter"
+            value={f.q}
+            onChange={(q) => set({ q })}
+            placeholder={t('Filter the board (/)')}
+            ariaLabel={t('Filter the board')}
+            leadingIcon="filter_list"
+            dataKeep="filter"
+          />
         ) : (
           <label className="bsearch-w">
             {SearchGlyph}
-            <TextField variant="filter" value={f.q} onChange={(q) => set({ q })} placeholder="筛选看板" ariaLabel="筛选看板（/）" dataKeep="filter" />
+            <TextField
+              variant="filter"
+              value={f.q}
+              onChange={(q) => set({ q })}
+              placeholder={t('Filter the board')}
+              ariaLabel={t('Filter the board (/)')}
+              dataKeep="filter"
+            />
           </label>
         )
       ) : null}
       {search ? <AgentFilter board={board} /> : null}
-      <ChipSet label="仓库">
-        <FacetMenu label={m3 ? (f.repo ? `仓库：${f.repo}` : '仓库') : f.repo ? `仓库：${f.repo} ✕` : '仓库 ▾'} selected={!!f.repo} icon={f.repo ? 'close' : 'arrow_drop_down'} onOpen={pickRepo} id="facet-repo" />
+      <ChipSet label={t('Repo')}>
+        <FacetMenu
+          label={
+            m3
+              ? f.repo
+                ? t('Repo: {repo}', { repo: f.repo })
+                : t('Repo')
+              : f.repo
+                ? t('Repo: {repo} ✕', { repo: f.repo })
+                : t('Repo ▾')
+          }
+          selected={!!f.repo}
+          icon={f.repo ? 'close' : 'arrow_drop_down'}
+          onOpen={pickRepo}
+          id="facet-repo"
+        />
         {board ? (
           <>
-            <FacetMenu label={m3 ? prioLabel : f.prio ? `${prioLabel} ✕` : '优先级 ▾'} selected={!!f.prio} icon={f.prio ? (pr?.[3] ?? 'close') : 'arrow_drop_down'} onOpen={pickPrio} id="facet-prio" />
-            <FacetMenu label={m3 ? tagLabel : f.tag ? `${tagLabel} ✕` : '标签 ▾'} selected={!!f.tag} icon={f.tag ? 'close' : 'arrow_drop_down'} onOpen={pickTag} id="facet-tag" />
-            {grouping ? <FacetMenu label={m3 ? groupLabel : `${groupLabel} ▾`} selected={!f.lanes} icon="arrow_drop_down" onOpen={pickGroup} id="facet-group" /> : null}
+            <FacetMenu
+              label={m3 ? prioLabel : f.prio ? `${prioLabel} ✕` : t('Priority ▾')}
+              selected={!!f.prio}
+              icon={f.prio ? (pr?.[3] ?? 'close') : 'arrow_drop_down'}
+              onOpen={pickPrio}
+              id="facet-prio"
+            />
+            <FacetMenu
+              label={m3 ? tagLabel : f.tag ? `${tagLabel} ✕` : t('Tag ▾')}
+              selected={!!f.tag}
+              icon={f.tag ? 'close' : 'arrow_drop_down'}
+              onOpen={pickTag}
+              id="facet-tag"
+            />
+            {grouping ? (
+              <FacetMenu
+                label={m3 ? groupLabel : `${groupLabel} ▾`}
+                selected={!f.lanes}
+                icon="arrow_drop_down"
+                onOpen={pickGroup}
+                id="facet-group"
+              />
+            ) : null}
           </>
         ) : null}
       </ChipSet>
       {search ? (
         <>
           <span className="grow" />
-          <ChipSet label="范围">
-            <Chip label="只看等我的" selected={f.mine} onClick={() => set({ mine: !f.mine })} />
-            <Chip label="显示已归档" selected={f.archived} onClick={() => set({ archived: !f.archived })} />
+          <ChipSet label={t('Scope')}>
+            <Chip
+              label={t('Only mine to handle')}
+              selected={f.mine}
+              onClick={() => set({ mine: !f.mine })}
+            />
+            <Chip
+              label={t('Show archived')}
+              selected={f.archived}
+              onClick={() => set({ archived: !f.archived })}
+            />
           </ChipSet>
         </>
       ) : null}
@@ -246,26 +448,52 @@ function AddButton() {
   const m3 = useSkin() === 'material3';
   const { openNew } = useShell();
   return m3 ? (
-    <IconButton icon="add" label="新建（C）" className="add" onClick={() => openNew()} />
+    <IconButton icon="add" label={t('New (C)')} className="add" onClick={() => openNew()} />
   ) : (
-    <button className="add" type="button" title="新建（C）" aria-label="新建任务" onClick={() => openNew()}>
+    <button
+      className="add"
+      type="button"
+      title={t('New (C)')}
+      aria-label={t('New task')}
+      onClick={() => openNew()}
+    >
       ＋
     </button>
   );
 }
 
 /** 已完成's "显示更早完成的 N 个" / "只看 24 小时内完成的" switch. */
-function MoreDone({ hidden, open, onToggle }: { hidden: number; open: boolean; onToggle: () => void }) {
+function MoreDone({
+  hidden,
+  open,
+  onToggle,
+}: {
+  hidden: number;
+  open: boolean;
+  onToggle: () => void;
+}) {
   if (!hidden && !open) return null;
   return (
     <button className="more-done" type="button" onClick={onToggle}>
-      {open ? '只看 24 小时内完成的' : `显示更早完成的 ${hidden} 个`}
+      {open
+        ? t('Only those done in the last 24 hours')
+        : t('Show {hidden} done earlier', { hidden })}
     </button>
   );
 }
 
 /** Five columns of cards (or lanes of them); loading skeletons; the empty state. */
-export function Columns({ board, issues, filters, selectedId, onOpen, loading, lanes = false, laneBy = 'project', grouped = false }: ColumnsProps) {
+export function Columns({
+  board,
+  issues,
+  filters,
+  selectedId,
+  onOpen,
+  loading,
+  lanes = false,
+  laneBy = 'project',
+  grouped = false,
+}: ColumnsProps) {
   const set = useUrlState((s) => s.setFilters);
   const dnd = useBoardDnd(board);
   if (loading) {
@@ -287,12 +515,24 @@ export function Columns({ board, issues, filters, selectedId, onOpen, loading, l
     return (
       <div className="board">
         <div className="empty">
-          <h3>还没有任务</h3>按 C 新建，或者等 agent 开工后自动出现
+          <h3>{t('No tasks yet')}</h3>
+          {t('Press C to create one, or wait for agents to start work and they appear here')}
         </div>
       </div>
     );
   }
-  if (lanes) return <Lanes board={board} issues={issues} filters={filters} selectedId={selectedId} onOpen={onOpen} dnd={dnd} by={laneBy} />;
+  if (lanes)
+    return (
+      <Lanes
+        board={board}
+        issues={issues}
+        filters={filters}
+        selectedId={selectedId}
+        onOpen={onOpen}
+        dnd={dnd}
+        by={laneBy}
+      />
+    );
   return (
     <div className="board" data-scroll="board">
       {COLS.map(([id, label]) => {
@@ -301,7 +541,12 @@ export function Columns({ board, issues, filters, selectedId, onOpen, loading, l
         if (id === 'done') ({ shown: cards, hidden } = splitDone(cards, board.now, filters.older));
         const drop = dnd.column(id);
         return (
-          <section className={drop.over ? 'col drop' : 'col'} key={id} data-col={id} aria-label={label}>
+          <section
+            className={drop.over ? 'col drop' : 'col'}
+            key={id}
+            data-col={id}
+            aria-label={label}
+          >
             <div className={wipOver(board, id, cards.length) ? 'colh wipover' : 'colh'}>
               {label} <b>{cards.length}</b>
               <Wip board={board} col={id} n={cards.length} />
@@ -309,9 +554,23 @@ export function Columns({ board, issues, filters, selectedId, onOpen, loading, l
             </div>
             <div className="cards">
               {cards.map((i) => (
-                <IssueCard key={i.id} board={board} issue={i} selected={i.id === selectedId} onOpen={onOpen} drag={dnd.card(i.id, i.column)} grouped={grouped} />
+                <IssueCard
+                  key={i.id}
+                  board={board}
+                  issue={i}
+                  selected={i.id === selectedId}
+                  onOpen={onOpen}
+                  drag={dnd.card(i.id, i.column)}
+                  grouped={grouped}
+                />
               ))}
-              {id === 'done' ? <MoreDone hidden={hidden} open={filters.older} onToggle={() => set({ older: !filters.older })} /> : null}
+              {id === 'done' ? (
+                <MoreDone
+                  hidden={hidden}
+                  open={filters.older}
+                  onToggle={() => set({ older: !filters.older })}
+                />
+              ) : null}
             </div>
           </section>
         );
@@ -321,36 +580,66 @@ export function Columns({ board, issues, filters, selectedId, onOpen, loading, l
 }
 
 /** A column's WIP limit (Jira column constraints, set in 设置): over it, the head turns red. */
-const wipOver = (b: Board | undefined, col: Column, n: number) => !!b?.wip?.[col] && n > b.wip[col]!;
+const wipOver = (b: Board | undefined, col: Column, n: number) =>
+  !!b?.wip?.[col] && n > b.wip[col]!;
 function Wip({ board, col, n }: { board: Board | undefined; col: Column; n: number }) {
   const max = board?.wip?.[col];
   if (!max) return null;
   return (
-    <span className="wipn" title={n > max ? `超过列上限 ${max}（在设置里改）` : `列上限 ${max}`}>
-      {n > max ? `超上限 ${max}` : `上限 ${max}`}
+    <span
+      className="wipn"
+      title={
+        n > max
+          ? t('Over the column limit {max} (change it in Settings)', { max })
+          : t('Column limit {max}', { max })
+      }
+    >
+      {n > max ? t('Over limit {max}', { max }) : t('Limit {max}', { max })}
     </span>
   );
 }
 
 /** Board design B: a shared column-head row, then one lane per requirement (folds, remembered in this browser). */
-function Lanes({ board, issues, filters, selectedId, onOpen, dnd, by }: { board: Board; issues: Issue[]; filters: Filters; selectedId: string; onOpen: (id: string) => void; dnd: ReturnType<typeof useBoardDnd>; by: 'project' | 'parent' }) {
+function Lanes({
+  board,
+  issues,
+  filters,
+  selectedId,
+  onOpen,
+  dnd,
+  by,
+}: {
+  board: Board;
+  issues: Issue[];
+  filters: Filters;
+  selectedId: string;
+  onOpen: (id: string) => void;
+  dnd: ReturnType<typeof useBoardDnd>;
+  by: 'project' | 'parent';
+}) {
   const m3 = useSkin() === 'material3';
   const set = useUrlState((s) => s.setFilters);
   const folded = useFoldedLanes();
   // 显示更早完成的 per lane (this page only); the URL's `older` still opens every lane at once.
   const [olderLanes, setOlderLanes] = useState<ReadonlySet<string>>(new Set());
   const saved = useLaneOrder();
-  const lanes = applyLaneOrder(by === 'parent' ? buildParentLanes(board, issues) : buildLanes(board, issues), saved);
+  const lanes = applyLaneOrder(
+    by === 'parent' ? buildParentLanes(board, issues) : buildLanes(board, issues),
+    saved,
+  );
   const drag = useLaneDrag(lanes.map((l) => l.key));
   const cellsOf = (l: Lane) => {
     const older = filters.older || olderLanes.has(l.key);
     return COLS.map(([id]) => {
       const all = l.issues.filter((i) => i.column === id);
-      return id === 'done' ? { id, ...splitDone(all, board.now, older), older } : { id, shown: all, hidden: 0, older: false };
+      return id === 'done'
+        ? { id, ...splitDone(all, board.now, older), older }
+        : { id, shown: all, hidden: 0, older: false };
     });
   };
   const cells = new Map(lanes.map((l) => [l.key, cellsOf(l)]));
-  const count = (col: Column) => lanes.reduce((n, l) => n + (cells.get(l.key)?.find((c) => c.id === col)?.shown.length ?? 0), 0);
+  const count = (col: Column) =>
+    lanes.reduce((n, l) => n + (cells.get(l.key)?.find((c) => c.id === col)?.shown.length ?? 0), 0);
   const flipOlder = (key: string) =>
     setOlderLanes((s) => {
       const n = new Set(s);
@@ -362,14 +651,18 @@ function Lanes({ board, issues, filters, selectedId, onOpen, dnd, by }: { board:
     <div className="board lanes" data-scroll="board">
       <div className="lheads">
         {COLS.map(([id, label]) => (
-          <div className={wipOver(board, id, count(id)) ? 'lh wipover' : 'lh'} key={id} data-col={id}>
+          <div
+            className={wipOver(board, id, count(id)) ? 'lh wipover' : 'lh'}
+            key={id}
+            data-col={id}
+          >
             {label} <b>{count(id)}</b>
             <Wip board={board} col={id} n={count(id)} />
             {id === 'todo' ? <AddButton /> : null}
           </div>
         ))}
       </div>
-      {lanes.length ? null : <div className="lnone">没有符合筛选条件的任务</div>}
+      {lanes.length ? null : <div className="lnone">{t('No tasks match the filters')}</div>}
       {lanes.map((l) => {
         // a lane whose tasks are all done starts folded; opening it
         // is remembered as open:<key>, folding a busy lane as <key>
@@ -378,7 +671,17 @@ function Lanes({ board, issues, filters, selectedId, onOpen, dnd, by }: { board:
         const flip = () => toggleLane(allDone ? `open:${l.key}` : l.key);
         return (
           <section className="lane" key={l.key} data-lane={l.key} aria-label={l.label}>
-            <button type="button" className="lhd" aria-expanded={open} onClick={() => (drag.dragged() ? undefined : flip())} onPointerDown={drag.onHead(l.key)} onKeyDown={drag.onKey(l.key)} title={`${open ? '收起' : '展开'}这一行 · 按住拖动调整顺序（Alt+↑/↓）`}>
+            <button
+              type="button"
+              className="lhd"
+              aria-expanded={open}
+              onClick={() => (drag.dragged() ? undefined : flip())}
+              onPointerDown={drag.onHead(l.key)}
+              onKeyDown={drag.onKey(l.key)}
+              title={t('{v0} this lane · drag to reorder (Alt+↑/↓)', {
+                v0: open ? t('Collapse') : t('Expand'),
+              })}
+            >
               <span className="car" aria-hidden="true">
                 {m3 ? <Sym name={open ? 'expand_more' : 'chevron_right'} /> : open ? '▾' : '▸'}
               </span>
@@ -387,24 +690,49 @@ function Lanes({ board, issues, filters, selectedId, onOpen, dnd, by }: { board:
                 if (l.key === INBOX_LANE)
                   // 未归类 has no project: the same inbox mark the sidebar uses
                   return (
-                    <svg className="llogo llinbox" viewBox="0 0 16 16" width={16} height={16} aria-hidden="true">
+                    <svg
+                      className="llogo llinbox"
+                      viewBox="0 0 16 16"
+                      width={16}
+                      height={16}
+                      aria-hidden="true"
+                    >
                       <rect width="16" height="16" rx="4" fill="#8a909c" />
-                      <path d="M4 5h8v6H4z M4 8.5h2.2l.8 1.2h2l.8-1.2H12" fill="none" stroke="#fff" strokeWidth="1.2" strokeLinejoin="round" />
+                      <path
+                        d="M4 5h8v6H4z M4 8.5h2.2l.8 1.2h2l.8-1.2H12"
+                        fill="none"
+                        stroke="#fff"
+                        strokeWidth="1.2"
+                        strokeLinejoin="round"
+                      />
                     </svg>
                   );
-                const sp = (board.spaces ?? []).find((x) => x.key === (l.project?.space ?? l.parent?.space));
+                const sp = (board.spaces ?? []).find(
+                  (x) => x.key === (l.project?.space ?? l.parent?.space),
+                );
                 return sp?.logo ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img className="llogo" src={`/api/v2/spaces/${encodeURIComponent(sp.key)}/logo`} alt="" width={16} height={16} title={sp.name} />
+                  <img
+                    className="llogo"
+                    src={`/api/v2/spaces/${encodeURIComponent(sp.key)}/logo`}
+                    alt=""
+                    width={16}
+                    height={16}
+                    title={sp.name}
+                  />
                 ) : null;
               })()}
               <i className="sq" style={{ background: l.color }} />
               {l.project ? <ThemeLabel theme={l.project.theme} /> : null}
               <span className="ln">{l.label}</span>
               <span className="n">
-                {l.issues.length} {l.unit ?? '个任务'}
+                {l.issues.length} {l.unit ?? t(' tasks')}
               </span>
-              {l.waiting ? <span className="w">· {l.waiting} 个等你处理</span> : null}
+              {l.waiting ? (
+                <span className="w">
+                  · {l.waiting} {t(' waiting for you')}
+                </span>
+              ) : null}
             </button>
             {open ? (
               <div className="lrow">
@@ -412,11 +740,33 @@ function Lanes({ board, issues, filters, selectedId, onOpen, dnd, by }: { board:
                   const label = COLS.find((x) => x[0] === c.id)?.[1] ?? c.id;
                   const drop = dnd.column(c.id, l.key);
                   return (
-                    <div className={drop.over ? 'cell drop' : 'cell'} key={c.id} data-col={c.id} aria-label={label} role="group">
+                    <div
+                      className={drop.over ? 'cell drop' : 'cell'}
+                      key={c.id}
+                      data-col={c.id}
+                      aria-label={label}
+                      role="group"
+                    >
                       {c.shown.map((i) => (
-                        <IssueCard key={i.id} board={board} issue={i} selected={i.id === selectedId} onOpen={onOpen} drag={dnd.card(i.id, i.column, l.key)} grouped />
+                        <IssueCard
+                          key={i.id}
+                          board={board}
+                          issue={i}
+                          selected={i.id === selectedId}
+                          onOpen={onOpen}
+                          drag={dnd.card(i.id, i.column, l.key)}
+                          grouped
+                        />
                       ))}
-                      {c.id === 'done' ? <MoreDone hidden={c.hidden} open={c.older} onToggle={() => (filters.older ? set({ older: false }) : flipOlder(l.key))} /> : null}
+                      {c.id === 'done' ? (
+                        <MoreDone
+                          hidden={c.hidden}
+                          open={c.older}
+                          onToggle={() =>
+                            filters.older ? set({ older: false }) : flipOlder(l.key)
+                          }
+                        />
+                      ) : null}
                     </div>
                   );
                 })}

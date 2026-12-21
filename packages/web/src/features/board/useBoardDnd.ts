@@ -27,7 +27,8 @@ export function cellOf(el: Element | null, x?: number): Hit {
 }
 
 /** Elements inside a card that keep their own press (buttons, links, fields): no drag starts there. */
-const OWN_PRESS = 'button, a, input, textarea, select, label, [contenteditable="true"], md-assist-chip';
+const OWN_PRESS =
+  'button, a, input, textarea, select, label, [contenteditable="true"], md-assist-chip';
 const EDGE = 56; // px from a scroller's edge where auto-scroll starts
 const MAX_SPEED = 20; // px per frame at the very edge
 
@@ -69,7 +70,11 @@ function scrollersOf(el: HTMLElement): HTMLElement[] {
   const out: HTMLElement[] = [];
   for (let p = el.parentElement; p; p = p.parentElement) {
     const cs = getComputedStyle(p);
-    if (/(auto|scroll)/.test(cs.overflowX + cs.overflowY) && (p.scrollWidth > p.clientWidth || p.scrollHeight > p.clientHeight)) out.push(p);
+    if (
+      /(auto|scroll)/.test(cs.overflowX + cs.overflowY) &&
+      (p.scrollWidth > p.clientWidth || p.scrollHeight > p.clientHeight)
+    )
+      out.push(p);
   }
   const root = document.scrollingElement as HTMLElement | null;
   if (root && !out.includes(root)) out.push(root);
@@ -81,7 +86,8 @@ function makeClone(card: HTMLElement, rect: DOMRect): HTMLElement {
   const c = card.cloneNode(true) as HTMLElement;
   c.classList.remove('sel', 'focus', 'dragging', 'grab');
   c.classList.add('drag-clone');
-  for (const a of ['tabindex', 'role', 'aria-pressed', 'aria-label', 'data-issue']) c.removeAttribute(a);
+  for (const a of ['tabindex', 'role', 'aria-pressed', 'aria-label', 'data-issue'])
+    c.removeAttribute(a);
   c.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
   c.setAttribute('aria-hidden', 'true');
   Object.assign(c.style, {
@@ -117,129 +123,144 @@ export function useBoardDnd(board: Board | undefined) {
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => stop.current?.(), []);
 
-  const begin = useCallback((e: PointerEvent<HTMLDivElement>, id: string, from: Column, lane: string | null) => {
-    if (e.button !== 0 || !e.isPrimary || e.pointerType === 'touch') return;
-    const own = (e.target as Element).closest(OWN_PRESS);
-    if (own && own !== e.currentTarget && e.currentTarget.contains(own)) return;
-    stop.current?.();
-    const card = e.currentTarget;
-    const pid = e.pointerId;
-    const tilt = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const tf = (dx: number, dy: number) => `translate3d(${dx}px, ${dy}px, 0)${tilt ? ' rotate(2deg)' : ''}`;
-    let clone: HTMLElement | null = null;
-    let scrollers: HTMLElement[] = [];
-    let raf = 0;
-    let prev: Hit = null;
-    const edges = edgeScroller();
+  const begin = useCallback(
+    (e: PointerEvent<HTMLDivElement>, id: string, from: Column, lane: string | null) => {
+      if (e.button !== 0 || !e.isPrimary || e.pointerType === 'touch') return;
+      const own = (e.target as Element).closest(OWN_PRESS);
+      if (own && own !== e.currentTarget && e.currentTarget.contains(own)) return;
+      stop.current?.();
+      const card = e.currentTarget;
+      const pid = e.pointerId;
+      const tilt = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const tf = (dx: number, dy: number) =>
+        `translate3d(${dx}px, ${dy}px, 0)${tilt ? ' rotate(2deg)' : ''}`;
+      let clone: HTMLElement | null = null;
+      let scrollers: HTMLElement[] = [];
+      let raf = 0;
+      let prev: Hit = null;
+      const edges = edgeScroller();
 
-    const drag = pointerDrag(
-      { x: e.clientX, y: e.clientY, lane },
-      {
-        hitAt: (x, y) => cellOf(document.elementFromPoint(x, y), x),
-        onLift: () => {
-          const rect = card.getBoundingClientRect();
-          clone = makeClone(card, rect);
-          clone.style.transform = tf(0, 0);
-          document.body.appendChild(clone);
-          document.documentElement.classList.add('card-dragging');
-          window.getSelection()?.removeAllRanges();
-          try {
-            card.setPointerCapture(pid);
-          } catch {
-            /* the pointer is already gone: pointerup / cancel ends the drag */
-          }
-          scrollers = scrollersOf(card);
-          dispatch({ type: 'start', id, from, lane });
-          raf = requestAnimationFrame(tick);
+      const drag = pointerDrag(
+        { x: e.clientX, y: e.clientY, lane },
+        {
+          hitAt: (x, y) => cellOf(document.elementFromPoint(x, y), x),
+          onLift: () => {
+            const rect = card.getBoundingClientRect();
+            clone = makeClone(card, rect);
+            clone.style.transform = tf(0, 0);
+            document.body.appendChild(clone);
+            document.documentElement.classList.add('card-dragging');
+            window.getSelection()?.removeAllRanges();
+            try {
+              card.setPointerCapture(pid);
+            } catch {
+              /* the pointer is already gone: pointerup / cancel ends the drag */
+            }
+            scrollers = scrollersOf(card);
+            dispatch({ type: 'start', id, from, lane });
+            raf = requestAnimationFrame(tick);
+          },
+          onMove: (dx, dy) => {
+            if (clone) clone.style.transform = tf(dx, dy);
+          },
+          onHover: (hit) => {
+            if (prev) dispatch({ type: 'leave', col: prev.col, lane: prev.lane });
+            if (hit) dispatch({ type: 'over', col: hit.col, lane: hit.lane });
+            prev = hit;
+          },
+          onEnd: (hit) => {
+            cancelAnimationFrame(raf);
+            clone?.remove();
+            clone = null;
+            document.documentElement.classList.remove('card-dragging');
+            dispatch({ type: 'end' });
+            if (!hit) return;
+            const { board: b, act: run } = latest.current;
+            const to = dropTarget(
+              { ...DRAG_IDLE, id, from, lane },
+              hit.col,
+              b?.issues ?? [],
+              hit.lane,
+            );
+            if (to)
+              void run(() => patchIssue(id, { column: to }), {
+                optimistic: (x) => withColumn(x, id, to),
+              });
+          },
         },
-        onMove: (dx, dy) => {
-          if (clone) clone.style.transform = tf(dx, dy);
-        },
-        onHover: (hit) => {
-          if (prev) dispatch({ type: 'leave', col: prev.col, lane: prev.lane });
-          if (hit) dispatch({ type: 'over', col: hit.col, lane: hit.lane });
-          prev = hit;
-        },
-        onEnd: (hit) => {
-          cancelAnimationFrame(raf);
-          clone?.remove();
-          clone = null;
-          document.documentElement.classList.remove('card-dragging');
-          dispatch({ type: 'end' });
-          if (!hit) return;
-          const { board: b, act: run } = latest.current;
-          const to = dropTarget({ ...DRAG_IDLE, id, from, lane }, hit.col, b?.issues ?? [], hit.lane);
-          if (to) void run(() => patchIssue(id, { column: to }), { optimistic: (x) => withColumn(x, id, to) });
-        },
-      },
-    );
+      );
 
-    function tick() {
-      const { x, y } = drag.pointer;
-      let moved = false;
-      for (const [n, el] of scrollers.entries()) {
-        const root = el === document.scrollingElement;
-        const r = root ? { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight } : el.getBoundingClientRect();
-        const vx = el.scrollWidth > el.clientWidth ? edges.speed(`${n}x`, x, r.left, r.right) : 0;
-        const vy = el.scrollHeight > el.clientHeight ? edges.speed(`${n}y`, y, r.top, r.bottom) : 0;
-        if (!vx && !vy) continue;
-        const bx = el.scrollLeft;
-        const by = el.scrollTop;
-        el.scrollLeft = bx + vx;
-        el.scrollTop = by + vy;
-        if (el.scrollLeft !== bx || el.scrollTop !== by) moved = true;
+      function tick() {
+        const { x, y } = drag.pointer;
+        let moved = false;
+        for (const [n, el] of scrollers.entries()) {
+          const root = el === document.scrollingElement;
+          const r = root
+            ? { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }
+            : el.getBoundingClientRect();
+          const vx = el.scrollWidth > el.clientWidth ? edges.speed(`${n}x`, x, r.left, r.right) : 0;
+          const vy =
+            el.scrollHeight > el.clientHeight ? edges.speed(`${n}y`, y, r.top, r.bottom) : 0;
+          if (!vx && !vy) continue;
+          const bx = el.scrollLeft;
+          const by = el.scrollTop;
+          el.scrollLeft = bx + vx;
+          el.scrollTop = by + vy;
+          if (el.scrollLeft !== bx || el.scrollTop !== by) moved = true;
+        }
+        edges.prime();
+        if (moved) drag.refresh();
+        raf = requestAnimationFrame(tick);
       }
-      edges.prime();
-      if (moved) drag.refresh();
-      raf = requestAnimationFrame(tick);
-    }
 
-    const swallowClick = (ev: MouseEvent) => {
-      ev.stopPropagation();
-      ev.preventDefault();
-    };
-    const onMove = (ev: globalThis.PointerEvent) => {
-      if (ev.pointerId === pid) drag.move(ev.clientX, ev.clientY);
-    };
-    const onUp = (ev: globalThis.PointerEvent) => {
-      if (ev.pointerId !== pid) return;
-      drag.move(ev.clientX, ev.clientY);
-      const swallow = drag.up();
-      detach();
-      if (swallow) {
-        // the click that follows this release belongs to the drag, not to the card
-        window.addEventListener('click', swallowClick, true);
-        setTimeout(() => window.removeEventListener('click', swallowClick, true), 0);
+      const swallowClick = (ev: MouseEvent) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+      };
+      const onMove = (ev: globalThis.PointerEvent) => {
+        if (ev.pointerId === pid) drag.move(ev.clientX, ev.clientY);
+      };
+      const onUp = (ev: globalThis.PointerEvent) => {
+        if (ev.pointerId !== pid) return;
+        drag.move(ev.clientX, ev.clientY);
+        const swallow = drag.up();
+        detach();
+        if (swallow) {
+          // the click that follows this release belongs to the drag, not to the card
+          window.addEventListener('click', swallowClick, true);
+          setTimeout(() => window.removeEventListener('click', swallowClick, true), 0);
+        }
+      };
+      const onCancel = (ev: globalThis.PointerEvent) => {
+        if (ev.pointerId !== pid) return;
+        drag.abort();
+        detach();
+      };
+      const onKey = (ev: KeyboardEvent) => {
+        if (ev.key !== 'Escape' || drag.phase !== 'lifted') return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        drag.abort();
+      };
+      function detach() {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onCancel);
+        window.removeEventListener('keydown', onKey, true);
+        if (stop.current === halt) stop.current = null;
       }
-    };
-    const onCancel = (ev: globalThis.PointerEvent) => {
-      if (ev.pointerId !== pid) return;
-      drag.abort();
-      detach();
-    };
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key !== 'Escape' || drag.phase !== 'lifted') return;
-      ev.preventDefault();
-      ev.stopPropagation();
-      drag.abort();
-    };
-    function detach() {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onCancel);
-      window.removeEventListener('keydown', onKey, true);
-      if (stop.current === halt) stop.current = null;
-    }
-    function halt() {
-      drag.abort();
-      detach();
-    }
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onCancel);
-    window.addEventListener('keydown', onKey, true);
-    stop.current = halt;
-  }, []);
+      function halt() {
+        drag.abort();
+        detach();
+      }
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onCancel);
+      window.addEventListener('keydown', onKey, true);
+      stop.current = halt;
+    },
+    [],
+  );
 
   const card = useCallback(
     (id: string, from: Column, lane: string | null = null) => ({
@@ -249,7 +270,12 @@ export function useBoardDnd(board: Board | undefined) {
     [s.id, begin],
   );
 
-  const column = useCallback((col: Column, lane: string | null = null) => ({ over: !!s.id && s.over === col && s.overLane === lane && s.from !== col }), [s]);
+  const column = useCallback(
+    (col: Column, lane: string | null = null) => ({
+      over: !!s.id && s.over === col && s.overLane === lane && s.from !== col,
+    }),
+    [s],
+  );
 
   return { state: s, card, column };
 }

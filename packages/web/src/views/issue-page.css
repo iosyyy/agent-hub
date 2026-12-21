@@ -2,155 +2,674 @@
    column, gap 28. Both skins carry the board-v2 tokens (--bg, --line, --ink, --head, --sec, --ter, --cardh, --blue,
    --blueb, --bluet, --green), so one sheet serves both; sizes are the artboard's inline styles. */
 
-.ipage { flex: 1; min-height: 0; display: flex; gap: 28px; padding: 20px 32px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-size: 13.5px; overflow: hidden; }
-.ipage a { text-decoration: none; }
-.ipmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; overflow: auto; }
-.ipside { width: 340px; flex: none; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+.ipage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 28px;
+  padding: 20px 32px;
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13.5px;
+  overflow: hidden;
+}
+.ipage a {
+  text-decoration: none;
+}
+.ipmain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: auto;
+}
+.ipside {
+  width: 340px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+}
 /* the side nav folds away on this page, so the window's width is the page's: one column below 860 px */
 @media (max-width: 860px) {
-  .ipage { flex-direction: column; overflow: auto; }
-  .ipmain, .ipside { overflow: visible; }
-  .ipside { width: auto; }
-  .ipage { padding: 16px; gap: 20px; }
-  .ipsub .iprow { grid-template-columns: 52px 56px minmax(0, 1fr) 56px 22px; padding: 8px; }
+  .ipage {
+    flex-direction: column;
+    overflow: auto;
+  }
+  .ipmain,
+  .ipside {
+    overflow: visible;
+  }
+  .ipside {
+    width: auto;
+  }
+  .ipage {
+    padding: 16px;
+    gap: 20px;
+  }
+  .ipsub .iprow {
+    grid-template-columns: 52px 56px minmax(0, 1fr) 56px 22px;
+    padding: 8px;
+  }
 }
 
 /* crumb: 项目 / 需求 / 编号, and on the right ⤡ 回到看板面板 · ⋯ */
-.ipcrumb { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--sec); }
-.ipcrumb nav { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ipcrumb nav a, .ipcrumb .ipnav a { color: var(--sec); }
-.ipcrumb nav a:hover, .ipcrumb .ipnav a:hover { color: var(--bluet); text-decoration: underline; }
-.ipcrumb nav a.ipcur { color: var(--head); font-weight: 700; }
-.ipcrumb .ipnav { flex: none; white-space: nowrap; }
-:root .ipage .ipcrumb .ipmore { background: none; border: 0; padding: 0 2px; color: var(--sec); font: inherit; cursor: pointer; }
-:root .ipage .ipcrumb .ipmore:hover { color: var(--bluet); }
+.ipcrumb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--sec);
+}
+.ipcrumb nav {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ipcrumb nav a,
+.ipcrumb .ipnav a {
+  color: var(--sec);
+}
+.ipcrumb nav a:hover,
+.ipcrumb .ipnav a:hover {
+  color: var(--bluet);
+  text-decoration: underline;
+}
+.ipcrumb nav a.ipcur {
+  color: var(--head);
+  font-weight: 700;
+}
+.ipcrumb .ipnav {
+  flex: none;
+  white-space: nowrap;
+}
+:root .ipage .ipcrumb .ipmore {
+  background: none;
+  border: 0;
+  padding: 0 2px;
+  color: var(--sec);
+  font: inherit;
+  cursor: pointer;
+}
+:root .ipage .ipcrumb .ipmore:hover {
+  color: var(--bluet);
+}
 
 /* type icon + title */
-.iptitle { display: flex; align-items: center; gap: 10px; }
-.iptitle .ipty { flex: none; width: 24px; height: 24px; display: grid; place-items: center; }
-.iptitle .ipty svg.ty { width: 24px; height: 24px; display: block; }
-.iptitle .ipty .ty.sym { width: 24px; height: 24px; border-radius: 5px; display: grid; place-items: center; font-size: 16px; color: var(--bg); }
-.iptitle h1 { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.3; color: var(--head); min-width: 0; overflow-wrap: anywhere; }
+.iptitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.iptitle .ipty {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+}
+.iptitle .ipty svg.ty {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+.iptitle .ipty .ty.sym {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  color: var(--bg);
+}
+.iptitle h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--head);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 
 /* ＋ 子任务 / 🔗 关联任务 / ▶ 派一个 agent */
-.ipacts { display: flex; flex-wrap: wrap; gap: 8px; }
-:root .ipage .ipbtn { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 0; border-radius: 4px; background: var(--cardh); color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; line-height: 20px; cursor: pointer; }
-.ipbtn:hover:not(:disabled) { filter: brightness(1.2); }
-.ipbtn:disabled { opacity: 0.5; cursor: default; }
+.ipacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+:root .ipage .ipbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--cardh);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+}
+.ipbtn:hover:not(:disabled) {
+  filter: brightness(1.2);
+}
+.ipbtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 
 /* sections */
-.ipsec { display: flex; flex-direction: column; }
-.ipsec .iph { font-weight: 600; color: var(--head); margin-bottom: 6px; }
-.ipsec .iphr { display: flex; justify-content: space-between; align-items: baseline; }
-.ipsec .ipcount { color: var(--sec); font-weight: 400; }
-.ipdesc { color: var(--ink); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
-.ipnone { color: var(--ter); }
-.ipage .rbar.ipbar { height: 6px; border-radius: 3px; }
-.ipsub { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; }
-.ipsub .iprow { display: grid; grid-template-columns: 70px 80px minmax(0, 1fr) 80px 30px; gap: 8px; padding: 8px 12px; align-items: center; border-top: 1px solid var(--line); }
-.ipsub .iprow:first-child { border-top: 0; }
-.ipsub .iprow .ipkey { color: var(--bluet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ipsub .iprow .ipkey:hover { text-decoration: underline; }
-.ipsub .iprow .ipst-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ipsub .iprow .ipag { display: flex; justify-content: flex-end; }
-.ipage .catchip.catchip { min-width: 0; padding: 2px 8px; font-size: 12px; font-weight: 600; line-height: 16.5px; }
-.ipsub .stchip.stchip { padding: 2px 8px; font-size: 12px; line-height: 16.5px; }
+.ipsec {
+  display: flex;
+  flex-direction: column;
+}
+.ipsec .iph {
+  font-weight: 600;
+  color: var(--head);
+  margin-bottom: 6px;
+}
+.ipsec .iphr {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.ipsec .ipcount {
+  color: var(--sec);
+  font-weight: 400;
+}
+.ipdesc {
+  color: var(--ink);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ipnone {
+  color: var(--ter);
+}
+.ipage .rbar.ipbar {
+  height: 6px;
+  border-radius: 3px;
+}
+.ipsub {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.ipsub .iprow {
+  display: grid;
+  grid-template-columns: 70px 80px minmax(0, 1fr) 80px 30px;
+  gap: 8px;
+  padding: 8px 12px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+.ipsub .iprow:first-child {
+  border-top: 0;
+}
+.ipsub .iprow .ipkey {
+  color: var(--bluet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ipsub .iprow .ipkey:hover {
+  text-decoration: underline;
+}
+.ipsub .iprow .ipst-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ipsub .iprow .ipag {
+  display: flex;
+  justify-content: flex-end;
+}
+.ipage .catchip.catchip {
+  min-width: 0;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16.5px;
+}
+.ipsub .stchip.stchip {
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 16.5px;
+}
 /* the artboard's chips are the grid cells themselves: as wide as their column, text on the left */
-.ipsub .iprow .catchip.catchip, .ipsub .iprow .stchip.stchip { display: flex; width: 100%; text-align: left; box-sizing: border-box; }
-:root .ipage .av { width: 22px; height: 22px; font-size: 9px; display: inline-grid; vertical-align: middle; }
-:root .ipage .av .agent-logo { width: 22px; height: 22px; }
+.ipsub .iprow .catchip.catchip,
+.ipsub .iprow .stchip.stchip {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  box-sizing: border-box;
+}
+:root .ipage .av {
+  width: 22px;
+  height: 22px;
+  font-size: 9px;
+  display: inline-grid;
+  vertical-align: middle;
+}
+:root .ipage .av .agent-logo {
+  width: 22px;
+  height: 22px;
+}
 /* status chips are buttons here: the skin's button colour must not win over the chip's (artboard: 完成 #4bce97) */
-:root .ipage .stchip[data-col='done'] { color: light-dark(#216e4e, #4bce97); }
-:root .ipage .stchip[data-col='running'] { color: light-dark(#0055cc, #85b8ff); }
-:root .ipage .stchip[data-col='todo'] { color: light-dark(#44546f, #a9abaf); }
-:root .ipage .stchip[data-col='attention'] { color: light-dark(#7f5f01, #f5cd47); }
-:root .ipage .stchip[data-col='review'] { color: light-dark(#5e4db2, #b8acf6); }
-.ipage .h1noag { width: 22px; height: 22px; border-radius: 50%; border: 1px dashed var(--line2); display: inline-block; vertical-align: middle; box-sizing: border-box; }
-.ipsec .rlist { border: 1px solid var(--line); background: none; border-radius: 8px; }
+:root .ipage .stchip[data-col='done'] {
+  color: light-dark(#216e4e, #4bce97);
+}
+:root .ipage .stchip[data-col='running'] {
+  color: light-dark(#0055cc, #85b8ff);
+}
+:root .ipage .stchip[data-col='todo'] {
+  color: light-dark(#44546f, #a9abaf);
+}
+:root .ipage .stchip[data-col='attention'] {
+  color: light-dark(#7f5f01, #f5cd47);
+}
+:root .ipage .stchip[data-col='review'] {
+  color: light-dark(#5e4db2, #b8acf6);
+}
+.ipage .h1noag {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px dashed var(--line2);
+  display: inline-block;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+.ipsec .rlist {
+  border: 1px solid var(--line);
+  background: none;
+  border-radius: 8px;
+}
 
 /* 活动 / 对话 / 改动 / Git / 进程 */
-.iptabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); flex: none; }
-:root .ipage .iptabs button { padding: 8px 2px; margin-bottom: -1px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--sec); font: inherit; cursor: pointer; }
-:root .ipage .iptabs button[aria-selected='true'] { color: var(--bluet); border-bottom-color: var(--blue); }
-:root .ipage .iptabs button:disabled { color: var(--ter); opacity: 0.6; cursor: default; }
-.ipbody { flex: 1 1 0; min-height: 420px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
-.ipbody.ipact, .ipbody:has(> .chg-main, > .gitp, > .procs) { overflow: auto; }
-.ipbody > .rlist { background: none; border-radius: 0; }
-.ipbody .ipempty { padding: 12px; color: var(--ter); }
+.iptabs {
+  display: flex;
+  gap: 22px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+:root .ipage .iptabs button {
+  padding: 8px 2px;
+  margin-bottom: -1px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--sec);
+  font: inherit;
+  cursor: pointer;
+}
+:root .ipage .iptabs button[aria-selected='true'] {
+  color: var(--bluet);
+  border-bottom-color: var(--blue);
+}
+:root .ipage .iptabs button:disabled {
+  color: var(--ter);
+  opacity: 0.6;
+  cursor: default;
+}
+.ipbody {
+  flex: 1 1 0;
+  min-height: 420px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.ipbody.ipact,
+.ipbody:has(> .chg-main, > .gitp, > .procs) {
+  overflow: auto;
+}
+.ipbody > .rlist {
+  background: none;
+  border-radius: 0;
+}
+.ipbody .ipempty {
+  padding: 12px;
+  color: var(--ter);
+}
 /* the live chat (LiveChat / ChatPane, .chat.inline) fills the box instead of its own fixed height */
-:root .ipbody > .chat.inline { width: auto; max-width: none; height: auto; flex: 1; min-height: 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; position: static; }
-:root .ipbody > :not(.chat):not(.rlist):not(.ipempty) { padding: 12px; }
+:root .ipbody > .chat.inline {
+  width: auto;
+  max-width: none;
+  height: auto;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  position: static;
+}
+:root .ipbody > :not(.chat):not(.rlist):not(.ipempty) {
+  padding: 12px;
+}
 /* artboard: the live status (正在运行 Bash · 已跑 4 分 12 秒 · $0.84) sits under the last message, in yellow while it runs */
-:root .ipbody > .chat.livechat > .msgs { order: 1; }
-:root .ipbody > .chat.livechat > .livestat { order: 2; border: 0; padding: 0 16px 8px; background: none; font-size: 12px; justify-content: flex-start; }
+:root .ipbody > .chat.livechat > .msgs {
+  order: 1;
+}
+:root .ipbody > .chat.livechat > .livestat {
+  order: 2;
+  border: 0;
+  padding: 0 16px 8px;
+  background: none;
+  font-size: 12px;
+  justify-content: flex-start;
+}
 :root .ipbody > .chat.livechat > .livestat:has(.pulse, md-circular-progress) .doing,
 :root .ipbody > .chat.livechat > .livestat:has(.pulse, md-circular-progress) .sep,
-:root .ipbody > .chat.livechat > .livestat:has(.pulse, md-circular-progress) .cost { color: var(--yellow); }
-:root .ipbody > .chat.livechat > .livestat .doing { font-weight: 400; }
-:root .ipbody > .chat.livechat > .livestat .cost { margin-left: 0; }
-:root .ipbody > .chat.livechat > .livestat .pulse { background: var(--yellow); }
-:root .ipbody > .chat > .composer { order: 3; }
+:root .ipbody > .chat.livechat > .livestat:has(.pulse, md-circular-progress) .cost {
+  color: var(--yellow);
+}
+:root .ipbody > .chat.livechat > .livestat .doing {
+  font-weight: 400;
+}
+:root .ipbody > .chat.livechat > .livestat .cost {
+  margin-left: 0;
+}
+:root .ipbody > .chat.livechat > .livestat .pulse {
+  background: var(--yellow);
+}
+:root .ipbody > .chat > .composer {
+  order: 3;
+}
 /* board-v2: the composer is one rounded box with the image and send buttons inside (artboard) */
-html[data-skin='board-v2'] .ipbody > .chat > .composer { border-top: 0; padding: 4px 12px 12px; }
-html[data-skin='board-v2'] .ipbody > .chat > .composer .inrow { border: 1px solid var(--line2); border-radius: 12px; padding: 8px 8px 8px 12px; align-items: flex-end; }
-html[data-skin='board-v2'] .ipbody > .chat > .composer .inrow textarea { border: 0; padding: 6px 0; min-height: 32px; resize: none; outline: none; }
-html[data-skin='board-v2'] .ipbody > .chat > .composer .sendrow .ibtn { width: 32px; height: 32px; border: 0; border-radius: 8px; }
-html[data-skin='board-v2'] .ipbody > .chat > .composer .sendrow .ibtn.send { color: var(--bg); }
+html[data-skin='board-v2'] .ipbody > .chat > .composer {
+  border-top: 0;
+  padding: 4px 12px 12px;
+}
+html[data-skin='board-v2'] .ipbody > .chat > .composer .inrow {
+  border: 1px solid var(--line2);
+  border-radius: 12px;
+  padding: 8px 8px 8px 12px;
+  align-items: flex-end;
+}
+html[data-skin='board-v2'] .ipbody > .chat > .composer .inrow textarea {
+  border: 0;
+  padding: 6px 0;
+  min-height: 32px;
+  resize: none;
+  outline: none;
+}
+html[data-skin='board-v2'] .ipbody > .chat > .composer .sendrow .ibtn {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+}
+html[data-skin='board-v2'] .ipbody > .chat > .composer .sendrow .ibtn.send {
+  color: var(--bg);
+}
 
 /* right column: status chip + source chip, the 详情 box, the footer */
-.ipchips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-:root .ipage .ipstat, :root .ipage .ipsrc { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 0; border-radius: 4px; font: inherit; font-size: 12px; font-weight: 600; line-height: 16.5px; }
-:root .ipage .ipstat { cursor: pointer; background: light-dark(#f1f2f4, #2c2d31); color: var(--sec); }
-:root .ipage .ipstat[data-col='running'] { background: var(--blueb); color: var(--bluet); }
-:root .ipage .ipstat[data-col='done'] { background: light-dark(#dcfff1, #1c3329); color: light-dark(#216e4e, #4bce97); }
-:root .ipage .ipstat[data-col='attention'] { background: light-dark(#fff7d6, #3a2f12); color: light-dark(#7f5f01, #f5cd47); }
-:root .ipage .ipstat[data-col='review'] { background: light-dark(#f3f0ff, #2b273f); color: light-dark(#5e4db2, #b8acf6); }
-.ipstat:hover { filter: brightness(1.15); }
-.ipsrc { background: var(--cardh); color: var(--sec); }
-.ipbox { border: 1px solid var(--line); border-radius: 10px; padding: 6px 14px; }
-.ipboxh { font-weight: 600; color: var(--head); padding: 8px 0; }
-.ipf { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; padding: 8px 0; align-items: center; }
-.ipf > span:first-child { color: var(--sec); font-size: 13px; }
-.ipv { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
-.ipv.ipagent { flex-wrap: nowrap; gap: 6px; }
-.ipv .ipagname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:root .ipage .ipclick { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 4px; }
-.ipclick:hover .ipagname { color: var(--bluet); text-decoration: underline; }
-.ipby { color: var(--ter); font-size: 12px; }
-.ipprog { display: inline-block; width: 120px; height: 6px; border-radius: 3px; background: var(--cardh); vertical-align: middle; overflow: hidden; }
-.ipprog > span { display: block; height: 100%; border-radius: 3px; background: var(--blue); }
-.ipplain { color: var(--ink); }
-.ipplain:hover { color: var(--bluet); text-decoration: underline; }
-.ippr { color: var(--bluet); }
-.ippr:hover { text-decoration: underline; }
-.ipprs { flex-direction: column; align-items: flex-start; gap: 2px; }
-.ipage .tag.lbl { margin: 0; }
+.ipchips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+:root .ipage .ipstat,
+:root .ipage .ipsrc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16.5px;
+}
+:root .ipage .ipstat {
+  cursor: pointer;
+  background: light-dark(#f1f2f4, #2c2d31);
+  color: var(--sec);
+}
+:root .ipage .ipstat[data-col='running'] {
+  background: var(--blueb);
+  color: var(--bluet);
+}
+:root .ipage .ipstat[data-col='done'] {
+  background: light-dark(#dcfff1, #1c3329);
+  color: light-dark(#216e4e, #4bce97);
+}
+:root .ipage .ipstat[data-col='attention'] {
+  background: light-dark(#fff7d6, #3a2f12);
+  color: light-dark(#7f5f01, #f5cd47);
+}
+:root .ipage .ipstat[data-col='review'] {
+  background: light-dark(#f3f0ff, #2b273f);
+  color: light-dark(#5e4db2, #b8acf6);
+}
+.ipstat:hover {
+  filter: brightness(1.15);
+}
+.ipsrc {
+  background: var(--cardh);
+  color: var(--sec);
+}
+.ipbox {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 14px;
+}
+.ipboxh {
+  font-weight: 600;
+  color: var(--head);
+  padding: 8px 0;
+}
+.ipf {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px 0;
+  align-items: center;
+}
+.ipf > span:first-child {
+  color: var(--sec);
+  font-size: 13px;
+}
+.ipv {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.ipv.ipagent {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.ipv .ipagname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root .ipage .ipclick {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.ipclick:hover .ipagname {
+  color: var(--bluet);
+  text-decoration: underline;
+}
+.ipby {
+  color: var(--ter);
+  font-size: 12px;
+}
+.ipprog {
+  display: inline-block;
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--cardh);
+  vertical-align: middle;
+  overflow: hidden;
+}
+.ipprog > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--blue);
+}
+.ipplain {
+  color: var(--ink);
+}
+.ipplain:hover {
+  color: var(--bluet);
+  text-decoration: underline;
+}
+.ippr {
+  color: var(--bluet);
+}
+.ippr:hover {
+  text-decoration: underline;
+}
+.ipprs {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.ipage .tag.lbl {
+  margin: 0;
+}
 /* edits next to a value (Jira's inline edit): shown on hover / focus, always when the value is empty */
-:root .ipage .ipedit { background: none; border: 0; padding: 0 2px; color: var(--sec); font: inherit; font-size: 12px; cursor: pointer; opacity: 0; }
+:root .ipage .ipedit {
+  background: none;
+  border: 0;
+  padding: 0 2px;
+  color: var(--sec);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+}
 /* a hidden edit takes no room (the values keep the artboard's line); on hover it sits at the row's right end */
-.ipf { position: relative; }
-.ipf .ipedit:not(.ipshow) { position: absolute; right: 0; top: 50%; transform: translateY(-50%); padding: 2px 4px; border-radius: 4px; background: var(--bg); }
-:root .ipage .ipf:hover .ipedit, :root .ipage .ipedit:focus-visible, :root .ipage .ipedit.ipshow { opacity: 1; }
-:root .ipage .ipedit:hover { color: var(--bluet); text-decoration: underline; }
-.ipfoot { color: var(--ter); font-size: 12px; padding: 0 4px; }
-.ipage .iplink { color: var(--bluet); }
-html[data-skin='board-v2'] .ipbody > .chat > .composer .inrow:focus-within { border-color: var(--blue); }
+.ipf {
+  position: relative;
+}
+.ipf .ipedit:not(.ipshow) {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: var(--bg);
+}
+:root .ipage .ipf:hover .ipedit,
+:root .ipage .ipedit:focus-visible,
+:root .ipage .ipedit.ipshow {
+  opacity: 1;
+}
+:root .ipage .ipedit:hover {
+  color: var(--bluet);
+  text-decoration: underline;
+}
+.ipfoot {
+  color: var(--ter);
+  font-size: 12px;
+  padding: 0 4px;
+}
+.ipage .iplink {
+  color: var(--bluet);
+}
+html[data-skin='board-v2'] .ipbody > .chat > .composer .inrow:focus-within {
+  border-color: var(--blue);
+}
 
 /* 优先级 as the artboard's filled chip (↑ 高: yellow on dark yellow). The artboard shows 高 only; the other levels use
    the same shape with the matching Jira colour pair (urgent red, medium blue, low grey), 未定 stays dashed. */
-:root .ipage .prio.prio { height: auto; padding: 2px 8px; gap: 4px; border: 0; border-radius: 4px; font: inherit; font-size: 12px; font-weight: 600; line-height: 16.5px; }
-:root .ipage .prio.prio .pi, :root .ipage .prio.prio .sym { font-size: 12px; line-height: 1; }
-:root .ipage .prio.high { background: light-dark(#fff7d6, #3d3313); color: light-dark(#7f5f01, #f5cd47); }
-:root .ipage .prio.urgent { background: light-dark(#ffeceb, #42221f); color: light-dark(#ae2e24, #fd9891); }
-:root .ipage .prio.medium { background: var(--blueb); color: var(--bluet); }
-:root .ipage .prio.low { background: var(--cardh); color: var(--sec); }
-:root .ipage .prio.none { background: none; border: 1px dashed var(--line2); color: var(--ter); font-weight: 400; }
+:root .ipage .prio.prio {
+  height: auto;
+  padding: 2px 8px;
+  gap: 4px;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16.5px;
+}
+:root .ipage .prio.prio .pi,
+:root .ipage .prio.prio .sym {
+  font-size: 12px;
+  line-height: 1;
+}
+:root .ipage .prio.high {
+  background: light-dark(#fff7d6, #3d3313);
+  color: light-dark(#7f5f01, #f5cd47);
+}
+:root .ipage .prio.urgent {
+  background: light-dark(#ffeceb, #42221f);
+  color: light-dark(#ae2e24, #fd9891);
+}
+:root .ipage .prio.medium {
+  background: var(--blueb);
+  color: var(--bluet);
+}
+:root .ipage .prio.low {
+  background: var(--cardh);
+  color: var(--sec);
+}
+:root .ipage .prio.none {
+  background: none;
+  border: 1px dashed var(--line2);
+  color: var(--ter);
+  font-weight: 400;
+}
 /* 标签 as the artboard's grey chips (the tag's colour stays as a dot) */
-:root .ipage .ipf .tag.lbl { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 0; border-radius: 4px; background: var(--cardh); color: var(--ink); font-size: 12px; font-weight: 600; line-height: 16.5px; }
+:root .ipage .ipf .tag.lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--cardh);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16.5px;
+}
 /* 估算 reads as a value (the artboard: "3 点"), not a link */
-:root .ipage button.est-btn.est-btn { color: var(--ink); font-size: inherit; }
-:root .ipage button.est-btn.est-btn:hover { color: var(--bluet); }
+:root .ipage button.est-btn.est-btn {
+  color: var(--ink);
+  font-size: inherit;
+}
+:root .ipage button.est-btn.est-btn:hover {
+  color: var(--bluet);
+}
 /* the live status line: "正在运行 Bash · 1 分 06 秒 · 已花 $0.84" */
-:root .ipbody > .chat.livechat > .livestat .sep::before, :root .ipbody > .chat.livechat > .livestat .cost::before { content: '· '; }
+:root .ipbody > .chat.livechat > .livestat .sep::before,
+:root .ipbody > .chat.livechat > .livestat .cost::before {
+  content: '· ';
+}
 /* one line that grows with the text (board-v2 composer) */
-html[data-skin='board-v2'] .ipbody > .chat > .composer .inrow textarea { field-sizing: content; height: auto; max-height: 200px; }
+html[data-skin='board-v2'] .ipbody > .chat > .composer .inrow textarea {
+  field-sizing: content;
+  height: auto;
+  max-height: 200px;
+}

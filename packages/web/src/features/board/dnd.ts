@@ -4,8 +4,20 @@
 // picked up in, and a cell of another lane is not a drop target. Without lanes every `lane` is null.
 import type { Column, Issue } from '@shared/types';
 
-export type DragState = { id: string | null; from: Column | null; over: Column | null; lane: string | null; overLane: string | null };
-export const DRAG_IDLE: DragState = { id: null, from: null, over: null, lane: null, overLane: null };
+export type DragState = {
+  id: string | null;
+  from: Column | null;
+  over: Column | null;
+  lane: string | null;
+  overLane: string | null;
+};
+export const DRAG_IDLE: DragState = {
+  id: null,
+  from: null,
+  over: null,
+  lane: null,
+  overLane: null,
+};
 
 export type DragAction =
   | { type: 'start'; id: string; from: Column; lane?: string | null }
@@ -14,7 +26,8 @@ export type DragAction =
   | { type: 'end' };
 
 /** A cell of `lane` (null = no lanes) accepts the card in the air. */
-export const sameLane = (s: DragState, lane: string | null | undefined) => !!s.id && s.lane === (lane ?? null);
+export const sameLane = (s: DragState, lane: string | null | undefined) =>
+  !!s.id && s.lane === (lane ?? null);
 
 export function dragReducer(s: DragState, a: DragAction): DragState {
   switch (a.type) {
@@ -26,14 +39,21 @@ export function dragReducer(s: DragState, a: DragAction): DragState {
       return { ...s, over: a.col, overLane: lane };
     }
     case 'leave':
-      return s.over === a.col && s.overLane === (a.lane ?? null) ? { ...s, over: null, overLane: null } : s;
+      return s.over === a.col && s.overLane === (a.lane ?? null)
+        ? { ...s, over: null, overLane: null }
+        : s;
     case 'end':
       return DRAG_IDLE;
   }
 }
 
 /** The column a drop on `col` (of `lane`) moves the dragged issue to, or null when nothing changes. */
-export function dropTarget(s: DragState, col: Column, issues: Pick<Issue, 'id' | 'column'>[], lane: string | null = null): Column | null {
+export function dropTarget(
+  s: DragState,
+  col: Column,
+  issues: Pick<Issue, 'id' | 'column'>[],
+  lane: string | null = null,
+): Column | null {
   if (!s.id || s.lane !== lane) return null;
   const i = issues.find((x) => x.id === s.id);
   if (!i || i.column === col) return null;
@@ -65,7 +85,10 @@ export type PointerDragHooks = {
  * keeps only cells of the card's own lane; up drops there; Escape / pointercancel abort. `up()` returns whether the
  * click that follows must be swallowed (true after a drag or an abort, false for a plain click, which opens the card).
  */
-export function pointerDrag(start: { x: number; y: number; lane: string | null }, h: PointerDragHooks) {
+export function pointerDrag(
+  start: { x: number; y: number; lane: string | null },
+  h: PointerDragHooks,
+) {
   let phase: 'pressed' | 'lifted' | 'aborted' | 'done' = 'pressed';
   let hit: Hit = null;
   let last = { x: start.x, y: start.y };

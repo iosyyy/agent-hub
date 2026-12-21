@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
 import { useShell } from '@/components/shell-context';
+import { t } from '@/i18n';
 import { ApiError, linkDoc } from '@/lib/api';
 import { colLabel, issueById, projectById, projectName, taskId } from '@/lib/board';
 import { dateText, dayText, tildePath } from '@/lib/docs';
@@ -28,18 +29,46 @@ type Props = {
   onBack: () => void;
 };
 
-const HOW: Record<string, string> = { manual: '手动挂的', ticket: '按单号', author: '按写它的对话', cwd: '按目录' };
+const HOW: Record<string, string> = {
+  get manual() {
+    return t('linked by hand');
+  },
+  get ticket() {
+    return t('by ticket');
+  },
+  get author() {
+    return t('by the conversation that wrote it');
+  },
+  get cwd() {
+    return t('by directory');
+  },
+};
 
 /** The requirement picker behind 挂到需求…: requirements, 放到未归类, 放回自动归类 (only after a manual move). */
-export function linkChoices(board: Board | undefined, doc: Pick<DocItem, 'project_id' | 'requirement'>) {
+export function linkChoices(
+  board: Board | undefined,
+  doc: Pick<DocItem, 'project_id' | 'requirement'>,
+) {
   const reqs = (board?.projects ?? [])
     .filter((p) => !p.archived)
-    .map((p) => ({ value: `p:${p.id}`, label: projectName(p), icon: <span className="sq" style={{ background: p.color || '#738496' }} />, sub: p.id === doc.project_id ? '当前' : undefined }));
-  const other = [{ value: 'inbox', label: '放到未归类', sub: !doc.project_id ? '当前' : undefined }];
-  if (doc.requirement?.how === 'manual') other.push({ value: 'auto', label: '放回自动归类', sub: undefined });
+    .map((p) => ({
+      value: `p:${p.id}`,
+      label: projectName(p),
+      icon: <span className="sq" style={{ background: p.color || '#738496' }} />,
+      sub: p.id === doc.project_id ? t('current') : undefined,
+    }));
+  const other = [
+    {
+      value: 'inbox',
+      label: t('Move to Unsorted'),
+      sub: !doc.project_id ? t('current') : undefined,
+    },
+  ];
+  if (doc.requirement?.how === 'manual')
+    other.push({ value: 'auto', label: t('Back to automatic'), sub: undefined });
   return [
-    { label: '需求', items: reqs },
-    { label: '其它', items: other },
+    { label: t('Requirements'), items: reqs },
+    { label: t('Others'), items: other },
   ];
 }
 
@@ -51,7 +80,16 @@ export function linkBody(value: string) {
 }
 
 /** D1's reader (column colour, radius 12) and, on wide screens, its right rail (目录, 关联任务, 同一需求下的其它文档, 修改历史). */
-export function DocPane({ id, board, fromTree, types, spaceName, onSelect, onOpenIssue, onBack }: Props) {
+export function DocPane({
+  id,
+  board,
+  fromTree,
+  types,
+  spaceName,
+  onSelect,
+  onOpenIssue,
+  onBack,
+}: Props) {
   const q = useDocDetail(id);
   const { pick, fixture } = useShell();
   const act = useAction(fixture);
@@ -65,13 +103,14 @@ export function DocPane({ id, board, fromTree, types, spaceName, onSelect, onOpe
   // remembered per doc, so picking another doc leaves full screen without an effect
   const [fullId, setFullId] = useState('');
   const full = fullId === id;
-  const setFull = (v: boolean | ((was: boolean) => boolean)) => setFullId((typeof v === 'function' ? v(full) : v) ? id : '');
+  const setFull = (v: boolean | ((was: boolean) => boolean)) =>
+    setFullId((typeof v === 'function' ? v(full) : v) ? id : '');
   useEffect(() => {
     if (!full) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        setFullId("");
+        setFullId('');
       }
     };
     window.addEventListener('keydown', onKey, true);
@@ -82,18 +121,22 @@ export function DocPane({ id, board, fromTree, types, spaceName, onSelect, onOpe
     return (
       <article className="dreader" aria-busy={q.isPending}>
         <button type="button" className="dback" onClick={onBack}>
-          ← 页面
+          {t('← Pages')}
         </button>
         {q.isPending ? (
-          <div className="dskel big" aria-label="正在加载">
+          <div className="dskel big" aria-label={t('Loading')}>
             <i />
             <i />
             <i />
           </div>
         ) : (
           <div className="dempty" role={q.error ? 'alert' : undefined}>
-            <h3>{notFound ? '找不到这篇文档' : '读不到这篇文档'}</h3>
-            <p>{notFound ? '它可能已被删除或移走，下一次收录后会从列表里消失。' : errorMessage(q.error, '没有读到')}</p>
+            <h3>{notFound ? t('Doc not found') : t('Cannot read this doc')}</h3>
+            <p>
+              {notFound
+                ? t('It may have been deleted or moved; it leaves the list after the next scan.')
+                : errorMessage(q.error, t('nothing was read'))}
+            </p>
           </div>
         )}
       </article>
@@ -107,17 +150,22 @@ export function DocPane({ id, board, fromTree, types, spaceName, onSelect, onOpe
   const openUrl = safeUrl(doc.url);
   const isHtml = !!d && d.body_html == null;
   const when = doc.author?.at || doc.date;
-  const model = doc.author?.model || (doc.author?.name !== '你' ? doc.author?.name : '') || '';
+  const model = doc.author?.model || (doc.author?.name !== t('you') ? doc.author?.name : '') || '';
   const link = (anchor: HTMLElement) =>
     pick({
       anchor,
-      title: '挂到需求',
-      placeholder: '搜需求',
+      title: t('Link to a requirement'),
+      placeholder: t('Search requirements'),
       groups: linkChoices(board, doc),
       onPick: (v) => {
         const target = v.startsWith('p:') ? projectName(projectById(board, v.slice(2))) : '';
         void act(() => linkDoc(doc.id, linkBody(v)), {
-          ok: v === 'auto' ? '已放回自动归类' : v === 'inbox' ? '已放到未归类' : `已挂到「${target}」`,
+          ok:
+            v === 'auto'
+              ? t('Moved back to automatic grouping')
+              : v === 'inbox'
+                ? t('Moved to Unsorted')
+                : t('Linked to "{target}"', { target }),
           then: () => {
             void qc.invalidateQueries({ queryKey: ['docs'] });
             void qc.invalidateQueries({ queryKey: ['doc2', doc.id] });
@@ -134,11 +182,14 @@ export function DocPane({ id, board, fromTree, types, spaceName, onSelect, onOpe
     const el = bodyRef.current?.querySelector(`#${CSS.escape(anchor)}`);
     el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
-  const hash = frameHash.id === doc.id && frameHash.hash ? `#${encodeURIComponent(frameHash.hash)}` : '';
+  const hash =
+    frameHash.id === doc.id && frameHash.hash ? `#${encodeURIComponent(frameHash.hash)}` : '';
 
   return (
     <>
-      {full ? <div className="dfull-backdrop" aria-hidden="true" onClick={() => setFull(false)} /> : null}
+      {full ? (
+        <div className="dfull-backdrop" aria-hidden="true" onClick={() => setFull(false)} />
+      ) : null}
       <article
         className={['dreader', isHtml && 'html', full && 'full'].filter(Boolean).join(' ')}
         aria-label={doc.title}
@@ -146,7 +197,7 @@ export function DocPane({ id, board, fromTree, types, spaceName, onSelect, onOpe
         aria-modal={full ? true : undefined}
       >
         <button type="button" className="dback" onClick={onBack}>
-          ← 页面
+          {t('← Pages')}
         </button>
         <div className="dhead">
           <TypeChip types={tps} type={doc.type} label={doc.type_label} />
@@ -155,102 +206,177 @@ export function DocPane({ id, board, fromTree, types, spaceName, onSelect, onOpe
           </span>
           <span className="grow" />
           {openUrl ? (
-            <a className="dbtn" href={openUrl} target="_blank" rel="noopener noreferrer" title="在新标签页打开原文件（只读内容端口）">
-              打开原文件
+            <a
+              className="dbtn"
+              href={openUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={t('Open the original file in a new tab (read-only content port)')}
+            >
+              {t('Open the original')}
             </a>
           ) : (
-            <button type="button" className="dbtn" disabled title="这篇文档没有可打开的地址">
-              打开原文件
+            <button
+              type="button"
+              className="dbtn"
+              disabled
+              title={t('This doc has no address to open')}
+            >
+              {t('Open the original')}
             </button>
           )}
-          <button type="button" className="dbtn" aria-haspopup="dialog" onClick={(e) => link(e.currentTarget)}>
-            挂到需求…
+          <button
+            type="button"
+            className="dbtn"
+            aria-haspopup="dialog"
+            onClick={(e) => link(e.currentTarget)}
+          >
+            {t('Link to a requirement…')}
           </button>
-          <button type="button" className="dbtn dfull-btn" aria-pressed={full} title={full ? '退出全屏（Esc）' : '全屏看这篇文档'} onClick={() => setFull((v) => !v)}>
-            {full ? '✕ 退出全屏' : '⤢ 全屏'}
+          <button
+            type="button"
+            className="dbtn dfull-btn"
+            aria-pressed={full}
+            title={full ? t('Exit full screen (Esc)') : t('Read this doc full screen')}
+            onClick={() => setFull((v) => !v)}
+          >
+            {full ? t('✕ Exit full screen') : t('⤢ Full screen')}
           </button>
         </div>
         <h2 className="dt">{doc.title}</h2>
         <div className="dby">
           <DocAvatar author={doc.author} />
           <span>
-            {[model || '你', model && doc.author?.session_title ? `对话「${doc.author.session_title}」写的` : '', dayText(when)].filter(Boolean).join(' · ')}
-            {' · 需求 '}
+            {[
+              model || t('you'),
+              model && doc.author?.session_title
+                ? t('written by the conversation "{session_title}"', {
+                    session_title: doc.author.session_title,
+                  })
+                : '',
+              dayText(when),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            {t(' · requirement ')}
             {proj ? (
-              <a href={`/project?id=${encodeURIComponent(proj.id)}`} title={doc.requirement?.evidence || HOW[doc.requirement?.how ?? ''] || undefined}>
+              <a
+                href={`/project?id=${encodeURIComponent(proj.id)}`}
+                title={doc.requirement?.evidence || HOW[doc.requirement?.how ?? ''] || undefined}
+              >
                 {projectName(proj)}
               </a>
             ) : (
-              <span title={spaceName ? `${spaceName} 的未归类` : undefined}>未归类</span>
+              <span title={spaceName ? t('Unsorted in {spaceName}', { spaceName }) : undefined}>
+                {t('Unsorted')}
+              </span>
             )}
-            {doc.ref_count ? ` · 被 ${doc.ref_count} 个任务引用` : ''}
+            {doc.ref_count
+              ? t(' · referenced by {ref_count} tasks', { ref_count: doc.ref_count })
+              : ''}
           </span>
         </div>
         <div className="drule" />
         {q.isPending ? (
-          <div className="dskel big" aria-label="正在加载正文">
+          <div className="dskel big" aria-label={t('Loading the text')}>
             <i />
             <i />
             <i />
           </div>
         ) : q.error ? (
           <div className="dempty" role="alert">
-            <h3>{notFound ? '找不到这篇文档' : '正文读不到'}</h3>
-            <p>{notFound ? '它可能已被删除或移走。' : errorMessage(q.error, '没有读到')}</p>
+            <h3>{notFound ? t('Doc not found') : t('Cannot read the text')}</h3>
+            <p>
+              {notFound
+                ? t('It may have been deleted or moved.')
+                : errorMessage(q.error, t('nothing was read'))}
+            </p>
           </div>
         ) : isHtml ? (
           frame ? (
             <div className="dframe">
-              <iframe key={doc.id} title={doc.title} src={frame + hash} sandbox={frameSandbox(frame)} referrerPolicy="no-referrer" />
+              <iframe
+                key={doc.id}
+                title={doc.title}
+                src={frame + hash}
+                sandbox={frameSandbox(frame)}
+                referrerPolicy="no-referrer"
+              />
             </div>
           ) : (
             <div className="dempty">
-              <h3>这页是 HTML，要在只读内容端口里看</h3>
-              <p>内容端口没有开（设置里的 content port），可以用「打开原文件」在新标签页看。</p>
+              <h3>{t('This page is HTML and is shown through the read-only content port')}</h3>
+              <p>
+                {t(
+                  'The content port is not open (content port in the settings); use "Open the original" to read it in a new tab.',
+                )}
+              </p>
             </div>
           )
         ) : d?.body_html ? (
           // body_html is rendered and escaped by the server (docs/api-v2.md: Markdown / text rendered and escaped)
-          <div className="docbody" ref={bodyRef} dangerouslySetInnerHTML={{ __html: d.body_html }} />
+          <div
+            className="docbody"
+            ref={bodyRef}
+            dangerouslySetInnerHTML={{ __html: d.body_html }}
+          />
         ) : (
           <div className="dempty">
-            <p>这篇文档是空的。</p>
+            <p>{t('This doc is empty.')}</p>
           </div>
         )}
       </article>
       {d ? (
-        <aside className="drail" aria-label="文档信息">
+        <aside className="drail" aria-label={t('Doc info')}>
           <section>
-            <h3>目录</h3>
+            <h3>{t('Contents')}</h3>
             {d.toc.length ? (
-              d.toc.map((t, i) => (
-                <button key={`${t.anchor ?? ''}:${i}`} type="button" className="ri toc" style={{ paddingLeft: 4 + Math.max(0, t.level - 1) * 12 }} disabled={!t.anchor} onClick={() => jump(t.anchor)}>
-                  <span className="rt">{t.text}</span>
+              d.toc.map((tv, i) => (
+                <button
+                  key={`${tv.anchor ?? ''}:${i}`}
+                  type="button"
+                  className="ri toc"
+                  style={{ paddingLeft: 4 + Math.max(0, tv.level - 1) * 12 }}
+                  disabled={!tv.anchor}
+                  onClick={() => jump(tv.anchor)}
+                >
+                  <span className="rt">{tv.text}</span>
                 </button>
               ))
             ) : (
-              <div className="rn">没有标题</div>
+              <div className="rn">{t('No headings')}</div>
             )}
           </section>
           <section>
-            <h3>关联任务</h3>
+            <h3>{t('Linked tasks')}</h3>
             {d.linked_issues.length ? (
               d.linked_issues.map((li) => {
                 const it = issueById(board, li.id);
-                const how = li.how === 'linked' ? '挂上的' : li.how === 'wrote' ? '写过它' : '读过它';
+                const how =
+                  li.how === 'linked'
+                    ? t('linked')
+                    : li.how === 'wrote'
+                      ? t('wrote it')
+                      : t('read it');
                 return (
-                  <button key={li.id} type="button" className="ri" title={`${how} · ${colLabel(li.column)}`} onClick={() => onOpenIssue(li.id)}>
+                  <button
+                    key={li.id}
+                    type="button"
+                    className="ri"
+                    title={`${how} · ${colLabel(li.column)}`}
+                    onClick={() => onOpenIssue(li.id)}
+                  >
                     <span className="rk">{(it && taskId(it)) || li.id}</span>
                     <span className="rt">{li.title}</span>
                   </button>
                 );
               })
             ) : (
-              <div className="rn">还没有任务引用它</div>
+              <div className="rn">{t('No task references it yet')}</div>
             )}
           </section>
           <section>
-            <h3>同一需求下的其它文档</h3>
+            <h3>{t('Other docs in the same requirement')}</h3>
             {d.siblings.length ? (
               d.siblings.map((s) => (
                 <a
@@ -268,18 +394,24 @@ export function DocPane({ id, board, fromTree, types, spaceName, onSelect, onOpe
                 </a>
               ))
             ) : (
-              <div className="rn">{doc.project_id ? '没有别的文档' : '没挂需求'}</div>
+              <div className="rn">
+                {doc.project_id ? t('No other docs') : t('Not linked to a requirement')}
+              </div>
             )}
           </section>
           <section>
-            <h3>修改历史</h3>
+            <h3>{t('History')}</h3>
             {d.history.map((h, i) => (
               <div key={`${h.sha}:${i}`} className="rh" title={h.sha || undefined}>
                 <span className="rd">{dateText(h.at)}</span>
                 <span className="rt">{[h.who, h.text].filter(Boolean).join(' · ')}</span>
               </div>
             ))}
-            {d.copies.length ? <div className="rn">另有 {d.copies.length} 份相同内容的副本</div> : null}
+            {d.copies.length ? (
+              <div className="rn">
+                {t('{n} more copies with the same content', { n: d.copies.length })}
+              </div>
+            ) : null}
           </section>
         </aside>
       ) : null}
@@ -291,5 +423,7 @@ export function DocPane({ id, board, fromTree, types, spaceName, onSelect, onOpe
  *  origin so it can read its own progress.jsonl / config.json next to it; that origin is not the app's (another
  *  port), so it still cannot reach the board's API or storage. */
 export function frameSandbox(url: string): string {
-  return /^http:\/\/[^/]+\/p\//.test(url) ? 'allow-scripts allow-popups allow-same-origin' : 'allow-scripts allow-popups';
+  return /^http:\/\/[^/]+\/p\//.test(url)
+    ? 'allow-scripts allow-popups allow-same-origin'
+    : 'allow-scripts allow-popups';
 }

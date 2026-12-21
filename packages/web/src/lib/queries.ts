@@ -1,9 +1,26 @@
 'use client';
 
-import type { BlogReply, Board, DocDetail, DocsTree, RunLogResponse, SearchResult } from '@shared/types';
+import type {
+  BlogReply,
+  Board,
+  DocDetail,
+  DocsTree,
+  RunLogResponse,
+  SearchResult,
+} from '@shared/types';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { type DocCounts, fetchBoard, fixtureBoard, getBlog, getDocCounts, getDocDetail, getDocsTree, getRun, search } from './api';
+import {
+  type DocCounts,
+  fetchBoard,
+  fixtureBoard,
+  getBlog,
+  getDocCounts,
+  getDocDetail,
+  getDocsTree,
+  getRun,
+  search,
+} from './api';
 import { useUrlState } from './url-state';
 import { writeGate } from './write-gate';
 
@@ -18,7 +35,10 @@ const cache: { etag: string; last: BoardData | null; at: number } = { etag: '', 
 
 /** A 304 keeps the last board; its `now` (the server clock "ago" labels count from) moves on by the time since. */
 export function agedBoard(last: BoardData, fetchedAt: number, nowMs: number): BoardData {
-  return { ...last, board: { ...last.board, now: last.board.now + Math.max(0, nowMs - fetchedAt) / 1000 } };
+  return {
+    ...last,
+    board: { ...last.board, now: last.board.now + Math.max(0, nowMs - fetchedAt) / 1000 },
+  };
 }
 export function forgetBoardEtag() {
   cache.etag = '';
@@ -34,7 +54,8 @@ export function useBoard() {
   return useQuery<BoardData>({
     queryKey: ['board', fixtureParam],
     queryFn: async () => {
-      if (fixtureParam || cache.last?.fixture) return (cache.last = { board: fixtureBoard(), fixture: true });
+      if (fixtureParam || cache.last?.fixture)
+        return (cache.last = { board: fixtureBoard(), fixture: true });
       // A write is in flight (or started while this poll ran): keep the screen, the write refetches when it ends.
       const shown = () => qc.getQueryData<BoardData>(['board', fixtureParam]);
       if (writeGate.busy && shown()) return shown()!;
@@ -78,7 +99,9 @@ export function useRunLog(runId: string | null, enabled = true) {
     enabled: !!runId && enabled,
     refetchInterval: (q) => {
       const st = q.state.data?.run.state;
-      return st === 'running' || st === 'queued' || st === 'awaiting_approval' ? RUN_POLL_MS : false;
+      return st === 'running' || st === 'queued' || st === 'awaiting_approval'
+        ? RUN_POLL_MS
+        : false;
     },
     retry: false,
   });

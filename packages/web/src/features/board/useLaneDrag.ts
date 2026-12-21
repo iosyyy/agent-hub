@@ -15,7 +15,13 @@ const clear = () => {
  *  drag (the lane follows the pointer, the landing place is marked, Esc cancels) and the click that ends it does not
  *  fold the lane; a press that does not move stays a click. The order is saved in this browser. */
 export function useLaneDrag(keys: string[]) {
-  const st = useRef<{ key: string; el: HTMLElement; y0: number; target: number; on: boolean } | null>(null);
+  const st = useRef<{
+    key: string;
+    el: HTMLElement;
+    y0: number;
+    target: number;
+    on: boolean;
+  } | null>(null);
   const swallow = useRef(false);
   const onMove = useCallback((e: PointerEvent) => {
     const s = st.current;

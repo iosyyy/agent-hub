@@ -86,7 +86,13 @@ describe('LiveChat', () => {
         'GET /api/v2/approvals': { approvals: [] },
       });
       const { container } = renderUi(
-        <LiveChat wid="w_hub-run_r_1" issueId="i_1" conv={conv()} onOpenChat={vi.fn()} onNewChat={vi.fn()} />,
+        <LiveChat
+          wid="w_hub-run_r_1"
+          issueId="i_1"
+          conv={conv()}
+          onOpenChat={vi.fn()}
+          onNewChat={vi.fn()}
+        />,
         skin,
       );
       await waitFor(() => expect(FakeES.all).toHaveLength(1));
@@ -104,16 +110,27 @@ describe('LiveChat', () => {
       expect(container.querySelector('.livestat')).toHaveTextContent(/1 分 0\d 秒/);
       expect(container.querySelector('.livestat .cost')).toHaveTextContent('已花 $0.42 / 不限');
       act(() => es.emit('tool_result', { tool_use_id: 't1', summary: 'board.py:1' }, 300));
-      await waitFor(() => expect(container.querySelector('.livestat .doing')).toHaveTextContent('正在思考'));
+      await waitFor(() =>
+        expect(container.querySelector('.livestat .doing')).toHaveTextContent('正在思考'),
+      );
       // there is no model / permission / budget choice in an existing conversation
       expect(screen.queryByLabelText('模型')).toBeNull();
       type(screen.getByLabelText('消息'), '顺便把测试也补上');
-      fireEvent.click(container.querySelector('[aria-label="排队发送"]') ?? screen.getByRole('button', { name: '排队发送' }));
-      await waitFor(() => expect(api.calls.some((c) => c.url === '/api/v2/runs/r_1/message')).toBe(true));
-      expect(api.calls.find((c) => c.url === '/api/v2/runs/r_1/message')!.body).toEqual({ text: '顺便把测试也补上' });
+      fireEvent.click(
+        container.querySelector('[aria-label="排队发送"]') ??
+          screen.getByRole('button', { name: '排队发送' }),
+      );
+      await waitFor(() =>
+        expect(api.calls.some((c) => c.url === '/api/v2/runs/r_1/message')).toBe(true),
+      );
+      expect(api.calls.find((c) => c.url === '/api/v2/runs/r_1/message')!.body).toEqual({
+        text: '顺便把测试也补上',
+      });
       // the run ends: the same conversation continues (no copy)
       act(() => es.emit('state', { state: 'idle', run: runInfo({ state: 'done' }) }));
-      await waitFor(() => expect(container.querySelector('.livestat .doing')).toHaveTextContent('这一轮做完了'));
+      await waitFor(() =>
+        expect(container.querySelector('.livestat .doing')).toHaveTextContent('这一轮做完了'),
+      );
       expect(screen.getByText('接着这个会话聊（同一个会话，不是复制）')).toBeInTheDocument();
     },
   );
@@ -134,7 +151,9 @@ describe('LiveChat', () => {
       run: null,
       session_id: 'sess-1',
     });
-    const { unmount } = renderUi(<LiveChat wid="w_cli" conv={cli} onOpenChat={onOpenChat} onNewChat={vi.fn()} />);
+    const { unmount } = renderUi(
+      <LiveChat wid="w_cli" conv={cli} onOpenChat={onOpenChat} onNewChat={vi.fn()} />,
+    );
     expect(screen.getByText('发出后直接接着这个对话（同一个会话，不是复制）')).toBeInTheDocument();
     act(() => {
       FakeES.all[0]!.emit('user', { text: '起头' }, 100);
@@ -170,9 +189,15 @@ describe('statusLine', () => {
     });
     expect(statusLine(v, conv(), live, true, 145).doing).toBe('等你批准');
     const idle = { ...v, state: 'idle' };
-    expect(statusLine(idle, conv(), { ...live, run: runInfo({ state: 'done', needs: '要不要开 PR' }) }, false, 0).doing).toBe(
-      '等你回复：要不要开 PR',
-    );
+    expect(
+      statusLine(
+        idle,
+        conv(),
+        { ...live, run: runInfo({ state: 'done', needs: '要不要开 PR' }) },
+        false,
+        0,
+      ).doing,
+    ).toBe('等你回复：要不要开 PR');
     expect(elapsed(3725)).toBe('1 小时 2 分');
   });
 });

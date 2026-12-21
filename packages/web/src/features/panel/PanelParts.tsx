@@ -8,8 +8,21 @@ import { type MouseEvent, type ReactNode, useState } from 'react';
 import { useShell } from '@/components/shell-context';
 import { useIssuePickers } from '@/features/issues/pickers';
 import { workspaceTabs } from '@/features/workspace-tabs';
+import { t } from '@/i18n';
 import { deleteRelation, stopRun } from '@/lib/api';
-import { claimText, colLabel, hhmm, isAutoMember, issueById, issueTags, projectById, projectName, RELATION_LABEL, SOURCE_LABEL, STATE_SOURCE_LABEL } from '@/lib/board';
+import {
+  claimText,
+  colLabel,
+  hhmm,
+  isAutoMember,
+  issueById,
+  issueTags,
+  projectById,
+  projectName,
+  RELATION_LABEL,
+  SOURCE_LABEL,
+  STATE_SOURCE_LABEL,
+} from '@/lib/board';
 import { CAT_SOURCE_LABEL, categoryOf } from '@/lib/hierarchy';
 import { useAction } from '@/lib/mutations';
 import { useRunLog } from '@/lib/queries';
@@ -21,10 +34,17 @@ import { EstimateEdit } from '../hierarchy/EstimateEdit';
 /** "由 agent 选" after a value the task's agent picked itself (set_meta); other sources say where it came from. */
 function BySource({ src }: { src: string | null | undefined }) {
   if (!src || src === 'user') return null;
-  const t = CAT_SOURCE_LABEL[src as keyof typeof CAT_SOURCE_LABEL] ?? src;
+  const tv = CAT_SOURCE_LABEL[src as keyof typeof CAT_SOURCE_LABEL] ?? src;
   return (
-    <span className="bytag" title={src === 'agent' ? '这个任务的 agent 自己选的；你改了以后它不会再改' : `来源：${t}`}>
-      {t}
+    <span
+      className="bytag"
+      title={
+        src === 'agent'
+          ? t("Chosen by this task's agent; once you change it, it will not change it again")
+          : t('Source: {t}', { t: tv })
+      }
+    >
+      {tv}
     </span>
   );
 }
@@ -32,11 +52,28 @@ function BySource({ src }: { src: string | null | undefined }) {
 const issueHref = (id: string) => `/?issue=${encodeURIComponent(id)}`;
 
 /** A text action in a row or a box title: `.linkbtn` (board-v2) / md-text-button (material3). */
-export function LinkAction({ children, onClick, title, disabled, trailingIcon }: { children: ReactNode; onClick: (e: MouseEvent<HTMLElement>) => void; title?: string; disabled?: boolean; trailingIcon?: string }) {
+export function LinkAction({
+  children,
+  onClick,
+  title,
+  disabled,
+  trailingIcon,
+}: {
+  children: ReactNode;
+  onClick: (e: MouseEvent<HTMLElement>) => void;
+  title?: string;
+  disabled?: boolean;
+  trailingIcon?: string;
+}) {
   const m3 = useSkin() === 'material3';
   if (m3)
     return (
-      <md-text-button onClick={onClick} title={title} disabled={disabled} trailing-icon={trailingIcon ? true : undefined}>
+      <md-text-button
+        onClick={onClick}
+        title={title}
+        disabled={disabled}
+        trailing-icon={trailingIcon ? true : undefined}
+      >
         {children}
         {trailingIcon ? (
           <span className="sym" slot="icon" aria-hidden="true">
@@ -69,98 +106,121 @@ export function PanelRows({ board, issue: i }: { board: Board | undefined; issue
   return (
     <>
       <div className="row">
-        <span>状态</span>
+        <span>{t('Status')}</span>
         <span>
           {colLabel(i.column)}
-          {i.archived ? ' · 已归档' : ''}{' '}
+          {i.archived ? t(' · archived') : ''}{' '}
           {i.state_source === 'hook' || i.state_source === 'agent' ? (
             <>
-              <span className="tag" title="状态来自对话自己上报，不是从记录推断">
+              <span
+                className="tag"
+                title={t(
+                  'The status is reported by the conversation itself, not inferred from records',
+                )}
+              >
                 {STATE_SOURCE_LABEL[i.state_source]}
               </span>{' '}
             </>
           ) : i.state_guessed ? (
             <>
-              <span className="tag guess">{src || '来源'} · 状态为推断</span>{' '}
+              <span className="tag guess">
+                {src || t('Source')} {t('· status inferred')}
+              </span>{' '}
             </>
           ) : null}
-          <LinkAction onClick={(e) => pk.column(el(e), i)} trailingIcon="arrow_drop_down" title="放到哪一列">
-            {i.column_source === 'manual' ? '手动' : '跟随自动'}
+          <LinkAction
+            onClick={(e) => pk.column(el(e), i)}
+            trailingIcon="arrow_drop_down"
+            title={t('Which column')}
+          >
+            {i.column_source === 'manual' ? t('Manual') : t('Follow automatic')}
           </LinkAction>
         </span>
       </div>
       <div className="row">
-        <span>类型</span>
+        <span>{t('Type')}</span>
         <span>
           <CategoryChip cat={cat.cat} onClick={(e) => pk.category(el(e), i)} />
           <BySource src={cat.src === 'default' ? null : cat.src} />
         </span>
       </div>
       <div className="row">
-        <span>优先级</span>
+        <span>{t('Priority')}</span>
         <span>
           <PrioChip p={i.priority} onClick={(e) => pk.priority(el(e), i)} />
           <BySource src={i.priority_source} />
         </span>
       </div>
       <div className="row">
-        <span>标签</span>
+        <span>{t('Tags')}</span>
         <span className="vals">
-          {tags.map((t) => (
-            <TagChip key={t.id} name={t.name} color={t.color} />
+          {tags.map((tv) => (
+            <TagChip key={tv.id} name={tv.name} color={tv.color} />
           ))}
-          <LinkAction onClick={(e) => pk.tags(el(e), i)}>＋ 标签</LinkAction>
+          <LinkAction onClick={(e) => pk.tags(el(e), i)}>{t('+ Tag')}</LinkAction>
           <BySource src={i.tags_source} />
         </span>
       </div>
       <div className="row">
-        <span>估算</span>
+        <span>{t('Estimate')}</span>
         <span>
           <EstimateEdit issue={i} />
-          {typeof i.estimate === 'number' ? null : <span className="hint-inline"> 像 Jira 的故事点，需求页会加总</span>}
+          {typeof i.estimate === 'number' ? null : (
+            <span className="hint-inline">
+              {' '}
+              {t('Story points like Jira; the requirement page adds them up')}
+            </span>
+          )}
         </span>
       </div>
       <div className="row">
-        <span>需求</span>
+        <span>{t('Requirement')}</span>
         <span>
           {p ? (
-            <Link className="plain" href={`/project?id=${encodeURIComponent(p.id)}`} title="打开需求页">
+            <Link
+              className="plain"
+              href={`/project?id=${encodeURIComponent(p.id)}`}
+              title={t('Open the requirement page')}
+            >
               {projectName(p)}
             </Link>
           ) : (
-            '未归类'
+            t('Unsorted')
           )}{' '}
-          <LinkAction onClick={(e) => pk.project(el(e), i)} title="改需求">
-            改
+          <LinkAction onClick={(e) => pk.project(el(e), i)} title={t('Change requirement')}>
+            {t('Change')}
           </LinkAction>
           {auto ? (
             <>
               {' '}
-              <span className="tag">自动归入 · {i.membership.evidence || '规则'}</span>
+              <span className="tag">
+                {t('Filed automatically ·')} {i.membership.evidence || t('rule')}
+              </span>
             </>
           ) : null}
           {i.membership?.locked ? (
             <>
               {' '}
-              <span className="tag lock">已手动固定</span>
+              <span className="tag lock">{t('Pinned by hand')}</span>
             </>
           ) : null}
         </span>
       </div>
       {i.claims?.length ? (
         <div className="row">
-          <span>声明</span>
+          <span>{t('Claim')}</span>
           <span>
             {i.claims.map((c) => (
               <div key={c.session} title={c.session}>
-                <span className="tag">由 agent 自己声明</span> {claimText(c, board?.now ?? c.updated_at ?? 0)}
+                <span className="tag">{t('Declared by the agent itself')}</span>{' '}
+                {claimText(c, board?.now ?? c.updated_at ?? 0)}
               </div>
             ))}
           </span>
         </div>
       ) : null}
       <div className="row">
-        <span>父任务</span>
+        <span>{t('Parent task')}</span>
         <span>
           {parent ? (
             <Link className="plain" href={issueHref(parent.id)}>
@@ -168,14 +228,16 @@ export function PanelRows({ board, issue: i }: { board: Board | undefined; issue
               <IssueTitle title={parent.title} />
             </Link>
           ) : (
-            '无'
+            t('None')
           )}{' '}
-          <LinkAction onClick={(e) => pk.parent(el(e), i)}>{parent ? '改' : '设置'}</LinkAction>
+          <LinkAction onClick={(e) => pk.parent(el(e), i)}>
+            {parent ? t('Change') : t('Set')}
+          </LinkAction>
         </span>
       </div>
       {i.last_step ? (
         <div className="row">
-          <span>最近一步</span>
+          <span>{t('Latest step')}</span>
           <span className="last-step">{i.last_step}</span>
         </div>
       ) : null}
@@ -192,14 +254,16 @@ export function TreeAndRelations({ board, issue: i }: { board: Board | undefined
   const pk = useIssuePickers(board);
   const kids = (i.children ?? []).map((id) => issueById(board, id)).filter((x): x is Issue => !!x);
   const rels = (i.relations ?? []).map((r) => ({ r, x: issueById(board, r.issue_id) }));
-  const dot = (c: string) => tone(c === 'done' ? 'ok' : c === 'attention' ? 'warn' : c === 'running' ? 'blue' : 'none');
+  const dot = (c: string) =>
+    tone(c === 'done' ? 'ok' : c === 'attention' ? 'warn' : c === 'running' ? 'blue' : 'none');
   const addKid = () => openNew({ parent_id: i.id, project_id: i.project_id ?? undefined });
   if (!kids.length && !rels.length)
     return (
       <div className="row">
-        <span>关联</span>
+        <span>{t('Relations')}</span>
         <span>
-          无 <LinkAction onClick={addKid}>＋ 子任务</LinkAction> <LinkAction onClick={(e) => pk.relation(el(e), i)}>＋ 关联</LinkAction>
+          {t('None')} <LinkAction onClick={addKid}>{t('+ Subtask')}</LinkAction>{' '}
+          <LinkAction onClick={(e) => pk.relation(el(e), i)}>{t('+ Relation')}</LinkAction>
         </span>
       </div>
     );
@@ -207,8 +271,8 @@ export function TreeAndRelations({ board, issue: i }: { board: Board | undefined
     <>
       <div className="box">
         <h3>
-          {kids.length ? `子任务 ${kids.length}` : '子任务'}
-          <LinkAction onClick={addKid}>＋ 子任务</LinkAction>
+          {kids.length ? t('Subtasks {n}', { n: kids.length }) : t('Subtasks')}
+          <LinkAction onClick={addKid}>{t('+ Subtask')}</LinkAction>
         </h3>
         {kids.length ? (
           kids.map((k) => (
@@ -220,34 +284,57 @@ export function TreeAndRelations({ board, issue: i }: { board: Board | undefined
             </Link>
           ))
         ) : (
-          <div className="step" style={{ color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' }}>
-            没有子任务
+          <div
+            className="step"
+            style={{ color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' }}
+          >
+            {t('No subtasks')}
           </div>
         )}
       </div>
       <div className="box">
         <h3>
-          关联
-          <LinkAction onClick={(e) => pk.relation(el(e), i)}>＋ 关联</LinkAction>
+          {t('Relations')}
+          <LinkAction onClick={(e) => pk.relation(el(e), i)}>{t('+ Relation')}</LinkAction>
         </h3>
         {rels.length ? (
           rels.map(({ r, x }) => (
             <div className="rel" key={r.id}>
               <span className="rt">{RELATION_LABEL[r.type] ?? r.type}</span>
-              {x ? <Link href={issueHref(x.id)}><IssueTitle title={x.title} /></Link> : <span style={{ flex: 1 }}>{r.issue_id}</span>}
+              {x ? (
+                <Link href={issueHref(x.id)}>
+                  <IssueTitle title={x.title} />
+                </Link>
+              ) : (
+                <span style={{ flex: 1 }}>{r.issue_id}</span>
+              )}
               {x ? <span className="tag">{colLabel(x.column)}</span> : null}
               {m3 ? (
-                <IconButton icon="close" label="去掉这条关联" className="x" onClick={() => act(() => deleteRelation(r.id), { ok: '已去掉关联' })} />
+                <IconButton
+                  icon="close"
+                  label={t('Remove this relation')}
+                  className="x"
+                  onClick={() => act(() => deleteRelation(r.id), { ok: t('Relation removed') })}
+                />
               ) : (
-                <button type="button" className="x" title="去掉这条关联" aria-label="去掉这条关联" onClick={() => act(() => deleteRelation(r.id), { ok: '已去掉关联' })}>
+                <button
+                  type="button"
+                  className="x"
+                  title={t('Remove this relation')}
+                  aria-label={t('Remove this relation')}
+                  onClick={() => act(() => deleteRelation(r.id), { ok: t('Relation removed') })}
+                >
                   ✕
                 </button>
               )}
             </div>
           ))
         ) : (
-          <div className="step" style={{ color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' }}>
-            没有关联
+          <div
+            className="step"
+            style={{ color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' }}
+          >
+            {t('No relations')}
           </div>
         )}
       </div>
@@ -255,16 +342,49 @@ export function TreeAndRelations({ board, issue: i }: { board: Board | undefined
   );
 }
 
-const RUN_STATE: Record<string, string> = { queued: '排队中', running: '运行中', done: '已完成', failed: '失败', stopped: '已停止', awaiting_approval: '等批准' };
-const LOG_KIND: Record<string, string> = { text: 'agent', tool: '工具', result: '结果', error: '错误', system: '系统' };
+const RUN_STATE: Record<string, string> = {
+  get queued() {
+    return t('Queued');
+  },
+  get running() {
+    return t('Running');
+  },
+  get done() {
+    return t('Done');
+  },
+  get failed() {
+    return t('Failed');
+  },
+  get stopped() {
+    return t('Stopped');
+  },
+  get awaiting_approval() {
+    return t('Waiting for approval');
+  },
+};
+const LOG_KIND: Record<string, string> = {
+  text: 'agent',
+  get tool() {
+    return t('Tool');
+  },
+  get result() {
+    return t('Result');
+  },
+  get error() {
+    return t('Error');
+  },
+  get system() {
+    return t('System');
+  },
+};
 
 function RunLog({ runId }: { runId: string }) {
   const q = useRunLog(runId);
-  if (q.isPending) return <div className="runlog">读取中…</div>;
+  if (q.isPending) return <div className="runlog">{t('Reading…')}</div>;
   if (q.error) return <div className="runlog">{q.error.message}</div>;
   const log = q.data?.log ?? [];
   return (
-    <div className="runlog" role="log" aria-label="运行日志" aria-live="polite">
+    <div className="runlog" role="log" aria-label={t('Run log')} aria-live="polite">
       {log.length ? (
         log.map((l, n) => (
           <div className={`ll ${l.kind}`} key={n}>
@@ -273,7 +393,7 @@ function RunLog({ runId }: { runId: string }) {
           </div>
         ))
       ) : (
-        <div className="ll system">还没有输出</div>
+        <div className="ll system">{t('No output yet')}</div>
       )}
     </div>
   );
@@ -283,7 +403,19 @@ function RunLog({ runId }: { runId: string }) {
  * Under each workspace: tabs (概览 + whatever the workspace UI registers), the run line, and the actions
  * (停止 / 发消息 / 运行日志 for hub runs, 移到… for every conversation).
  */
-export function WorkspaceExtras({ board, issue, w, overview, onMessage }: { board: Board | undefined; issue: Issue; w: Workspace; overview: ReactNode; onMessage: (w: Workspace) => void }) {
+export function WorkspaceExtras({
+  board,
+  issue,
+  w,
+  overview,
+  onMessage,
+}: {
+  board: Board | undefined;
+  issue: Issue;
+  w: Workspace;
+  overview: ReactNode;
+  onMessage: (w: Workspace) => void;
+}) {
   const m3 = useSkin() === 'material3';
   const { fixture } = useShell();
   const act = useAction(fixture);
@@ -291,36 +423,63 @@ export function WorkspaceExtras({ board, issue, w, overview, onMessage }: { boar
   const [tab, setTab] = useState('overview');
   const [log, setLog] = useState(false);
   const run = w.run;
-  const tabs = workspaceTabs.filter((t) => {
+  const tabs = workspaceTabs.filter((tv) => {
     try {
-      return t.when(w as unknown as Record<string, unknown>);
+      return tv.when(w as unknown as Record<string, unknown>);
     } catch {
       return false;
     }
   });
-  const active = tabs.find((t) => t.id === tab);
+  const active = tabs.find((tv) => tv.id === tab);
   const live = run && (run.state === 'running' || run.state === 'queued');
-  const stop = () => run && act(() => stopRun(run.id), { ok: '已停止' });
-  const btn = (label: string, onClick: (e: MouseEvent<HTMLElement>) => void, danger = false, pressed?: boolean) =>
+  const stop = () => run && act(() => stopRun(run.id), { ok: t('Stopped') });
+  const btn = (
+    label: string,
+    onClick: (e: MouseEvent<HTMLElement>) => void,
+    danger = false,
+    pressed?: boolean,
+  ) =>
     m3 ? (
-      <md-outlined-button class={danger ? 'm3-danger' : undefined} onClick={onClick} aria-pressed={pressed}>
+      <md-outlined-button
+        class={danger ? 'm3-danger' : undefined}
+        onClick={onClick}
+        aria-pressed={pressed}
+      >
         {label}
       </md-outlined-button>
     ) : (
-      <button type="button" className={danger ? 'btn sm danger' : 'btn sm'} onClick={onClick} aria-pressed={pressed}>
+      <button
+        type="button"
+        className={danger ? 'btn sm danger' : 'btn sm'}
+        onClick={onClick}
+        aria-pressed={pressed}
+      >
         {label}
       </button>
     );
   return (
     <>
       {tabs.length || run ? (
-        <div className="wtabs" role="tablist" aria-label="这个执行">
-          <button type="button" role="tab" aria-selected={!active} className={!active ? 'on' : undefined} onClick={() => setTab('overview')}>
-            概览
+        <div className="wtabs" role="tablist" aria-label={t('this run')}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!active}
+            className={!active ? 'on' : undefined}
+            onClick={() => setTab('overview')}
+          >
+            {t('Overview')}
           </button>
-          {tabs.map((t) => (
-            <button key={t.id} type="button" role="tab" aria-selected={active?.id === t.id} className={active?.id === t.id ? 'on' : undefined} onClick={() => setTab(t.id)}>
-              {t.label}
+          {tabs.map((tv) => (
+            <button
+              key={tv.id}
+              type="button"
+              role="tab"
+              aria-selected={active?.id === tv.id}
+              className={active?.id === tv.id ? 'on' : undefined}
+              onClick={() => setTab(tv.id)}
+            >
+              {tv.label}
             </button>
           ))}
         </div>
@@ -332,19 +491,41 @@ export function WorkspaceExtras({ board, issue, w, overview, onMessage }: { boar
           {run ? (
             <div className="runline">
               <b>{RUN_STATE[run.state] ?? run.state}</b>·{' '}
-              {run.budget_usd != null ? (run.cost_usd != null ? `$${run.cost_usd.toFixed(2)} / $${run.budget_usd}` : `预算 $${run.budget_usd}`) : run.cost_usd != null ? `$${run.cost_usd.toFixed(2)} / 不限` : '预算不限'}
-              {run.permission_mode ? ` · ${run.permission_mode === 'approve' ? 'approve（逐个批准）' : run.permission_mode}` : ''}
-              {run.started_at ? ` · 开始于 ${hhmm(run.started_at)}` : ''}
-              {run.error ? <span style={{ color: m3 ? 'var(--md-sys-color-error)' : 'var(--red)' }}> · {run.error}</span> : null}
+              {run.budget_usd != null
+                ? run.cost_usd != null
+                  ? `$${run.cost_usd.toFixed(2)} / $${run.budget_usd}`
+                  : t('Budget ${budget_usd}', { budget_usd: run.budget_usd })
+                : run.cost_usd != null
+                  ? t('${v0} / no cap', { v0: run.cost_usd.toFixed(2) })
+                  : t('No budget cap')}
+              {run.permission_mode
+                ? ` · ${run.permission_mode === 'approve' ? t('approve (one by one)') : run.permission_mode}`
+                : ''}
+              {run.started_at ? t(' · started at {v0}', { v0: hhmm(run.started_at) }) : ''}
+              {run.error ? (
+                <span style={{ color: m3 ? 'var(--md-sys-color-error)' : 'var(--red)' }}>
+                  {' '}
+                  · {run.error}
+                </span>
+              ) : null}
             </div>
           ) : null}
           {overview}
           <div className="wsact">
-            {live ? btn('停止', stop, true) : null}
-            {run ? btn('发消息', () => onMessage(w)) : null}
-            {run ? btn(m3 ? '运行日志' : log ? '运行日志 ▴' : '运行日志 ▾', () => setLog((x) => !x), false, log) : null}
-            {tabs.some((t) => t.id === 'chat') ? btn('在看板里聊', () => setTab('chat')) : null}
-            {btn('移到…', (e) => pk.move(el(e), issue, w))}
+            {live ? btn(t('Stop'), stop, true) : null}
+            {run ? btn(t('Send a message'), () => onMessage(w)) : null}
+            {run
+              ? btn(
+                  m3 ? t('Run log') : log ? t('Run log ▴') : t('Run log ▾'),
+                  () => setLog((x) => !x),
+                  false,
+                  log,
+                )
+              : null}
+            {tabs.some((tv) => tv.id === 'chat')
+              ? btn(t('Chat on the board'), () => setTab('chat'))
+              : null}
+            {btn(t('Move to…'), (e) => pk.move(el(e), issue, w))}
           </div>
           {run && log ? <RunLog runId={run.id} /> : null}
         </>

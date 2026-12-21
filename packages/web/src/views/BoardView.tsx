@@ -1,6 +1,7 @@
 'use client';
 
 import { BoardChat } from '@/features/chat/BoardChat';
+import { t } from '@/i18n';
 import { filterIssues, issueById, spaceCrumb } from '@/lib/board';
 import { useBoard } from '@/lib/queries';
 import { selectFilters, useUrlState } from '@/lib/url-state';
@@ -20,10 +21,10 @@ export function BoardView() {
     <>
       <div className="head">
         <div className="crumb">
-          {spaceCrumb(board, s.space)} / {s.mine ? '等我处理' : '看板'}
+          {spaceCrumb(board, s.space)} / {s.mine ? t('Needs me') : t('Board')}
         </div>
         <div className="title">
-          <h1>看板</h1>
+          <h1>{t('Board')}</h1>
           <FixtureTag on={!!data?.fixture} />
           {error ? <span className="tag guess">{error.message}</span> : null}
         </div>
@@ -32,7 +33,16 @@ export function BoardView() {
       <FilterBar issues={board?.issues ?? []} board={board} grouping />
       <DmRow board={board} />
       <div className="body">
-        <Columns board={board} issues={list} filters={filters} selectedId={sel?.id ?? ''} onOpen={s.openIssue} loading={isPending} lanes={s.lanes !== 'none'} laneBy={s.lanes === 'parent' ? 'parent' : 'project'} />
+        <Columns
+          board={board}
+          issues={list}
+          filters={filters}
+          selectedId={sel?.id ?? ''}
+          onOpen={s.openIssue}
+          loading={isPending}
+          lanes={s.lanes !== 'none'}
+          laneBy={s.lanes === 'parent' ? 'parent' : 'project'}
+        />
         {sel ? <IssuePanel board={board} issue={sel} onClose={s.closeIssue} /> : null}
         <BoardChat />
       </div>

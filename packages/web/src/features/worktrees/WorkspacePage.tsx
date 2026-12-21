@@ -6,6 +6,7 @@ import { Tabs } from '@agent-hub/ui';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+import { t } from '@/i18n';
 import { titleText } from '@/views/bits';
 
 import { costLine, useWorkspace, wsKind, wsName } from '../workspace-tabs/workspace';
@@ -21,7 +22,7 @@ export function WorkspacePage() {
   const wid = sp.get('wid') ?? '';
   const { workspace, issue, loading } = useWorkspace(wid);
   const { tabs, items } = useWorkspaceTabs(wid);
-  const tab = tabs.find((t) => t.id === sp.get('tab')) ?? tabs[0];
+  const tab = tabs.find((tv) => tv.id === sp.get('tab')) ?? tabs[0];
   const setTab = (id: string) => {
     const q = new URLSearchParams(sp.toString());
     q.set('tab', id);
@@ -35,17 +36,27 @@ export function WorkspacePage() {
             <Link className="plain" href="/worktrees">
               Worktree
             </Link>{' '}
-            / 工作区
+            {t('/ Workspace')}
           </div>
           <div className="title">
-            <h1>工作区</h1>
+            <h1>{t('Workspace')}</h1>
           </div>
         </div>
         <div className="page">
           <div className="empty">
-            <h3>{loading ? '正在读看板…' : wid ? '找不到这个工作区' : '没有指定工作区'}</h3>
+            <h3>
+              {loading
+                ? t('Reading the board…')
+                : wid
+                  ? t('Workspace not found')
+                  : t('No workspace given')}
+            </h3>
             {loading ? null : (
-              <div>它可能已经被删掉，或者看板还没发现它。回到 Worktree 列表重新选一个。</div>
+              <div>
+                {t(
+                  'It may have been deleted, or the board has not found it yet. Go back to the worktree list and pick one.',
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -63,23 +74,23 @@ export function WorkspacePage() {
           {' / '}
           {issue
             ? `${issue.key && issue.key !== '—' ? `${issue.key} ` : ''}${titleText(issue.title)}`
-            : '工作区'}
+            : t('Workspace')}
         </div>
         <div className="title wsh">
           <h1>{wsName(workspace)}</h1>
           <span className="tag">
-            {workspace.model || '未知模型'} · {wsKind(workspace)}
+            {workspace.model || t('Unknown model')} · {wsKind(workspace)}
           </span>
           {workspace.live ? (
             <span className="live">
               <i />
-              在跑
+              {t('Active')}
             </span>
           ) : null}
           {run ? <span className="tag">{costLine(run.cost_usd, run.budget_usd)}</span> : null}
         </div>
         {items.length ? (
-          <Tabs items={items} active={tab?.id ?? ''} onChange={setTab} label="工作区" />
+          <Tabs items={items} active={tab?.id ?? ''} onChange={setTab} label={t('Workspace')} />
         ) : null}
       </div>
       <div className="page">

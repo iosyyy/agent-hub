@@ -2,13 +2,16 @@
 export function legacyHashTarget(hash: string, search = ''): string | null {
   const h = hash.replace(/^#/, '');
   if (!h.startsWith('/')) return null;
-  const seg = h.split('/').filter(Boolean).map((s) => {
-    try {
-      return decodeURIComponent(s);
-    } catch {
-      return s;
-    }
-  });
+  const seg = h
+    .split('/')
+    .filter(Boolean)
+    .map((s) => {
+      try {
+        return decodeURIComponent(s);
+      } catch {
+        return s;
+      }
+    });
   const keep = new URLSearchParams(search);
   const withParams = (path: string, extra: Record<string, string>) => {
     for (const [k, v] of Object.entries(extra)) keep.set(k, v);

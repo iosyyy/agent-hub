@@ -5,11 +5,18 @@ import type { Board, BoardEvent, Issue } from '@shared/types';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { t } from '@/i18n';
 import { ago, hhmm, keyOfRef } from '@/lib/board';
 
 /** Event kind -> the `.tl` dot class used by both skins (the requirement page's timeline, draft screen 2). */
 export function eventTone(kind: string): '' | 'ok' | 'warn' {
-  if (kind === 'ci_red' || kind === 'attention' || kind === 'needs_attention' || kind === 'run_failed') return 'warn';
+  if (
+    kind === 'ci_red' ||
+    kind === 'attention' ||
+    kind === 'needs_attention' ||
+    kind === 'run_failed'
+  )
+    return 'warn';
   if (kind === 'merged' || kind === 'major' || kind === 'run_done') return 'ok';
   return '';
 }
@@ -20,10 +27,10 @@ export function dayLabel(ts: number, now: number): string {
   const n = new Date(now * 1000);
   const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((start(n) - start(d)) / 86400000);
-  if (diff === 0) return '今天';
-  if (diff === 1) return '昨天';
-  const md = `${d.getMonth() + 1}月${d.getDate()}日`;
-  return d.getFullYear() === n.getFullYear() ? md : `${d.getFullYear()}年${md}`;
+  if (diff === 0) return t('Today');
+  if (diff === 1) return t('Yesterday');
+  const md = t('{v0}/{v1}', { v0: d.getMonth() + 1, v1: d.getDate() });
+  return d.getFullYear() === n.getFullYear() ? md : t('{md}, {v0}', { v0: d.getFullYear(), md });
 }
 
 /** Events newest first, cut into days. */
@@ -57,7 +64,8 @@ export function foldChurn(items: BoardEvent[]): { e: BoardEvent; folded: BoardEv
     const head = items[i]!;
     let j = i + 1;
     // a turn run first, so 等你处理 / 跑完了 of one task fold as one block even where two of them read the same
-    if (CHURN.has(head.kind)) while (j < items.length && items[j]!.ref === head.ref && CHURN.has(items[j]!.kind)) j++;
+    if (CHURN.has(head.kind))
+      while (j < items.length && items[j]!.ref === head.ref && CHURN.has(items[j]!.kind)) j++;
     if (j - i < 3) {
       j = i + 1;
       while (j < items.length && items[j]!.ref === head.ref && items[j]!.text === head.text) j++;
@@ -75,8 +83,11 @@ export function Timeline({ board, list }: { board: Board; list: Issue[] }) {
   const evs = board.events.filter((e) => ids.has(e.ref)).sort((a, b) => a.ts - b.ts);
   if (!evs.length)
     return (
-      <div className="step" style={{ color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' }}>
-        还没有事件
+      <div
+        className="step"
+        style={{ color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' }}
+      >
+        {t('No events yet')}
       </div>
     );
   return (
@@ -120,7 +131,7 @@ export function BoardTimeline({ board, list }: { board: Board; list: Issue[] }) 
   if (!days.length)
     return (
       <div className="step" style={muted}>
-        还没有事件
+        {t('No events yet')}
       </div>
     );
   return (
@@ -134,13 +145,25 @@ export function BoardTimeline({ board, list }: { board: Board; list: Issue[] }) 
             {foldChurn(g.items).flatMap(({ e, folded }) => {
               const rows = [<Row key={e.id} board={board} e={e} muted={muted} />];
               if (!folded.length) return rows;
-              if (folded.length === 1) return [...rows, <Row key={folded[0]!.id} board={board} e={folded[0]!} muted={muted} />];
-              if (open.has(e.id)) return [...rows, ...folded.map((x) => <Row key={x.id} board={board} e={x} muted={muted} />)];
+              if (folded.length === 1)
+                return [
+                  ...rows,
+                  <Row key={folded[0]!.id} board={board} e={folded[0]!} muted={muted} />,
+                ];
+              if (open.has(e.id))
+                return [
+                  ...rows,
+                  ...folded.map((x) => <Row key={x.id} board={board} e={x} muted={muted} />),
+                ];
               return [
                 ...rows,
                 <div key={`f${e.id}`} data-folded={folded.length}>
-                  <button className="link linkbtn" type="button" onClick={() => setOpen((o) => new Set(o).add(e.id))}>
-                    同一任务又有 {folded.length} 条，展开
+                  <button
+                    className="link linkbtn"
+                    type="button"
+                    onClick={() => setOpen((o) => new Set(o).add(e.id))}
+                  >
+                    {t('The same task has')} {folded.length} {t('more; expand')}
                   </button>
                 </div>,
               ];

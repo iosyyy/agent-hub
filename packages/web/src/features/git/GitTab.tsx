@@ -4,6 +4,8 @@ import { Button, Dialog, Icon, TextArea, TextField, useSkin, useToast } from '@a
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { t } from '@/i18n';
+
 import { wsKey } from '../changes/queries';
 import { CopyDialog, Note } from '../workspace-tabs/bits';
 import { enc, errMsg, getJson, post, safeUrl } from '../workspace-tabs/http';
@@ -39,24 +41,26 @@ function PrComments({ wid, url, number }: { wid: string; url: string; number: nu
   return (
     <div className="box">
       <h3>
-        PR 评论
+        {t('PR comments')}
         <Button variant="text" href={safeUrl(url) || undefined} target="_blank">
-          在 GitHub 打开 #{number}
+          {t('Open on GitHub #')}
+          {number}
         </Button>
       </h3>
       {q.isLoading ? (
         <div className="step" style={muted}>
-          正在读 PR 评论…
+          {t('Reading PR comments…')}
         </div>
       ) : null}
       {q.error ? (
         <div className="step" style={muted}>
-          读不到 PR 评论：{errMsg(q.error)}
+          {t('Cannot read PR comments: ')}
+          {errMsg(q.error)}
         </div>
       ) : null}
       {q.data && !q.data.comments.length ? (
         <div className="step" style={muted}>
-          PR 上还没有评论。
+          {t('No comments on the PR yet.')}
         </div>
       ) : null}
       {(q.data?.comments ?? []).map((c, n) => (
@@ -94,20 +98,24 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
         const r = await post<{ commit: string; summary: string }>(gitUrl(wid, '/commit'), {
           message: msg,
         });
-        return `已提交 ${r.commit.slice(0, 7)}：${r.summary}`;
+        return t('Committed {v0}: {summary}', { v0: r.commit.slice(0, 7), summary: r.summary });
       }
       if (a === 'push') {
         const r = await post<{ branch: string }>(gitUrl(wid, '/push'));
-        return `已推到 origin/${r.branch}`;
+        return t('Pushed to origin/{branch}', { branch: r.branch });
       }
       if (a === 'rebase') {
         const r = await post<RebaseReply>(gitUrl(wid, '/rebase'));
-        if (!r.ok) throw new Error(r.error || 'rebase 有冲突，停在中间');
-        return `已 rebase 到 ${r.onto}${r.note ? `（${r.note}）` : ''}`;
+        if (!r.ok)
+          throw new Error(r.error || t('The rebase hit conflicts and stopped in the middle'));
+        return t('Rebased onto {onto}{v1}', {
+          onto: r.onto,
+          v1: r.note ? t(' ({note})', { note: r.note }) : '',
+        });
       }
       if (a === 'abort') {
         await post(gitUrl(wid, '/rebase/abort'));
-        return '已放弃 rebase';
+        return t('Rebase aborted');
       }
       if (a === 'agent') {
         const r = await post<{ via: 'run' | 'copy'; text: string }>(
@@ -117,21 +125,21 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
           setCopy(r.text);
           return '';
         }
-        return '已让 agent 解决冲突';
+        return t('Asked the agent to resolve the conflicts');
       }
       if (a === 'target') {
         const r = await post<{ base: string }>(gitUrl(wid, '/target'), { base: target.trim() });
-        return `目标分支改成 ${r.base}`;
+        return t('Target branch changed to {base}', { base: r.base });
       }
       if (a === 'pr') {
         const body: Record<string, unknown> = { draft: true };
         if (prTitle.trim()) body.title = prTitle.trim();
         if (prBody.trim()) body.body = prBody.trim();
         const r = await post<{ pr: { number: number; url: string } }>(gitUrl(wid, '/pr'), body);
-        return `已建草稿 PR #${r.pr.number}`;
+        return t('Draft PR #{number} created', { number: r.pr.number });
       }
       const r = await post<{ pr: { number: number } }>(gitUrl(wid, '/pr/update'), {});
-      return `已推送并更新 PR #${r.pr.number}`;
+      return t('Pushed and updated PR #{number}', { number: r.pr.number });
     },
     onSuccess: (text) => {
       setDlg(null);
@@ -144,26 +152,32 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
     },
   });
 
-  if (st.isLoading) return <Note>正在读 git 状态…</Note>;
-  if (st.error || !st.data) return <Note error>读不到 git 状态：{errMsg(st.error)}</Note>;
+  if (st.isLoading) return <Note>{t('Reading git status…')}</Note>;
+  if (st.error || !st.data)
+    return (
+      <Note error>
+        {t('Cannot read git status: ')}
+        {errMsg(st.error)}
+      </Note>
+    );
   const s = st.data;
   const why = disabledWhy(s);
   const busy = act.isPending;
   const dirty = trackedDirty(s);
   const prOpen = s.pr?.state === 'OPEN';
-  const base = s.base || '目标分支';
+  const base = s.base || t('Target branch');
   const muted = { color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' };
   const cancel = (
     <Button variant={m3 ? 'text' : 'secondary'} onClick={() => setDlg(null)}>
-      取消
+      {t('Cancel')}
     </Button>
   );
   return (
     <div className="gitc">
       <div className="box">
-        <h3>分支</h3>
+        <h3>{t('Branch')}</h3>
         <div className="brline">
-          <span className="mono">{s.branch || '（不在分支上）'}</span>
+          <span className="mono">{s.branch || t('(not on a branch)')}</span>
           {m3 ? <Icon name="arrow_forward" /> : '→'}
           <span className="mono">{s.base_ref || s.base || '—'}</span>
           <Button
@@ -173,22 +187,25 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
               setDlg('target');
             }}
           >
-            改目标分支
+            {t('Change target branch')}
           </Button>
           <span className="grow" />
           <span className="ab">
-            领先 <b>{s.ahead}</b>
+            {t('Ahead')} <b>{s.ahead}</b>
           </span>
           <span className="ab">
-            落后 <b>{s.behind}</b>
+            {t('Behind')} <b>{s.behind}</b>
           </span>
           <span className="ab">
-            未提交 <b>{s.dirty.length}</b>
+            {t('Uncommitted')} <b>{s.dirty.length}</b>
           </span>
         </div>
         {s.rebase_in_progress ? (
           <div className="conflict" style={m3 ? undefined : { marginTop: 10 }}>
-            <b>rebase 停在中间：{s.conflicts.length} 个文件有冲突</b>
+            <b>
+              {t('Rebase stopped in the middle: ')}
+              {s.conflicts.length} {t(' files have conflicts')}
+            </b>
             {s.conflicts.length ? (
               <ul>
                 {s.conflicts.map((c) => (
@@ -198,10 +215,10 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
             ) : null}
             <div className="btnrow" style={{ margin: 0 }}>
               <Button variant="primary" onClick={() => act.mutate('agent')} disabled={busy}>
-                让 agent 解决
+                {t('Let the agent resolve')}
               </Button>
               <Button onClick={() => act.mutate('abort')} disabled={busy}>
-                放弃 rebase
+                {t('Abort rebase')}
               </Button>
             </div>
           </div>
@@ -232,16 +249,16 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
           <Button
             onClick={() => setDlg('commit')}
             disabled={busy || !s.dirty.length}
-            title={s.dirty.length ? undefined : '没有要提交的改动'}
+            title={s.dirty.length ? undefined : t('Nothing to commit')}
           >
-            提交改动…
+            {t('Commit changes…')}
           </Button>
           <Button
             onClick={() => act.mutate('rebase')}
             disabled={busy || !!why.rebase}
             title={why.rebase}
           >
-            Rebase 到 {base}
+            {t('Rebase onto')} {base}
           </Button>
           <Button
             icon="upload"
@@ -249,7 +266,7 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
             disabled={busy || !!why.push}
             title={why.push}
           >
-            推送
+            {t('Push')}
           </Button>
           {prOpen ? (
             <Button
@@ -259,7 +276,7 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
               disabled={busy || !!why.prUpdate}
               title={why.prUpdate}
             >
-              更新 PR
+              {t('Update PR')}
             </Button>
           ) : (
             <Button
@@ -269,19 +286,23 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
               disabled={busy || !!why.prCreate}
               title={why.prCreate}
             >
-              建草稿 PR
+              {t('Create draft PR')}
             </Button>
           )}
           <Button icon="block" disabled title={why.merge}>
-            合并
+            {t('Merge')}
           </Button>
           <span className="why">
-            合并：{why.merge}。推送、建 PR、rebase 都只在你点按钮时做；PR 一律是草稿。
+            {t('Merge: ')}
+            {why.merge}
+            {t(
+              '. Pushing, creating a PR and rebasing happen only when you click; PRs are always drafts.',
+            )}
           </span>
         </div>
       </div>
       <div className="box">
-        <h3>未提交的改动</h3>
+        <h3>{t('Uncommitted changes')}</h3>
         {s.dirty.length ? (
           s.dirty.map((d) => (
             <div className="dirty" key={d.path}>
@@ -291,7 +312,7 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
           ))
         ) : (
           <div className="step" style={muted}>
-            工作区是干净的。
+            {t('The workspace is clean.')}
           </div>
         )}
       </div>
@@ -299,16 +320,16 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
         <PrComments wid={wid} url={s.pr.url} number={s.pr.number} />
       ) : (
         <div className="box">
-          <h3>PR 评论</h3>
+          <h3>{t('PR comments')}</h3>
           <div className="step" style={muted}>
-            还没有 PR。建草稿 PR 后这里显示 GitHub 上的评论。
+            {t('No PR yet. Once a draft PR exists, its GitHub comments show here.')}
           </div>
         </div>
       )}
       <Dialog
         open={dlg === 'commit'}
         onClose={() => setDlg(null)}
-        title="提交改动"
+        title={t('Commit changes')}
         actions={
           <>
             {cancel}
@@ -317,47 +338,58 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
               onClick={() => act.mutate('commit')}
               disabled={busy || !msg.trim()}
             >
-              提交
+              {t('Commit')}
             </Button>
           </>
         }
       >
         <div className="hint" style={m3 ? undefined : { marginBottom: 12 }}>
-          会提交这个工作区里的全部改动（{s.dirty.length} 个文件
-          {dirty.length < s.dirty.length ? `，含 ${s.dirty.length - dirty.length} 个新文件` : ''}
-          ）。不会推送。
+          {t('Commits every change in this workspace (')}
+          {s.dirty.length} {t(' files')}
+          {dirty.length < s.dirty.length
+            ? t(', including {v0} new files', { v0: s.dirty.length - dirty.length })
+            : ''}
+          {t('). Does not push.')}
         </div>
         <TextArea
           value={msg}
           onChange={setMsg}
-          label="提交说明"
-          placeholder="比如：feat(panel): 停止按钮接上写接口"
+          label={t('Commit message')}
+          placeholder={t('e.g. feat(panel): wire the Stop button to the write API')}
         />
       </Dialog>
       <Dialog
         open={dlg === 'pr'}
         onClose={() => setDlg(null)}
-        title="建草稿 PR"
+        title={t('Create draft PR')}
         actions={
           <>
             {cancel}
             <Button variant="primary" onClick={() => act.mutate('pr')} disabled={busy}>
-              推送并建草稿 PR
+              {t('Push and create a draft PR')}
             </Button>
           </>
         }
       >
         <div className="hint" style={m3 ? undefined : { marginBottom: 12 }}>
-          先推送 {s.branch}，再用 gh 建草稿 PR 到 {base}
-          。不填的部分自动写：标题用任务标题，说明写任务、最近一次汇报和提交列表。看板不会合并它。
+          {t('First pushes')} {s.branch}
+          {t(', then creates a draft PR with gh into')} {base}
+          {t(
+            '. Empty fields are filled in: the title is the task title; the description has the task, the latest report and the commit list. The board never merges it.',
+          )}
         </div>
-        <TextField value={prTitle} onChange={setPrTitle} label="标题（可不填）" />
-        <TextArea value={prBody} onChange={setPrBody} label="说明（可不填）" rows={5} />
+        <TextField value={prTitle} onChange={setPrTitle} label={t('Title (optional)')} />
+        <TextArea
+          value={prBody}
+          onChange={setPrBody}
+          label={t('Description (optional)')}
+          rows={5}
+        />
       </Dialog>
       <Dialog
         open={dlg === 'target'}
         onClose={() => setDlg(null)}
-        title="改目标分支"
+        title={t('Change target branch')}
         actions={
           <>
             {cancel}
@@ -366,21 +398,28 @@ export function GitTab({ workspaceId: wid }: WorkspaceTabProps) {
               onClick={() => act.mutate('target')}
               disabled={busy || !target.trim()}
             >
-              保存
+              {t('Save')}
             </Button>
           </>
         }
       >
         <div className="hint" style={m3 ? undefined : { marginBottom: 12 }}>
-          改动、领先落后、rebase 和 PR 都以它为准。只记在这个工作区上。
+          {t('Changes, ahead / behind, rebase and PR all use it. Stored on this workspace only.')}
         </div>
-        <TextField value={target} onChange={setTarget} label="目标分支" placeholder="main" />
+        <TextField
+          value={target}
+          onChange={setTarget}
+          label={t('Target branch')}
+          placeholder="main"
+        />
       </Dialog>
       <CopyDialog
         open={!!copy}
         onClose={() => setCopy('')}
-        title="复制给 Claude"
-        hint="这不是 Agent Hub 派发的执行，看板不能替你发消息。复制下面的文字，粘贴到 Claude 里。"
+        title={t('Copy to Claude')}
+        hint={t(
+          'This was not dispatched by Agent Hub, so the board cannot send the message for you. Copy the text below and paste it into Claude.',
+        )}
         text={copy}
       />
     </div>

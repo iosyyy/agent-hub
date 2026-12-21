@@ -2,16 +2,42 @@
 
 import type { Board, Issue } from '@shared/types';
 
+import { t } from '@/i18n';
 import { ago, issueById, taskId } from '@/lib/board';
 import { type Activity, activityOf } from '@/lib/hierarchy';
 
-const KIND: Record<Activity['kind'], string> = { state: '状态', pr: 'PR', claim: 'agent', doc: '文档', event: '事件', created: '新建' };
+const KIND: Record<Activity['kind'], string> = {
+  get state() {
+    return t('Status');
+  },
+  pr: 'PR',
+  claim: 'agent',
+  get doc() {
+    return t('Doc');
+  },
+  get event() {
+    return t('Event');
+  },
+  get created() {
+    return t('Created');
+  },
+};
 
 /** Jira's Activity → History (design H1 extra 3): what the board already knows about these tasks, newest first. */
-export function ActivityList({ board, list, onOpen, limit = 20 }: { board: Board | undefined; list: Issue[]; onOpen?: (id: string) => void; limit?: number }) {
+export function ActivityList({
+  board,
+  list,
+  onOpen,
+  limit = 20,
+}: {
+  board: Board | undefined;
+  list: Issue[];
+  onOpen?: (id: string) => void;
+  limit?: number;
+}) {
   const items = activityOf(board, list, limit);
   const now = board?.now ?? 0;
-  if (!items.length) return <div className="h1none">还没有活动</div>;
+  if (!items.length) return <div className="h1none">{t('No activity yet')}</div>;
   return (
     <>
       {items.map((a, n) => {
@@ -28,14 +54,21 @@ export function ActivityList({ board, list, onOpen, limit = 20 }: { board: Board
                   e.preventDefault();
                   onOpen(i.id);
                 }}
-                title={`打开 ${taskId(i)}`}
+                title={t('Open {v0}', { v0: taskId(i) })}
               >
                 {a.text}
               </a>
             ) : (
               <span>{a.text}</span>
             )}
-            {a.count && a.count > 1 ? <span className="h1n" title={`连续 ${a.count} 次，时间是最近一次`}>× {a.count}</span> : null}
+            {a.count && a.count > 1 ? (
+              <span
+                className="h1n"
+                title={t('{count} times in a row; the time is the latest', { count: a.count })}
+              >
+                × {a.count}
+              </span>
+            ) : null}
           </div>
         );
       })}

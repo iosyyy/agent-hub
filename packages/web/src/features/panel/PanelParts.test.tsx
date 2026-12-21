@@ -28,36 +28,44 @@ const claim: Claim = {
   live: true,
 };
 
-describe.each(['board-v2', 'material3'] as const)('PanelRows state source and claims (%s)', (skin) => {
-  it('shows "hook 上报" instead of 状态为推断 and one 由 agent 自己声明 line per claim', () => {
-    const issue: Issue = { ...base, state_guessed: true, state_source: 'hook', claims: [claim] };
-    const { container } = render(
-      <Wrap skin={skin}>
-        <PanelRows board={b} issue={issue} />
-      </Wrap>,
-    );
-    expect(container.textContent).toContain('hook 上报');
-    expect(container.textContent).not.toContain('状态为推断');
-    expect(container.textContent).toContain('由 agent 自己声明');
-    expect(container.textContent).toContain('Codex「看板」 · 认领 HUB-1，归入需求「模仿 Jira 看板」（前端） · “在写测试” · 2 分钟前');
-  });
+describe.each(['board-v2', 'material3'] as const)(
+  'PanelRows state source and claims (%s)',
+  (skin) => {
+    it('shows "hook 上报" instead of 状态为推断 and one 由 agent 自己声明 line per claim', () => {
+      const issue: Issue = { ...base, state_guessed: true, state_source: 'hook', claims: [claim] };
+      const { container } = render(
+        <Wrap skin={skin}>
+          <PanelRows board={b} issue={issue} />
+        </Wrap>,
+      );
+      expect(container.textContent).toContain('hook 上报');
+      expect(container.textContent).not.toContain('状态为推断');
+      expect(container.textContent).toContain('由 agent 自己声明');
+      expect(container.textContent).toContain(
+        'Codex「看板」 · 认领 HUB-1，归入需求「模仿 Jira 看板」（前端） · “在写测试” · 2 分钟前',
+      );
+    });
 
-  it('keeps 状态为推断 and no 声明 row without hooks or claims', () => {
-    const issue: Issue = { ...base, state_guessed: true, state_source: 'inferred', claims: [] };
-    const { container } = render(
-      <Wrap skin={skin}>
-        <PanelRows board={b} issue={issue} />
-      </Wrap>,
-    );
-    expect(container.textContent).toContain('状态为推断');
-    expect(container.textContent).not.toContain('声明');
-  });
-});
+    it('keeps 状态为推断 and no 声明 row without hooks or claims', () => {
+      const issue: Issue = { ...base, state_guessed: true, state_source: 'inferred', claims: [] };
+      const { container } = render(
+        <Wrap skin={skin}>
+          <PanelRows board={b} issue={issue} />
+        </Wrap>,
+      );
+      expect(container.textContent).toContain('状态为推断');
+      expect(container.textContent).not.toContain('声明');
+    });
+  },
+);
 
 describe('claimText', () => {
   it('names a session that is no longer running', () => {
-    expect(claimText({ ...claim, agent: 'claude', title: '', issue_key: '', theme: null, text: '', live: false }, b.now)).toBe(
-      'Claude · 归入需求「模仿 Jira 看板」 · 2 分钟前 · 对话已不在跑',
-    );
+    expect(
+      claimText(
+        { ...claim, agent: 'claude', title: '', issue_key: '', theme: null, text: '', live: false },
+        b.now,
+      ),
+    ).toBe('Claude · 归入需求「模仿 Jira 看板」 · 2 分钟前 · 对话已不在跑');
   });
 });

@@ -28,6 +28,7 @@ export {
   useSkin,
   useSkinState,
 } from './lib/skin';
+export { UI_TEXT_EN, type UiText, UiTextProvider, useUiText } from './lib/text';
 export {
   applyTheme,
   readTheme,

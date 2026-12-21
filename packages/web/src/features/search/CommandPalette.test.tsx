@@ -10,7 +10,10 @@ const b = fixtureBoard();
 describe('⌘K helpers', () => {
   it('highlight wraps every match, case-insensitive', () => {
     const { container } = render(<p>{highlight('Merge the merge queue', 'MERGE')}</p>);
-    expect([...container.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['Merge', 'merge']);
+    expect([...container.querySelectorAll('mark')].map((m) => m.textContent)).toEqual([
+      'Merge',
+      'merge',
+    ]);
     expect(highlight('abc', '')).toBe('abc');
   });
   it('localSearch finds issues, requirements and PRs in the board', () => {
@@ -24,19 +27,39 @@ describe('⌘K helpers', () => {
 describe('⌘K match line', () => {
   it('shows the whole sub line when the match is in it, the snippet otherwise, nothing when the title has it', () => {
     const sub = 'acme-h5#3141 · MERGED · shop新需求prd';
-    expect(matchLine({ title: 'acme-h5#3141', sub, hit: '…RGED · shop新需求prd' }, 'shop')).toBe(sub);
-    expect(matchLine({ title: 'A task', sub: 'x · 进行中', hit: '…the shop word in the body…' }, 'shop')).toBe('…the shop word in the body…');
+    expect(matchLine({ title: 'acme-h5#3141', sub, hit: '…RGED · shop新需求prd' }, 'shop')).toBe(
+      sub,
+    );
+    expect(
+      matchLine({ title: 'A task', sub: 'x · 进行中', hit: '…the shop word in the body…' }, 'shop'),
+    ).toBe('…the shop word in the body…');
     expect(matchLine({ title: 'SHOP-033 fix', sub, hit: 'SHOP-033 fix' }, 'shop')).toBeNull();
   });
 });
 
 describe('danmaku queue', () => {
-  const ev = (id: number, ts: number, major = true) => ({ id, ts, kind: 'major', ref: '', text: `e${id}`, major, seen: false });
+  const ev = (id: number, ts: number, major = true) => ({
+    id,
+    ts,
+    kind: 'major',
+    ref: '',
+    text: `e${id}`,
+    major,
+    seen: false,
+  });
   it('first board: only major events of the last 30 minutes; later: every new major one', () => {
     const now = 10_000;
-    const first = nextQueue([ev(1, now - 60), ev(2, now - 3600), ev(3, now - 10, false)], null, now);
+    const first = nextQueue(
+      [ev(1, now - 60), ev(2, now - 3600), ev(3, now - 10, false)],
+      null,
+      now,
+    );
     expect(first.queue.map((e) => e.id)).toEqual([1]);
-    const next = nextQueue([ev(1, now - 60), ev(2, now - 3600), ev(4, now + 5), ev(5, now + 6, false)], first.seen, now + 10);
+    const next = nextQueue(
+      [ev(1, now - 60), ev(2, now - 3600), ev(4, now + 5), ev(5, now + 6, false)],
+      first.seen,
+      now + 10,
+    );
     expect(next.queue.map((e) => e.id)).toEqual([4]);
   });
 });

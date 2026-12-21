@@ -2,6 +2,8 @@
 // that reconnects with the last event id. Framework-free so it can be tested without a browser.
 import type { ChatMessage } from '@shared/types';
 
+import { t } from '@/i18n';
+
 export type ChatItem =
   | { kind: 'user'; text: string; images?: string[] }
   | { kind: 'assistant'; text: string; streaming?: boolean }
@@ -35,7 +37,7 @@ const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : nul
 
 /** "Bash · rg -n …" (the transcript's tool text) -> name and input. */
 function splitTool(m: ChatMessage): { name: string; input: string } {
-  const name = m.name || s(m.text).split(' · ')[0] || '工具';
+  const name = m.name || s(m.text).split(' · ')[0] || t('Tool');
   const text = s(m.text);
   const input =
     m.input_summary ?? (text.startsWith(`${name} · `) ? text.slice(name.length + 3) : text);
@@ -123,7 +125,12 @@ function apply(v: ChatView, ev: StreamEvent): ChatView {
   }
   if (ev.event === 'tool') {
     endStreaming(items);
-    items.push({ kind: 'tool', id: s(d.id), name: s(d.name) || '工具', input: s(d.input_summary) });
+    items.push({
+      kind: 'tool',
+      id: s(d.id),
+      name: s(d.name) || t('Tool'),
+      input: s(d.input_summary),
+    });
     return v;
   }
   if (ev.event === 'tool_result') {
@@ -159,7 +166,7 @@ function apply(v: ChatView, ev: StreamEvent): ChatView {
   }
   if (ev.event === 'error') {
     endStreaming(items);
-    items.push({ kind: 'error', text: s(d.message ?? d.error) || '出错了' });
+    items.push({ kind: 'error', text: s(d.message ?? d.error) || t('Something went wrong') });
     return v;
   }
   return v;
@@ -209,7 +216,7 @@ export type StreamOptions = {
   /** Batches events per animation frame (deltas arrive a few characters at a time). */
   schedule?: (fn: () => void) => void;
   backoffMs?: (attempt: number) => number;
-  timers?: { set: (fn: () => void, ms: number) => unknown; clear: (t: unknown) => void };
+  timers?: { set: (fn: () => void, ms: number) => unknown; clear: (tv: unknown) => void };
   /** false: the history was read and the chat is not running, so skip the server's replay of the last turn. */
   replay?: boolean;
 };
@@ -248,7 +255,7 @@ export class ChatStream {
     return (
       this.o.timers ?? {
         set: (fn: () => void, ms: number) => setTimeout(fn, ms),
-        clear: (t: unknown) => clearTimeout(t as number),
+        clear: (tv: unknown) => clearTimeout(tv as number),
       }
     );
   }

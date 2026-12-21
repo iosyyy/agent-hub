@@ -7,13 +7,21 @@ import { Fab, useSkin } from '@agent-hub/ui';
 import { Picker } from '@agent-hub/ui/components/Picker';
 import type { BoardEvent } from '@shared/types';
 import { usePathname, useRouter } from 'next/navigation';
-import { type ReactNode, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 import { DispatchDialog, DocDialog, ProjectDialog } from '@/features/issues/dialogs';
 import { HelpOverlay } from '@/features/keyboard/HelpOverlay';
 import { focusables, useShortcuts } from '@/features/keyboard/useShortcuts';
 import { CommandPalette } from '@/features/search/CommandPalette';
 import { foldChurn } from '@/features/timeline/Timeline';
+import { t } from '@/i18n';
 import { eventsSeen, patchIssue } from '@/lib/api';
 import { issueById, shiftColumn, withColumn } from '@/lib/board';
 import { inAppHref } from '@/lib/client-links';
@@ -25,7 +33,13 @@ import { carryQuery, useUrlState } from '@/lib/url-state';
 
 import { Bell } from './Bell';
 import { NewTaskDialog } from './NewTaskDialog';
-import { type DocTarget, type NewPrefill, type PickRequest, type Shell, ShellContext } from './shell-context';
+import {
+  type DocTarget,
+  type NewPrefill,
+  type PickRequest,
+  type Shell,
+  ShellContext,
+} from './shell-context';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 
@@ -59,9 +73,16 @@ const subscribeRead = (fn: () => void) => {
 const EMPTY = new Set<number>();
 
 /** Any modal dialog on screen, whichever component opened it (board-v2 `.dlg`, material3 md-dialog). */
-export const anyDialogOpen = () => !!document.querySelector('[role="dialog"][aria-modal="true"], md-dialog[open]');
+export const anyDialogOpen = () =>
+  !!document.querySelector('[role="dialog"][aria-modal="true"], md-dialog[open]');
 
-const GO: Partial<Record<KeyAction, string>> = { 'go-board': '/', 'go-list': '/list', 'go-prs': '/prs', 'go-timeline': '/timeline', 'go-inbox': '/inbox' };
+const GO: Partial<Record<KeyAction, string>> = {
+  'go-board': '/',
+  'go-list': '/list',
+  'go-prs': '/prs',
+  'go-timeline': '/timeline',
+  'go-inbox': '/inbox',
+};
 
 /** The page frame: top bar, navigation, main slot; every dialog, picker and overlay; keyboard shortcuts. */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -74,7 +95,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [bellOpen, setBellOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   const [prefill, setPrefill] = useState<NewPrefill>({});
-  const [project, setProject] = useState<{ then?: (id: string) => void; prefill?: string } | null>(null);
+  const [project, setProject] = useState<{ then?: (id: string) => void; prefill?: string } | null>(
+    null,
+  );
   const [dispatchFor, setDispatchFor] = useState('');
   const [docFor, setDocFor] = useState<DocTarget | null>(null);
   const [palette, setPalette] = useState(false);
@@ -122,9 +145,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     [fixture],
   );
   // one per bell row: back-to-back turns of one task count once, as the bell folds them
-  const unread = foldChurn((board?.events ?? []).slice().sort((a, b) => b.ts - a.ts || b.id - a.id)).filter(
-    ({ e, folded }) => isUnread(e) || folded.some(isUnread),
-  ).length;
+  const unread = foldChurn(
+    (board?.events ?? []).slice().sort((a, b) => b.ts - a.ts || b.id - a.id),
+  ).filter(({ e, folded }) => isUnread(e) || folded.some(isUnread)).length;
 
   const [newKey, setNewKey] = useState(0);
   const openNew = useCallback((p?: NewPrefill) => {
@@ -140,7 +163,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       openPalette: () => setPalette(true),
       openHelp: () => setHelp(true),
       openDispatch: (id) => setDispatchFor(id),
-      openDoc: (t) => setDocFor(t),
+      openDoc: (tv) => setDocFor(tv),
       pick: (r) => setPicker(r),
       fixture,
     }),
@@ -154,8 +177,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (!i) return;
     const to = shiftColumn(i.column, dir);
     if (!to) return;
-    void act(() => patchIssue(i.id, { column: to }), { optimistic: (b) => withColumn(b, i.id, to) }).then(() =>
-      requestAnimationFrame(() => document.querySelector<HTMLElement>(`#main [data-issue="${CSS.escape(i.id)}"]`)?.focus()),
+    void act(() => patchIssue(i.id, { column: to }), {
+      optimistic: (b) => withColumn(b, i.id, to),
+    }).then(() =>
+      requestAnimationFrame(() =>
+        document.querySelector<HTMLElement>(`#main [data-issue="${CSS.escape(i.id)}"]`)?.focus(),
+      ),
     );
   };
 
@@ -199,7 +226,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         case 'next':
         case 'prev': {
           const items = focusables();
-          const cur = items.find((x) => x === document.activeElement) ?? items.find((x) => x.dataset.issue === selected) ?? null;
+          const cur =
+            items.find((x) => x === document.activeElement) ??
+            items.find((x) => x.dataset.issue === selected) ??
+            null;
           const next = stepFocus(items, cur, a === 'next' ? 1 : -1);
           if (next) {
             e.preventDefault();
@@ -223,20 +253,70 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <ShellContext.Provider value={shell}>
-      <TopBar unread={unread} bellOpen={bellOpen} onBell={() => setBellOpen((o) => !o)} onNew={() => openNew()} onSearch={() => setPalette(true)} />
+      <TopBar
+        unread={unread}
+        bellOpen={bellOpen}
+        onBell={() => setBellOpen((o) => !o)}
+        onNew={() => openNew()}
+        onSearch={() => setPalette(true)}
+      />
       <Sidebar board={board} onNew={() => openNew()} onNewProject={() => setProject({})} />
       <main className="main" id="main">
         {children}
       </main>
-      {skin === 'material3' ? <Fab label="新建任务" onClick={() => openNew()} className="fab-float" /> : null}
-      <Bell board={board} open={bellOpen} isUnread={isUnread} onRead={markRead} onClose={() => setBellOpen(false)} />
-      {newOpen ? <NewTaskDialog key={newKey} open onClose={() => setNewOpen(false)} board={board} fixture={fixture} prefill={prefill} /> : null}
-      {project ? <ProjectDialog open onClose={() => setProject(null)} fixture={fixture} then={project.then} prefill={project.prefill} /> : null}
-      {dispatchFor ? <DispatchDialog key={dispatchFor} open onClose={() => setDispatchFor('')} board={board} issueId={dispatchFor} fixture={fixture} /> : null}
-      {docFor ? <DocDialog open onClose={() => setDocFor(null)} board={board} target={docFor} fixture={fixture} /> : null}
+      {skin === 'material3' ? (
+        <Fab label={t('New task')} onClick={() => openNew()} className="fab-float" />
+      ) : null}
+      <Bell
+        board={board}
+        open={bellOpen}
+        isUnread={isUnread}
+        onRead={markRead}
+        onClose={() => setBellOpen(false)}
+      />
+      {newOpen ? (
+        <NewTaskDialog
+          key={newKey}
+          open
+          onClose={() => setNewOpen(false)}
+          board={board}
+          fixture={fixture}
+          prefill={prefill}
+        />
+      ) : null}
+      {project ? (
+        <ProjectDialog
+          open
+          onClose={() => setProject(null)}
+          fixture={fixture}
+          then={project.then}
+          prefill={project.prefill}
+        />
+      ) : null}
+      {dispatchFor ? (
+        <DispatchDialog
+          key={dispatchFor}
+          open
+          onClose={() => setDispatchFor('')}
+          board={board}
+          issueId={dispatchFor}
+          fixture={fixture}
+        />
+      ) : null}
+      {docFor ? (
+        <DocDialog
+          open
+          onClose={() => setDocFor(null)}
+          board={board}
+          target={docFor}
+          fixture={fixture}
+        />
+      ) : null}
       {palette ? <CommandPalette open onClose={() => setPalette(false)} board={board} /> : null}
       {help ? <HelpOverlay open onClose={() => setHelp(false)} /> : null}
-      {picker ? <Picker key={picker.title} {...picker} open anchor={picker.anchor} onClose={closePicker} /> : null}
+      {picker ? (
+        <Picker key={picker.title} {...picker} open anchor={picker.anchor} onClose={closePicker} />
+      ) : null}
     </ShellContext.Provider>
   );
 }

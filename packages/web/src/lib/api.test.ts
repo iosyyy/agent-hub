@@ -1,13 +1,29 @@
 import { ApiError, createIssue, fetchBoard, normalizeBoard } from './api';
 
 const json = (body: unknown, init: ResponseInit = {}) =>
-  new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) }, ...init });
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+    ...init,
+  });
 
 describe('fetchBoard', () => {
   it('returns the board and its ETag, sending If-None-Match', async () => {
-    const f = vi.fn(async () => json({ now: 1, issues: [{ id: 'i', workspaces: [{ id: 'w' }] }] }, { headers: { ETag: '"a1"' } }));
-    const r = await fetchBoard({ etag: '"a0"', firstLoad: false, fetchImpl: f as unknown as typeof fetch });
-    expect(f).toHaveBeenCalledWith('/api/v2/board', expect.objectContaining({ headers: { 'If-None-Match': '"a0"' } }));
+    const f = vi.fn(async () =>
+      json(
+        { now: 1, issues: [{ id: 'i', workspaces: [{ id: 'w' }] }] },
+        { headers: { ETag: '"a1"' } },
+      ),
+    );
+    const r = await fetchBoard({
+      etag: '"a0"',
+      firstLoad: false,
+      fetchImpl: f as unknown as typeof fetch,
+    });
+    expect(f).toHaveBeenCalledWith(
+      '/api/v2/board',
+      expect.objectContaining({ headers: { 'If-None-Match': '"a0"' } }),
+    );
     expect(r.kind).toBe('board');
     if (r.kind === 'board') {
       expect(r.etag).toBe('"a1"');
@@ -19,7 +35,10 @@ describe('fetchBoard', () => {
 
   it('304 means not modified', async () => {
     const f = vi.fn(async () => new Response(null, { status: 304 }));
-    expect((await fetchBoard({ etag: '"a"', firstLoad: false, fetchImpl: f as unknown as typeof fetch })).kind).toBe('not-modified');
+    expect(
+      (await fetchBoard({ etag: '"a"', firstLoad: false, fetchImpl: f as unknown as typeof fetch }))
+        .kind,
+    ).toBe('not-modified');
   });
 
   it('falls back to the bundled sample data when nothing answers on the first load', async () => {
@@ -30,16 +49,23 @@ describe('fetchBoard', () => {
     expect(r.kind).toBe('fixture');
     if (r.kind === 'fixture') expect(r.board.issues.length).toBeGreaterThan(5);
     const missing = vi.fn(async () => new Response('no', { status: 404 }));
-    expect((await fetchBoard({ firstLoad: true, fetchImpl: missing as unknown as typeof fetch })).kind).toBe('fixture');
+    expect(
+      (await fetchBoard({ firstLoad: true, fetchImpl: missing as unknown as typeof fetch })).kind,
+    ).toBe('fixture');
   });
 
   it('later failures throw an ApiError with a Chinese sentence', async () => {
     const down = vi.fn(async () => {
       throw new TypeError('Failed to fetch');
     });
-    await expect(fetchBoard({ firstLoad: false, fetchImpl: down as unknown as typeof fetch })).rejects.toMatchObject({ status: 0, unreachable: true });
+    await expect(
+      fetchBoard({ firstLoad: false, fetchImpl: down as unknown as typeof fetch }),
+    ).rejects.toMatchObject({ status: 0, unreachable: true });
     const err = vi.fn(async () => json({ ok: false, error: '看板暂时读不出来' }, { status: 500 }));
-    const e = await fetchBoard({ firstLoad: false, fetchImpl: err as unknown as typeof fetch }).catch((x) => x);
+    const e = await fetchBoard({
+      firstLoad: false,
+      fetchImpl: err as unknown as typeof fetch,
+    }).catch((x) => x);
     expect(e).toBeInstanceOf(ApiError);
     expect(e.message).toBe('看板暂时读不出来');
     expect(e.status).toBe(500);
@@ -47,7 +73,9 @@ describe('fetchBoard', () => {
 
   it('a non-JSON body is reported, not crashed on', async () => {
     const bad = vi.fn(async () => new Response('<html>', { status: 200 }));
-    await expect(fetchBoard({ firstLoad: false, fetchImpl: bad as unknown as typeof fetch })).rejects.toThrow('看板数据格式不对');
+    await expect(
+      fetchBoard({ firstLoad: false, fetchImpl: bad as unknown as typeof fetch }),
+    ).rejects.toThrow('看板数据格式不对');
   });
 });
 
@@ -64,7 +92,9 @@ describe('writes', () => {
 
   it('surface the server error sentence', async () => {
     const f = vi.fn(async () => json({ ok: false, error: '标题不能为空' }, { status: 400 }));
-    await expect(createIssue({ title: '', then: 'todo' }, f as unknown as typeof fetch)).rejects.toMatchObject({ message: '标题不能为空', status: 400 });
+    await expect(
+      createIssue({ title: '', then: 'todo' }, f as unknown as typeof fetch),
+    ).rejects.toMatchObject({ message: '标题不能为空', status: 400 });
   });
 });
 
@@ -88,5 +118,15 @@ describe('board 304', () => {
 });
 
 function fixtureBoardForAge() {
-  return { issues: [], projects: [], prs: [], events: [], agents: [], health: [], inbox_suggestions: [], version: '', now: 0 } as unknown as import('@shared/types').Board;
+  return {
+    issues: [],
+    projects: [],
+    prs: [],
+    events: [],
+    agents: [],
+    health: [],
+    inbox_suggestions: [],
+    version: '',
+    now: 0,
+  } as unknown as import('@shared/types').Board;
 }

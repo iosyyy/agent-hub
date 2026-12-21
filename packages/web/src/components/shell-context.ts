@@ -4,7 +4,12 @@ import type { PickerProps } from '@agent-hub/ui/components/Picker';
 import type { Category } from '@shared/types';
 import { createContext, useContext } from 'react';
 
-export type NewPrefill = { title?: string; parent_id?: string; project_id?: string; category?: Category };
+export type NewPrefill = {
+  title?: string;
+  parent_id?: string;
+  project_id?: string;
+  category?: Category;
+};
 export type PickRequest = Omit<PickerProps, 'open' | 'onClose'> & { onClose?: () => void };
 export type DocTarget = { issue_id?: string; project_id?: string; title?: string };
 

@@ -4,6 +4,7 @@ import { useSkin } from '@agent-hub/ui';
 import type { Board, BoardEvent } from '@shared/types';
 import { useEffect, useRef } from 'react';
 
+import { t } from '@/i18n';
 import { keyOfRef } from '@/lib/board';
 
 import { useDanmakuOn } from './pref';
@@ -11,12 +12,24 @@ import { useDanmakuOn } from './pref';
 export const MIN_GAP_MS = 3000;
 export const FIRST_LOAD_WINDOW_S = 30 * 60;
 
-type Engine = { emit: (c: { text?: string; render?: () => HTMLElement }) => unknown; resize: () => unknown; destroy: () => unknown };
+type Engine = {
+  emit: (c: { text?: string; render?: () => HTMLElement }) => unknown;
+  resize: () => unknown;
+  destroy: () => unknown;
+};
 
 /** Which events fly: only `major` ones; on the first board, those of the last 30 minutes; later, every new one. */
-export function nextQueue(evs: BoardEvent[], seen: Set<number> | null, now: number): { queue: BoardEvent[]; seen: Set<number> } {
+export function nextQueue(
+  evs: BoardEvent[],
+  seen: Set<number> | null,
+  now: number,
+): { queue: BoardEvent[]; seen: Set<number> } {
   const major = evs.filter((e) => e.major).sort((a, b) => a.ts - b.ts);
-  if (!seen) return { queue: major.filter((e) => now - e.ts <= FIRST_LOAD_WINDOW_S), seen: new Set(major.map((e) => e.id)) };
+  if (!seen)
+    return {
+      queue: major.filter((e) => now - e.ts <= FIRST_LOAD_WINDOW_S),
+      seen: new Set(major.map((e) => e.id)),
+    };
   const fresh = major.filter((e) => !seen.has(e.id));
   return { queue: fresh, seen: new Set([...seen, ...fresh.map((e) => e.id)]) };
 }
@@ -82,7 +95,11 @@ export function Danmaku({ board }: { board: Board | undefined }) {
           if (Date.now() - last.current.at < MIN_GAP_MS) return;
           // One lane: wait until the previous capsule has fully entered, so two never overlap.
           const prev = last.current.el;
-          if (prev?.isConnected && prev.getBoundingClientRect().right > el.getBoundingClientRect().right - 40) return;
+          if (
+            prev?.isConnected &&
+            prev.getBoundingClientRect().right > el.getBoundingClientRect().right - 40
+          )
+            return;
           const e = queue.current.shift()!;
           last.current.at = Date.now();
           d.emit({
@@ -109,7 +126,7 @@ export function Danmaku({ board }: { board: Board | undefined }) {
 
   if (!on) return null;
   return (
-    <div className="dm" role="marquee" aria-label="重要进展弹幕">
+    <div className="dm" role="marquee" aria-label={t('Milestone banners')}>
       <div ref={stage} />
     </div>
   );

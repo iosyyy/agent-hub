@@ -21,15 +21,19 @@ function Harness({ todo, b = board }: { todo: boolean; b?: Board }) {
 }
 
 describe('RunFields', () => {
-  it.each([true, false])('offers every configured agent tier (todo=%s), none hidden to fit the grid', (todo) => {
-    render(
-      <Wrap>
-        <Harness todo={todo} />
-      </Wrap>,
-    );
-    expect(board.capabilities?.profiles.length).toBe(3);
-    for (const p of board.capabilities?.profiles ?? []) expect(screen.getByText(p.label)).toBeInTheDocument();
-  });
+  it.each([true, false])(
+    'offers every configured agent tier (todo=%s), none hidden to fit the grid',
+    (todo) => {
+      render(
+        <Wrap>
+          <Harness todo={todo} />
+        </Wrap>,
+      );
+      expect(board.capabilities?.profiles.length).toBe(3);
+      for (const p of board.capabilities?.profiles ?? [])
+        expect(screen.getByText(p.label)).toBeInTheDocument();
+    },
+  );
 
   it('a tier blocked by an account failure is not "free" and says why', () => {
     const caps = board.capabilities!;
@@ -39,7 +43,9 @@ describe('RunFields', () => {
       capabilities: {
         ...caps,
         profiles: caps.profiles.map((p) =>
-          p.name === 'opus' ? { ...p, running: 0, blocked: { reason: 'You hit your spend cap', at } } : p,
+          p.name === 'opus'
+            ? { ...p, running: 0, blocked: { reason: 'You hit your spend cap', at } }
+            : p,
         ),
       },
     } as Board;
@@ -64,12 +70,15 @@ describe('budget field', () => {
     expect(parseBudget('lots')).toBe('bad');
     expect(budgetPlaceholder(null)).toBe('不限');
     expect(budgetPlaceholder(4)).toBe('留空用默认 $4');
-    expect(BUDGET_LABEL).toBe('预算上限（美元，留空 = 不限）');
+    expect(BUDGET_LABEL()).toBe('预算上限（美元，留空 = 不限）');
   });
 
   it('dispatches without budget_usd when the field is empty', () => {
     function Probe() {
-      const run = useRunFields({ ...board.capabilities!, default_budget_usd: null }, { todo: false });
+      const run = useRunFields(
+        { ...board.capabilities!, default_budget_usd: null },
+        { todo: false },
+      );
       return (
         <>
           <RunFields run={run} board={board} />

@@ -45,14 +45,21 @@ describe('drag and drop reducer', () => {
 describe('pointer drag session', () => {
   // cells laid out 100 px wide from x = 0: todo, attention, running, review, done; lane by row (y < 100 = p_1, else p_2)
   const cols = ['todo', 'attention', 'running', 'review', 'done'] as const;
-  const hitAt = (x: number, y: number): Hit => (x < 0 || x >= 500 ? null : { col: cols[Math.floor(x / 100)]!, lane: y < 100 ? 'p_1' : 'p_2' });
+  const hitAt = (x: number, y: number): Hit =>
+    x < 0 || x >= 500 ? null : { col: cols[Math.floor(x / 100)]!, lane: y < 100 ? 'p_1' : 'p_2' };
   const setup = (lane: string | null = 'p_1') => {
     const log: string[] = [];
     const ends: Hit[] = [];
     const d = pointerDrag(
       { x: 50, y: 50, lane },
       {
-        hitAt: lane === null ? (x, y) => { const h = hitAt(x, y); return h && { ...h, lane: null }; } : hitAt,
+        hitAt:
+          lane === null
+            ? (x, y) => {
+                const h = hitAt(x, y);
+                return h && { ...h, lane: null };
+              }
+            : hitAt,
         onLift: () => log.push('lift'),
         onMove: (dx, dy) => log.push(`move ${dx},${dy}`),
         onHover: (h) => log.push(`hover ${h ? h.col : '-'}`),
@@ -78,7 +85,15 @@ describe('pointer drag session', () => {
     expect(d.phase).toBe('lifted');
     d.move(160, 60);
     d.move(361, 70);
-    expect(log).toEqual(['lift', 'move 4,0', 'hover todo', 'move 110,10', 'hover attention', 'move 311,20', 'hover review']);
+    expect(log).toEqual([
+      'lift',
+      'move 4,0',
+      'hover todo',
+      'move 110,10',
+      'hover attention',
+      'move 311,20',
+      'hover review',
+    ]);
     expect(d.up()).toBe(true);
     expect(ends).toEqual([{ col: 'review', lane: 'p_1' }]);
   });
@@ -125,7 +140,13 @@ describe('pointer drag session', () => {
     const ends: Hit[] = [];
     const d = pointerDrag(
       { x: 50, y: 50, lane: null },
-      { hitAt: (x) => ({ col: cols[Math.floor((x + shift) / 100)]!, lane: null }), onLift: () => {}, onMove: () => {}, onHover: () => {}, onEnd: (h) => ends.push(h) },
+      {
+        hitAt: (x) => ({ col: cols[Math.floor((x + shift) / 100)]!, lane: null }),
+        onLift: () => {},
+        onMove: () => {},
+        onHover: () => {},
+        onEnd: (h) => ends.push(h),
+      },
     );
     d.move(150, 50);
     expect(d.hit?.col).toBe('attention');

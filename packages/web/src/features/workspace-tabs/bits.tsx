@@ -2,6 +2,8 @@
 
 import { Button, Dialog, useSkin, useToast } from '@agent-hub/ui';
 
+import { t } from '@/i18n';
+
 import { STATE_LABEL, STATE_TONE, toneVar } from './workspace';
 
 /** `.st`: a coloured dot and the Chinese state name. */
@@ -49,16 +51,19 @@ export function CopyDialog({
       actions={
         <>
           <Button variant={m3 ? 'text' : 'secondary'} onClick={onClose}>
-            关闭
+            {t('Close')}
           </Button>
           <Button
             variant="primary"
             onClick={async () => {
               const ok = await copyText(text);
-              toast.show(ok ? '已复制' : '复制失败：请手动选中文字复制', ok ? 'ok' : 'error');
+              toast.show(
+                ok ? t('Copied') : t('Copy failed: select the text and copy it by hand'),
+                ok ? 'ok' : 'error',
+              );
             }}
           >
-            复制
+            {t('Copy')}
           </Button>
         </>
       }
@@ -70,7 +75,7 @@ export function CopyDialog({
         className="copybox"
         readOnly
         value={text}
-        aria-label="要复制的文字"
+        aria-label={t('Text to copy')}
         onFocus={(e) => e.currentTarget.select()}
       />
     </Dialog>

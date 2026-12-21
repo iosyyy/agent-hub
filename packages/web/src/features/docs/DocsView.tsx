@@ -2,6 +2,7 @@
 
 import { cx, Tabs, useSkin } from '@agent-hub/ui';
 
+import { t } from '@/i18n';
 import { issueById, projectById, projectName, spaceByKey } from '@/lib/board';
 import { locateDoc, reqName, typeStyle } from '@/lib/docs';
 import { useBoard, useDocsTree } from '@/lib/queries';
@@ -21,19 +22,51 @@ export function DocsView() {
   const s = useUrlState();
   const all = useDocsTree();
   // the project switcher (?space=): only that space's requirements and 未归类 (the blog has no space yet)
-  const docs = all.data && s.space ? { ...all.data, groups: all.data.groups.filter((g) => (g.space ?? '') === s.space), spaces: all.data.spaces?.filter((x) => x.key === s.space) } : all.data;
+  const docs =
+    all.data && s.space
+      ? {
+          ...all.data,
+          groups: all.data.groups.filter((g) => (g.space ?? '') === s.space),
+          spaces: all.data.spaces?.filter((x) => x.key === s.space),
+        }
+      : all.data;
   const chosen = spaceByKey(board, s.space);
   const blog = s.tab === 'blog';
   const loc = locateDoc(docs, s.doc);
   const space = loc ? docs?.spaces?.find((x) => x.key === (loc.group.space ?? '')) : undefined;
   const proj = projectById(board, loc?.doc.project_id);
-  const where = loc ? (loc.group.project_id ? (proj ? projectName(proj) : reqName(loc.group)) : space?.name || '未归类') : '';
-  const crumb = [chosen?.name ?? '', ...(blog ? ['文档', '博客'] : ['文档', where, loc ? typeStyle(docs?.types, loc.doc.type, loc.doc.type_label).label : ''])].filter(Boolean);
+  const where = loc
+    ? loc.group.project_id
+      ? proj
+        ? projectName(proj)
+        : reqName(loc.group)
+      : space?.name || t('Unsorted')
+    : '';
+  const crumb = [
+    chosen?.name ?? '',
+    ...(blog
+      ? [t('Docs'), t('Blog')]
+      : [
+          t('Docs'),
+          where,
+          loc ? typeStyle(docs?.types, loc.doc.type, loc.doc.type_label).label : '',
+        ]),
+  ].filter(Boolean);
   const sq = s.space ? `space=${encodeURIComponent(s.space)}` : '';
   const sel = issueById(board, s.issue);
   const tabs = [
-    { id: 'pages', label: '页面', href: sq ? `/docs?${sq}` : '/docs', icon: m3 ? undefined : <DocIcon kind="page" /> },
-    { id: 'blog', label: '博客', href: `/docs?tab=blog${sq ? `&${sq}` : ''}`, icon: m3 ? undefined : <DocIcon kind="blog" /> },
+    {
+      id: 'pages',
+      label: t('Pages'),
+      href: sq ? `/docs?${sq}` : '/docs',
+      icon: m3 ? undefined : <DocIcon kind="page" />,
+    },
+    {
+      id: 'blog',
+      label: t('Blog'),
+      href: `/docs?tab=blog${sq ? `&${sq}` : ''}`,
+      icon: m3 ? undefined : <DocIcon kind="blog" />,
+    },
   ];
   const open = (id: string) => s.setDocs({ doc: id, tab: '' });
   return (
@@ -41,9 +74,14 @@ export function DocsView() {
       <div className="head">
         <div className="crumb">{crumb.join(' / ')}</div>
         <div className="title">
-          <h1>文档</h1>
+          <h1>{t('Docs')}</h1>
         </div>
-        <Tabs label="文档视图" items={tabs} active={blog ? 'blog' : 'pages'} onChange={(id) => s.setDocs({ tab: id === 'blog' ? 'blog' : '' })} />
+        <Tabs
+          label={t('Docs view')}
+          items={tabs}
+          active={blog ? 'blog' : 'pages'}
+          onChange={(id) => s.setDocs({ tab: id === 'blog' ? 'blog' : '' })}
+        />
       </div>
       <div className="body">
         {blog ? (
@@ -75,8 +113,17 @@ export function DocsView() {
             ) : (
               <article className="dreader none">
                 <div className="dempty">
-                  <h3>从左边选一篇文档</h3>
-                  <p>{docs ? `共 ${docs.total} 篇：agent 写的 PRD、规格、会议纪要、评审、报告、设计稿和进度页，原地读取，不复制。` : 'agent 写的 PRD、规格、会议纪要、评审、报告、设计稿和进度页都在这里。'}</p>
+                  <h3>{t('Pick a doc on the left')}</h3>
+                  <p>
+                    {docs
+                      ? t(
+                          '{total} in all: PRDs, specs, meeting notes, reviews, reports, designs and progress pages written by agents, read in place, not copied.',
+                          { total: docs.total },
+                        )
+                      : t(
+                          'PRDs, specs, meeting notes, reviews, reports, designs and progress pages written by agents are all here.',
+                        )}
+                  </p>
                 </div>
               </article>
             )}

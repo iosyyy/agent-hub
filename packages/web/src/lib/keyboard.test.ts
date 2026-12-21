@@ -1,6 +1,10 @@
 import { CHORD_MS, isTypingTarget, KEY_IDLE, resolveKey, stepFocus } from './keyboard';
 
-const k = (key: string, extra: Partial<Parameters<typeof resolveKey>[1]> = {}) => ({ key, now: 1000, ...extra });
+const k = (key: string, extra: Partial<Parameters<typeof resolveKey>[1]> = {}) => ({
+  key,
+  now: 1000,
+  ...extra,
+});
 
 describe('resolveKey', () => {
   it('maps single keys', () => {

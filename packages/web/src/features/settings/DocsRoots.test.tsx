@@ -39,16 +39,24 @@ describe('设置 · 文档目录', () => {
     renderUi(<DocsRoots />);
     expect(await screen.findByText('已知的进度页目录')).toBeInTheDocument();
     expect(screen.getByText('~/gone').closest('.srow')).toHaveTextContent('目录不存在');
-    expect(screen.getByText('~/.claude/reports').closest('.srow')).toHaveTextContent('目录 · 默认 · 2 篇文档');
+    expect(screen.getByText('~/.claude/reports').closest('.srow')).toHaveTextContent(
+      '目录 · 默认 · 2 篇文档',
+    );
     const add = screen.getByRole('button', { name: '添加目录' });
     expect(add).toBeDisabled();
-    fireEvent.change(screen.getByRole('textbox', { name: '新文档目录' }), { target: { value: '~/notes' } });
+    fireEvent.change(screen.getByRole('textbox', { name: '新文档目录' }), {
+      target: { value: '~/notes' },
+    });
     fireEvent.click(add);
     expect(await screen.findByText('~/notes')).toBeInTheDocument();
     const post = api.calls.find((c) => c.method === 'POST')!;
     expect(post.body).toEqual({ path: '~/notes' });
     expect(post.headers['X-Agent-Hub']).toBe('1');
-    fireEvent.click(within(screen.getByText('~/gone').closest('.srow') as HTMLElement).getByRole('button', { name: '移除' }));
+    fireEvent.click(
+      within(screen.getByText('~/gone').closest('.srow') as HTMLElement).getByRole('button', {
+        name: '移除',
+      }),
+    );
     await vi.waitFor(() => expect(screen.queryByText('~/gone')).toBeNull());
     expect(api.calls.find((c) => c.method === 'DELETE')!.body).toEqual({ path: '~/gone' });
   });
@@ -61,7 +69,9 @@ describe('设置 · 文档目录', () => {
       },
     });
     renderUi(<DocsRoots />);
-    fireEvent.change(await screen.findByRole('textbox', { name: '新文档目录' }), { target: { value: 'notes' } });
+    fireEvent.change(await screen.findByRole('textbox', { name: '新文档目录' }), {
+      target: { value: 'notes' },
+    });
     fireEvent.click(screen.getByRole('button', { name: '添加目录' }));
     expect(await screen.findByText('目录要写绝对路径')).toBeInTheDocument();
   });

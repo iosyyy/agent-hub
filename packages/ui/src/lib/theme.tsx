@@ -4,7 +4,8 @@ import { createContext, type ReactNode,useCallback, useContext, useMemo, useSync
 
 export const THEMES = ['system', 'light', 'dark'] as const;
 export type Theme = (typeof THEMES)[number];
-export const THEME_LABEL: Record<Theme, string> = { system: '跟随系统', light: '浅色', dark: '深色' };
+/** English theme names (the app shows its own language through UiTextProvider's `theme`). */
+export const THEME_LABEL: Record<Theme, string> = { system: 'System', light: 'Light', dark: 'Dark' };
 
 import { THEME_KEY } from './boot';
 

@@ -6,7 +6,11 @@ import { IssueTitle, titleText } from '@/views/bits';
 
 import { NewTaskDialog } from './NewTaskDialog';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/', useSearchParams: () => new URLSearchParams() }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/',
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock('@agent-hub/ui/lib/material', () => ({ useMaterial: (on: boolean) => on }));
 
 describe('untitled tasks', () => {
@@ -25,7 +29,10 @@ describe('untitled tasks', () => {
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
         calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : null });
-        return new Response(JSON.stringify({ ok: true, issue_id: 'i_new', run: { state: 'running' } }), { status: 200 });
+        return new Response(
+          JSON.stringify({ ok: true, issue_id: 'i_new', run: { state: 'running' } }),
+          { status: 200 },
+        );
       }),
     );
     const board = fixtureBoard();

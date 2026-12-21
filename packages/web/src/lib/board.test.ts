@@ -1,10 +1,21 @@
 import { fixtureBoard } from './api';
-import { ciOf, EMPTY_FILTERS, filterIssues, isAutoMember, issueByRef, issueHasAgent, repoFacets, spaceCrumb, spaceMark, splitDone } from './board';
+import {
+  ciOf,
+  EMPTY_FILTERS,
+  filterIssues,
+  isAutoMember,
+  issueByRef,
+  issueHasAgent,
+  repoFacets,
+  spaceCrumb,
+  spaceMark,
+  splitDone,
+} from './board';
 
 const b = fixtureBoard();
 
 describe('board helpers', () => {
-  it('finds the task page\'s issue by id, by its task ID in any case, by ticket key or an older ID', () => {
+  it("finds the task page's issue by id, by its task ID in any case, by ticket key or an older ID", () => {
     const x = structuredClone(b);
     const i = x.issues.find((v) => v.id === 'i_hub12')!;
     Object.assign(i, { space: 'HUB', seq: 1, space_aliases: ['SHOP-9'] });
@@ -19,9 +30,17 @@ describe('board helpers', () => {
   it('filters by repo, 只看等我的, archived and text', () => {
     const all = filterIssues(b, b.issues, EMPTY_FILTERS);
     expect(all.every((i) => !i.archived)).toBe(true);
-    expect(filterIssues(b, b.issues, { ...EMPTY_FILTERS, repo: 'h5' }).every((i) => i.repo === 'h5')).toBe(true);
-    expect(filterIssues(b, b.issues, { ...EMPTY_FILTERS, mine: true }).every((i) => i.column === 'attention' || i.ci_red)).toBe(true);
-    expect(filterIssues(b, b.issues, { ...EMPTY_FILTERS, q: 'merge queue' }).map((i) => i.id)).toContain('i_local_0f0f0f0f');
+    expect(
+      filterIssues(b, b.issues, { ...EMPTY_FILTERS, repo: 'h5' }).every((i) => i.repo === 'h5'),
+    ).toBe(true);
+    expect(
+      filterIssues(b, b.issues, { ...EMPTY_FILTERS, mine: true }).every(
+        (i) => i.column === 'attention' || i.ci_red,
+      ),
+    ).toBe(true);
+    expect(
+      filterIssues(b, b.issues, { ...EMPTY_FILTERS, q: 'merge queue' }).map((i) => i.id),
+    ).toContain('i_local_0f0f0f0f');
   });
 
   it('shows 已完成 from the last 24 hours of the server clock unless asked', () => {
@@ -43,7 +62,13 @@ describe('board helpers', () => {
   });
 
   it('an issue grouped by its own ticket is not "auto"', () => {
-    const own = b.issues.find((i) => i.membership.source === 'ticket' && !i.membership.locked && i.key && b.projects.find((p) => p.id === i.project_id)?.key === i.key);
+    const own = b.issues.find(
+      (i) =>
+        i.membership.source === 'ticket' &&
+        !i.membership.locked &&
+        i.key &&
+        b.projects.find((p) => p.id === i.project_id)?.key === i.key,
+    );
     expect(own).toBeDefined();
     expect(isAutoMember(b, own!)).toBe(false);
     const byRule = b.issues.find((i) => i.id === 'i_acme1532');
@@ -58,7 +83,10 @@ describe('board helpers', () => {
     expect(codex).toContain('i_codex_ckb');
     expect(codex).toContain('i_hub12'); // also has a Codex conversation
     expect(codex).not.toContain('i_local_0f0f0f0f'); // Sonnet only
-    const hub = { ...b.issues[0]!, workspaces: [{ ...b.issues[0]!.workspaces[0]!, model: '', run: { profile: 'sonnet' } }] } as never;
+    const hub = {
+      ...b.issues[0]!,
+      workspaces: [{ ...b.issues[0]!.workspaces[0]!, model: '', run: { profile: 'sonnet' } }],
+    } as never;
     expect(issueHasAgent(hub, 'sonnet')).toBe(true);
   });
 });
@@ -66,8 +94,11 @@ describe('board helpers', () => {
 describe('projectName', () => {
   it('puts the key before the title once, not twice', async () => {
     const { projectName } = await import('./board');
-    const p = (key: string, title: string) => ({ id: 'p', key, title }) as Parameters<typeof projectName>[0];
-    expect(projectName(p('LT-07', 'LT-07 系统撤掉的退款单仍是 PENDING'))).toBe('LT-07 系统撤掉的退款单仍是 PENDING');
+    const p = (key: string, title: string) =>
+      ({ id: 'p', key, title }) as Parameters<typeof projectName>[0];
+    expect(projectName(p('LT-07', 'LT-07 系统撤掉的退款单仍是 PENDING'))).toBe(
+      'LT-07 系统撤掉的退款单仍是 PENDING',
+    );
     expect(projectName(p('SHOP-033', 'shop-033：EUR 价格变 USD'))).toBe('shop-033：EUR 价格变 USD');
     expect(projectName(p('ACME-1949', 'V3 上线'))).toBe('ACME-1949 V3 上线');
     expect(projectName(undefined)).toBe('未归类');
@@ -76,10 +107,24 @@ describe('projectName', () => {
 
 describe('spaces (project switcher)', () => {
   const b = fixtureBoard();
-  const withSpaces = { ...b, spaces: [{ key: 'HUB', name: 'Agent Hub', color: '#6cc3e0', issue_count: 1, waiting: 0, running: 0 }], issues: b.issues.map((i, n) => ({ ...i, space: n === 0 ? 'HUB' : 'SHOP' })) };
+  const withSpaces = {
+    ...b,
+    spaces: [
+      { key: 'HUB', name: 'Agent Hub', color: '#6cc3e0', issue_count: 1, waiting: 0, running: 0 },
+    ],
+    issues: b.issues.map((i, n) => ({ ...i, space: n === 0 ? 'HUB' : 'SHOP' })),
+  };
   it('filters by space; empty = every space', () => {
-    expect(filterIssues(withSpaces, withSpaces.issues, { ...EMPTY_FILTERS, space: 'HUB', archived: true }).map((i) => i.id)).toEqual([withSpaces.issues[0]!.id]);
-    expect(filterIssues(withSpaces, withSpaces.issues, { ...EMPTY_FILTERS, archived: true })).toHaveLength(withSpaces.issues.length);
+    expect(
+      filterIssues(withSpaces, withSpaces.issues, {
+        ...EMPTY_FILTERS,
+        space: 'HUB',
+        archived: true,
+      }).map((i) => i.id),
+    ).toEqual([withSpaces.issues[0]!.id]);
+    expect(
+      filterIssues(withSpaces, withSpaces.issues, { ...EMPTY_FILTERS, archived: true }),
+    ).toHaveLength(withSpaces.issues.length);
   });
   it('marks and crumbs', () => {
     expect(spaceMark({ key: 'SHOP', name: 'Shop' })).toBe('SH');
@@ -93,7 +138,8 @@ describe('spaces (project switcher)', () => {
 describe('unnamed requirements', () => {
   it('show 未命名需求 until named (with the ticket key when there is one)', async () => {
     const { projectName, projectUnnamed } = await import('./board');
-    const p = (title: string, key = '') => ({ id: 'p_1', key, title }) as Parameters<typeof projectName>[0];
+    const p = (title: string, key = '') =>
+      ({ id: 'p_1', key, title }) as Parameters<typeof projectName>[0];
     expect(projectName(p(''))).toBe('未命名需求');
     expect(projectUnnamed(p('  '))).toBe(true);
     expect(projectName(p('', 'ACME-7'))).toBe('ACME-7 未命名需求');

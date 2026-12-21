@@ -1,6 +1,8 @@
 // Pure helpers for the worktrees page (docs/api-v3.md § I).
 import type { Board } from '@shared/types';
 
+import { t } from '@/i18n';
+
 import type { CleanupReply, WorktreeRow } from '../workspace-tabs/types';
 import { sizeText } from '../workspace-tabs/workspace';
 
@@ -14,7 +16,7 @@ export function widOf(board: Board | undefined, w: WorktreeRow): string {
 }
 
 export function summary(rows: WorktreeRow[]): { count: number; size: string; orphans: number } {
-  const kb = rows.reduce((t, w) => t + (w.size_kb ?? 0), 0);
+  const kb = rows.reduce((tv, w) => tv + (w.size_kb ?? 0), 0);
   return { count: rows.length, size: sizeText(kb), orphans: rows.filter((w) => w.orphaned).length };
 }
 
@@ -29,13 +31,44 @@ export function shortPath(w: WorktreeRow): string {
 /** The sentence after a real clean-up: what went, what stayed and why. */
 export function cleanupResult(r: CleanupReply): string {
   const kept = r.kept.length
-    ? `；保留 ${r.kept.length} 个（${r.kept.map((k) => k.note || '有没提交的改动').join('、')}）`
+    ? t('; kept {n} ({v1})', {
+        n: r.kept.length,
+        v1: r.kept.map((k) => k.note || t('has uncommitted changes')).join(t(' / ')),
+      })
     : '';
-  return `删掉了 ${r.removed.length} 个孤儿 worktree${kept}。分支都保留。`;
+  return t('Deleted {n} orphan worktrees{kept}. Branches are all kept.', {
+    n: r.removed.length,
+    kept,
+  });
 }
 
 export const OPEN_APPS = [
-  { app: 'editor', label: '编辑器', icon: 'code', title: '编辑器打开' },
-  { app: 'terminal', label: '终端', icon: 'terminal', title: '终端打开' },
-  { app: 'finder', label: 'Finder', icon: 'folder_open', title: 'Finder 打开' },
+  {
+    app: 'editor',
+    get label() {
+      return t('Editor');
+    },
+    icon: 'code',
+    get title() {
+      return t('Open in editor');
+    },
+  },
+  {
+    app: 'terminal',
+    get label() {
+      return t('Terminal');
+    },
+    icon: 'terminal',
+    get title() {
+      return t('Open in terminal');
+    },
+  },
+  {
+    app: 'finder',
+    label: 'Finder',
+    icon: 'folder_open',
+    get title() {
+      return t('Open in Finder');
+    },
+  },
 ] as const;
