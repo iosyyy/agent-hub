@@ -199,7 +199,7 @@ class ContentPort(unittest.TestCase):
     def test_serves_with_csp(self):
         st, h, body = self.get(f"/d/{self.a['id']}/")
         self.assertEqual(st, 200)
-        self.assertIn('Alpha'.encode(), body)
+        self.assertIn(b'Alpha', body)
         self.assertEqual(h['content-security-policy'], D.CSP)
         st, h, _ = self.get(f"/d/{self.a['id']}/index.html")
         self.assertEqual((st, h['content-security-policy']), (200, D.CSP))

@@ -334,7 +334,7 @@ class HttpWrites(unittest.TestCase):
         # the page, on the content port only, sandboxed
         st, body, h = self.req('GET', f'/d/{did}/', port=self.content)
         self.assertEqual(st, 200)
-        self.assertIn('<li>one</li>'.encode(), body)
+        self.assertIn(b'<li>one</li>', body)
         self.assertEqual(h['content-security-policy'],
                          'sandbox allow-scripts; frame-ancestors http://127.0.0.1:* http://localhost:*')
         self.assertEqual(h['x-content-type-options'], 'nosniff')
@@ -361,7 +361,7 @@ class HttpWrites(unittest.TestCase):
         st, j = self.post('/api/v2/docs', {'title': 'Design doc', 'kind': 'design', 'path': f})
         self.assertEqual(st, 200)
         st, body, h = self.req('GET', f"/d/{j['doc_id']}/", port=self.content)
-        self.assertIn('Design'.encode(), body)
+        self.assertIn(b'Design', body)
         self.assertIn('sandbox', h['content-security-policy'])
         for bad in ({'title': 't', 'kind': 'design'},                               # neither path nor content
                     {'title': 't', 'kind': 'design', 'path': f, 'content': 'x'},    # both

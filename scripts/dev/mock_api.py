@@ -1244,7 +1244,7 @@ def make_app(mock, port, static_dir=None, extra_origins=()):
             if not static_dir:
                 return self.send(
                     404,
-                    'No such address (the mock API serves only /api/v2/*; add --static to serve the front end)'.encode(),
+                    b'No such address (the mock API serves only /api/v2/*; add --static to serve the front end)',
                     'text/plain; charset=utf-8',
                 )
             f = static_file(static_dir, u.path)

@@ -188,7 +188,7 @@ class ContentPort(unittest.TestCase):
         for d in (self.soft, self.hard):
             st, h, body = self.get(f"/d/{d['id']}/")
             self.assertEqual(st, 200, d)
-            self.assertIn('original file'.encode(), body)
+            self.assertIn(b'original file', body)
             self.assertEqual(h['content-security-policy'], D.CSP)
         self.assertEqual(self.get(f"/d/{self.img['id']}/img.png")[0], 200)
         self.assertEqual(self.get(f"/d/{self.img['id']}/")[0], 200)

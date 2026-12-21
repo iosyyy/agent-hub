@@ -19,7 +19,6 @@ import threading
 import time
 import urllib.parse
 
-
 UNHANDLED = object()
 TOKEN = None  # set by mock_api.py to its own TOKEN so both mocks accept the one token stamped into pages
 NEVER_MERGE = 'By your rules, PRs are not merged'
