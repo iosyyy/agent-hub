@@ -7,6 +7,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Google Antigravity (Gemini) support: its conversations (`~/.gemini/antigravity/conversation_summaries.db`, read
+  only) are workspaces on the board with task keys, spaces and spawn trees; the Chat tab follows their transcript
+  read-only. `hub hook antigravity <event>` reads Antigravity's own payload and answers in its format;
+  `hub agents install --antigravity` writes an `agent-hub` plugin (hooks + MCP), and `--replace-migrated` removes the
+  migrated `claude-agent-hub` hook group that reported Antigravity as Claude. `hub hook gemini` and
+  `hub agents install --gemini` do the same for the Gemini CLI. Gemini logo on cards, chat and the new Gemini filter chip.
+
 - GitHub project setup: `CI` workflow (Python 3.11–3.13 on Linux and macOS, ruff, generated types, web typecheck /
   lint / unit tests, build artifact, Playwright e2e, one `CI OK` gate), CodeQL for Python and JavaScript/TypeScript,
   a tag-driven `Release` workflow (source and web tarballs, notes from this file, dry run by hand), Dependabot for npm
@@ -85,6 +92,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Settings › Executors › Try it: escape codes are removed from a CLI's output, Gemini CLI's "not running in a
+  trusted directory" becomes one line naming the folder to trust (the check never bypasses it), the raw output sits
+  behind Details, and the check runs in one fixed folder (`<data>/executor-check`) so trusting it once is enough.
 - Material 3: the view tabs (and other parts bound after hydration) did not react to clicks.
 - A dashboard chat turn in flight no longer lets the idle exit stop the hub.
 - Request threads close every module's database connection, not only the write store's.

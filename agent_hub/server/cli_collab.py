@@ -11,7 +11,8 @@ running hub sees the change at its next board request.
                                            user's own choices, a typed title included, are kept)
   hub release --session ID                 (also `hub unclaim`) drop this session's claim
   hub claims                               list every claim
-  hub agents install [--claude] [--codex] [--dry-run] | uninstall [--claude] [--codex] [--dry-run] | check
+  hub agents install [--claude] [--codex] [--antigravity [--replace-migrated]] [--gemini] [--dry-run]
+  hub agents uninstall [--claude] [--codex] [--antigravity] [--gemini] [--dry-run] | check
 
 --session defaults to the conversation running the command: CLAUDE_CODE_HOST_SESSION_ID (Claude Desktop, local_…),
 else CLAUDE_CODE_SESSION_ID (Claude Code), else CODEX_THREAD_ID (Codex).
