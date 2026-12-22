@@ -234,6 +234,109 @@ def mock_antigravity(b):
     b['health'].append({'source': 'antigravity', 'ok': True, 'count': 3, 'note': 'Antigravity: 3 conversations'})
 
 
+# Unsorted (design R2): several AI suggestions that share a destination, one "new requirement", the folded one-off
+# Codex runs with their ready "archive", a task with no suggestion, a task the hub filed itself (Undo), a requirement
+# still named after a conversation's first sentence ("Rename with AI"), and a mix of bell events. All fictional.
+ONEOFF_ID = 'i_codex_oneoff'
+INBOX_TASKS = [
+    # id, seq, title, source, model, repo, hours ago, suggestion (action, target, confidence, reason) or None
+    ('i_in_check', 41, 'Add an Antigravity setup check to the board', 'codex', 'Codex gpt-test', 'agent-hub', 26,
+     ('project', 'p_agent-hub', 'high', 'same repo and the hub/ branch prefix')),
+    ('i_in_ci', 42, 'Repair the macOS job in CI', 'desktop', 'Opus 5.5', 'agent-hub', 3,
+     ('project', 'p_agent-hub', 'high', 'edits the hub workflow files')),
+    ('i_in_gif', 43, 'Add a screen recording to the README', 'codex', 'Codex gpt-test', 'agent-hub', 25,
+     ('project', 'p_agent-hub', 'high', 'same repo, docs for the hub')),
+    ('i_in_de', None, 'Translate the checkout to German', 'antigravity', 'gemini-test-pro', '', 22,
+     ('new', 'German checkout', '', 'no requirement covers translations')),
+    ('i_in_notes', None, 'Compare two date libraries for the report page', 'desktop', 'Sonnet 5.5', '', 30, None),
+]
+INBOX_FILED = 'i_in_filed'
+RENAME_PROJECT = 'p_in_first'
+RENAME_ANSWERS = {RENAME_PROJECT: 'Faster report charts'}
+
+
+def mock_inbox(b):
+    now = time.time()
+    tmpl = next(i for i in b['issues'] if i['id'] == 'i_codex_cli')
+    base = {k: copy.deepcopy(v) for k, v in tmpl.items() if k not in ('workspaces', 'docs', 'runs')}
+
+    def ws(wid, source, model, title, last_at, state='done'):
+        w = copy.deepcopy(tmpl['workspaces'][0])
+        w.update(id=wid, source=source, native_id=wid[2:] + '-0000-4000-8000-000000000000', model=model, title=title,
+                 state=state, live=False, branch='', worktree='', open_url='', progress=None, prs=[], report='',
+                 last_at=last_at)
+        if source == 'antigravity':
+            w['vendor'] = 'gemini'
+        return w
+
+    def task(iid, title, repo, last_at, wss, **kw):
+        return with_v3({**base, 'id': iid, 'key': '', 'title': title, 'type': 'task', 'project_id': None,
+                        'repo': repo, 'column': 'done', 'column_source': 'derived', 'needs': None, 'ci_red': False,
+                        'last_step': '', 'context': None, 'workspaces': wss, 'docs': [], 'runs': [],
+                        'archived': False, 'last_at': last_at, 'tags': [], 'relations': [], 'children': [],
+                        'parent_id': None, 'priority': None, 'approvals': [], 'run_requests': [], 'claims': [],
+                        'membership': {'source': 'inbox', 'evidence': 'no ticket, spawn link or shared branch / PR',
+                                       'locked': False}, **kw})
+
+    for iid, seq, title, source, model, repo, hours, sg in INBOX_TASKS:
+        at = now - hours * 3600
+        extra = {'space': 'HUB', 'seq': seq} if seq else {}
+        b['issues'].append(task(iid, title, repo, at, [ws('w_' + iid[2:], source, model, title, at)], **extra))
+        if sg:
+            action, target, confidence, reason = sg
+            b['inbox_suggestions'].append({
+                'issue_id': iid, 'project_id': target if action == 'project' else '', 'evidence': 'AI: ' + reason,
+                'source': 'ai', 'action': action, **({'new_title': target} if action == 'new' else {}),
+                **({'confidence': confidence} if confidence else {})})
+    # the folded one-off Codex runs: one card, one row, twelve runs behind it
+    runs = [ws(f'w_oneoff{n}', 'codex', 'Codex gpt-test', f'Review change {n}', now - n * 7200) for n in range(1, 4)]
+    b['issues'].append(task(ONEOFF_ID, 'One-off Codex runs · 12', '', now - 7200, runs,
+                            collapsed={'count': 12, 'issue_ids': [f'i_oneoff{n}' for n in range(1, 13)]},
+                            membership={'source': 'inbox', 'evidence': 'No branch, and its source conversation is unknown',
+                                        'locked': False}))
+    b['inbox_suggestions'].append({'issue_id': ONEOFF_ID, 'project_id': '', 'action': 'archive', 'confidence': 'high',
+                                   'evidence': 'No branch, no follow-up · last 7 days'})
+    # a task the hub filed itself ten minutes after its agent was asked to
+    at = now - 5 * 3600
+    b['issues'].append(task(INBOX_FILED, 'Count orders from the counter table', 'acme-data', at,
+                            [ws('w_in_filed', 'codex', 'Codex gpt-test', 'Count orders from the counter table', at)],
+                            project_id='p_orders',
+                            membership={'source': 'ai', 'evidence': 'Filed by AI: same branch as the orders work',
+                                        'locked': False, 'filed_at': at + 600}))
+    b['inbox_ai'] = {'state': 'done', 'at': now - 2 * 86400 - 40, 'finished_at': now - 2 * 86400, 'cost': 0.23,
+                     'count': 9, 'suggested': 4}
+    # a requirement nobody named: it still carries the first sentence of the conversation that started it
+    old = now - 30 * 86400
+    for p in b['projects']:
+        p.setdefault('title_source', 'auto' if (p.get('source') or '').startswith('auto') else 'user')
+    b['projects'].append({
+        'id': RENAME_PROJECT, 'key': '', 'title': 'please take over the report page chat and make the charts load faster',
+        'color': '#8c8f94', 'source': 'auto:spawn', 'evidence': 'spawn tree: 2 related child conversations',
+        'pinned': False, 'issue_count': 0, 'repos': [], 'last_at': old, 'archived': False, 'docs': [],
+        'title_source': 'auto'})
+    b['issues'].append(task('i_in_first', 'Charts on the report page load in one request', '', old,
+                            [ws('w_in_first', 'desktop', 'Sonnet 5.5', 'report charts', old)],
+                            project_id=RENAME_PROJECT, archived=True,
+                            membership={'source': 'spawn', 'evidence': 'spawn tree', 'locked': False}))
+    # bell: the three kinds that count (a task that waits now, red CI, a finished and a failed run), a "needs you"
+    # whose task no longer waits, and turn ends / other kinds that never count
+    ev = [
+        ('needs_attention', 'i_local_0f0f0f0f', 'Waiting for your approval · Bash git push', 5),
+        ('needs_attention', 'i_in_check', 'Needs you · Codex · agent-hub', 55),
+        ('run_done', 'i_hub12', 'Finished · HUB-12 split the P0 core ($0.84)', 20),
+        ('run_failed', 'i_hub12', 'Failed · HUB-12 split the P0 core: tests', 90),
+        ('turn_done', AG_TASK, 'Finished · Cart totals in the checkout', 8),
+        ('needs_attention', AG_TASK, 'Needs you · Cart totals in the checkout', 9),
+        ('turn_done', AG_TASK, 'Finished · Cart totals in the checkout', 10),
+        ('turn_done', 'i_in_ci', 'Finished · Repair the macOS job in CI', 180),
+        ('pr_ready', 'i_shop033', 'Ready to merge · acme-h5#3140', 45),
+        ('ai_filed', INBOX_FILED, 'ACME-21 filed by AI under "Orders total reads the counter table"', 290),
+    ]
+    for n, (kind, iid, text, minutes) in enumerate(ev):
+        b['events'].append({'id': 2001 + n, 'ts': now - minutes * 60, 'kind': kind, 'ref': f'issue:{iid}', 'text': text,
+                            'major': False, 'seen': False})
+
+
 # The task page's sample (design/issue-page.html): HUB-1 "Local agent dashboard" in "Agent Hub local workbench", worked on by
 # a dispatched Opus run that reports through hooks, with two finished sub-tasks (HUB-5 frontend, HUB-8 backend) and a merged PR.
 IP_TASKS = [
@@ -331,6 +434,7 @@ class Mock:
         mock_h1(b)
         mock_issue_page(b)
         mock_antigravity(b)
+        mock_inbox(b)
         self.uploads = {}
         self.b = b
         self.content_port = content_port
@@ -804,6 +908,7 @@ class Mock:
                     'last_at': time.time(),
                     'archived': False,
                     'docs': [],
+                    'title_source': 'user',
                 }
             )
             return {'ok': True, 'project_id': pid}
@@ -814,6 +919,8 @@ class Mock:
             for k in ('title', 'pinned', 'archived', 'theme', 'body', 'priority'):
                 if k in body:
                     p[k] = body[k]
+            if 'title' in body:
+                p['title_source'] = 'user'
             if 'status' in body:
                 p['status_manual'] = body['status']
             if 'theme' in body:
@@ -827,6 +934,21 @@ class Mock:
                         eta.pop(c, None)
                 p['eta'] = eta
             return {'ok': True}
+        if method == 'POST' and seg == ['inbox', 'classify']:
+            n = sum(1 for i in b['issues'] if not i.get('project_id') and not i.get('archived'))
+            b['inbox_ai'] = {'state': 'done', 'at': time.time(), 'finished_at': time.time(), 'cost': 0.11, 'count': n,
+                             'suggested': len(b['inbox_suggestions'])}
+            return {'ok': True, 'started': True, 'message': f'The AI started sorting {n} tasks'}
+        if method == 'POST' and seg == ['inbox', 'autofile', 'undo']:
+            i = self.issue(body.get('issue_id')) or self.missing('task')
+            had = (i.get('membership') or {}).get('source') == 'ai'
+            if had:
+                i['project_id'] = None
+                i['membership'] = {'source': 'inbox', 'evidence': 'filing undone', 'locked': False}
+            return {'ok': True, 'undone': had}
+        if method == 'POST' and len(seg) == 3 and seg[0] == 'projects' and seg[2] == 'suggest-name':
+            p = self.project(seg[1]) or self.missing('requirement')
+            return {'ok': True, 'name': RENAME_ANSWERS.get(p['id'], 'A short name'), 'cost': 0.02}
         if method == 'POST' and seg == ['inbox', 'accept']:
             i = self.issue(body.get('issue_id')) or self.missing('task')
             self.set_project(i, body.get('project_id'))

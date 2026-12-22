@@ -1,7 +1,10 @@
 'use client';
 
+import './list-view.css';
+
 import { useSkin } from '@agent-hub/ui';
-import type { Issue } from '@shared/types';
+import type { Issue, Tag } from '@shared/types';
+import { useShallow } from 'zustand/react/shallow';
 
 import { BoardChat } from '@/features/chat/BoardChat';
 import { t } from '@/i18n';
@@ -14,11 +17,12 @@ import {
   projectById,
   projectName,
   sortIssues,
+  taskId,
 } from '@/lib/board';
 import { useBoard } from '@/lib/queries';
-import { selectFilters, type SortKey, useUrlState } from '@/lib/url-state';
+import { issuePageHref, selectFilters, type SortKey, useUrlState } from '@/lib/url-state';
 
-import { Avatar, IssueTitle, PrioChip, Sym, TagChip, TypeIcon } from './bits';
+import { Avatar, IssueTitle, PrioChip, Sym, TagChip, titleText, TypeIcon } from './bits';
 import { BoardHead } from './BoardParts';
 import { IssuePanel } from './IssuePanel';
 
@@ -83,12 +87,40 @@ const COLS: Array<{ key: SortKey | 'tags' | 'agent'; label: string; cls: string;
     },
   ];
 
+/** Tags shown in a row before the rest fold into "+N". */
+export const LIST_TAGS = 2;
+
+/** A row's tags on one line: the first two, then "+N" with the others in its tooltip. */
+export function TagsLine({ tags }: { tags: Tag[] }) {
+  const more = tags.slice(LIST_TAGS);
+  return (
+    <span className="vals">
+      {tags.slice(0, LIST_TAGS).map((tv) => (
+        <TagChip key={tv.id} name={tv.name} color={tv.color} />
+      ))}
+      {more.length ? (
+        <span
+          className="tag more"
+          title={more.map((x) => x.name).join(', ')}
+          aria-label={t('{n} more: {names}', {
+            n: more.length,
+            names: more.map((x) => x.name).join(', '),
+          })}
+        >
+          +{more.length}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 /** /list — the board as a sortable table, grouped by column or requirement (design/*-board-actions.html screen 7). */
 export function ListView() {
   const { data, isPending, error } = useBoard();
   const m3 = useSkin() === 'material3';
   const board = data?.board;
   const s = useUrlState();
+  const urlKeep = useUrlState(useShallow((x) => ({ skin: x.skin, fixture: x.fixture })));
   const filters = selectFilters(s);
   const list = sortIssues(
     board,
@@ -115,6 +147,7 @@ export function ListView() {
   const row = (i: Issue) => {
     const p = projectById(board, i.project_id);
     const open = () => s.openIssue(i.id);
+    const id = taskId(i);
     return (
       <tr
         key={i.id}
@@ -132,7 +165,25 @@ export function ListView() {
       >
         <td className="c-key">
           <TypeIcon type={i.type} />
-          {i.key || '—'}
+          {id ? (
+            <a
+              className="k"
+              href={issuePageHref(i.id, urlKeep)}
+              title={t('Open {id} (⌘-click for new tab)', { id })}
+              aria-label={`${id} ${titleText(i.title)}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab / window: the browser's
+                e.preventDefault();
+                open();
+              }}
+              onKeyDown={(e) => e.stopPropagation()}
+            >
+              {id}
+            </a>
+          ) : (
+            '—'
+          )}
         </td>
         <td className="c-title">
           <span className="tt">
@@ -149,11 +200,7 @@ export function ListView() {
           <PrioChip p={i.priority} />
         </td>
         <td className="c-tags">
-          <span className="vals">
-            {issueTags(board, i).map((tv) => (
-              <TagChip key={tv.id} name={tv.name} color={tv.color} />
-            ))}
-          </span>
+          <TagsLine tags={issueTags(board, i)} />
         </td>
         <td className="c-proj">
           <span className="proj">

@@ -1,0 +1,264 @@
+/* Unsorted (design R2, 2026-12-22). One markup for both skins: the board-v2 palette (--line, --col, --blueb …) is
+   defined in both, so the rules below are shared; the few per-skin differences are at the end. */
+.ibx-head .title h1 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.ibx-head .ibx-n {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--ter);
+}
+.ibx-head .ibx-ai {
+  font-size: 12px;
+  color: var(--ter);
+  overflow-wrap: anywhere;
+}
+.ibx-head .ibx-ai[data-inbox-ai='failed'] {
+  color: var(--red);
+}
+.ibx-head .tabs .tab {
+  font-weight: 600;
+}
+.ibx {
+  padding-top: 12px;
+}
+.ibx .grow {
+  flex: 1;
+}
+.ibx-bulk {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--blueb);
+  color: var(--bluet);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.ibx-g {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.ibx-gh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 16px;
+  background: var(--col);
+}
+.ibx-gh b {
+  overflow-wrap: anywhere;
+}
+.ibx-gn {
+  flex: none;
+  font-size: 12px;
+  color: var(--ter);
+}
+.ibx-r {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+}
+.ibx-g > .ibx-r:first-child {
+  border-top: 0;
+}
+.ibx-r.nock {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.ibx-r.sel {
+  background: color-mix(in srgb, var(--blueb) 40%, transparent);
+}
+.ibx-ck {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+.ibx-t {
+  display: block;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.ibx-t:hover {
+  color: var(--bluet);
+}
+.ibx-s {
+  font-size: 12px;
+  color: var(--ter);
+  overflow-wrap: anywhere;
+}
+.ibx-d {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.ibx-chip {
+  display: inline-block;
+  max-width: 280px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--blueb);
+  color: var(--bluet);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.ibx-c {
+  flex: none;
+  font-size: 12px;
+  color: var(--ter);
+  white-space: nowrap;
+}
+.ibx-a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ibx-more {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ter);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ibx-more:hover,
+.ibx-more:focus-visible {
+  background: var(--cardh);
+  color: var(--ink);
+}
+.ibx .empty {
+  padding: 56px 16px;
+}
+
+/* the design's page gutter and button weight (board-v2 draws the draft's plain buttons) */
+:root[data-skin='board-v2'] {
+  .ibx-head {
+    padding: 20px 32px 0;
+  }
+  .ibx-head .title {
+    margin: 0 0 12px;
+  }
+  .ibx-head .title h1 {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .ibx-head .tabs {
+    gap: 22px;
+  }
+  .ibx-head .tab {
+    padding: 8px 2px;
+    color: var(--ter);
+  }
+  .ibx-head .tab.on {
+    color: var(--blue);
+    border-bottom-color: var(--blue);
+    font-weight: 600;
+  }
+  .inbox.ibx {
+    padding: 12px 32px 24px;
+  }
+  .ibx .btn,
+  .ibx-head .btn {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .ibx-bulk .btn,
+  .ibx-g .btn {
+    background: var(--bg);
+    border-color: var(--line);
+  }
+}
+:root[data-skin='material3'] {
+  .ibx-g {
+    border-color: var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: var(--md-sys-color-surface);
+  }
+  .ibx-gh {
+    background: var(--md-sys-color-surface-container);
+  }
+  .ibx-r {
+    border-top-color: var(--md-sys-color-outline-variant);
+  }
+  .ibx-bulk {
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+  .ibx-s,
+  .ibx-gn,
+  .ibx-c,
+  .ibx-head .ibx-n,
+  .ibx-head .ibx-ai {
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .ibx-more {
+    border-radius: 50%;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .ibx-more:hover,
+  .ibx-more:focus-visible {
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+  }
+}
+
+/* narrow: the destination and the buttons go under the title */
+@media (max-width: 760px) {
+  :root .ibx-head {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  :root .inbox.ibx {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .ibx-r {
+    grid-template-columns: 24px minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .ibx-r.nock {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ibx-r .ibx-d,
+  .ibx-r .ibx-a {
+    grid-column: 2;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .ibx-r.nock .ibx-d,
+  .ibx-r.nock .ibx-a {
+    grid-column: 1;
+  }
+  .ibx-chip {
+    max-width: 100%;
+  }
+  .ibx-gh {
+    flex-wrap: wrap;
+  }
+}
