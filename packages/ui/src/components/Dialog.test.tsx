@@ -63,3 +63,21 @@ describe('Dialog (board-v2)', () => {
     r.unmount();
   });
 });
+
+describe.each(['board-v2', 'material3'] as const)('Dialog header (%s)', (skin) => {
+  it('a header replaces the title line; the title stays the accessible name', () => {
+    const r = render(
+      <SkinProvider serverSkin={skin}>
+        <Dialog open onClose={() => {}} title="New task" header={<nav id="crumb">Space › New task</nav>}>
+          <input id="t" />
+        </Dialog>
+      </SkinProvider>,
+    );
+    expect(document.getElementById('crumb')).toHaveTextContent('Space › New task');
+    const dlg = document.querySelector(skin === 'material3' ? 'md-dialog' : '[role="dialog"]')!;
+    expect(dlg).toHaveAttribute('aria-label', 'New task');
+    if (skin === 'material3') expect(document.querySelector('[slot="headline"] #crumb')).not.toBeNull();
+    else expect(dlg.querySelector(':scope > h2')).toBeNull();
+    r.unmount();
+  });
+});

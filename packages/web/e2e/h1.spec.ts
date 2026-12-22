@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 // Design H1 (docs/design-h1.md, artboard design/hierarchy-h1.dc.html): the requirement page (themes tree, crumb with
 // the requirement ID, child tasks by category, details), category icons on the board in both skins, the task panel's
-// "chosen by the agent", + New subtask with a category, and column WIP limits. The mock carries the artboard's sample:
+// ✦ after what the agent set, + New subtask with a category, and column WIP limits. The mock carries the artboard's sample:
 // HUB-R3 "Jira-style board" (theme Frontend) with five tasks (scripts/dev/mock_api.py, H1_PROJECTS / H1_TASKS).
 
 const SKINS = ['material3', 'board-v2'] as const;
@@ -65,8 +65,10 @@ for (const skin of SKINS) {
     await expect(panel.locator('h2')).toHaveText('[Frontend] Jira-style board - Material 3, S3 sidebar, docs page');
     const typeRow = panel.locator('.row', { has: page.locator('span', { hasText: /^Type$/ }) });
     await expect(typeRow.locator('.catchip')).toHaveText('Frontend');
-    await expect(typeRow.locator('.bytag')).toHaveText('chosen by the agent');
-    await expect(panel.locator('.rlist .h1it').first()).toBeVisible(); // Activity
+    await expect(typeRow.locator('.byagent')).toHaveText('✦');
+    await expect(typeRow.locator('.byagent')).toHaveAttribute('title', 'Set by the agent; your change locks it');
+    await panel.getByRole('tab', { name: 'Activity' }).click();
+    await expect(panel.locator('.rlist .h1it').first()).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -99,8 +101,8 @@ test('new child task with a category, the user picks a category, WIP limit turns
   await page.locator('.pal.pop .it', { hasText: 'QA / testing' }).click();
   const dlg = page.getByRole('dialog', { name: 'New task' });
   await expect(dlg).toBeVisible();
-  await expect(dlg.getByLabel('Type')).toHaveValue('qa');
-  await expect(dlg.getByLabel('Requirement')).toHaveValue('p_hub-side');
+  await expect(dlg.locator('.nt-chip[data-chip="type"] b')).toHaveText('QA / testing');
+  await expect(dlg.locator('.nt-chip[data-chip="project"] b')).toHaveText(/Sidebar S3$/);
   await dlg.getByLabel('Title').fill('[QA] Sidebar S3 - narrow screen regression');
   await dlg.getByRole('button', { name: 'Create only' }).click();
   await expect(pg.locator('table.rtab tbody tr')).toHaveCount(1);

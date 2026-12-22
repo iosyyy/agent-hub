@@ -972,23 +972,32 @@ function SettingsNav({ items }: { items: { id: string; label: string }[] }) {
       if (quiet.current) return;
       const sc = e.target instanceof HTMLElement ? e.target : document.scrollingElement;
       const there = list.filter((id) => document.getElementById(id));
-      let best = there[0] ?? '';
+      const first = there[0] ? document.getElementById(there[0]) : null;
+      if (!first || (sc && !sc.contains(first))) return; // a list scrolling inside the page is not the page
+      let best = there[0]!;
       for (const id of there)
         if (document.getElementById(id)!.getBoundingClientRect().top <= 140) best = id;
       // the last sections are short: at the end of the page the last one is in view
-      if (sc && sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2) best = there.at(-1) ?? best;
-      if (best) setCur(best);
+      if (
+        sc &&
+        sc.scrollHeight > sc.clientHeight &&
+        sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2
+      )
+        best = there.at(-1) ?? best;
+      setCur(best);
     };
     document.addEventListener('scroll', onScroll, true);
     return () => document.removeEventListener('scroll', onScroll, true);
   }, [ids]);
-  const go = (id: string) => {
+  // `jump`: at once, for the select (a smooth scroll started while its menu closes is dropped by the browser)
+  const go = (id: string, jump = false) => {
     setCur(id);
     quiet.current = true;
     window.setTimeout(() => (quiet.current = false), 800);
     const calm =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      jump ||
+      (typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     document
       .getElementById(id)
       ?.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
@@ -1012,7 +1021,7 @@ function SettingsNav({ items }: { items: { id: string; label: string }[] }) {
         <Select
           label={t('Section')}
           value={active}
-          onChange={go}
+          onChange={(id) => go(id, true)}
           options={items.map((x) => ({ value: x.id, label: x.label }))}
         />
       </div>

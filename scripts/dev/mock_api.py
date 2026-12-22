@@ -830,9 +830,7 @@ class Mock:
             ]
             return {'doc': {k: v for k, v in d.items() if k != 'html'}, 'links': links}
         if method == 'POST' and seg == ['issues']:
-            title = (body.get('title') or '').strip()
-            if not title:
-                raise ApiErr(400, 'The title cannot be empty')
+            title = (body.get('title') or '').strip()  # empty is allowed, as in the hub: the task is Untitled until named
             pid = body.get('project_id')
             if pid and not self.project(pid):
                 raise ApiErr(404, 'No such requirement')
@@ -1063,9 +1061,7 @@ class Mock:
             self.logs.setdefault(r['id'], []).append({'ts': time.time(), 'kind': 'system', 'text': 'You said: ' + text})
             return {'ok': True}
         if method == 'POST' and seg == ['docs']:
-            title = (body.get('title') or '').strip()
-            if not title:
-                raise ApiErr(400, 'The title cannot be empty')
+            title = (body.get('title') or '').strip()  # empty is allowed, as in the hub: the task is Untitled until named
             path = body.get('path') or ''
             content = body.get('content')
             if path:

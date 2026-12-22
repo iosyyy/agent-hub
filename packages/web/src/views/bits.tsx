@@ -377,7 +377,7 @@ export function StateSource({
   if (!live && !guessed) return null;
   return (
     <span
-      className={live ? 'stsrc live' : 'stsrc'}
+      className={live ? 'stsrc is-live' : 'stsrc'}
       title={
         source === 'hook'
           ? t("Reported by the agent's hooks")

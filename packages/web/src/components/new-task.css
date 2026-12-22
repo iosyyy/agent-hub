@@ -19,7 +19,7 @@
 }
 /* the dialog's surface is a step lighter than the page in material3: borders and fills follow it */
 [data-skin='material3'] md-dialog.newtask {
-  --line: var(--md-sys-color-outline-variant);
+  --line: light-dark(var(--md-sys-color-outline-variant), var(--line2));
   --cardh: var(--md-sys-color-surface-container-highest);
 }
 [data-skin='material3'] md-dialog.newtask .dlgform {
