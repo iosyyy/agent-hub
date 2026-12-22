@@ -10,6 +10,7 @@ lastActivityAt / createdAt -> now + that many milliseconds (so the fixture never
 """
 from __future__ import annotations
 
+import atexit
 import http.client
 import json
 import os
@@ -26,7 +27,6 @@ REPO = os.path.dirname(TESTS)
 FIX = os.path.join(TESTS, 'fixtures', 'desktop', 'legacy-hub')
 BIN_HUB = os.path.join(REPO, 'bin', 'hub')
 OLD_HUB = os.path.join(REPO, 'src', 'hub.py')
-TEST_LIVE_RANGE = (28810, 28839)   # live ports for the new hub in tests: never the real 18810-18889
 
 GH_STUB = r'''#!/usr/bin/env python3
 import json, re, sys
@@ -62,6 +62,49 @@ def listening(port):
     with socket.socket() as s:
         s.settimeout(0.3)
         return s.connect_ex(('127.0.0.1', port)) == 0
+
+
+# Live ports for the new hub in tests: never the real 18810-18889. Every test process takes its own block of 30
+# ports (see _claim_live_range), so two test runs on one machine never hand the same live port to their proxies.
+LIVE_BLOCK = 30
+LIVE_BLOCKS = (20000, 300)         # first port, number of blocks: 20000-28999, below every ephemeral port range
+_live_lock = None                  # the claimed block's lock file, held open for the life of the process
+
+
+def _claim_live_range():
+    """(first, last) of a 30-port block that no other test process on this machine holds.
+
+    A fixed range was shared by every process: two runs at once both saw its first ports free, gave them to their
+    registries and then fought over them when the live proxies started. A block is claimed with an exclusive,
+    non-blocking flock on a file in the temp dir; the lock goes away with the process, however it ends. The search
+    starts at a block derived from the pid, so processes that cannot share a temp dir still spread out."""
+    global _live_lock
+    import fcntl
+    first, count = LIVE_BLOCKS
+    start = os.getpid() % count
+    for k in range(count):
+        n = (start + k) % count
+        lo = first + n * LIVE_BLOCK
+        path = os.path.join(tempfile.gettempdir(), f'agent-hub-test-live-{n:03d}.lock')
+        try:
+            fh = open(path, 'w')
+        except OSError:
+            continue
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            fh.close()
+            continue
+        if any(listening(p) for p in range(lo, lo + LIVE_BLOCK)):      # something else lives there: leave it alone
+            fh.close()
+            continue
+        _live_lock = fh
+        atexit.register(fh.close)
+        return lo, lo + LIVE_BLOCK - 1
+    raise RuntimeError('no free block of live ports for the tests')
+
+
+TEST_LIVE_RANGE = _claim_live_range()
 
 
 def _fill(obj, root, live, now_ms):
@@ -103,7 +146,7 @@ class Env:
             for fn in files:
                 os.utime(os.path.join(dp, fn), None)
         now_ms = time.time() * 1000
-        self.live = [p for p in range(TEST_LIVE_RANGE[0], TEST_LIVE_RANGE[1]) if not listening(p)][:2]
+        self.live = [p for p in range(TEST_LIVE_RANGE[0], TEST_LIVE_RANGE[1] + 1) if not listening(p)][:2]
         for dp, _, files in os.walk(os.path.join(FIX, 'sessions')):
             for fn in files:
                 src = os.path.join(dp, fn)
