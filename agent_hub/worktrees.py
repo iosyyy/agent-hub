@@ -14,7 +14,7 @@ the session working in it (`maker_by: 'session'`).
 State, first match wins:
   in_use     a live session or an active hub run works in it, a process has its cwd inside it, git has it locked,
              or it holds the running hub (its code, data dir or working directory)
-  keep       (reason `unchecked`) git could not tell whether it is clean
+  keep       (reason `unchecked`) git could not tell whether it is clean, or the process list could not be read
   dirty      `git status --porcelain` is not empty (untracked files count; ignored files do not)
   unpushed   HEAD has commits reachable from no remote-tracking ref and not from the default branch
   cleanable  its task is done or archived; or it has no task and nothing touched it for KEEP_DAYS days
@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import os
 import queue
+import shutil
 import subprocess
 import sys
 import threading
@@ -49,8 +50,10 @@ LIST_TIMEOUT = 8.0       # `git worktree list` per repo
 CHECK_TIMEOUT = 15.0     # `git status` / `git rev-list` per worktree
 REMOVE_TIMEOUT = 120.0
 DU_TIMEOUT = 180.0
-CWD_TIMEOUT = 10.0
+CWD_TIMEOUT = 20.0
 MAX_PATHS = 500
+SCAN_WORKERS = 8         # worktrees checked at once (git status / rev-list)
+SIZE_WORKERS = 4         # `du` at once
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INSTALL_ROOT = '~/.local/share/agent-hub'
 ONEOFF_ID = 'i_codex_oneoff'
@@ -71,6 +74,12 @@ def _cfg():
 def _store(cfg):
     from .dispatch import _store as st
     return st(cfg)
+
+
+def _key(cfg):
+    """The cache key of a hub: its database path (no connection is opened for it)."""
+    from .discover import _util as U
+    return os.path.join(U.data_dir(cfg), 'hub.db')
 
 
 def _real(p):
@@ -249,7 +258,8 @@ def maker_by_path(path, repo, roots, hub_paths=()):
 # ---------------------------------------------------------------- in use
 
 def process_cwds():
-    """[(pid, parent pid, command, cwd)] of the processes this user can see. Linux reads /proc; elsewhere lsof."""
+    """[(pid, parent pid, command, cwd)] of the processes this user can see: /proc on Linux, lsof elsewhere.
+    None when the list could not be read (this process itself must be in it), so the caller can refuse to guess."""
     out = []
     if sys.platform.startswith('linux') and os.path.isdir('/proc'):
         for name in os.listdir('/proc'):
@@ -264,32 +274,37 @@ def process_cwds():
             except (OSError, ValueError):
                 continue
             out.append((int(name), ppid, cmd, cwd))
-        return out
-    try:
-        r = subprocess.run(['lsof', '-w', '-a', '-d', 'cwd', '-F', 'pRcn'], capture_output=True, text=True,
-                           timeout=CWD_TIMEOUT, stdin=subprocess.DEVNULL)
-    except Exception:
-        return out
-    pid = ppid = 0
-    cmd = ''
-    for line in (r.stdout or '').splitlines():
-        tag, val = line[:1], line[1:]
-        if tag == 'p':
-            pid, ppid, cmd = int(val) if val.isdigit() else 0, 0, ''
-        elif tag == 'R':
-            ppid = int(val) if val.isdigit() else 0
-        elif tag == 'c':
-            cmd = val
-        elif tag == 'n' and pid:
-            out.append((pid, ppid, cmd, val))
-    return out
+    else:
+        try:
+            lsof = shutil.which('lsof') or '/usr/sbin/lsof'
+            r = subprocess.run([lsof, '-w', '-a', '-d', 'cwd', '-F', 'pRcn'], capture_output=True, text=True,
+                               timeout=CWD_TIMEOUT, stdin=subprocess.DEVNULL)
+        except Exception:
+            return None
+        pid = ppid = 0
+        cmd = ''
+        for line in (r.stdout or '').splitlines():
+            tag, val = line[:1], line[1:]
+            if tag == 'p':
+                pid, ppid, cmd = int(val) if val.isdigit() else 0, 0, ''
+            elif tag == 'R':
+                ppid = int(val) if val.isdigit() else 0
+            elif tag == 'c':
+                cmd = val
+            elif tag == 'n' and pid:
+                out.append((pid, ppid, cmd, val))
+    return out if any(p[0] == os.getpid() for p in out) else None
 
 
 def _busy_dirs(cwds=None):
-    """Real cwds of running processes, without this process's own git / du helpers."""
+    """Real cwds of running processes, without this process's own git / du helpers. None when unknown."""
+    if cwds is None:
+        cwds = process_cwds()
+    if cwds is None:
+        return None
     me = os.getpid()
     out = set()
-    for pid, ppid, cmd, cwd in (process_cwds() if cwds is None else cwds):
+    for _pid, ppid, cmd, cwd in cwds:
         if ppid == me and os.path.basename(cmd) in ('git', 'du', 'lsof'):
             continue
         if cwd and os.path.isabs(cwd):
@@ -349,9 +364,9 @@ def _context(cfg, runs, board, tracked=(), cwds=None):
         for w in i.get('workspaces') or []:
             for d in _ws_dirs(w):
                 sessions.append((os.path.realpath(d), iid, w))
-    busy = _busy_dirs(cwds)
+    busy = _busy_dirs(cwds)                      # None: the process list could not be read
     for p in tracked or []:
-        if p.get('cwd'):
+        if p.get('cwd') and busy is not None:
             busy.add(_real(p['cwd']))
     return {'cfg': cfg, 'roots': _maker_roots(cfg), 'hub_paths': hub_paths, 'active': active, 'preparing': preparing,
             'issues': issues, 'sessions': sessions, 'busy': busy, 'defaults': {}, 'lock': threading.Lock()}
@@ -460,11 +475,13 @@ def _row(ctx, repo, name, e, now):
     if maker == 'other' and hits and SOURCE_MAKER.get(hits[0][1].get('source')):
         maker, by = SOURCE_MAKER[hits[0][1]['source']], 'session'
     git = check_git(path, _default_ref(ctx, repo))
+    if ctx['busy'] is None and git['checked']:   # nobody can say whether a process sits in it: never cleanable
+        git = dict(git, checked=False, note='process list unavailable')
     facts = {
         'protected': protected_reason(path, repo, ctx['cfg']),
         'live': any(w.get('live') or w.get('state') in ('running', 'waiting') for _, w in hits)
         or p in ctx['active'] or bool(run and run.get('state') in R.ACTIVE),
-        'proc': any(_under(d, p) for d in ctx['busy']),
+        'proc': any(_under(d, p) for d in ctx['busy'] or ()),
         'locked': e.get('locked'),
         'checked': git['checked'], 'dirty': git['dirty'], 'unpushed': git['unpushed'],
         'issue_id': lead['id'] if lead else None,
@@ -473,8 +490,9 @@ def _row(ctx, repo, name, e, now):
         'touched_at': last_touched(path),
     }
     state, reason = decide(facts, now)
-    return {'path': path, 'short': short_path(path, repo), 'repo': name, 'repo_path': repo, 'branch': e.get('branch') or '', 'head': e.get('head') or '',
-            'maker': maker, 'maker_by': by, 'issue_id': facts['issue_id'], 'task': task_label(lead) if lead else '',
+    return {'path': path, 'short': short_path(path, repo), 'repo': name, 'repo_path': repo,
+            'branch': e.get('branch') or '', 'head': e.get('head') or '', 'maker': maker, 'maker_by': by,
+            'issue_id': facts['issue_id'], 'task': task_label(lead) if lead else '',
             'task_title': (lead.get('title') or '') if lead else '', 'task_done': facts['task_done'],
             'wid': hits[0][1].get('id') if hits else (R.workspace_id(run['id']) if run else None),
             'run_id': run['id'] if run else None, 'state': state, 'reason': reason,
@@ -482,28 +500,32 @@ def _row(ctx, repo, name, e, now):
             'touched_at': facts['touched_at'], 'size_kb': None, 'size_pending': False}
 
 
-def scan_with(cfg, config_paths, runs, board, tracked=(), now=None, cwds=None, only=None):
-    """The rows, from plain inputs (config repo paths, run rows, the board, tracked process rows). `only`: real
-    paths to look at (a re-check before a clean-up); None = all. Rows of a repo git did not answer for are absent."""
+def scan_with(cfg, config_paths, runs, board, tracked=(), now=None, cwds=None, only=None, failed=None):
+    """The rows, from plain inputs (config repo paths, run rows, the board, tracked process rows). `only`: (real
+    path, repo) pairs to look at (a re-check before a clean-up); None = all. Rows of a repo git did not answer for
+    are absent; its path is appended to `failed` when a list is given."""
     now = now or time.time()
     ctx = _context(cfg, runs, board, tracked, cwds)
     jobs = []
     for repo, name in sorted(known_repos(config_paths, board).items(), key=lambda kv: (kv[1], kv[0])):
         if only is not None and not any(r == repo for _, r in only):
             continue
-        for e in git_worktrees(repo) or []:
+        listed = git_worktrees(repo)
+        if listed is None and failed is not None:
+            failed.append(repo)
+        for e in listed or []:
             if only is None or (_real(e['path']), repo) in only:
                 jobs.append((repo, name, e))
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    with ThreadPoolExecutor(max_workers=SCAN_WORKERS) as ex:
         rows = list(ex.map(lambda j: _row(ctx, j[0], j[1], j[2], now), jobs))
     rows.sort(key=lambda r: (r['repo'], r['path']))
     return rows
 
 
-def scan(cfg, store, board, now=None, only=None):
+def scan(cfg, store, board, now=None, only=None, failed=None):
     from .dispatch import repo_paths
     return scan_with(cfg, repo_paths(cfg, store), R.all_runs(store), board,
-                     tracked=R.processes(store, states=('running',)), now=now, only=only)
+                     tracked=R.processes(store, states=('running',)), now=now, only=only, failed=failed)
 
 
 # ---------------------------------------------------------------- sizes
@@ -544,7 +566,7 @@ def want_sizes(paths, force=False):
                 continue
             _size_wanted.add(p)
             _size_q.put(p)
-        while len(_size_workers) < 2:
+        while len(_size_workers) < SIZE_WORKERS:
             t = threading.Thread(target=_size_loop, name='worktree-sizes', daemon=True)
             _size_workers.append(t)
             t.start()
@@ -601,12 +623,14 @@ def _board(board):
     return board() if callable(board) else board
 
 
-def _scan_job(cfg, key, board, force_sizes):
+def _scan_job(cfg, key, board):
     t0 = time.time()
-    rows, err = None, ''
+    rows, err, failed = None, '', []
     try:
-        rows = scan(cfg, _store(cfg), _board(board))
-        want_sizes([r['path'] for r in rows], force=force_sizes)
+        rows = scan(cfg, _store(cfg), _board(board), failed=failed)
+        want_sizes([r['path'] for r in rows])
+        if failed:
+            err = tr('git did not answer in {n} of the repos; their worktrees are missing here', n=len(failed))
     except Exception as e:                     # a failed scan keeps the last rows and says why
         err = f'{type(e).__name__}: {e}'[:200]
     finally:
@@ -626,15 +650,15 @@ def _scan_job(cfg, key, board, force_sizes):
 
 def listing(cfg=None, refresh=False, wait=WAIT_S, board=None):
     """{worktrees, scanning, scanned_at, took_ms, sizes_pending, error}. Starts a scan when there is none, the last
-    one is older than SCAN_TTL, or refresh is set (which also measures every size again); waits at most `wait`
-    seconds for it and serves what is there."""
+    one is older than SCAN_TTL, or refresh is set; waits at most `wait` seconds for it and serves what is there.
+    A size is measured again once it is older than SIZE_TTL."""
     cfg = cfg or _cfg()
-    key = _store(cfg).path
+    key = _key(cfg)
     with _cv:
         c = _cache(key)
         if not c['scanning'] and (refresh or c['rows'] is None or time.time() - c['at'] > SCAN_TTL):
             c['scanning'] = True
-            threading.Thread(target=_scan_job, args=(cfg, key, board, bool(refresh)), name='worktree-scan',
+            threading.Thread(target=_scan_job, args=(cfg, key, board), name='worktree-scan',
                              daemon=True).start()
         if wait:
             _cv.wait_for(lambda: not c['scanning'], timeout=wait)
@@ -651,7 +675,7 @@ def _listed(cfg, paths):
     if len(paths) > MAX_PATHS:
         raise WorktreeError(tr('Too many paths (at most {n})', n=MAX_PATHS))
     with _cv:
-        rows = _cache(_store(cfg).path)['rows']
+        rows = _cache(_key(cfg))['rows']
     if rows is None:
         raise WorktreeError(tr('Load the worktree list first'), 409)
     by_path = {r['path']: r for r in rows}
@@ -680,7 +704,8 @@ def open_in(path, app, cfg=None):
     except Exception as e:
         raise WorktreeError(tr('Cannot open: {v0}: {e}', v0=type(e).__name__, e=e), 500)
     if r.returncode != 0:
-        raise WorktreeError(tr('Cannot open (exit code {returncode}): {v1}', returncode=r.returncode, v1=_last_line(r)), 500)
+        raise WorktreeError(tr('Cannot open (exit code {returncode}): {v1}', returncode=r.returncode,
+                               v1=_last_line(r)), 500)
     return {'opened': app, 'dir': row['path'], 'argv': argv}
 
 
@@ -695,45 +720,58 @@ def _skip(row, why, note=''):
     return dict(row, why=why, note=note or row.get('note') or '')
 
 
+def _sorted_out(cfg, old, row):
+    """(row to remove, None) or (None, skipped row) for a listed row and its fresh re-check."""
+    if row is None:
+        return None, _skip(old, 'gone')
+    if protected_reason(row['path'], row['repo_path'], cfg) or not os.path.isabs(row['path']):
+        return None, _skip(row, 'in_use')
+    if row['state'] != 'cleanable':
+        return None, _skip(row, row['state'])
+    return row, None
+
+
 def cleanup(paths, dry_run=True, confirm=False, cfg=None, board=None):
     """Dry run: {would_remove, skipped, freed_kb} for the named paths, nothing touched. Real run (needs confirm):
-    every path is checked again and only a cleanable one is removed with `git worktree remove` (no --force), then
-    `git worktree prune`. Branches stay. skipped[].why: gone | in_use | dirty | unpushed | keep | failed."""
+    each path is checked again right before its turn and only a cleanable one is removed with `git worktree
+    remove` (no --force), then `git worktree prune`. Branches stay.
+    skipped[].why: gone | in_use | dirty | unpushed | keep | failed."""
     cfg = cfg or _cfg()
-    store = _store(cfg)
     listed = _listed(cfg, paths)
     if not dry_run and not confirm:
         raise WorktreeError(tr('Cleaning up needs confirmation (confirm: true)'))
-    fresh = _recheck(cfg, store, _board(board), listed)
-    go, skipped = [], []
-    for old in listed:
-        row = fresh[old['path']]
-        if row is None:
-            skipped.append(_skip(old, 'gone'))
-        elif protected_reason(row['path'], row['repo_path'], cfg) or row['state'] != 'cleanable':
-            skipped.append(_skip(row, row['state'] if row['state'] != 'cleanable' else 'in_use'))
-        else:
-            go.append(row)
-    if dry_run:
-        go = [dict(r, size_kb=size_now(r['path']), size_pending=False) for r in go]
-        return {'dry_run': True, 'would_remove': go, 'removed': [], 'skipped': with_sizes(skipped),
-                'freed_kb': sum(r['size_kb'] or 0 for r in go)}
-    removed, repos = [], set()
-    for row in go:
-        kb = size_now(row['path'])
-        r = _git(['worktree', 'remove', row['path']], row['repo_path'], REMOVE_TIMEOUT)
-        if r.returncode != 0:
-            skipped.append(_skip(row, 'failed', _last_line(r)))
-            continue
-        repos.add(row['repo_path'])
-        removed.append(dict(row, size_kb=kb, size_pending=False))
-    for repo in sorted(repos):
-        _git(['worktree', 'prune'], repo, LIST_TIMEOUT)
+    store = _store(cfg)
+    go, skipped, removed, repos = [], [], [], set()
+    try:
+        if dry_run:
+            fresh = _recheck(cfg, store, _board(board), listed)
+            for old in listed:
+                row, skip = _sorted_out(cfg, old, fresh[old['path']])
+                (go if row else skipped).append(row or skip)
+            go = [dict(r, size_kb=size_now(r['path']), size_pending=False) for r in go]
+            return {'dry_run': True, 'would_remove': go, 'removed': [], 'skipped': with_sizes(skipped),
+                    'freed_kb': sum(r['size_kb'] or 0 for r in go)}
+        for old in listed:                             # one at a time: the check is never older than its removal
+            row, skip = _sorted_out(cfg, old, _recheck(cfg, store, _board(board), [old])[old['path']])
+            if skip:
+                skipped.append(skip)
+                continue
+            kb = size_now(row['path'])
+            r = _git(['worktree', 'remove', row['path']], row['repo_path'], REMOVE_TIMEOUT)
+            if r.returncode != 0:
+                skipped.append(_skip(row, 'failed', _last_line(r)))
+                continue
+            repos.add(row['repo_path'])
+            removed.append(dict(row, size_kb=kb, size_pending=False))
+        for repo in sorted(repos):
+            _git(['worktree', 'prune'], repo, LIST_TIMEOUT)
+    finally:
+        store.close()                                  # this thread's connection (a request thread ends here)
     gone = {r['path'] for r in removed}
     with _cv:
-        c = _cache(store.path)
+        c = _cache(_key(cfg))
         if c['rows'] is not None:
             c['rows'] = [r for r in c['rows'] if r['path'] not in gone]
-        c['at'] = 0.0                              # the next listing scans again
+        c['at'] = 0.0                                  # the next listing scans again
     return {'dry_run': False, 'would_remove': [], 'removed': removed, 'skipped': with_sizes(skipped),
             'freed_kb': sum(r['size_kb'] or 0 for r in removed)}

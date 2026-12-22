@@ -918,7 +918,7 @@ export const zh = {
   '{n} · {size} total': '{n} 个 · 共 {size}',
   'Scanning…': '正在扫描…',
   'Scanning worktrees…': '正在扫描 worktree…',
-  'The last scan failed: ': '上次扫描失败：',
+  'Scan problem: ': '扫描有问题：',
   'Clean up selected…': '清理选中的…',
   'Can clean up (task done)': '可以清理（任务已完成）',
   'Made by Claude': 'Claude 建的',

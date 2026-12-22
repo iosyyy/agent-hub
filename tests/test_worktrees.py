@@ -63,8 +63,6 @@ class Base(unittest.TestCase):
                     break
             time.sleep(0.05)
         WT.reset()
-        for st in list(D._stores.values()):
-            st.close()
         self.env.close()
         for k, v in self.saved_env.items():
             os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
@@ -310,6 +308,17 @@ class StateTest(Base):
         self.assertEqual(WT.protected_reason(os.path.dirname(os.getcwd()), self.repo, cfg), 'hub')
         self.assertIsNone(WT.protected_reason(wt, self.repo, cfg))
 
+    def test_an_unreadable_process_list_keeps_everything(self):
+        wt = self.claude('quiet-fox')
+        real = WT.process_cwds
+        self.assertTrue(any(p[0] == os.getpid() for p in real()))                # the real list has this process
+        WT.process_cwds = lambda: None
+        try:
+            row = self.rows(self.done(wt))[wt]
+        finally:
+            WT.process_cwds = real
+        self.assertEqual((row['state'], row['reason'], row['note']), ('keep', 'unchecked', 'process list unavailable'))
+
     def test_git_that_cannot_answer_keeps_the_worktree(self):
         wt = self.claude('odd')
         real = WT._git
@@ -373,6 +382,18 @@ class ListingTest(Base):
         finally:
             gate.set()
             WT.du_kb = real
+
+    def test_a_repo_git_does_not_answer_for_is_named_as_a_problem(self):
+        self.claude('quiet-fox')
+        real = WT._git
+        WT._git = lambda args, cwd, timeout: (subprocess.CompletedProcess(args, 124, '', 'timeout')
+                                              if args[:2] == ['worktree', 'list'] else real(args, cwd, timeout))
+        try:
+            out = WT.listing(wait=60, board=board())
+        finally:
+            WT._git = real
+        self.assertEqual((out['worktrees'], out['scanning']), ([], False))
+        self.assertIn('git did not answer in 1 of the repos', out['error'])
 
     def test_a_failed_scan_keeps_the_last_rows_and_says_why(self):
         self.claude('quiet-fox')
@@ -472,6 +493,17 @@ class CleanupTest(Base):
         self.procs.append(subprocess.Popen(['sleep', '60'], cwd=self.clean))
         out = self.run_cleanup([self.clean], dry_run=False, confirm=True)
         self.assertEqual([(r['why'], r['reason']) for r in out['skipped']], [('in_use', 'process')])
+        self.assertTrue(os.path.isdir(self.clean))
+
+    def test_the_running_hub_is_refused_at_execution(self):
+        self.listed(self.board)
+        saved = WT.ROOT
+        try:
+            WT.ROOT = os.path.join(self.clean, 'agent_hub')          # as if this hub ran from that worktree
+            out = self.run_cleanup([self.clean], dry_run=False, confirm=True)
+        finally:
+            WT.ROOT = saved
+        self.assertEqual([(r['why'], r['reason']) for r in out['skipped']], [('in_use', 'hub')])
         self.assertTrue(os.path.isdir(self.clean))
 
     def test_only_paths_of_the_current_scan_are_accepted(self):

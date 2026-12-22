@@ -1575,6 +1575,8 @@ ZH: dict[str, str] = {
         '先打开 worktree 列表',
     'Not a worktree in the current list: {p}':
         '当前列表里没有这个 worktree：{p}',
+    'git did not answer in {n} of the repos; their worktrees are missing here':
+        '有 {n} 个仓库 git 没有响应，它们的 worktree 没列在这里',
     'Cleaning up needs confirmation (confirm: true)':
         '清理要确认（confirm: true）',
     'images must be a list of image paths':

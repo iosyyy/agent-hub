@@ -155,13 +155,13 @@ export function WorktreesView() {
       </div>
       {q.error ? (
         <Note error>
-          {t('Couldn\'t load worktrees: ')}
+          {t("Couldn't load worktrees: ")}
           {errMsg(q.error)}
         </Note>
       ) : null}
       {q.data?.error ? (
         <Note error>
-          {t('The last scan failed: ')}
+          {t('Scan problem: ')}
           {q.data.error}
         </Note>
       ) : null}
@@ -283,7 +283,12 @@ function Row({
         {w.state === 'cleanable' ? (
           <>
             <i aria-hidden="true">·</i>
-            <Button variant="text" onClick={onClean} disabled={busy} title={t('Shows a dry run first')}>
+            <Button
+              variant="text"
+              onClick={onClean}
+              disabled={busy}
+              title={t('Shows a dry run first')}
+            >
               {t('Clean up')}
             </Button>
           </>

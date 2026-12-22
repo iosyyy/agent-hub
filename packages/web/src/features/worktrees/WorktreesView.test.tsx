@@ -50,11 +50,35 @@ const dirty = row('acme-h5/.claude/worktrees/welcome-fix', {
   dirty: 3,
   size_kb: 2516582,
 });
-const other = row('trees/side-a', { path: '/Users/me/trees/side-a', maker: 'antigravity', size_kb: 1153434 });
-const busy = row('agent-hub-wt/r1-board', { task: 'HUB-1', state: 'in_use', reason: 'session', size_kb: 317440 });
-const hub = row('acme-backend/.claude/worktrees/hub-task-9d8d', { maker: 'hub', task: 'ACME-45', size_kb: 43008 });
-const ahead = row('codex/ab12/acme-h5', { maker: 'codex', state: 'unpushed', unpushed: 2, size_kb: null, size_pending: true });
-const recent = row('elsewhere/side', { maker: 'other', state: 'keep', reason: 'recent', size_kb: null });
+const other = row('trees/side-a', {
+  path: '/Users/me/trees/side-a',
+  maker: 'antigravity',
+  size_kb: 1153434,
+});
+const busy = row('agent-hub-wt/r1-board', {
+  task: 'HUB-1',
+  state: 'in_use',
+  reason: 'session',
+  size_kb: 317440,
+});
+const hub = row('acme-backend/.claude/worktrees/hub-task-9d8d', {
+  maker: 'hub',
+  task: 'ACME-45',
+  size_kb: 43008,
+});
+const ahead = row('codex/ab12/acme-h5', {
+  maker: 'codex',
+  state: 'unpushed',
+  unpushed: 2,
+  size_kb: null,
+  size_pending: true,
+});
+const recent = row('elsewhere/side', {
+  maker: 'other',
+  state: 'keep',
+  reason: 'recent',
+  size_kb: null,
+});
 const ALL = [clean, dirty, other, busy, hub, ahead, recent];
 
 const list = (worktrees: WorktreeRow[], extra: Partial<WorktreeList> = {}): WorktreeList => ({
@@ -105,10 +129,16 @@ describe('worktrees helpers', () => {
     expect(stateHint(dirty)).toBe('3 files not committed');
     expect(stateHint(ahead)).toBe('2 commits on no remote or default branch');
     expect(stateHint(busy)).toBe('A session is working in it');
-    expect(stateHint(row('x', { state: 'in_use', reason: 'hub' }))).toBe('Agent Hub itself runs from here');
+    expect(stateHint(row('x', { state: 'in_use', reason: 'hub' }))).toBe(
+      'Agent Hub itself runs from here',
+    );
     expect(skipReason({ ...clean, why: 'gone' })).toBe('No longer a worktree');
-    expect(skipReason({ ...clean, why: 'failed', note: 'fatal: no' })).toBe('git refused: fatal: no');
-    expect(skipReason({ ...dirty, why: 'dirty' })).toBe('Has uncommitted changes · 3 files not committed');
+    expect(skipReason({ ...clean, why: 'failed', note: 'fatal: no' })).toBe(
+      'git refused: fatal: no',
+    );
+    expect(skipReason({ ...dirty, why: 'dirty' })).toBe(
+      'Has uncommitted changes · 3 files not committed',
+    );
     expect([rowSize(clean), rowSize(ahead), rowSize(recent)]).toEqual(['1.9 GB', '…', '—']);
     expect(whoText(clean)).toBe('Claude · ACME-48');
     expect(whoText(hub)).toBe('Agent Hub · ACME-45');
@@ -126,7 +156,12 @@ describe('worktrees helpers', () => {
     );
     expect(
       cleanupResult(
-        reply({ dry_run: false, removed: [clean, hub], freed_kb: 2048, skipped: [{ ...dirty, why: 'dirty' }] }),
+        reply({
+          dry_run: false,
+          removed: [clean, hub],
+          freed_kb: 2048,
+          skipped: [{ ...dirty, why: 'dirty' }],
+        }),
       ),
     ).toBe('Removed 2 worktrees, freed 2 MB; skipped 1');
   });
@@ -151,7 +186,9 @@ describe.each(['board-v2', 'material3'] as const)('WorktreesView · %s', (skin) 
     ]);
     const rows = [...container.querySelectorAll('.wt-row:not(.hd)')];
     expect(rows).toHaveLength(7);
-    expect(rows[0]).toHaveTextContent('acme-backend/.claude/worktrees/quiet-fox-91Claude · ACME-481.9 GBCan clean up');
+    expect(rows[0]).toHaveTextContent(
+      'acme-backend/.claude/worktrees/quiet-fox-91Claude · ACME-481.9 GBCan clean up',
+    );
     expect(rows[1]).toHaveTextContent('Claude · ACME-472.4 GBHas uncommitted changes');
     expect(rows[3]).toHaveTextContent('Claude · HUB-1310 MBIn use');
     expect(rows[5]).toHaveTextContent('Codex…Has unpushed commits');
@@ -159,11 +196,13 @@ describe.each(['board-v2', 'material3'] as const)('WorktreesView · %s', (skin) 
     expect(rows.map((r) => within(r as HTMLElement).queryAllByText('Clean up').length)).toEqual([
       1, 0, 1, 0, 1, 0, 0,
     ]);
-    expect(screen.getByText('Clean up selected…').closest('button, md-filled-button')).toHaveAttribute(
-      'disabled',
-    );
+    expect(
+      screen.getByText('Clean up selected…').closest('button, md-filled-button'),
+    ).toHaveAttribute('disabled');
     if (skin === 'board-v2') {
-      expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual(['All 7']);
+      expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual([
+        'All 7',
+      ]);
       fireEvent.click(screen.getByRole('button', { name: 'In use 1' }));
       expect(container.querySelectorAll('.wt-row:not(.hd)')).toHaveLength(1);
       fireEvent.click(screen.getByRole('button', { name: 'Has uncommitted changes 1' }));
@@ -171,12 +210,9 @@ describe.each(['board-v2', 'material3'] as const)('WorktreesView · %s', (skin) 
       fireEvent.click(screen.getByRole('button', { name: 'Can clean up 3' }));
       expect(container.querySelectorAll('.wt-row:not(.hd)')).toHaveLength(3);
     } else {
-      expect([...container.querySelectorAll('md-filter-chip')].map((c) => c.getAttribute('label'))).toEqual([
-        'All 7',
-        'Can clean up 3',
-        'Has uncommitted changes 1',
-        'In use 1',
-      ]);
+      expect(
+        [...container.querySelectorAll('md-filter-chip')].map((c) => c.getAttribute('label')),
+      ).toEqual(['All 7', 'Can clean up 3', 'Has uncommitted changes 1', 'In use 1']);
     }
   });
 
@@ -211,7 +247,9 @@ describe.each(['board-v2', 'material3'] as const)('WorktreesView · %s', (skin) 
     const sec = (name: string) => container.querySelector(`.wt-sec[aria-label="${name}"]`);
     expect(sec('Made by Agent Hub')).toHaveTextContent('hub-task-9d8d42 MB');
     expect(sec('Made by other tools')).toHaveTextContent('quiet-fox-91Claude1.9 GB');
-    expect(sec('Skipped')).toHaveTextContent('welcome-fixHas uncommitted changes · 3 files not committed');
+    expect(sec('Skipped')).toHaveTextContent(
+      'welcome-fixHas uncommitted changes · 3 files not committed',
+    );
     expect(rows).toHaveLength(7); // nothing removed yet
     fireEvent.click(screen.getByText('Clean up 2'));
     await screen.findByText('Removed 2 worktrees, freed 1.9 GB');
@@ -219,15 +257,20 @@ describe.each(['board-v2', 'material3'] as const)('WorktreesView · %s', (skin) 
     await waitFor(() => expect(container.querySelectorAll('.wt-row:not(.hd)')).toHaveLength(5));
   });
 
-  it('a row\'s own Clean up also starts with the dry run; cancel removes nothing', async () => {
+  it("a row's own Clean up also starts with the dry run; cancel removes nothing", async () => {
     const api = stubApi({
       'GET /api/v2/worktrees': list([other, dirty]),
-      'POST /api/v2/worktrees/cleanup': reply({ would_remove: [other], freed_kb: other.size_kb ?? 0 }),
+      'POST /api/v2/worktrees/cleanup': reply({
+        would_remove: [other],
+        freed_kb: other.size_kb ?? 0,
+      }),
     });
     const { container } = renderUi(<WorktreesView />, skin);
     await screen.findByTitle(/side-a/);
     fireEvent.click(screen.getByText('Clean up'));
-    await waitFor(() => expect(container.querySelector('.wt-sec')).toHaveTextContent('Made by other tools 1'));
+    await waitFor(() =>
+      expect(container.querySelector('.wt-sec')).toHaveTextContent('Made by other tools 1'),
+    );
     expect(container.querySelector('.wt-sec')).toHaveTextContent('trees/side-aAntigravity1.1 GB');
     fireEvent.click(screen.getByText('Cancel'));
     expect(api.calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([
@@ -245,9 +288,13 @@ describe.each(['board-v2', 'material3'] as const)('WorktreesView · %s', (skin) 
     fireEvent.click(screen.getByRole('checkbox', { name: `Select ${dirty.short}` }));
     fireEvent.click(screen.getByText('Clean up selected…'));
     await waitFor(() =>
-      expect(container.querySelector('.wt-dry')).toHaveTextContent('Dry run: nothing can be removed'),
+      expect(container.querySelector('.wt-dry')).toHaveTextContent(
+        'Dry run: nothing can be removed',
+      ),
     );
-    expect(screen.getByText('Clean up 0').closest('button, md-outlined-button')).toHaveAttribute('disabled');
+    expect(screen.getByText('Clean up 0').closest('button, md-outlined-button')).toHaveAttribute(
+      'disabled',
+    );
   });
 
   it('refresh asks for a new scan; a scan under way shows and is polled', async () => {
@@ -269,7 +316,7 @@ describe.each(['board-v2', 'material3'] as const)('WorktreesView · %s', (skin) 
     stubApi({ 'GET /api/v2/worktrees': list([], { error: 'RuntimeError: disk on fire' }) });
     renderUi(<WorktreesView />, skin);
     await screen.findByText('No worktrees yet');
-    expect(screen.getByRole('alert')).toHaveTextContent('The last scan failed: RuntimeError: disk on fire');
+    expect(screen.getByRole('alert')).toHaveTextContent('Scan problem: RuntimeError: disk on fire');
   });
 });
 
@@ -293,11 +340,11 @@ describe('WorktreesView · open', () => {
     const opens = screen.getAllByRole('button', { name: 'Open' });
     fireEvent.click(opens[1]!);
     let menu = screen.getByRole('menu', { name: 'Open trees/side-a' });
-    expect(within(menu).getAllByRole('menuitem').map((x) => x.textContent)).toEqual([
-      'Editor',
-      'Terminal',
-      'Finder',
-    ]);
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((x) => x.textContent),
+    ).toEqual(['Editor', 'Terminal', 'Finder']);
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Terminal' }));
     await screen.findByText('Opened /d');
     expect(api.calls.find((c) => c.url.endsWith('/open'))!.body).toEqual({

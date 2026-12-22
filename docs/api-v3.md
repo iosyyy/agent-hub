@@ -158,15 +158,15 @@ carries `wip` ({column: max}) from settings `ui.wip` (PATCH /api/v2/settings {ui
   - `GET /api/v2/worktrees[?refresh=1]` → `{worktrees, scanning, scanned_at, took_ms, sizes_pending, error}`. The scan
     (`git worktree list --porcelain` per repo, `git status` / `git rev-list` per worktree, one `lsof` for process
     cwds) runs in a background thread and is cached for 60 s; a request waits at most 1.5 s and serves the last
-    result with `scanning: true`. `refresh=1` starts a new scan. Sizes (`du -sk`) come from their own workers:
-    `size_kb` is null with `size_pending: true` until measured.
+    result with `scanning: true`. `refresh=1` starts a new scan. Sizes (`du -sk`) come from their own workers and
+    are kept for 15 minutes: `size_kb` is null with `size_pending: true` until measured.
   - Row: `path`, `short` (as shown), `repo`, `repo_path`, `branch`, `head`, `maker` (`hub` | `claude` | `antigravity`
     | `codex` | `other`, by path; a path that says nothing takes the agent of the session working in it,
     `maker_by: "session"`), `task` / `task_title` / `issue_id` / `wid` (the workspace whose directory is in it),
     `state`, `reason`, `dirty` (uncommitted paths), `unpushed` (commits), `size_kb`.
   - `state`, first match wins: `in_use` (reason `session`: a live session or an active hub run; `process`: a process
     cwd inside it; `locked`: locked by git; `hub`: it holds the running hub's code, data dir or working directory),
-    `keep` / `unchecked` (git could not tell), `dirty` (`git status --porcelain` not empty), `unpushed` (HEAD has
+    `keep` / `unchecked` (git could not tell, or the process list could not be read), `dirty` (`git status --porcelain` not empty), `unpushed` (HEAD has
     commits reachable from no remote-tracking ref and not from the default branch; other local branches do not
     count), `cleanable` (every task working in it is Done or archived, or it has no task and nothing touched it for
     7 days), else `keep` (`task_open` / `recent`).

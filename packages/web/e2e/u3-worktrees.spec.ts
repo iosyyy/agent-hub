@@ -34,9 +34,7 @@ async function noOverflow(page: Page) {
 
 const btn = (page: Page, skin: SkinName, name: string | RegExp) =>
   skin === 'material3'
-    ? page
-        .locator('md-filled-button, md-outlined-button, md-text-button')
-        .filter({ hasText: name })
+    ? page.locator('md-filled-button, md-outlined-button, md-text-button').filter({ hasText: name })
     : page.getByRole('button', { name });
 
 const chip = (page: Page, skin: SkinName, name: RegExp) =>
@@ -44,7 +42,8 @@ const chip = (page: Page, skin: SkinName, name: RegExp) =>
     ? page.locator('md-filter-chip').filter({ has: page.getByRole('button', { name }) })
     : page.getByRole('button', { name });
 
-const row = (page: Page, name: string) => page.locator('.wt-row:not(.hd)').filter({ hasText: name });
+const row = (page: Page, name: string) =>
+  page.locator('.wt-row:not(.hd)').filter({ hasText: name });
 
 for (const skin of SKINS) {
   for (const width of [1440, 390] as const) {
@@ -114,10 +113,16 @@ test('worktrees clean-up: keyboard select, dry run first; cancel keeps everythin
       skin === 'material3'
         ? page.locator('md-dialog[open]')
         : page.getByRole('dialog', { name: 'Clean up worktrees' });
-    await expect(dlg.locator('.wt-dry')).toContainText('Dry run: removes 2, frees 1.9 GB. Branches stay');
+    await expect(dlg.locator('.wt-dry')).toContainText(
+      'Dry run: removes 2, frees 1.9 GB. Branches stay',
+    );
     await expect(dlg.locator('.wt-sec[aria-label="Made by Agent Hub"] .wt-it')).toHaveCount(1);
-    await expect(dlg.locator('.wt-sec[aria-label="Made by other tools"]')).toContainText('quiet-fox-91');
-    await expect(dlg.locator('.wt-sec[aria-label="Skipped"]')).toContainText('Has uncommitted changes');
+    await expect(dlg.locator('.wt-sec[aria-label="Made by other tools"]')).toContainText(
+      'quiet-fox-91',
+    );
+    await expect(dlg.locator('.wt-sec[aria-label="Skipped"]')).toContainText(
+      'Has uncommitted changes',
+    );
     if (skin === 'board-v2') {
       await btn(page, skin, 'Cancel').last().click();
       await expect(row(page, 'quiet-fox-91')).toHaveCount(1);
@@ -125,7 +130,9 @@ test('worktrees clean-up: keyboard select, dry run first; cancel keeps everythin
       await expect(row(page, 'hub-task-9d8d')).toHaveCount(1); // the dry run removed nothing
     } else {
       await btn(page, skin, 'Clean up 2').first().click();
-      await expect(page.locator('.toast').last()).toContainText('Removed 2 worktrees, freed 1.9 GB; skipped 1');
+      await expect(page.locator('.toast').last()).toContainText(
+        'Removed 2 worktrees, freed 1.9 GB; skipped 1',
+      );
       await expect(row(page, 'quiet-fox-91')).toHaveCount(0);
       await expect(row(page, 'hub-task-9d8d')).toHaveCount(0);
       await expect(row(page, 'welcome-fix')).toHaveCount(1);

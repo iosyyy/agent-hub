@@ -39,7 +39,9 @@ export function stateLabel(w: Pick<WorktreeRow, 'state' | 'reason'>): string {
 }
 
 /** The longer sentence behind a state (tooltip, and the reason in the clean-up dialog). */
-export function stateHint(w: Pick<WorktreeRow, 'state' | 'reason' | 'dirty' | 'unpushed' | 'note'>): string {
+export function stateHint(
+  w: Pick<WorktreeRow, 'state' | 'reason' | 'dirty' | 'unpushed' | 'note'>,
+): string {
   switch (w.state) {
     case 'cleanable':
       return t('Nothing uncommitted or unpushed. Its branch stays');
@@ -57,16 +59,19 @@ export function stateHint(w: Pick<WorktreeRow, 'state' | 'reason' | 'dirty' | 'u
       if (w.reason === 'locked') return t('Locked by git');
       return t('A process is running in it');
     default:
-      if (w.reason === 'task_open') return t('Its task isn\'t done yet');
+      if (w.reason === 'task_open') return t("Its task isn't done yet");
       if (w.reason === 'recent') return t('No task, and touched in the last 7 days');
-      return w.note ? t('git couldn\'t check it: {note}', { note: w.note }) : t('git couldn\'t check it');
+      return w.note
+        ? t("git couldn't check it: {note}", { note: w.note })
+        : t("git couldn't check it");
   }
 }
 
 /** Why the clean-up left a path. */
 export function skipReason(w: SkippedRow): string {
   if (w.why === 'gone') return t('No longer a worktree');
-  if (w.why === 'failed') return w.note ? t('git refused: {note}', { note: w.note }) : t('git refused');
+  if (w.why === 'failed')
+    return w.note ? t('git refused: {note}', { note: w.note }) : t('git refused');
   return `${stateLabel(w)} · ${stateHint(w)}`;
 }
 
@@ -96,7 +101,8 @@ export function summary(rows: WorktreeRow[]): Summary {
   let partial = false;
   for (const w of rows) {
     makers[w.maker] = (makers[w.maker] ?? 0) + 1;
-    if (w.state === 'cleanable' || w.state === 'dirty' || w.state === 'in_use') filters[w.state] += 1;
+    if (w.state === 'cleanable' || w.state === 'dirty' || w.state === 'in_use')
+      filters[w.state] += 1;
     kb += w.size_kb ?? 0;
     if (w.state === 'cleanable') cleanableKb += w.size_kb ?? 0;
     if (w.size_pending) partial = true;
