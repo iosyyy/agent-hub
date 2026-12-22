@@ -203,7 +203,7 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, 
           <i style={{ width: `${prog.pct}%` }} />
         </div>
       ) : null}
-      {/* 100% reported while still In progress: said in words at the end of the bar (the bar's label says it too) */}
+      {/* 100% reported while still In progress: said in words at the start of the bar (the bar's label says it too) */}
       {prog?.wrapping ? (
         <span className="cprog-l" aria-hidden="true">
           {t('Wrapping up')}
@@ -384,7 +384,7 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false,
           <i style={{ width: `${prog.pct}%` }} />
         </div>
       ) : null}
-      {/* 100% reported while still In progress: said in words at the end of the bar (the bar's label says it too) */}
+      {/* 100% reported while still In progress: said in words at the start of the bar (the bar's label says it too) */}
       {prog?.wrapping ? (
         <span className="cprog-l" aria-hidden="true">
           {t('Wrapping up')}

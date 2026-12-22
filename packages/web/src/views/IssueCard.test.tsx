@@ -334,7 +334,7 @@ describe('agent progress on the card', () => {
     }
   });
 
-  it('100% on a card that is still In progress says "Wrapping up" at the end of the bar; not in another column', async () => {
+  it('100% on a card that is still In progress says "Wrapping up" beside the bar; not in another column', async () => {
     const { fixtureBoard } = await import('@/lib/api');
     const b = fixtureBoard();
     type I = (typeof b.issues)[number];
