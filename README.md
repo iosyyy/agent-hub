@@ -213,7 +213,7 @@ New UI text goes through `t('English text')` with its Chinese in `packages/web/s
 ## Contributing
 
 Issues and pull requests are welcome — read the [contributing guide](CONTRIBUTING.md) first: keep changes focused,
-add tests for new logic, and run the checks above (CI runs the same ones on Linux and macOS). Everyone taking part
+add tests for new logic, and run the checks above (CI runs the same ones on Linux). Everyone taking part
 follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in
 [SECURITY.md](SECURITY.md). Releases: [RELEASING.md](RELEASING.md) and [CHANGELOG.md](CHANGELOG.md).
 
