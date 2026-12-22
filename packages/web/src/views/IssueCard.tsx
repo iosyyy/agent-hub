@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, useSkin } from '@agent-hub/ui';
-import type { Board, Issue } from '@shared/types';
+import type { Board, Issue, Tag } from '@shared/types';
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -61,7 +61,30 @@ type CardProps = {
   onOpen: (id: string) => void;
   drag?: CardDrag;
   grouped?: boolean;
+  /** The lane already names the requirement (lanes per requirement): the card drops its requirement picker. */
+  noReq?: boolean;
 };
+
+/** Tags a card shows before the rest fold into "+N". */
+export const CARD_TAGS = 2;
+
+/** The card's tags: the first two, then "+N" with the rest in its tooltip. */
+function CardTags({ tags }: { tags: Tag[] }) {
+  if (!tags.length) return null;
+  const rest = tags.slice(CARD_TAGS);
+  return (
+    <div className="tags">
+      {tags.slice(0, CARD_TAGS).map((tv) => (
+        <TagChip key={tv.id} name={tv.name} color={tv.color} />
+      ))}
+      {rest.length ? (
+        <span className="tag more" title={rest.map((tv) => tv.name).join(', ')}>
+          +{rest.length}
+        </span>
+      ) : null}
+    </div>
+  );
+}
 
 /** One board card: board design B's content (docs/design-b.md § Card) with the Jira-like meta row (2026-12-20) in
  *  either skin — `grouped` (lanes on) drops the context ring. material3 draws it with Material parts (IssueCardM3).
@@ -72,11 +95,11 @@ export function IssueCard(props: CardProps) {
 }
 
 /** Design B with Jira's card (2026-12-20): title · needs / approvals / CI failed lines · [child: ↳ parent line] ·
- *  requirement chip (Jira-epic style, a picker button, every card with a requirement) · user tags (kept) · meta row:
+ *  requirement chip (Jira-epic style, a picker button; not in a requirement's own lane) · user tags (two, then +N) · meta row:
  *  category icon (design H1: PM / Design / Frontend / Backend … where Jira puts the type), task ID, [parent: ☰ done/total], open #PR with its
  *  CI dot, spacer, [ungrouped: context ring], priority (always; unset = muted =), the handling agent's logo + live dot.
  *  auto-filed / pinned by hand / status inferred and the last step are in the panel only. */
-function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }: CardProps) {
+function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, noReq = false }: CardProps) {
   const tone = useToneColor();
   const pk = useIssuePickers(board);
   const p = projectById(board, i.project_id);
@@ -146,20 +169,14 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
           </span>
         </button>
       ) : null}
-      {p ? (
+      {p && !noReq ? (
         <ReqChip
           name={projectName(p)}
           color={p.color || '#738496'}
           onPick={(a) => pk.project(a, i)}
         />
       ) : null}
-      {tags.length ? (
-        <div className="tags">
-          {tags.map((tv) => (
-            <TagChip key={tv.id} name={tv.name} color={tv.color} />
-          ))}
-        </div>
-      ) : null}
+      <CardTags tags={tags} />
       {prog ? (
         <div
           className="cprog"
@@ -240,7 +257,7 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false }
  *  and the board-v2 colours (docs/design-b.md § Material 3) — a filled card surface with a ripple, Material Symbols for
  *  the needs / CI / parent / sub-task marks, an md-assist-chip for the requirement (▾ opens the picker), and the same
  *  meta row: category icon, task ID, sub-tasks, open #PR + CI dot, [ungrouped: context ring], priority, agent logo. */
-function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false }: CardProps) {
+function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false, noReq = false }: CardProps) {
   const tone = useToneColor();
   const pk = useIssuePickers(board);
   const p = projectById(board, i.project_id);
@@ -311,7 +328,7 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
           </span>
         </button>
       ) : null}
-      {p ? (
+      {p && !noReq ? (
         <md-assist-chip
           class="reqchip"
           has-icon
@@ -333,13 +350,7 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false 
           </span>
         </md-assist-chip>
       ) : null}
-      {tags.length ? (
-        <div className="tags">
-          {tags.map((tv) => (
-            <TagChip key={tv.id} name={tv.name} color={tv.color} />
-          ))}
-        </div>
-      ) : null}
+      <CardTags tags={tags} />
       {prog ? (
         <div
           className="cprog"

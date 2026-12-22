@@ -216,8 +216,7 @@
 [data-skin=material3] .board-v2-only{display:none}
 [data-skin=material3] .side h4 .h4add{--md-icon-button-icon-size:18px;width:32px;height:32px}
 @media(max-width:1200px){[data-skin=material3] .grid2{grid-template-columns:1fr}}
-[data-skin=material3] .bell-tools{display:none;gap:8px;padding:0 16px 12px}
-@media(max-width:760px){[data-skin=material3] .bell{left:8px;right:8px;width:auto}[data-skin=material3] .bell-tools{display:flex}}
+@media(max-width:760px){[data-skin=material3] .bell{left:8px;right:8px;width:auto}}
 
 /* Board design B's lanes (docs/design-b.md § Lanes), structure only: the M3 cards and palette stay as picked
    (design/board-m3.html). Same tokens as the columns above. */

@@ -2,6 +2,7 @@
 
 import '@/features/board/actions.css';
 import '@/features/hierarchy/hierarchy.css';
+import '@/features/board/board-slim.css';
 
 import { Fab, useSkin } from '@agent-hub/ui';
 import { Picker } from '@agent-hub/ui/components/Picker';
@@ -16,6 +17,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 
+import { FILTER_FOCUS } from '@/features/board/FilterBar';
 import { DispatchDialog, DocDialog, ProjectDialog } from '@/features/issues/dialogs';
 import { HelpOverlay } from '@/features/keyboard/HelpOverlay';
 import { focusables, useShortcuts } from '@/features/keyboard/useShortcuts';
@@ -226,10 +228,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           openNew();
           return;
         case 'filter': {
+          // the board's text filter sits in the Filter menu (board R1): "/" opens the menu and focuses it
           const f = document.querySelector<HTMLElement>('[data-keep="filter"]');
           if (f) {
             e.preventDefault();
             f.focus();
+          } else if (document.querySelector('[data-filter-bar]')) {
+            e.preventDefault();
+            window.dispatchEvent(new Event(FILTER_FOCUS));
           }
           return;
         }

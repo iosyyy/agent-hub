@@ -214,8 +214,6 @@ html,body{height:100%}
   .prrow .dot{margin-top:6px}
   .prrow .prmain{flex:1;display:grid;gap:2px}
   .prrow .m{font-size:12px;color:var(--ter)}
-  .bell-tools{display:none;gap:8px;padding:0 14px 12px}
-  @media(max-width:760px){#dmbtn,#themebtn{display:none}.bell-tools{display:flex}}
   /* Done column: the way to the ones done earlier (2026-12-19) */
   .more-done{margin:2px 0 4px;height:30px;border:1px dashed var(--line2);border-radius:6px;background:none;color:var(--ter);cursor:pointer;font-size:12.5px}
   .more-done:hover{color:var(--ink);border-color:var(--ter)}
@@ -235,7 +233,6 @@ html,body{height:100%}
   .placeholder{margin:24px;padding:40px;border:1px dashed var(--line2);border-radius:8px;text-align:center;color:var(--ter)}
   .placeholder h3{margin:0 0 6px;color:var(--ink);font-size:16px}
   .fab-float,.m3-only{display:none}
-  @media(max-width:760px){#skinbtn{display:none}}
 
   /* ---- Board design B (docs/design-b.md; design/board-b-swimlanes.dc.html and board-a-card.dc.html, picked
      2026-12-20). Sizes from the artboards; colours through the tokens above (light keeps today's values). ---- */

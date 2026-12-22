@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // A Google Antigravity (Gemini) conversation on the board (the mock's i_ag_cart): its card shows the Gemini mark,
-// the filter bar has a Gemini chip with the same mark, and the chip filters to the Gemini tasks.
+// the filter row has a Gemini avatar with the same mark, and a click on it filters to the Gemini tasks.
 for (const skin of ['material3', 'board-v2'] as const) {
   for (const width of [1440, 390] as const) {
     test(`Antigravity card shows the Gemini logo · ${skin} · ${width}`, async ({ page }) => {
@@ -16,7 +16,8 @@ for (const skin of ['material3', 'board-v2'] as const) {
       await expect(card.locator('svg.agent-logo[data-vendor="gemini"]')).toBeVisible();
       await expect(card.locator('svg.agent-logo[data-vendor="gemini"] linearGradient')).toHaveCount(1);
       if (width === 1440) {
-        const chip = page.locator('.agents .agav', { hasText: 'Gemini' });
+        const chip = page.locator('.agents .agav[data-agent="gemini"]');
+        await expect(chip).toHaveAttribute('title', 'Gemini');
         await expect(chip.locator('svg.agent-logo[data-vendor="gemini"]')).toBeVisible();
         await chip.click();
         await expect(page).toHaveURL(/agent=gemini/);

@@ -49,8 +49,8 @@ for (const skin of SKINS) {
     // Esc closes it
     await page.keyboard.press('Escape');
     await expect(page.locator('.panel')).toHaveCount(0);
-    // repo facet filters the board and is mirrored to the URL; Repo is a picker in both skins (design B, 2026-12-20)
-    if (skin === 'material3') await page.waitForFunction(() => !!customElements.get('md-filter-chip'));
+    // the repo filter (in the Filter menu, board R1) filters the board and is mirrored to the URL; a picker in both skins
+    await page.locator('#filterbtn').click();
     await page.locator('#facet-repo').click();
     await page.locator('.pal.pop .it', { hasText: /^h5/ }).click();
     await expect(page).toHaveURL(/repo=h5/);
@@ -73,7 +73,7 @@ for (const skin of SKINS) {
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.goto(`/timeline?skin=${skin}`);
-    await expect(page.locator('.title h1')).toHaveText('Timeline');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Timeline');
     const first = page.locator('[data-day] .tl > div a').first();
     await expect(first).toBeVisible();
     // newest first: the first day block is the latest one
@@ -172,8 +172,9 @@ for (const skin of SKINS) {
     await page.locator('.pal.pop .it', { hasText: 'Requirement' }).click();
     await expect(page).not.toHaveURL(/lanes=/);
     await expect(page.locator('.lane').first()).toBeVisible();
-    // agent filter (the logo pills, both skins): only that tier's tasks, mirrored to the URL
-    const codex = page.locator('.agents .agav', { hasText: 'Codex' });
+    // agent filter (the logo stack, both skins): only that tier's tasks, mirrored to the URL
+    const codex = page.locator('.agents .agav[data-agent="codex"]');
+    await expect(codex).toHaveAttribute('title', /^Codex/);
     await codex.click();
     await expect(page).toHaveURL(/agent=codex/);
     await expect(page.locator('.card').first()).toBeVisible();

@@ -47,7 +47,7 @@ declare module 'react' {
       'md-select-option': Base & { value?: string; selected?: boolean; disabled?: boolean };
       'md-dialog': Base & { open?: boolean; 'no-focus-trap'?: boolean; quick?: boolean };
       'md-menu': Base & { open?: boolean; anchor?: string; positioning?: 'absolute' | 'fixed' | 'document' | 'popover'; quick?: boolean };
-      'md-menu-item': Base & { disabled?: boolean; href?: string; selected?: boolean; type?: 'menuitem' | 'option' | 'button' | 'link' };
+      'md-menu-item': Base & { disabled?: boolean; href?: string; selected?: boolean; type?: 'menuitem' | 'option' | 'button' | 'link'; 'keep-open'?: boolean };
       'md-tabs': Base & { 'active-tab-index'?: number; activeTabIndex?: number };
       'md-primary-tab': Base & { active?: boolean; 'inline-icon'?: boolean };
       'md-switch': Base & { selected?: boolean; disabled?: boolean; icons?: boolean };

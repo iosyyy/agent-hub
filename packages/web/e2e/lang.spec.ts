@@ -41,15 +41,19 @@ for (const skin of ['material3', 'board-v2'] as const) {
 }
 
 for (const skin of ['material3', 'board-v2'] as const) {
-  test(`top bar: the language button switches at once, and ≡ folds the nav · ${skin}`, async ({ page }) => {
+  test(`top bar: the menu's language row switches at once, and ≡ folds the nav · ${skin}`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${EN}/?skin=${skin}`);
     const nav = page.locator('#side .s3-nav');
     await expect(nav.getByText('Board', { exact: true })).toBeVisible();
 
+    // the language row of the top bar's "⋯" menu names the current language and switches to the other one
+    await page.locator('#morebtn').click();
+    await expect(page.locator('#langbtn')).toHaveText(/Language: English/);
     await page.locator('#langbtn').click();
     await expect(nav.getByText(zh['Board'], { exact: true })).toBeVisible();
-    await expect(page.locator('#langbtn')).toHaveText('EN');
+    await page.locator('#morebtn').click();
+    await expect(page.locator('#langbtn')).toContainText(zh['Language: {v0}'].replace('{v0}', ZH_NATIVE_NAME));
     await page.locator('#langbtn').click();
     await expect(nav.getByText('Board', { exact: true })).toBeVisible();
 

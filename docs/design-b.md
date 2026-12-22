@@ -76,3 +76,29 @@ a 3 px green bar; "Show all N" shows every requirement of the space); Last 24 ho
 opens the sources / Agent profiles popover, a 24-bar chart from `board.activity_24h`); "you · this machine · Agent Hub <version>" and
 ⚙ Settings. The space is the `?space=` filter: board, list, PR, timeline, inbox and docs follow it, a view switch keeps it,
 and crumbs start with its name. The old Agent profiles / health rows and design B's footer line are gone.
+
+## Board R1: the board, slimmer (picked 2026-12-22)
+Eight changes on top of design B, both skins, same markup with per-skin CSS (`packages/web/src/features/board/board-slim.css`):
+1. Top bar, right side: the bell and a "⋯" menu. The menu rows are language, light / dark, skin preview and the banner
+   toggle; they keep the ids of the buttons they replace (`#langbtn`, `#themebtn`, `#skinbtn`, `#dmbtn`). Theme and
+   banners toggle in place (the menu stays open).
+2. Board, List, PRs & CI, Timeline: no breadcrumb and no big title (the page name stays as a screen-reader `h1`). The
+   view tabs sit on one row with the filter controls: tabs left, the page's own tags after them, controls right.
+3. Filter controls, one row: the agent logos as an overlapping stack of round avatars (click = only that agent, a ring
+   on the selected one, the tooltip names it); "Filter ▾" with a count of the filters set (agent, repo, priority, tag,
+   text), a menu whose first row is the board's text filter (`/` opens the menu and focuses it) and then Repo /
+   Priority / Tag (each opens its picker; a set row clears on the next click); "Group: …" on the board; "View" with
+   Only in progress and Show archived. Needs me stays a sidebar page.
+4. Active filters: a second row, only when something is set. One removable chip per filter ("Gemini ×",
+   "Priority: High ×", "Only in progress ×") and "Clear". The project, the Needs me page and the grouping are not chips.
+5. A column with no card on the whole board (cards behind "Show older" count) is a 44 px strip: the name and the count
+   written down it, a cell under it in every lane, so a card can still be dropped there; the drop brings the column
+   back. A board with no card keeps its five columns. Column heads are sticky.
+6. Lanes: cells draw nothing of their own (no grey placeholder). Lane header: fold chevron, one mark (the project's
+   logo, else the requirement's colour square; the inbox sign for Unsorted), title, theme chip (outlined, muted),
+   "done/total", a 72 px bar. Whole-row drag, folding of finished lanes and the saved order are as before.
+7. Cards: inside a requirement lane no requirement picker (ungrouped, in parent lanes and in the panel it stays). At
+   most two tags, then "+N" with the rest in its tooltip.
+8. Phone width (≤ 760 px): the tabs and one "Filter" button with the count of everything set; it opens the same
+   controls in a sheet from the bottom.
+The crumbs of the other pages (Unsorted, Docs, Settings, Worktrees) are unchanged.

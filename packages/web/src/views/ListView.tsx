@@ -14,13 +14,12 @@ import {
   projectById,
   projectName,
   sortIssues,
-  spaceCrumb,
 } from '@/lib/board';
 import { useBoard } from '@/lib/queries';
 import { selectFilters, type SortKey, useUrlState } from '@/lib/url-state';
 
-import { Avatar, FixtureTag, IssueTitle, PrioChip, Sym, TagChip, TypeIcon } from './bits';
-import { BoardTabs, FilterBar } from './BoardParts';
+import { Avatar, IssueTitle, PrioChip, Sym, TagChip, TypeIcon } from './bits';
+import { BoardHead } from './BoardParts';
 import { IssuePanel } from './IssuePanel';
 
 const COLS: Array<{ key: SortKey | 'tags' | 'agent'; label: string; cls: string; sort: boolean }> =
@@ -221,18 +220,13 @@ export function ListView() {
   );
   return (
     <>
-      <div className="head">
-        <div className="crumb">
-          {spaceCrumb(board, s.space)} / {s.mine ? t('Needs me') : t('List')}
-        </div>
-        <div className="title">
-          <h1>{t('List')}</h1>
-          <FixtureTag on={!!data?.fixture} />
-          {error ? <span className="tag guess">{error.message}</span> : null}
-        </div>
-        <BoardTabs active="list" />
-      </div>
-      <FilterBar issues={board?.issues ?? []} board={board} />
+      <BoardHead
+        active="list"
+        title={s.mine ? t('Needs me') : t('List')}
+        board={board}
+        fixture={!!data?.fixture}
+        error={error?.message}
+      />
       <div className="lbar">
         <span className="lab">{t('Group')}</span>
         <div className="seg2" role="radiogroup" aria-label={t('Group')}>

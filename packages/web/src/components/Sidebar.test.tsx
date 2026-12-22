@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 
 import { type Shell, ShellContext } from '@/components/shell-context';
 import { fixtureBoard } from '@/lib/api';
@@ -105,7 +105,7 @@ describe('board design B chrome', () => {
       expect(container.querySelector('.agent, .health, .side-foot')).toBeNull();
     });
   }
-  it('a Gemini chip (Antigravity conversations) shows the Gemini mark and filters its tasks', () => {
+  it('a Gemini avatar (Antigravity conversations) shows the Gemini mark and filters its tasks', () => {
     const gb = { ...b, agents: [...b.agents, { profile: 'gemini', label: 'Gemini', running: 1, cap: 0 }] };
     const { container } = render(
       <Wrap skin="board-v2">
@@ -115,14 +115,18 @@ describe('board design B chrome', () => {
       </Wrap>,
     );
     const av = [...container.querySelectorAll<HTMLButtonElement>('.agents .agav')].pop()!;
-    expect(av.textContent).toBe('Gemini');
+    expect(av.title).toBe('Gemini'); // the tooltip names the agent; the avatar itself has no text
+    expect(av).toHaveAccessibleName('Only Gemini');
+    expect(av.textContent).toBe('');
     expect(av.querySelector('svg.agent-logo')?.getAttribute('data-vendor')).toBe('gemini');
     expect(av.querySelector('svg.agent-logo linearGradient')).not.toBeNull();
     fireEvent.click(av);
     expect(useUrlState.getState().agent).toBe('gemini');
+    expect(av).toHaveClass('on'); // the ring
     fireEvent.click(av);
+    expect(useUrlState.getState().agent).toBe('');
   });
-  it('board-v2 filter bar: agent avatars filter by tier; Repo and Group are pickers', () => {
+  it('board-v2 filter row: agent avatars, one Filter menu, Group, one View menu', () => {
     const pick = vi.fn();
     const { container } = render(
       <Wrap skin="board-v2">
@@ -131,21 +135,14 @@ describe('board design B chrome', () => {
         </ShellContext.Provider>
       </Wrap>,
     );
-    const order = [...container.querySelectorAll('.bar > *')].map((e) => e.className || e.tagName);
-    expect(order).toEqual([
-      'bsearch-w',
-      'agents',
-      'facet',
-      'facet',
-      'facet',
-      'facet on',
-      'grow',
-      'facet', // Only in progress
-      'facet', // Only mine to handle
-      'facet', // Show archived
-    ]);
+    // one row: the avatar stack, Filter, Group, View (the old bar had eleven controls on two rows)
+    const order = [...container.querySelectorAll('.fctl > *')].map(
+      (e) => e.id || e.querySelector('button')?.id || e.className,
+    );
+    expect(order).toEqual(['agents', 'filterbtn', 'facet-group', 'viewbtn']);
+    expect(container.querySelector('.bar, .facet, .bsearch')).toBeNull();
     const avs = [...container.querySelectorAll<HTMLButtonElement>('.agents .agav')];
-    expect(avs.map((a) => a.textContent)).toEqual(['Opus', 'Sonnet', 'Codex']);
+    expect(avs.map((a) => a.title)).toEqual(['Opus 5.5', 'Sonnet 5.5', 'Codex gpt-6.3']);
     expect(avs.map((a) => a.querySelector('svg.agent-logo')?.getAttribute('data-vendor'))).toEqual([
       'claude',
       'claude',
@@ -156,15 +153,18 @@ describe('board design B chrome', () => {
     expect(window.location.search).toBe('?agent=codex');
     fireEvent.click(container.querySelectorAll<HTMLButtonElement>('.agents .agav')[2]!);
     expect(useUrlState.getState().agent).toBe('');
-    expect(container.querySelector('#facet-group')).toHaveTextContent('Group: Requirement ▾');
-    expect(container.querySelector('#facet-group')).toHaveClass('on');
+    expect(container.querySelector('#facet-group')).toHaveTextContent('Group: Requirement');
+    // Repo lives in the Filter menu; Group stays a picker of its own
+    expect(container.querySelector('#facet-repo')).toBeNull();
+    fireEvent.click(container.querySelector('#filterbtn')!);
     fireEvent.click(container.querySelector('#facet-repo')!);
     expect(pick.mock.calls[0]![0].title).toBe('Filter by repo');
-    pick.mock.calls[0]![0].onPick('h5');
+    act(() => pick.mock.calls[0]![0].onPick('h5'));
     expect(useUrlState.getState().repo).toBe('h5');
     fireEvent.click(container.querySelector('#facet-group')!);
-    pick.mock.calls[1]![0].onPick('none');
+    act(() => pick.mock.calls[1]![0].onPick('none'));
     expect(useUrlState.getState().lanes).toBe('none');
+    expect(container.querySelector('#facet-group')).toHaveTextContent('Group: No grouping');
   });
 });
 

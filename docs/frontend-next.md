@@ -48,7 +48,7 @@ fixture data) · `pnpm generate-types` / `generate-types:check`.
   module script when the page opens in material3, so it loads next to the app's chunks; `loadMaterial()` adds it on a
   later skin switch. Until it has run, `material3.css` (§ First paint) draws every md-* element with its final box
   (`:where(:not(:defined))`, so the skin's class rules still win). `packages/web/e2e/fouc.spec.ts` slows the CPU 4x,
-  holds the bundle until the cards are drawn (>= 1.5 s) and checks the top bar, tabs, filter chips, column heads,
+  holds the bundle until the cards are drawn (>= 1.5 s) and checks the top bar, tabs, filter row, column heads,
   first lane cell and card move by <= 2 px. A new md-* element needs an import in material-entry.ts and a fallback.
 - Tests: Vitest + Testing Catalog next to the code; Playwright e2e and screenshot checks at 1440 / 1024 / 390 against
   the drafts.
