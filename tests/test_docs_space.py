@@ -287,19 +287,21 @@ class Linking(unittest.TestCase):
         did = self.w.by_path(path)['id']
         return next(d for g in tree['groups'] for d in g['docs'] if d['id'] == did), tree
 
-    def test_order_manual_ticket_author_cwd_inbox(self):
+    def test_order_manual_ticket_then_no_requirement(self):
         w = self.w
         it, tree = self.item(w.spec)                                   # ticket key in the path
         self.assertEqual((it['project_id'], it['requirement']['how']), ('p_ACME-7', 'ticket'))
         self.assertEqual(it['ref_count'], 1)                            # CLI2 read it -> i_a (its own writer: not counted)
-        it, _ = self.item(w.meeting)                                   # author session's task
-        self.assertEqual((it['project_id'], it['requirement']['how']), ('p_other', 'author'))
-        it, _ = self.item(w.design)                                    # cwd of p_third's session holds it
-        self.assertEqual((it['project_id'], it['requirement']['how']), ('p_third', 'cwd'))
+        it, _ = self.item(w.meeting)                # its author's task has a requirement, but the note is in no repo
+        self.assertEqual((it['project_id'], it['requirement']['how']), (None, None))
+        it, _ = self.item(w.design)                 # lying in the working folder of p_third's conversation is no evidence
+        self.assertEqual((it['project_id'], it['requirement']['how']), (None, None))
         it, _ = self.item(w.prd)
         self.assertEqual((it['project_id'], it['author']['name']), (None, 'you'))
-        self.assertEqual([g['project_id'] for g in tree['groups']], ['p_third', 'p_other', 'p_ACME-7', None])
-        # manual wins over the ticket, survives a rescan, and can pin to Unsorted / be released
+        self.assertEqual([g['project_id'] for g in tree['groups'] if g['project_id']], ['p_ACME-7'])
+        self.assertEqual({g['title'] for g in tree['groups'] if not g['project_id']}, {'No requirement'})
+        # (written by a conversation of the requirement, in a repo of its project: tests/test_doc_attribution.py)
+        # manual wins over the ticket, survives a rescan, and can pin to no requirement / be released
         did = w.by_path(w.spec)['id']
         w.store.link_found_doc(did, 'project:p_other')
         S.refresh(w.cfg, w.store, now=T0 + 30)

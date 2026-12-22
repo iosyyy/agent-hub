@@ -635,10 +635,12 @@ ZH: dict[str, str] = {
         '手动挂到对话',
     'ticket {k}':
         '单号 {k}',
-    'the conversation that wrote it belongs to this requirement':
-        '写它的对话属于这个需求',
-    "in a directory of this requirement's conversations":
-        '在这个需求的对话目录里',
+    "written by this requirement's conversation, in a repo of its project":
+        '这个需求的对话写的，文件在该项目的仓库里',
+    'set to no requirement by hand':
+        '手动设为不归入需求',
+    'No requirement':
+        '未归入需求',
     'you':
         '你',
     'last modified':

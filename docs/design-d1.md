@@ -25,8 +25,13 @@ design #3a1f2c/#f797d2 · spec #2e2f32/#cecfd2 · progress page #13302f/#6cc3e0.
   .dc.html → design, a progress dir → progress page, else report.
 - Author: the session that wrote the file, found from transcripts' Write / Edit tool calls (Claude Desktop + CLI) and
   Codex apply_patch, indexed incrementally by transcript mtime; else "you" for files no agent wrote.
-- Requirement: manual link first (File under a requirement… → doc_link), then a ticket key (prefix whitelist) in path / title, then the
-  author session's issue → its project, then a requirement whose sessions' cwd holds the file, else Unsorted.
+- Requirement, only on strong evidence: a link made by hand (File under a requirement… → doc_link) or by an agent's
+  add_doc always wins; then a ticket key (prefix whitelist) in path / title; then "a conversation of the requirement
+  wrote it and the file lives in a repo of the requirement's project". Anything else has no requirement and is listed
+  under its project as "No requirement". (Until 2026-12-22 the author's task alone, or a file merely lying in a folder
+  a requirement's conversation ran in, attached it: a long-running conversation collected hundreds of unrelated docs.)
+- Project (space) of a doc: its requirement's; else the project of the repo or folder it lives in; a file outside
+  every repo follows the task whose conversation wrote it; else Other.
 - Referenced by N tasks: issues whose sessions read or linked the file.
 - Body: Markdown rendered (headings, lists, tables, code, links); HTML shown in the sandboxed content port as today
   (`/d/...`, CSP sandbox), served from the file in place so a live progress page stays current.

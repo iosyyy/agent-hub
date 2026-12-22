@@ -11,14 +11,14 @@ import {
 } from './docs';
 
 describe('buildTree', () => {
-  it('groups by space (server order), requirements first and the space’s Unsorted last', () => {
+  it('groups by space (server order), requirements first and the space’s No requirement group last', () => {
     const t = buildTree(tree());
     expect(t.map((s) => s.name)).toEqual(['Shop', 'Agent Hub']);
     expect(t[0]!.groups.map((g) => [g.key, g.title])).toEqual([
       ['p:p_ACME-1949', 'ACME-1949 V3 release'],
-      ['u:SHOP', 'Unsorted'],
+      ['u:SHOP', 'No requirement'],
     ]);
-    expect(t[1]!.groups.map((g) => g.title)).toEqual(['Agent Hub local workspace', 'Unsorted']);
+    expect(t[1]!.groups.map((g) => g.title)).toEqual(['Agent Hub local workspace', 'No requirement']);
     expect(t[0]!.groups[1]!.docs).toHaveLength(45);
   });
 
@@ -35,7 +35,7 @@ describe('buildTree', () => {
     tr.groups.push({
       project_id: null,
       key: '',
-      title: 'Unsorted',
+      title: 'No requirement',
       color: '',
       count: 0,
       space: 'NEW',

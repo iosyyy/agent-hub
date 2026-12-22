@@ -21,7 +21,7 @@ export function DocsView() {
   const board = data?.board;
   const s = useUrlState();
   const all = useDocsTree();
-  // the project switcher (?space=): only that space's requirements and Unsorted (the blog has no space yet)
+  // the project switcher (?space=): only that space's requirements and its docs with no requirement (the blog has no space yet)
   const docs =
     all.data && s.space
       ? {
@@ -40,7 +40,7 @@ export function DocsView() {
       ? proj
         ? projectName(proj)
         : reqName(loc.group)
-      : space?.name || t('Unsorted')
+      : space?.name || t('No requirement')
     : '';
   const crumb = [
     chosen?.name ?? '',
