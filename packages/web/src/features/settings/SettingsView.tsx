@@ -170,7 +170,7 @@ function Language() {
       <h2>{t('Language')}</h2>
       <div className="srow">
       <div className="tx">
-        <b>{t('Language')}</b>
+        <b>{t('Display language')}</b>
         <span>{t('UI, CLI and agent notes')}</span>
       </div>
       <Segmented
@@ -1062,7 +1062,6 @@ export function SettingsView() {
   return (
     <>
       <div className="head">
-        <div className="crumb">{t('Settings')}</div>
         <div className="title">
           <h1>{t('Settings')}</h1>
         </div>

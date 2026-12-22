@@ -21,10 +21,8 @@ import {
   issueById,
   issuePrs,
   issueTags,
-  prLabel,
   projectById,
   projectName,
-  prStatusText,
   RELATION_LABEL,
   withIssue,
   WS_KIND,
@@ -33,7 +31,6 @@ import {
 import { CAT_SOURCE_LABEL, categoryOf } from '@/lib/hierarchy';
 import { useAction } from '@/lib/mutations';
 import { useRunLog } from '@/lib/queries';
-import { safeUrl } from '@/lib/urls';
 import {
   AgentAvatar,
   AgentSet,
@@ -46,6 +43,7 @@ import {
 
 import { CategoryChip } from '../hierarchy/bits';
 import { EstimateEdit } from '../hierarchy/EstimateEdit';
+import { PrList } from './PrList';
 
 /** After a value: ✦ when the task's agent set it (set_meta); other sources say where it came from. */
 function BySource({ src }: { src: string | null | undefined }) {
@@ -276,24 +274,7 @@ export function PanelDetails({ board, issue: i }: { board: Board | undefined; is
         <span>PR</span>
         <span className="vals">
           {prs.length ? (
-            prs.map((x) => (
-              <span key={x.url} className="ppr">
-                <a
-                  className="plain"
-                  href={safeUrl(x.url)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={prLabel(x)}
-                >
-                  #{x.number}
-                </a>{' '}
-                {x.state === 'MERGED'
-                  ? t('Merged')
-                  : x.state === 'CLOSED'
-                    ? t('Closed')
-                    : prStatusText(x)}
-              </span>
-            ))
+            <PrList prs={prs} linkClass="plain" />
           ) : (
             <span className="pnone">{t('No PR yet')}</span>
           )}

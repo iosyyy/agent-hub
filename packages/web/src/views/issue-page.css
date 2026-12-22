@@ -245,12 +245,10 @@
   font-size: 12px;
   line-height: 16.5px;
 }
-/* the artboard's chips are the grid cells themselves: as wide as their column, text on the left */
 .ipsub .iprow .catchip.catchip,
 .ipsub .iprow .stchip.stchip {
-  display: flex;
-  width: 100%;
-  text-align: left;
+  justify-self: start;
+  max-width: 100%;
   box-sizing: border-box;
 }
 :root .ipage .av {

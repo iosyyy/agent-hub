@@ -111,9 +111,8 @@
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
-/* the material3 panel sits on a tinted surface: the card is one step up from it */
 [data-skin='material3'] .panel .plast {
-  background: var(--md-sys-color-surface-container-highest);
+  background: var(--md-sys-color-surface);
 }
 .panel .plast-h {
   font-size: 12px;

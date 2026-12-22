@@ -743,6 +743,7 @@ export const zh = {
   'Testing…': '正在测试…',
   'Test': '测试',
   'Hooks, MCP and each CLI, on one page': 'hook、MCP 和各 CLI 一页看完',
+  'Display language': '界面语言',
   'Setup check': '接入检查',
   '{n} OK': '{n} 项正常',
   '{n} needs attention': '{n} 项要处理',

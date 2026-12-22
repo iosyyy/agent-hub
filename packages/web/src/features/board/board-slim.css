@@ -353,18 +353,56 @@
     margin-bottom: -30px;
     pointer-events: none;
   }
-  [data-skin='material3'] .dm {
+  &[data-skin='material3'] .dm {
     margin-bottom: -36px;
   }
   /* with a mouse plugged in macOS always draws scrollbars: thin, and only while the pointer is over the area */
   .side,
-  .board {
+  .board,
+  .panel,
+  .page,
+  .ipmain,
+  .ipside {
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
   }
-  .side:hover,
-  .board:hover {
+  :is(.side, .board, .panel, .page, .ipmain, .ipside):hover {
     scrollbar-color: var(--r1-line) transparent;
+  }
+  /* the sticky column heads stay inside the board: a dialog's scrim covers them too */
+  .board {
+    isolation: isolate;
+  }
+  /* the percentage and the subtask count show whole or not at all: when one does not fit it wraps to a second line that
+     is cut off. The PR number always shows. */
+  .card .meta {
+    gap: 5px;
+  }
+  .card .meta .mt {
+    flex: none;
+    overflow: visible;
+  }
+  .card .meta :is(.prog, .subs) {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    min-width: 0;
+    height: 16px;
+    line-height: 16px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .card .meta .subsin {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    height: 16px;
+  }
+  .card .meta :is(.prog, .subs)::before {
+    content: '';
+    width: 0;
+    height: 16px;
   }
   .col > .colh {
     position: sticky;

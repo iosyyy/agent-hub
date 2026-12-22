@@ -227,10 +227,12 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, 
             title={t('Subtasks: {done}/{total} done', { done: sub.done, total: sub.total })}
             aria-label={t('Subtasks: {done}/{total} done', { done: sub.done, total: sub.total })}
           >
-            ☰ {sub.done}/{sub.total}
+            <span className="subsin">
+              ☰ {sub.done}/{sub.total}
+            </span>
           </span>
         ) : null}
-        {prog ? (
+        {prog && !pr && !sub.total ? (
           <span className="prog" title={prog.title}>
             {prog.label}
           </span>
@@ -402,11 +404,13 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false,
             title={t('Subtasks: {done}/{total} done', { done: sub.done, total: sub.total })}
             aria-label={t('Subtasks: {done}/{total} done', { done: sub.done, total: sub.total })}
           >
-            <Sym name="checklist" />
-            {sub.done}/{sub.total}
+            <span className="subsin">
+              <Sym name="checklist" />
+              {sub.done}/{sub.total}
+            </span>
           </span>
         ) : null}
-        {prog ? (
+        {prog && !pr && !sub.total ? (
           <span className="prog" title={prog.title}>
             {prog.label}
           </span>

@@ -14,6 +14,7 @@ import { ActivityList } from '@/features/hierarchy/Activity';
 import { CategoryChip, StatusChip } from '@/features/hierarchy/bits';
 import { EstimateEdit } from '@/features/hierarchy/EstimateEdit';
 import { useIssuePickers } from '@/features/issues/pickers';
+import { PrList } from '@/features/panel/PrList';
 import { type WorkspaceTab, workspaceTabs } from '@/features/workspace-tabs/registry';
 import { WorkspaceTabBody } from '@/features/workspace-tabs/WorkspaceTabsHost';
 import { t } from '@/i18n';
@@ -28,7 +29,6 @@ import {
   issueTags,
   projectById,
   projectName,
-  prStatusText,
   taskId,
   withIssue,
   WS_KIND,
@@ -728,25 +728,7 @@ function Side({
         <div className="ipf">
           <span>PR</span>
           <span className="ipv ipprs">
-            {prs.length
-              ? prs.map((x) => (
-                  <span key={x.url}>
-                    <a
-                      className="ippr"
-                      href={safeUrl(x.url)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      #{x.number}
-                    </a>{' '}
-                    {x.state === 'MERGED'
-                      ? t('Merged')
-                      : x.state === 'CLOSED'
-                        ? t('Closed')
-                        : prStatusText(x)}
-                  </span>
-                ))
-              : t('No PR yet')}
+            {prs.length ? <PrList prs={prs} linkClass="ippr" /> : t('No PR yet')}
           </span>
         </div>
       </div>
