@@ -11,8 +11,9 @@ Sources (read only, numbers and model names only, never message text):
                 input_tokens / cache_read_tokens / output_tokens with model and created_at.
 
 The scan is incremental: spend_scan keeps a byte offset per file (a file that did not change is not opened; a grown
-one is read from its offset), and the counts go to spend_day keyed by (conversation, local day, model). The page reads
-only spend_day. Tables are created here with CREATE TABLE IF NOT EXISTS; the store's schema versions are not touched.
+one is read from its offset), and the counts go to spend_day keyed by (conversation, local day, model) and to
+spend_hour keyed by (local day, hour, model; the last HOUR_KEEP_DAYS days, for today()). The page reads only
+these tables. Tables are created here with CREATE TABLE IF NOT EXISTS; the store's schema versions are not touched.
 
 Cost: the transcripts hold tokens, not dollars. Tokens are priced from config `pricing.models` (USD per million
 tokens; the longest key a model id starts with wins) and every such figure is an estimate (`estimated: true`):
@@ -37,6 +38,7 @@ VENDORS = ('claude', 'openai', 'gemini')
 FIELDS = ('input', 'output', 'cache_read', 'cache_write', 'cache_write_1h')
 SCAN_EVERY_S = 60.0
 RETRY_S = 5.0
+HOUR_KEEP_DAYS = 35
 _ready = set()
 _scan_lock = threading.Lock()
 _scan_state = {}          # db path -> {'running': bool, 'at': last finished, 'stats': {...}}
@@ -54,6 +56,10 @@ def ensure(store):
                'cache_write_1h INTEGER NOT NULL DEFAULT 0, msgs INTEGER NOT NULL DEFAULT 0, '
                'PRIMARY KEY (session, day, model))')
     db.execute('CREATE INDEX IF NOT EXISTS spend_day_day ON spend_day(day)')
+    db.execute('CREATE TABLE IF NOT EXISTS spend_hour (day TEXT NOT NULL, hour INTEGER NOT NULL, model TEXT NOT NULL, '
+               'input INTEGER NOT NULL DEFAULT 0, output INTEGER NOT NULL DEFAULT 0, '
+               'cache_read INTEGER NOT NULL DEFAULT 0, cache_write INTEGER NOT NULL DEFAULT 0, '
+               'cache_write_1h INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, hour, model))')
     db.execute('CREATE TABLE IF NOT EXISTS spend_seen (k INTEGER PRIMARY KEY)')
     _ready.add(store.path)
 
@@ -128,8 +134,9 @@ def _int(v):
         return 0
 
 
-def day_of(ts, fallback=0.0):
-    """Local calendar day 'YYYY-MM-DD' of an ISO timestamp (…Z or with an offset) or epoch seconds."""
+def when(ts, fallback=0.0):
+    """(local calendar day 'YYYY-MM-DD', local hour 0-23) of an ISO timestamp (…Z or with an offset) or epoch
+    seconds; ('', 0) when there is none."""
     t = 0.0
     if isinstance(ts, (int, float)):
         t = float(ts)
@@ -146,7 +153,14 @@ def day_of(ts, fallback=0.0):
         t = fallback
     if t > 1e11:
         t /= 1000.0
-    return time.strftime('%Y-%m-%d', time.localtime(t)) if t > 0 else ''
+    if t <= 0:
+        return '', 0
+    lt = time.localtime(t)
+    return time.strftime('%Y-%m-%d', lt), lt.tm_hour
+
+
+def day_of(ts, fallback=0.0):
+    return when(ts, fallback)[0]
 
 
 def _key(mid, rid):
@@ -154,10 +168,11 @@ def _key(mid, rid):
     return int.from_bytes(h, 'big', signed=True)
 
 
-def _add(rows, day, model, vals, n=1):
-    if not day or not any(vals):
+def _add(rows, at, model, vals, n=1):
+    """rows[(day, hour, model)] += [input, output, cache_read, cache_write, cache_write_1h, msgs]; at = when(…)."""
+    if not at[0] or not any(vals):
         return
-    cur = rows.setdefault((day, model or ''), [0, 0, 0, 0, 0, 0])
+    cur = rows.setdefault((at[0], at[1], model or ''), [0, 0, 0, 0, 0, 0])
     for i, v in enumerate(vals):
         cur[i] += v
     cur[5] += n
@@ -176,7 +191,8 @@ def _lines(f, start):
 
 
 def scan_claude(f, start, meta, seen, mtime=0.0):
-    """rows {(day, model): [input, output, cache_read, cache_write, cache_write_1h, msgs]}, new keys, end offset."""
+    """rows {(day, hour, model): [input, output, cache_read, cache_write, cache_write_1h, msgs]}, new keys, end
+    offset."""
     rows, new, end = {}, [], start
     last = meta.get('last')
     for line, end in _lines(f, start):
@@ -202,7 +218,7 @@ def scan_claude(f, start, meta, seen, mtime=0.0):
             w5, w1h = _int(cc.get('ephemeral_5m_input_tokens')), _int(cc.get('ephemeral_1h_input_tokens'))
         else:
             w5, w1h = _int(u.get('cache_creation_input_tokens')), 0
-        _add(rows, day_of(j.get('timestamp'), mtime), m.get('model') or '',
+        _add(rows, when(j.get('timestamp'), mtime), m.get('model') or '',
              (_int(u.get('input_tokens')), _int(u.get('output_tokens')), _int(u.get('cache_read_input_tokens')), w5, w1h))
     meta['last'] = last
     return rows, new, end
@@ -234,7 +250,7 @@ def scan_codex(f, start, meta, mtime=0.0):
                 continue                        # the same count reported again (or a file read again from its start)
             meta['total'] = total
             cached = _int(u.get('cached_input_tokens'))
-            _add(rows, day_of(j.get('timestamp'), mtime), meta.get('model') or '',
+            _add(rows, when(j.get('timestamp'), mtime), meta.get('model') or '',
                  (max(0, _int(u.get('input_tokens')) - cached), _int(u.get('output_tokens')), cached,
                   _int(u.get('cache_write_input_tokens')), 0))
     return rows, end
@@ -253,7 +269,7 @@ def scan_antigravity(f, start, meta, mtime=0.0):
             if step <= meta.get('step', -1):
                 continue                        # a rewritten transcript: counted already
             meta['step'] = step
-        _add(rows, day_of(j.get('created_at'), mtime), j.get('model') if isinstance(j.get('model'), str) else '',
+        _add(rows, when(j.get('created_at'), mtime), j.get('model') if isinstance(j.get('model'), str) else '',
              (_int(j.get('input_tokens')), _int(j.get('output_tokens')), _int(j.get('cache_read_tokens')), 0, 0))
     return rows, end
 
@@ -289,12 +305,19 @@ UPSERT = ('INSERT INTO spend_day(session, day, model, input, output, cache_read,
           'msgs=msgs+excluded.msgs')
 
 
+HOUR_UPSERT = ('INSERT INTO spend_hour(day, hour, model, input, output, cache_read, cache_write, cache_write_1h) '
+               'VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(day, hour, model) DO UPDATE SET input=input+excluded.input, '
+               'output=output+excluded.output, cache_read=cache_read+excluded.cache_read, '
+               'cache_write=cache_write+excluded.cache_write, cache_write_1h=cache_write_1h+excluded.cache_write_1h')
+
+
 def scan(cfg, store):
     """One incremental pass over every source file. Returns {'files', 'scanned', 'bytes', 'failed', 'seconds'};
     `failed` counts files whose counts could not be stored this time (they are read again by the next pass)."""
     ensure(store)
     t0 = time.time()
     db = store.db
+    keep_from = time.strftime('%Y-%m-%d', time.localtime(U.now(cfg) - HOUR_KEEP_DAYS * 86400))
     prev = {r['file']: r for r in db.execute('SELECT file, size, mtime, offset, meta FROM spend_scan')}
     todo = []
     stats = {'files': 0, 'scanned': 0, 'bytes': 0, 'failed': 0}
@@ -330,7 +353,7 @@ def scan(cfg, store):
                 sess = 'antigravity:' + session
         except (OSError, ValueError):
             continue
-        if not _save(store, f, kind, sess, rows, new, size, mtime, end, meta):
+        if not _save(store, f, kind, sess, rows, new, size, mtime, end, meta, keep_from=keep_from):
             # the database stayed busy (the board writes too): this file is read again by the next pass
             stats['failed'] += 1
             if seen is not None:
@@ -338,18 +361,31 @@ def scan(cfg, store):
             continue
         stats['scanned'] += 1
         stats['bytes'] += max(0, size - start)
+    if todo:
+        try:                                       # the per-hour counts are only kept for the recent days
+            db.execute('DELETE FROM spend_hour WHERE day < ?', (keep_from,))
+        except Exception:
+            pass
     stats['seconds'] = round(time.time() - t0, 2)
     return stats
 
 
-def _save(store, f, kind, sess, rows, new, size, mtime, end, meta, tries=4):
-    """One file's counts and its new offset in one transaction, so a file is never half counted."""
+def _save(store, f, kind, sess, rows, new, size, mtime, end, meta, keep_from='', tries=4):
+    """One file's counts and its new offset in one transaction, so a file is never half counted. Per-hour counts are
+    stored for days from `keep_from` on."""
     import sqlite3
     for attempt in range(tries):
         try:
             with store.tx() as tx:
                 if sess.partition(':')[2]:
-                    for (day, model), v in rows.items():
+                    days = {}
+                    for (day, hour, model), v in rows.items():
+                        cur = days.setdefault((day, model), [0, 0, 0, 0, 0, 0])
+                        for i, x in enumerate(v):
+                            cur[i] += x
+                        if day >= keep_from:
+                            tx.execute(HOUR_UPSERT, (day, hour, model, v[0], v[1], v[2], v[3], v[4]))
+                    for (day, model), v in days.items():
                         tx.execute(UPSERT, (sess, day, model, v[0], v[1], v[2], v[3], v[4], v[5]))
                 if new:
                     tx.executemany('INSERT OR IGNORE INTO spend_seen(k) VALUES (?)', [(k,) for k in new])
@@ -643,3 +679,36 @@ def report(cfg, store, range_='7d', now=None):
                     'vendors': {v: money(c) for v, c in d['vendors'].items()}} for d in by_day.values()],
         'by_requirement': req_rows, 'by_tier': tier_rows, 'not_counted': not_counted,
     }
+
+
+def today(cfg, store, now=None):
+    """The local day so far, for the Today page: {'day', 'cost', 'tokens', 'estimated', 'vendors': {claude, openai,
+    gemini}, 'hours': [24 costs], 'hour_tokens': [24 counts], 'scanning'}. Read only: it starts no scan (GET
+    /api/v2/spend and ensure_scan do), so the figures are as fresh as the last pass. cost / vendors are report()'s
+    (a cost the CLI reported replaces the estimate); the hours are priced from the table and scaled to add up to
+    cost. Tokens of models without a price count in tokens and hour_tokens, not in the costs."""
+    ensure(store)
+    rep = report(cfg, store, 'today', now)
+    day = rep['by_day'][-1]
+    table = price_table(cfg)
+    hours, tokens = [0.0] * 24, [0] * 24
+    for r in store.db.execute('SELECT hour, model, input, output, cache_read, cache_write, cache_write_1h '
+                              'FROM spend_hour WHERE day=?', (day['day'],)):
+        h = int(r['hour'])
+        if not 0 <= h < 24:
+            continue
+        row = dict(r)
+        tokens[h] += sum(row[k] for k in FIELDS)
+        p = price_for(table, r['model'])
+        if p:
+            hours[h] += cost_of(p, row)
+    est = sum(hours)
+    k = rep['totals']['cost'] / est if est > 0 else 0.0
+    with _scan_lock:
+        st = _scan_state.get(store.path) or {}
+    ever = st.get('ever')
+    if ever is None:
+        ever = bool(store.kv_get('spend.scanned_at', 0))
+    return {'day': day['day'], 'cost': rep['totals']['cost'], 'tokens': rep['totals']['tokens'],
+            'estimated': rep['totals']['estimated'], 'vendors': dict(day['vendors']),
+            'hours': [round(h * k, 4) for h in hours], 'hour_tokens': tokens, 'scanning': not ever}

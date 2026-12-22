@@ -334,6 +334,47 @@ class Report(Base):
         self.assertEqual(self.report('30d')['not_counted'][0]['count'], 2)
 
 
+class Today(Base):
+    def test_today_totals_vendors_and_hours(self):
+        self.claude_file('s1', [assistant('msg_1', ts=iso(0, hour=9), input_tokens=1_000_000),
+                                assistant('msg_2', ts=iso(0, hour=14), input_tokens=500_000),
+                                assistant('msg_3', ts=iso(1, hour=9), input_tokens=3_000_000)])
+        self.codex_file('t1', [token_count(1, ts=iso(0, hour=14), input_tokens=1_000_000),
+                               {'timestamp': iso(0, hour=15), 'type': 'turn_context', 'payload': {'model': 'codex-auto-review'}},
+                               token_count(2, ts=iso(0, hour=15), input_tokens=700_000)])
+        self.scan()
+        t = SP.today(self.cfg, self.store, now=NOW)
+        self.assertEqual((t['day'], t['cost'], t['tokens'], t['estimated']), (day(0), 14.0, 3_200_000, True))
+        self.assertEqual(t['vendors'], {'claude': 6.0, 'openai': 8.0, 'gemini': 0.0})
+        self.assertEqual(len(t['hours']), 24)
+        self.assertEqual({h: c for h, c in enumerate(t['hours']) if c}, {9: 4.0, 14: 10.0})
+        self.assertEqual({h: n for h, n in enumerate(t['hour_tokens']) if n}, {9: 1_000_000, 14: 1_500_000, 15: 700_000})
+        self.assertAlmostEqual(sum(t['hours']), t['cost'])
+        self.assertIn('scanning', t)
+
+    def test_hours_add_up_to_a_cost_the_cli_reported(self):
+        from agent_hub import runs as R
+        self.claude_file('s9', [assistant('msg_1', ts=iso(0, hour=8), input_tokens=750_000),
+                                assistant('msg_2', ts=iso(0, hour=11), input_tokens=250_000)])
+        R.insert(self.store, {'id': 'r_1', 'state': 'done', 'session_id': 's9', 'cost_usd': 2.0, 'runner': 'claude-print'})
+        self.scan()
+        t = SP.today(self.cfg, self.store, now=NOW)
+        self.assertEqual((t['cost'], t['estimated']), (2.0, False))
+        self.assertEqual({h: c for h, c in enumerate(t['hours']) if c}, {8: 1.5, 11: 0.5})
+
+    def test_an_empty_day_and_old_hours(self):
+        self.claude_file('s1', [assistant('msg_1', ts=iso(1, hour=9), input_tokens=1_000_000)])
+        self.scan()
+        t = SP.today(self.cfg, self.store, now=NOW)
+        self.assertEqual((t['cost'], t['tokens'], t['hours'], t['hour_tokens']), (0.0, 0, [0.0] * 24, [0] * 24))
+        # hours are kept for the recent days only; the per-day table keeps everything
+        old = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(NOW - (SP.HOUR_KEEP_DAYS + 5) * 86400))
+        self.claude_file('s2', [assistant('msg_2', ts=old, input_tokens=5)])
+        self.scan()
+        self.assertEqual([r[0] for r in self.store.db.execute('SELECT DISTINCT day FROM spend_hour')], [day(1)])
+        self.assertEqual(self.store.db.execute("SELECT SUM(input) FROM spend_day WHERE session='claude:s2'").fetchone()[0], 5)
+
+
 class Background(Base):
     def test_ensure_scan_runs_once_and_marks_the_first_pass(self):
         self.claude_file('s1', [assistant('msg_1', input_tokens=100)])

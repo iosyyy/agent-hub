@@ -432,7 +432,10 @@ Read only: no limits and no alerts (the budget cap stays in dispatch).
   or forked session's file), Codex `token_count` events (`last_token_usage` whenever the running total moved),
   Antigravity `PLANNER_RESPONSE` token fields. Tokens = input + output + cache read + cache write.
 - The transcripts are not rescanned per request: `spend_scan` keeps a byte offset per file, `spend_day` the counts
-  per (conversation, local day, model), `spend_seen` the Claude responses already counted. A background pass runs at
+  per (conversation, local day, model), `spend_hour` the counts per (local day, hour, model) for the last 35 days,
+  `spend_seen` the Claude responses already counted. `agent_hub.spend.today(cfg, store)` (for the Today page, no
+  route of its own) reads them: `{day, cost, tokens, estimated, vendors: {claude, openai, gemini}, hours: [24 costs],
+  hour_tokens: [24], scanning}`; it starts no scan, and its hours add up to `cost`. A background pass runs at
   most once a minute when the page asks; `scanning: true` only while the first pass of a data dir is still running.
 - Cost: config `pricing.models` (config/defaults.json; USD per million tokens `input`, `output`, `cache_read`,
   `cache_write`, `cache_write_1h`; the longest key a model id starts with wins). Every figure priced from the table
