@@ -99,8 +99,9 @@ def listening_pids(port):
 
 
 def stop_port(port, wait=5.0):
-    """Stop the process listening on port (found with lsof, never pkill). True when the port is free."""
-    pids = [p for p in listening_pids(port) if p != os.getpid()]
+    """Stop the process listening on port (found with lsof, never pkill; without lsof, as on many Linux machines, a hub
+    says its own pid). True when the port is free."""
+    pids = [p for p in listening_pids(port) or [(hub_version(port) or {}).get('pid')] if p and p != os.getpid()]
     for p in pids:
         try:
             os.kill(p, signal.SIGTERM)
@@ -421,6 +422,10 @@ def cmd_install(a):
                 note = tr('Skipped the front-end build (--no-build); keeping the installed front end')
             else:
                 note = tr('Skipped the front-end build (--no-build); no front end installed yet')
+        elif os.path.isfile(os.path.join(config.REPO_DIR, 'web-dist', 'index.html')):
+            # a release (install.sh puts its built web app here; a git checkout has no web-dist)
+            shutil.copytree(os.path.join(config.REPO_DIR, 'web-dist'), os.path.join(tmp, 'web-dist'))
+            note = tr('Front end taken from the release')
         else:
             note = build_web(tmp)
     except BaseException:

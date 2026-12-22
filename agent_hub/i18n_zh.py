@@ -1362,6 +1362,7 @@ ZH: dict[str, str] = {
         '前端构建失败，没有安装：\n',
     'The front-end build made no packages/web/out/index.html; nothing installed':
         '前端构建没有产出 packages/web/out/index.html，没有安装',
+    'Front end taken from the release': '前端用的是发布包里构建好的',
     'Front end built (Next.js static export)':
         '前端已构建（Next.js 静态导出）',
     'Skipped the front-end build (--no-build); keeping the installed front end':

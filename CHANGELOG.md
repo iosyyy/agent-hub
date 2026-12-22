@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- One-line install and update from a GitHub Release (`install.sh`): checks the checksums, needs only Python 3.11, no Node.
 - The board shows a change when it happens: `GET /api/v2/board/stream` tells open pages, which then fetch the board; without
   it they poll every 5 seconds as before.
 - A conversation that is not running has "Copy terminal command" (`claude --resume …` / `codex resume …` in its folder), for
@@ -44,6 +45,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- An update without `lsof` (many Linux machines): the hub's own pid is used to stop the old process.
+- Docs list in English: a two-word kind (Codex review) no longer runs into the title.
 - Status chips that are buttons (requirement page, task panel) keep their colour; the skins' button reset won.
 - board-v2: the top bar's ≡ button no longer stretches across the bar (it shared a class with the sidebar's rows),
   so the brand sits on the left and the search has its width again.

@@ -21,18 +21,20 @@
 
 <p align="center"><a href="README.md">English</a> · <b>简体中文</b></p>
 
-![看板：任务按需求分泳道，横跨五列](.github/readme/board.png)
+![演示：打开任务、看 agent 干活、按模型看用量](.github/readme/demo.gif)
 
 ## 截图
 
 |                                                                    |                                                                          |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| ![看板：任务按需求分泳道，横跨五列](.github/readme/board.png)      | ![用量：按天、按模型](.github/readme/usage.png)                          |
+| **看板**：需求泳道、五列、谁在做什么                               | **用量**：按天、小时、模型、任务、对话；套餐额度、API 价或 token         |
 | ![任务单独一页：描述、子任务、活动和详情](.github/readme/task.png) | ![派发任务的实时对话，全屏，带 markdown 和图片](.github/readme/chat.png) |
 | **任务页**：描述、子任务、活动、agent、PR                          | **实时对话**：markdown、图片、全屏、跟着运行看                           |
 | ![文档空间：页面树、正文和关联](.github/readme/docs.png)           | ![带语言切换的设置页](.github/readme/settings.png)                       |
 | **文档空间**：agent 写的 PRD、规格、报告                           | **设置**：皮肤、明暗、语言、agent 档位                                   |
 
-截图用的都是仓库自带的虚构数据（`scripts/dev/mock_api.py`），界面是英文；在设置里切到中文后，界面、
+截图用的都是仓库自带的虚构数据（用 `scripts/dev/readme-media.mjs` 生成），界面是英文；在设置里切到中文后，界面、
 命令行和发给 agent 的提示都会变成中文。
 
 ## 功能
@@ -57,11 +59,21 @@
 
 ## 快速开始
 
-需要：macOS 或 Linux，Python ≥ 3.11（运行时只用标准库），构建前端要 Node ≥ 22 和 pnpm ≥ 10。可选：`git`、
-`gh`（PR 和 CI 状态）、Claude Code 和 / 或 Codex 命令行。
+macOS 或 Linux，装有 Python ≥ 3.11（只用标准库）：
 
 ```sh
-git clone <仓库地址> agent-hub && cd agent-hub
+curl -fsSL https://raw.githubusercontent.com/iosyyy/agent-hub/main/install.sh | sh
+```
+
+它会下载最新的发布包、核对校验和，装到 `~/.local/share/agent-hub/<版本>/`，然后在 <http://127.0.0.1:18800> 启动。再跑一次就是更新。
+它不会动你的 agent 配置。可选：`git`、`gh`（PR 和 CI 状态）、Claude Code 和 / 或 Codex 命令行。
+
+### 从源码安装
+
+另外需要 Node ≥ 22 和 pnpm ≥ 10 来构建前端。
+
+```sh
+git clone https://github.com/iosyyy/agent-hub && cd agent-hub
 pnpm install
 bin/hub install        # 构建前端，把这份代码复制到 ~/.local/share/agent-hub/<版本>/
 bin/hub ensure         # 没在跑就启动，打印地址
@@ -91,8 +103,8 @@ bin/hub agents uninstall                            # 只删 Agent Hub 自己加
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Claude Code | `~/.claude/settings.json`：SessionStart、UserPromptSubmit、PostToolUse、Stop、SubagentStop、Notification、SessionEnd                     | `claude mcp add -s user agent-hub -- python3 <hub> mcp`（Claude 自己存进 `~/.claude.json`） |
 | Codex       | `$CODEX_HOME/hooks.json`（默认 `~/.codex`）：SessionStart、UserPromptSubmit、PermissionRequest、PostToolUse、Stop、Interrupt、SessionEnd | `$CODEX_HOME/config.toml` 里的 `[mcp_servers.agent-hub]`                                    |
-| Antigravity | 自己的插件 `~/.gemini/config/plugins/agent-hub/hooks.json`：SessionStart、PreInvocation、PostToolUse、Stop                                | 插件的 `mcp_config.json`；已有名为 `agent-hub` 的服务时不再加                                |
-| Gemini CLI  | `~/.gemini/settings.json`（文件存在时）：SessionStart、BeforeAgent、AfterTool、AfterAgent、Notification、SessionEnd                       | 同一文件里的 `mcpServers.agent-hub`                                                         |
+| Antigravity | 自己的插件 `~/.gemini/config/plugins/agent-hub/hooks.json`：SessionStart、PreInvocation、PostToolUse、Stop                               | 插件的 `mcp_config.json`；已有名为 `agent-hub` 的服务时不再加                               |
+| Gemini CLI  | `~/.gemini/settings.json`（文件存在时）：SessionStart、BeforeAgent、AfterTool、AfterAgent、Notification、SessionEnd                      | 同一文件里的 `mcpServers.agent-hub`                                                         |
 
 - 每条 hook 命令都以 `2>/dev/null || true` 结尾，最多几秒，看板停了或坏了也不会卡住 agent；看板不在时上报先存下，
   之后补发。用户输入只保留前 200 个字符和一个哈希。改文件前会先备份成 `<文件>.agent-hub-backup-<时间>`。

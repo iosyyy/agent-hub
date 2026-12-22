@@ -83,7 +83,7 @@
 }
 .drow {
   display: grid;
-  grid-template-columns: 46px minmax(0, 1fr);
+  grid-template-columns: 52px minmax(0, 1fr);
   gap: 8px;
   padding: 7px 10px;
   border-radius: 6px;
@@ -132,6 +132,7 @@
   white-space: nowrap;
 }
 .dty {
+  white-space: normal; /* "Codex review" takes two lines: a row has two */
   padding-top: 2px;
   font-size: 11px;
 }
