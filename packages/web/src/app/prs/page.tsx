@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { PrsView } from '@/views/PagesViews';
+import { PrsView } from '@/features/prs/PrsView';
 
 export const metadata: Metadata = { title: 'PRs & CI · Agent Hub' };
 

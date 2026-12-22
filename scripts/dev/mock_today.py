@@ -3,8 +3,8 @@
 Board additions on every GET /api/v2/board: one task marked Maybe stuck, the failed checks' names on the fixture's
 red PR, a diff size on a PR that waits for review, three more open PRs (CI running, draft, approved) and six merged
 ones. GET /api/v2/today is composed by the real agent_hub.today from that board, a made-up done log and a made-up
-spend (with hours, which the real server does not have yet); POST /api/v2/today/seen moves seen_at.
-All data is fictional.
+spend (with hours, which the real server does not have yet); POST /api/v2/today/seen moves seen_at and
+POST /api/v2/_mock/today-reset (e2e only) puts it back. All data is fictional.
 """
 
 import copy
@@ -68,6 +68,7 @@ class TodayMock:
         self.board = board              # () -> the board as GET /api/v2/board answers it
         self.start = time.time()
         self.seen_at = self.start - 20 * 3600
+        self.unseen = {e['id'] for e in mock.b['events'] if not e.get('seen')}
 
     def decorate_board(self, out):
         now = out['now']
@@ -119,4 +120,11 @@ class TodayMock:
             for e in self.mock.b['events']:
                 e['seen'] = True
             return {'ok': True, 'seen_at': self.seen_at}
+        if method == 'POST' and seg == ['_mock', 'today-reset']:
+            # e2e only: back to the state at start, so a test that marked everything as seen leaves no trace
+            self.seen_at = self.start - 20 * 3600
+            for e in self.mock.b['events']:
+                if e['id'] in self.unseen:
+                    e['seen'] = False
+            return {'ok': True}
         return UNHANDLED

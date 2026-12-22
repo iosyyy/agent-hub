@@ -289,7 +289,7 @@ for (const skin of SKINS) {
       for (const [path, ready] of [
         ['/list', 'table.lt'],
         ['/inbox', '.sug'],
-        ['/prs', '.prrow'],
+        ['/prs', '.td-row'],
         ['/doc?id=d_7', '.docbar'],
         ['/project?id=p_agent-hub', '.rtitle h1'],
       ] as const) {

@@ -1,0 +1,12 @@
+/* The card footer's "Maybe stuck · 42 min" (a task in In progress whose running session went quiet). It gives way
+   before the task ID does: the text is cut with an ellipsis on a narrow card. */
+.card .meta .stuck {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--red);
+}

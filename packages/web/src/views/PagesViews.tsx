@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, useSkin } from '@agent-hub/ui';
+import { Button } from '@agent-hub/ui';
 import type { Issue } from '@shared/types';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -14,14 +14,11 @@ import { t } from '@/i18n';
 import { getDoc, inboxAccept, inboxClassify, linkDoc, patchIssue } from '@/lib/api';
 import {
   ago,
-  ciOf,
   DOC_KIND,
   filterIssues,
   issueById,
-  prLabel,
   projectById,
   projectName,
-  prStatusText,
   spaceCrumb,
   withIssue,
 } from '@/lib/board';
@@ -30,11 +27,9 @@ import { useBoard } from '@/lib/queries';
 import { selectFilters, useUrlState } from '@/lib/url-state';
 import { docFrameUrl, safeUrl } from '@/lib/urls';
 
-import { FixtureTag, IssueTitle, titleText, useToneColor } from './bits';
+import { FixtureTag, IssueTitle, titleText } from './bits';
 import { BoardHead } from './BoardParts';
 import { IssuePanel } from './IssuePanel';
-
-const issueHref = (id: string) => `/?issue=${encodeURIComponent(id)}`;
 
 /** /inbox — Unsorted: accept the suggestion, pick another requirement, make a new one, or archive (draft screen 4). */
 export function InboxView() {
@@ -271,86 +266,6 @@ export function InboxView() {
           )}
         </div>
         {sel ? <IssuePanel board={board} issue={sel} onClose={s.closeIssue} /> : null}
-      </div>
-    </>
-  );
-}
-
-/** /prs — every open PR of every workspace with CI and review state (the board's "PRs and CI" tab). */
-export function PrsView() {
-  const { data } = useBoard();
-  const m3 = useSkin() === 'material3';
-  const tone = useToneColor();
-  const board = data?.board;
-  const space = useUrlState((x) => x.space);
-  const prs = (board?.prs ?? [])
-    .filter((p) => !space || issueById(board, p.issue_id)?.space === space)
-    .sort(
-      (a, b) =>
-        ciOf(b).fail - ciOf(a).fail || String(b.updated_at).localeCompare(String(a.updated_at)),
-    );
-  const red = prs.filter((p) => ciOf(p).fail).length;
-  return (
-    <>
-      <BoardHead
-        active="prs"
-        title={t('PRs & CI')}
-        board={board}
-        filters={false}
-        fixture={!!data?.fixture}
-        extra={
-          <span className="tag">
-            {prs.length} {t(' open PRs')}
-            {red ? t(' · {red} with CI failing', { red }) : ''}
-          </span>
-        }
-      />
-      <div className="page">
-        <div style={{ height: 12 }} />
-        <div className="box">
-          {prs.length ? (
-            prs.map((p) => {
-              const i = issueById(board, p.issue_id);
-              const ci = ciOf(p);
-              return (
-                <div className="prrow" key={p.url}>
-                  <span className="dot" style={{ background: tone(ci.tone) }} />
-                  <div className="prmain">
-                    <a href={safeUrl(p.url)} target="_blank" rel="noopener noreferrer">
-                      <b>{prLabel(p)}</b> {p.title}
-                    </a>
-                    <div className="m">
-                      {prStatusText(p)}
-                      {p.branch ? ` · ${p.branch}` : ''}
-                      {p.owner?.model ? ` · ${p.owner.model}` : ''}
-                    </div>
-                  </div>
-                  {i ? (
-                    <Link
-                      className="link"
-                      href={issueHref(i.id)}
-                      style={{
-                        maxWidth: '40%',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      <IssueTitle title={i.title} />
-                    </Link>
-                  ) : null}
-                </div>
-              );
-            })
-          ) : (
-            <div
-              className="step"
-              style={{ color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' }}
-            >
-              {t('No open PRs')}
-            </div>
-          )}
-        </div>
       </div>
     </>
   );

@@ -63,13 +63,16 @@ for (const skin of SKINS) {
     type ApiBoard = { issues: { id: string; space?: string; project_id: string | null; archived: boolean }[]; prs: { issue_id: string }[] };
     const now = (await (await page.request.get('/api/v2/board')).json()) as ApiBoard;
     const spaceOf = (id: string) => now.issues.find((i) => i.id === id)?.space;
+    // the PRs page has no breadcrumb (design T4): its open rows are the chosen project's open PRs
+    const openRows = page.locator('[data-sect="needs"] .td-row, [data-sect="open"] .td-row');
     await page.goto(`/prs?space=SHOP&skin=${skin}`);
     await expect(page.locator('#spacebtn')).toContainText('Shop');
-    await expect(page.locator('.prrow')).toHaveCount(now.prs.filter((p) => spaceOf(p.issue_id) === 'SHOP').length);
+    await expect(openRows).toHaveCount(now.prs.filter((p) => spaceOf(p.issue_id) === 'SHOP').length);
     expect(now.prs.filter((p) => spaceOf(p.issue_id) === 'SHOP').length).toBeGreaterThan(0);
     await page.goto(`/prs?space=HUB&skin=${skin}`);
     await expect(page.locator('#spacebtn')).toContainText('Agent Hub');
-    await expect(page.locator('.prrow')).toHaveCount(now.prs.filter((p) => spaceOf(p.issue_id) === 'HUB').length);
+    await expect(page.locator('.td-sect').first()).toBeVisible();
+    await expect(openRows).toHaveCount(now.prs.filter((p) => spaceOf(p.issue_id) === 'HUB').length);
     await page.goto(`/inbox?space=MISC&skin=${skin}`);
     await expect(page.locator('.crumb').first()).toHaveText('Other / Unsorted');
     const misc = now.issues.filter((i) => !i.project_id && !i.archived && i.space === 'MISC').length;

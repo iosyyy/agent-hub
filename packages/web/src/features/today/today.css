@@ -1,0 +1,330 @@
+/* The Today page (design T1) and the PRs page's sections (design T4). Both skins carry
+   the board-v2 tokens (--bg, --line, --ink, --ter, --cardh, --blue, --green, --red, --yellow), so one sheet serves
+   both; sizes are the artboards' inline styles. */
+
+.td {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 28px;
+  box-sizing: border-box;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.td-top {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 14px;
+}
+.td-top h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: var(--head);
+}
+.td-since {
+  color: var(--ter);
+  font-size: 13px;
+}
+.td-top .td-act {
+  margin-left: auto;
+  align-self: center;
+}
+.td-note {
+  margin: 0 0 14px;
+  color: var(--ter);
+  font-size: 13px;
+}
+
+/* the five numbers */
+.td-tiles {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.td-tile {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+.td-tile b {
+  display: block;
+  font-size: 24px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: var(--head);
+  font-variant-numeric: tabular-nums;
+}
+.td-tile span {
+  display: block;
+  font-size: 12px;
+  color: var(--ter);
+}
+.td-tile.warn b {
+  color: var(--yellow);
+}
+.td-tile.ok b {
+  color: var(--green);
+}
+.td-tile.bad b {
+  color: var(--red);
+}
+
+.td-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* a section: grey header, rows */
+.td-sect {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.td-h {
+  margin: 0;
+  padding: 10px 16px;
+  background: var(--cardh);
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: var(--head);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.td-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--ter);
+}
+.td-dot.warn {
+  background: var(--yellow);
+}
+.td-dot.ok {
+  background: var(--green);
+}
+.td-dot.bad {
+  background: var(--red);
+}
+.td-row {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 9px 16px;
+  border-top: 1px solid var(--line);
+  align-items: center;
+}
+.td-st {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ter);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.td-st.warn {
+  color: var(--yellow);
+}
+.td-st.ok {
+  color: var(--green);
+}
+.td-st.bad {
+  color: var(--red);
+}
+.td-st.blue {
+  color: var(--blue);
+}
+.td-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.td-main code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+.td-link {
+  color: inherit;
+  text-decoration: none;
+}
+.td-link:hover {
+  text-decoration: underline;
+}
+.td-sub {
+  color: var(--ter);
+  margin-left: 14px;
+}
+.td-r {
+  font-size: 12px;
+  color: var(--ter);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+/* the row's one button: 32 px in both skins (Material's default is 40) */
+.td-sect .td-r .btn {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+[data-skin='material3'] .td-sect {
+  --md-outlined-button-container-height: 32px;
+  --md-outlined-button-label-text-size: 13px;
+  --md-outlined-button-leading-space: 14px;
+  --md-outlined-button-trailing-space: 14px;
+}
+.main .td-sect .td-more {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 16px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.main .td-sect .td-more:hover {
+  background: var(--cardh);
+}
+.main .td-sect .td-more:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.td-empty {
+  padding: 9px 16px;
+  border-top: 1px solid var(--line);
+  color: var(--ter);
+  font-size: 13px;
+}
+
+/* Running: the agent's logo and its own progress in the state column */
+.td-st .av {
+  flex: none;
+}
+
+/* Today's spend: one bar per hour, the hours still ahead in grey */
+.td-bars {
+  padding: 14px 16px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 92px;
+}
+.td-bars i {
+  flex: 1;
+  min-width: 0;
+  background: var(--blue);
+  border-radius: 3px 3px 0 0;
+}
+.td-bars i.ahead {
+  background: var(--line);
+}
+.td-by {
+  padding: 0 16px 12px;
+  font-size: 12px;
+  color: var(--ter);
+}
+.td-bars + .td-by {
+  padding-top: 0;
+}
+.td-h + .td-by {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.td-by a {
+  margin-left: 14px;
+  color: var(--blue);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.td-by a:hover {
+  text-decoration: underline;
+}
+
+/* PRs page: the sections one under another, a two-line row */
+.main .page.prs {
+  padding-top: 14px;
+}
+.prs .td-sect {
+  margin-bottom: 14px;
+}
+.prs .td-row {
+  padding: 10px 16px;
+}
+.td-t {
+  display: block;
+  font-weight: 600;
+  color: var(--head);
+  text-decoration: none;
+}
+a.td-t:hover {
+  text-decoration: underline;
+}
+.td-m {
+  font-size: 12px;
+  color: var(--ter);
+}
+.td-m a {
+  color: inherit;
+  text-decoration: none;
+}
+.td-m a:hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .td-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .td {
+    padding: 16px;
+  }
+  .td-tiles {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .td-tile:last-child {
+    grid-column: 1 / -1;
+  }
+  .td-row {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .td-h,
+  .main .td-sect .td-more,
+  .td-empty {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .td-sub {
+    display: block;
+    margin-left: 0;
+  }
+  .td-bars {
+    gap: 3px;
+  }
+}
