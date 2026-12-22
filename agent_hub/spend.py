@@ -36,6 +36,7 @@ RANGES = {'today': 1, '7d': 7, '30d': 30}
 VENDORS = ('claude', 'openai', 'gemini')
 FIELDS = ('input', 'output', 'cache_read', 'cache_write', 'cache_write_1h')
 SCAN_EVERY_S = 60.0
+RETRY_S = 5.0
 _ready = set()
 _scan_lock = threading.Lock()
 _scan_state = {}          # db path -> {'running': bool, 'at': last finished, 'stats': {...}}
@@ -289,13 +290,14 @@ UPSERT = ('INSERT INTO spend_day(session, day, model, input, output, cache_read,
 
 
 def scan(cfg, store):
-    """One incremental pass over every source file. Returns {'files', 'scanned', 'bytes', 'seconds'}."""
+    """One incremental pass over every source file. Returns {'files', 'scanned', 'bytes', 'failed', 'seconds'};
+    `failed` counts files whose counts could not be stored this time (they are read again by the next pass)."""
     ensure(store)
     t0 = time.time()
     db = store.db
     prev = {r['file']: r for r in db.execute('SELECT file, size, mtime, offset, meta FROM spend_scan')}
     todo = []
-    stats = {'files': 0, 'scanned': 0, 'bytes': 0}
+    stats = {'files': 0, 'scanned': 0, 'bytes': 0, 'failed': 0}
     for f, kind, session in source_files(cfg):
         stats['files'] += 1
         try:
@@ -328,49 +330,71 @@ def scan(cfg, store):
                 sess = 'antigravity:' + session
         except (OSError, ValueError):
             continue
+        if not _save(store, f, kind, sess, rows, new, size, mtime, end, meta):
+            # the database stayed busy (the board writes too): this file is read again by the next pass
+            stats['failed'] += 1
+            if seen is not None:
+                seen.difference_update(new)
+            continue
         stats['scanned'] += 1
         stats['bytes'] += max(0, size - start)
-        with store.tx() as tx:
-            if sess.partition(':')[2]:
-                for (day, model), v in rows.items():
-                    tx.execute(UPSERT, (sess, day, model, v[0], v[1], v[2], v[3], v[4], v[5]))
-            if new:
-                tx.executemany('INSERT OR IGNORE INTO spend_seen(k) VALUES (?)', [(k,) for k in new])
-            tx.execute('INSERT INTO spend_scan(file, kind, size, mtime, offset, meta) VALUES (?,?,?,?,?,?) '
-                       'ON CONFLICT(file) DO UPDATE SET kind=excluded.kind, size=excluded.size, mtime=excluded.mtime, '
-                       'offset=excluded.offset, meta=excluded.meta',
-                       (f, kind, size, mtime, end, json.dumps(meta, ensure_ascii=False)))
     stats['seconds'] = round(time.time() - t0, 2)
     return stats
 
 
+def _save(store, f, kind, sess, rows, new, size, mtime, end, meta, tries=4):
+    """One file's counts and its new offset in one transaction, so a file is never half counted."""
+    import sqlite3
+    for attempt in range(tries):
+        try:
+            with store.tx() as tx:
+                if sess.partition(':')[2]:
+                    for (day, model), v in rows.items():
+                        tx.execute(UPSERT, (sess, day, model, v[0], v[1], v[2], v[3], v[4], v[5]))
+                if new:
+                    tx.executemany('INSERT OR IGNORE INTO spend_seen(k) VALUES (?)', [(k,) for k in new])
+                tx.execute('INSERT INTO spend_scan(file, kind, size, mtime, offset, meta) VALUES (?,?,?,?,?,?) '
+                           'ON CONFLICT(file) DO UPDATE SET kind=excluded.kind, size=excluded.size, '
+                           'mtime=excluded.mtime, offset=excluded.offset, meta=excluded.meta',
+                           (f, kind, size, mtime, end, json.dumps(meta, ensure_ascii=False)))
+            return True
+        except sqlite3.OperationalError:
+            time.sleep(0.2 * (attempt + 1))
+    return False
+
+
 def ensure_scan(cfg, store, wait=False):
-    """Starts a background pass when the last one is older than SCAN_EVERY_S. Returns {'running', 'at', 'ever'}:
-    `ever` is False until the first pass of this database has finished."""
+    """Starts a background pass when the last one is older than SCAN_EVERY_S (RETRY_S after a pass that did not get
+    through). Returns {'running', 'at', 'ever'}: `ever` is False until one whole pass of this database has finished."""
     ensure(store)
     with _scan_lock:
-        s = _scan_state.setdefault(store.path, {'running': False, 'at': 0.0, 'stats': None})
-        if not s['at'] and not s['running']:
+        s = _scan_state.setdefault(store.path, {'running': False, 'at': 0.0, 'started': 0.0, 'ever': None, 'error': ''})
+        if s['ever'] is None:                        # first call in this process: an earlier process may have scanned
             s['at'] = float(store.kv_get('spend.scanned_at', 0) or 0)
-            if s['at']:                              # scanned by an earlier process: show it, refresh behind
-                s['ever'] = True
-        due = not s['running'] and time.time() - (s.get('started') or 0) >= SCAN_EVERY_S
+            s['ever'] = bool(s['at'])
+        due = not s['running'] and time.time() - s['started'] >= SCAN_EVERY_S
         if due:
             s['running'] = True
             s['started'] = time.time()
 
     def run():
+        done, err = False, ''
         try:
             stats = scan(cfg, store)
-            store.kv_set('spend.scanned_at', time.time())
-        except Exception:
-            stats = None
+            done = not stats['failed']
+            if done:
+                store.kv_set('spend.scanned_at', time.time())
+        except Exception as e:
+            err = f'{type(e).__name__}: {e}'[:200]
         finally:
             with _scan_lock:
                 s['running'] = False
-                s['at'] = time.time()
-                s['ever'] = True
-                s['stats'] = stats
+                s['error'] = err
+                if done:
+                    s['at'] = time.time()
+                    s['ever'] = True
+                else:                                # not through: the next pass may start in RETRY_S, not a minute
+                    s['started'] = time.time() - SCAN_EVERY_S + RETRY_S
             if not wait:
                 store.close()                        # this thread's connection
     if due:
@@ -379,7 +403,7 @@ def ensure_scan(cfg, store, wait=False):
         else:
             threading.Thread(target=run, name='spend-scan', daemon=True).start()
     with _scan_lock:
-        return {'running': s['running'], 'at': s['at'], 'ever': bool(s.get('ever'))}
+        return {'running': s['running'], 'at': s['at'], 'ever': bool(s['ever']), 'error': s['error']}
 
 
 # ---------------------------------------------------------------- conversations -> tasks and requirements

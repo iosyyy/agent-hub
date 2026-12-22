@@ -412,10 +412,11 @@ and placement through hooks, and agents can see every board and claim work.
   and the proxy's process are cached for 30 s. `fresh=1` ("Check again") reads them again.
 - `hooks_installed: false` (no agent has our hooks) makes the board show a one-line banner that links to `/setup`.
 - `POST /api/v2/setup/install {agent: claude | codex | antigravity | gemini, dry_run?: true}` → `{ok, agent, dry_run,
-  files: [{path, change: create | update | none, backup}], commands: [..], notes: [..], done?: [..]}`. With
+  files: [{path, change: create | update | none, backup}], commands: [..], notes: [..], done?: [..], failed?: [..]}`. With
   `dry_run` true (the default) it is the installer's dry run and writes nothing: the page lists `files` in a confirm
   dialog. `dry_run: false` runs the same installer as `hub agents install --<agent>` (a backup
-  `<file>.agent-hub-backup-<time>` before every changed file) and returns its lines in `done`.
+  `<file>.agent-hub-backup-<time>` before every changed file) and returns its lines in `done`; `failed` repeats the
+  lines of steps that did not work (the `claude mcp add` command), and the page shows the first one.
 - "Test" is the existing `POST /api/v2/executors/<name>/check` (§ I).
 
 ## P · Spend (agent_hub/spend.py, server/routes_spend.py; page `/spend`)

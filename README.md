@@ -87,6 +87,9 @@ bin/hub agents check                                # configured? when did each 
 bin/hub agents uninstall                            # removes only the entries Agent Hub added
 ```
 
+The same check is a page: **Setup check** (`/setup`) shows every agent's hooks, MCP server and CLI and the hub's own
+state, with an Install button that lists the files it will change before it writes anything.
+
 What is written where:
 
 | Agent       | Hooks                                                                                                                                      | MCP server                                                                                     |

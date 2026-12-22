@@ -35,6 +35,8 @@ const MD_TAG = {
 /** board-v2: `.btn` / `.btn.pri` / `.btn.danger` / `.link` (text); material3: the matching md-*-button. */
 export function Button({ variant = 'secondary', children, onClick, href, target, disabled, title, icon, className, type = 'button', pressed }: ButtonProps) {
   const skin = useSkin();
+  // a string, not a boolean: React writes `true` on a custom element (md-*-button) as an empty attribute
+  const ariaPressed = pressed === undefined ? undefined : pressed ? 'true' : 'false';
   if (skin === 'material3') {
     const Tag = MD_TAG[variant];
     return (
@@ -46,7 +48,7 @@ export function Button({ variant = 'secondary', children, onClick, href, target,
         disabled={disabled}
         title={title}
         type={type}
-        aria-pressed={pressed}
+        aria-pressed={ariaPressed}
       >
         {icon ? <Icon name={icon} slot="icon" /> : null}
         {children}
@@ -62,7 +64,7 @@ export function Button({ variant = 'secondary', children, onClick, href, target,
     );
   }
   return (
-    <button className={cls} type={type} onClick={onClick} disabled={disabled} title={title} aria-pressed={pressed}>
+    <button className={cls} type={type} onClick={onClick} disabled={disabled} title={title} aria-pressed={ariaPressed}>
       {children}
     </button>
   );

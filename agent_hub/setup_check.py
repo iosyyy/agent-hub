@@ -387,13 +387,22 @@ def plan(agent, home=None, py=None, hub=None):
     return {'agent': agent, 'dry_run': True, **describe(_plan(agent, home, py, hub), home)}
 
 
-def apply(agent, home=None, py=None, hub=None, run=subprocess.run):
-    """Runs the installer for one agent (the same as `hub agents install --<agent>`); returns what it did."""
+def apply(agent, home=None, py=None, hub=None, run=None, cfg=None):
+    """Runs the installer for one agent (the same as `hub agents install --<agent>`); returns what it did. `failed`
+    lists the steps that did not work (the claude CLI refusing `mcp add`), so the page can say so."""
     pl = _plan(agent, home, py, hub)
     out = describe(pl, home)
+    if run is None:
+        from . import executors as E
+
+        def run(argv, **kw):
+            # the server may run with a short PATH: use the claude the executor check found
+            binary = E.find_bin(cfg, argv[0]) if argv and argv[0] in E.EXECUTORS else None
+            return subprocess.run([binary or argv[0], *argv[1:]], **kw)
     try:
         done = AI.apply(pl, run=run)
     except OSError as e:
         raise SetupError(tr("Couldn't write the agent's settings: {v0}", v0=str(e)[:160]), 500)
     bust()
-    return {'agent': agent, 'dry_run': False, **out, 'done': done}
+    bad = tr('failed ')
+    return {'agent': agent, 'dry_run': False, **out, 'done': done, 'failed': [x for x in done if x.startswith(bad)]}

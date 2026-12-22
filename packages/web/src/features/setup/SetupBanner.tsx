@@ -28,7 +28,7 @@ export function SetupBanner() {
   const stored = useSyncExternalStore(noop, dismissed, () => true);
   const [closed, setClosed] = useState(false);
   const off = stored || closed || !data || data.fixture;
-  const { data: setup } = useSetup(!off);
+  const { data: setup } = useSetup(!off, true);
   if (off || !setup || setup.hooks_installed) return null;
   return (
     <div className="stp-banner" role="status">

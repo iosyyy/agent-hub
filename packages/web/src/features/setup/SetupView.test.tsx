@@ -204,6 +204,27 @@ describe('SetupView', () => {
     expect(api.calls.some((c) => c.url === '/api/v2/setup?fresh=1')).toBe(true);
   });
 
+  it('says so when a step of the install failed', async () => {
+    stubApi({
+      'GET /api/v2/setup': status(),
+      'POST /api/v2/setup/install': ({ body }) => ({
+        ok: true,
+        agent: 'gemini',
+        dry_run: (body as { dry_run: boolean }).dry_run,
+        files: [],
+        commands: [],
+        notes: [],
+        failed: ['failed claude mcp add: FileNotFoundError'],
+      }),
+    });
+    renderUi(<SetupView />);
+    await screen.findByText('9 OK · 2 need attention');
+    fireEvent.click(within(rowEl('gemini.cli')).getByRole('button', { name: 'Install' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Install' }));
+    expect(await screen.findByText('failed claude mcp add: FileNotFoundError')).toBeInTheDocument();
+    expect(screen.queryByText('Installed')).toBeNull();
+  });
+
   it('Test runs the executor check and says how it went', async () => {
     const api = stubApi({
       'GET /api/v2/setup': status(),

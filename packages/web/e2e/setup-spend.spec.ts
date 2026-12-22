@@ -163,8 +163,11 @@ for (const skin of SKINS) {
     await page.screenshot({ path: info.outputPath(`spend-${skin}-1440.png`) });
     // range switch
     const ranges = page.getByRole('group', { name: 'Range' });
+    // by role: Material Web hands aria-pressed to the button inside its shadow root
+    await expect(ranges.getByRole('button', { pressed: true })).toHaveText('7 days');
     await ranges.getByText('30 days', { exact: true }).click();
     await expect(page.locator('.spd-stat .l').first()).toHaveText('Total, 30 days');
+    await expect(ranges.getByRole('button', { pressed: true })).toHaveText('30 days');
     await expect(page.locator('.spd-col')).toHaveCount(30);
     await ranges.getByText('Today', { exact: true }).click();
     await expect(page.locator('.spd-stat .l').first()).toHaveText('Total today');

@@ -2,7 +2,7 @@
 
   GET /api/v2/spend?range=today|7d|30d   totals, per day by vendor, by requirement, by tier, what is not counted.
                                          Read only. The transcripts are scanned in the background (incrementally);
-                                         `scanning: true` while the first pass of this data dir is still running.
+                                         `scanning: true` until the first whole pass of this data dir is through.
 """
 from __future__ import annotations
 
@@ -19,7 +19,9 @@ def get_spend(m, q):
     c, st = cfg(), get_store()
     scan = SP.ensure_scan(c, st)
     out = SP.report(c, st, rng)
-    out['scanning'] = bool(scan['running'] and not scan['ever'])
+    out['scanning'] = not scan['ever']
+    if out['scanning']:
+        out['not_counted'] = []             # nothing is known to be missing before the first pass is through
     out['scanned_at'] = scan['at'] or None
     return out
 

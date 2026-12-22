@@ -82,6 +82,9 @@ bin/hub agents check                                # 配好了没有？每个 a
 bin/hub agents uninstall                            # 只删 Agent Hub 自己加的条目
 ```
 
+同样的检查也有页面：**接入检查**（`/setup`）列出每个 agent 的 hook、MCP 和命令行，以及看板本身的状态；「安装」按钮会先列出要改的
+文件，确认后才写。
+
 写到哪里：
 
 | Agent       | Hook                                                                                                                                     | MCP 服务                                                                                    |

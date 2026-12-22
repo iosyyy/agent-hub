@@ -28,14 +28,18 @@ import {
 
 export const SETUP_KEY = ['setup'] as const;
 
-/** GET /api/v2/setup, shared by the page and the board's first-run banner. */
-export function useSetup(enabled = true) {
+/**
+ * GET /api/v2/setup, shared by the page and the board's first-run banner. `once` (the banner) asks a single time per
+ * page load instead of again whenever the window gets focus.
+ */
+export function useSetup(enabled = true, once = false) {
   return useQuery({
     queryKey: SETUP_KEY,
     queryFn: () => getJson<SetupStatus>('/api/v2/setup'),
     retry: false,
     enabled,
-    staleTime: 30_000,
+    staleTime: once ? Infinity : 30_000,
+    refetchOnWindowFocus: !once,
   });
 }
 
@@ -109,9 +113,11 @@ export function SetupView() {
   const install = useMutation({
     mutationFn: (agent: SetupAgent) =>
       post<SetupInstallReply>('/api/v2/setup/install', { agent, dry_run: false }),
-    onSuccess: () => {
+    onSuccess: (r) => {
       setPlan(null);
-      toast.show(t('Installed'), 'ok');
+      // a step the installer could not do (the claude CLI refusing `mcp add`) is said, not hidden behind "Installed"
+      if (r.failed?.length) toast.show(r.failed[0]!, 'error');
+      else toast.show(t('Installed'), 'ok');
       recheck.mutate();
     },
     onError: fail,

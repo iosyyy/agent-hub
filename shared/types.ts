@@ -1030,6 +1030,7 @@ export type SetupInstallReply = {
   commands: string[];
   notes: string[];
   done?: string[];
+  failed?: string[];
 };
 
 export type SpendTopTask = {

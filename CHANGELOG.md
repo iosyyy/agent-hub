@@ -34,6 +34,15 @@ versions follow [Semantic Versioning](https://semver.org/).
   name from the requirement's task titles and summaries (`POST /api/v2/projects/<id>/suggest-name`, the same capped
   `claude -p` call) and shows it for Accept / Edit / Cancel. Requirements still named after a conversation
   (`title_source: "auto"`) are flagged.
+- Setup check page (`/setup`, `GET /api/v2/setup`): `hub agents check` and `hub doctor` as rows per agent (hooks, MCP,
+  CLI) and for the hub (data dir, live proxy, GitHub), each OK / needs attention / not installed with one action:
+  Install (the installer's dry run in a confirm dialog first, `POST /api/v2/setup/install`), Test (the executor
+  check) or How (steps for what only you can do: trusting hooks in Codex, restarting Antigravity, signing in).
+  The board shows a one-line banner linking there while no agent has the hub's hooks.
+- Spend page (`/spend`, `GET /api/v2/spend?range=today|7d|30d`): cost and tokens per day by vendor, by requirement
+  and by agent tier, from the usage the Claude Code, Codex and Antigravity transcripts already hold (scanned
+  incrementally into `spend_day`). Prices come from config `pricing.models`; every figure the CLI did not report itself
+  is marked "est.", and models without a price or sources without usage are listed as "Not counted". Read only.
 
 - Google Antigravity (Gemini) support: its conversations (`~/.gemini/antigravity/conversation_summaries.db`, read
   only) are workspaces on the board with task keys, spaces and spawn trees; the Chat tab follows their transcript

@@ -1014,6 +1014,8 @@ class SetupInstallReply(TypedDict):
     commands: list[str]
     notes: list[str]
     done: NotRequired[list[str]]
+    failed: NotRequired[list[str]]
+    """Lines of `done` for steps that did not work."""
 
 
 class SpendTopTask(TypedDict):

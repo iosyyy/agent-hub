@@ -270,6 +270,19 @@ class Install(Base):
         # a second install has nothing left to change
         self.assertEqual(SC.plan('claude', home=self.home, py=PY, hub=HUB)['files'][0]['change'], 'none')
 
+    def test_a_failed_command_is_reported_and_the_cli_is_found_off_path(self):
+        out = SC.apply('claude', home=self.home, py=PY, hub=HUB,
+                       run=lambda c, **kw: SimpleNamespace(returncode=1, stdout='', stderr='boom'))
+        self.assertEqual(len(out['failed']), 1)
+        self.assertTrue(out['failed'][0].startswith('failed claude mcp add'), out['failed'])
+        self.assertIn(out['failed'][0], out['done'])
+        ran = []
+        with mock.patch.object(E, 'find_bin', return_value='/opt/tools/claude'), \
+                mock.patch.object(SC.subprocess, 'run', side_effect=lambda argv, **kw: ran.append(argv) or SimpleNamespace(returncode=0, stdout='', stderr='')):
+            out = SC.apply('claude', home=self.home, py=PY, hub=HUB, cfg=self.cfg)
+        self.assertEqual(ran[0][:3], ['/opt/tools/claude', 'mcp', 'add'])
+        self.assertEqual(out['failed'], [])
+
     def test_unknown_agent_and_unreadable_settings(self):
         with self.assertRaises(SC.SetupError) as cm:
             SC.plan('cursor', home=self.home)
@@ -302,7 +315,7 @@ class Routes(Base):
             apply.assert_not_called()
             self.assertEqual(R.install(None, {'agent': 'codex', 'dry_run': False}), {'dry_run': False})
             plan.assert_called_once_with('codex')
-            apply.assert_called_once_with('codex')
+            apply.assert_called_once_with('codex', cfg=mock.ANY)
             with self.assertRaises(W.WriteError):
                 R.install(None, {'agent': 'codex', 'dry_run': 'no'})
         with self.assertRaises(W.WriteError) as cm:

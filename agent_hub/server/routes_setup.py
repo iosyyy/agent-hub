@@ -23,7 +23,10 @@ def install(m, body):
     if not isinstance(dry, bool):
         raise WriteError(400, tr('dry_run can only be true / false'))
     try:
-        return SC.plan(agent) if dry else SC.apply(agent)
+        if dry:
+            return SC.plan(agent)
+        from .writes import cfg
+        return SC.apply(agent, cfg=cfg())
     except SC.SetupError as e:
         raise WriteError(e.status, e.message)
 

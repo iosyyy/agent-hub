@@ -345,6 +345,46 @@ class Background(Base):
             SP.ensure_scan(self.cfg, self.store, wait=True)           # scanned a moment ago: not again
             scan.assert_not_called()
 
+    def test_a_busy_database_fails_the_file_not_the_count(self):
+        import sqlite3
+        self.claude_file('s1', [assistant('msg_1', input_tokens=100)])
+        self.claude_file('s2', [assistant('msg_2', input_tokens=7)])
+        real = SP._save
+        calls = []
+
+        def busy_once(store, f, *a, **kw):
+            calls.append(f)
+            if len(calls) == 1:
+                return False                       # the first file could not be stored this pass
+            return real(store, f, *a, **kw)
+        with mock.patch.object(SP, '_save', side_effect=busy_once):
+            first = self.scan()
+        self.assertEqual((first['failed'], first['scanned']), (1, 1))
+        self.assertEqual(sum(r['input'] for r in self.days()), 107 - (100 if calls[0].endswith('s1.jsonl') else 7))
+        second = self.scan()                        # the next pass reads it again; its responses were not marked seen
+        self.assertEqual((second['failed'], second['scanned']), (0, 1))
+        self.assertEqual(sum(r['input'] for r in self.days()), 107)
+        with mock.patch.object(self.store, 'tx', side_effect=sqlite3.OperationalError('database is locked')), \
+                mock.patch.object(SP.time, 'sleep'):
+            self.assertFalse(SP._save(self.store, 'f', 'claude', 'claude:x', {}, [], 1, 1.0, 1, {}))
+
+    def test_a_pass_that_did_not_get_through_is_not_the_first_pass(self):
+        SP._scan_state.pop(self.store.path, None)
+        with mock.patch.object(SP, 'scan', return_value={'failed': 2}):
+            s = SP.ensure_scan(self.cfg, self.store, wait=True)
+        self.assertEqual((s['running'], s['ever']), (False, False))
+        with mock.patch.object(SP, 'scan', return_value={'failed': 0}) as scan:
+            SP.ensure_scan(self.cfg, self.store, wait=True)          # not in the same breath
+            scan.assert_not_called()
+            SP._scan_state[self.store.path]['started'] -= SP.RETRY_S
+            s = SP.ensure_scan(self.cfg, self.store, wait=True)      # a few seconds later, not a minute
+            scan.assert_called_once()
+        self.assertTrue(s['ever'])
+        with mock.patch.object(SP, 'scan', side_effect=RuntimeError('boom')):
+            SP._scan_state[self.store.path]['started'] = 0.0
+            s = SP.ensure_scan(self.cfg, self.store, wait=True)
+        self.assertEqual((s['running'], s['ever'], s['error']), (False, True, 'RuntimeError: boom'))
+
     def test_route(self):
         from agent_hub.server import routes_spend as R
         from agent_hub.server import writes as W
@@ -355,6 +395,13 @@ class Background(Base):
             out = R.get_spend(None, {'range': ['today']})
             self.assertEqual((out['range'], out['scanning'], out['scanned_at']), ('today', False, 5.0))
             self.assertEqual(out['totals']['cost'], 4.0)
+        with mock.patch.object(W, 'cfg', return_value=self.cfg), mock.patch.object(W, 'get_store', return_value=self.store), \
+                mock.patch.object(SP, 'ensure_scan', return_value={'running': True, 'at': 0.0, 'ever': False}), \
+                mock.patch.object(SP, 'report', return_value={'not_counted': [{'source': 'antigravity'}]}):
+            out = R.get_spend(None, {})
+            self.assertEqual((out['scanning'], out['not_counted'], out['scanned_at']), (True, [], None))
+        with mock.patch.object(W, 'cfg', return_value=self.cfg), mock.patch.object(W, 'get_store', return_value=self.store), \
+                mock.patch.object(SP, 'ensure_scan', return_value={'running': False, 'at': 5.0, 'ever': True}):
             with self.assertRaises(W.WriteError):
                 R.get_spend(None, {'range': ['year']})
 

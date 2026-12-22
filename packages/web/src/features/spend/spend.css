@@ -22,9 +22,9 @@ a.spd-stat:hover{background:var(--p-hover)}
 .spd-stack{flex:1;display:flex;flex-direction:column;justify-content:flex-end;min-height:0}
 .spd-stack i{display:block;flex:none}
 .spd-col>span{font-size:11px;color:var(--p-sub);text-align:center;padding-top:4px;white-space:nowrap;overflow:hidden}
-[data-vendor=claude]{background:var(--v-claude)}
-[data-vendor=openai]{background:var(--v-openai)}
-[data-vendor=gemini]{background:var(--v-gemini)}
+.spd i[data-vendor=claude]{background:var(--v-claude)}
+.spd i[data-vendor=openai]{background:var(--v-openai)}
+.spd i[data-vendor=gemini]{background:var(--v-gemini)}
 .spd-legend{padding:0 16px 12px;font-size:12px;color:var(--p-sub);display:flex;gap:14px}
 .spd-legend span{display:inline-flex;align-items:center;gap:5px}
 .spd-legend i{width:9px;height:9px;display:inline-block}
