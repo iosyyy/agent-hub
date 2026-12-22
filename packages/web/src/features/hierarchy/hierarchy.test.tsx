@@ -1,9 +1,5 @@
-import { fireEvent, screen, within } from '@testing-library/react';
-
 import { CATEGORIES } from '@/lib/hierarchy';
-import { useUrlState } from '@/lib/url-state';
 import { IssueCard } from '@/views/IssueCard';
-import { ProjectView } from '@/views/ProjectView';
 
 import { PanelRows } from '../panel/PanelParts';
 import { renderUi, stubApi } from '../workspace-tabs/test-utils';
@@ -53,7 +49,6 @@ function h1Board() {
 describe('design H1', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-    useUrlState.setState({ id: '', issue: '' });
   });
 
   it.each(['board-v2', 'material3'] as const)(
@@ -91,48 +86,6 @@ describe('design H1', () => {
     },
   );
 
-  it('requirement page: loading, then the tree, crumb, child table by category, bar, estimate sum and details', async () => {
-    const { b, mine } = h1Board();
-    useUrlState.setState({ id: 'p_agent-hub' });
-    renderUi(<ProjectView />);
-    expect(screen.getByText('Loading…')).toBeInTheDocument();
-    const page = await screen.findByTestId('reqpage');
-    const tree = within(page).getByRole('navigation', { name: 'Themes and requirements' });
-    expect(tree).toHaveTextContent('Agent Hub — themes and requirements');
-    expect(within(tree).getByRole('link', { current: 'page' })).toHaveTextContent(
-      'Agent Hub local workspace',
-    );
-    expect(within(tree).getByRole('group', { name: 'Collaboration' })).toHaveTextContent('Welcome and hover card');
-    expect(page.querySelector('.rcrumb')).toHaveTextContent('Agent Hub / Frontend (theme) / HUB-R3');
-    expect(page.querySelector('.rdesc')).toHaveTextContent('Do it like Jira');
-    const rows = [...page.querySelectorAll('table.rtab tbody tr')];
-    expect(rows).toHaveLength(mine.filter((i) => !i.archived).length);
-    // Jira's order: PM, Design, Data, Backend, Frontend, QA …
-    const order = CATEGORIES.map((c) => c[1]);
-    const shown = rows.map((r) => r.querySelector('.catchip')!.textContent!);
-    expect(shown).toEqual([...shown].sort((a, z) => order.indexOf(a) - order.indexOf(z)));
-    expect(rows.length).toBeGreaterThanOrEqual(2);
-    expect(rows[0]!.querySelector('a.h1k')).toHaveTextContent(/^HUB-1\d$/);
-    const done = mine.filter((i) => !i.archived && i.column === 'done').length;
-    expect(page.querySelector('.rsec .h1r')).toHaveTextContent(
-      `${Math.round((done * 100) / rows.length)}% done · estimate ${mine.filter((i) => !i.archived).reduce((n, i) => n + (i.estimate ?? 0), 0)}`,
-    );
-    expect(page.querySelector('.rbar')).toHaveAttribute(
-      'aria-label',
-      expect.stringMatching(/^Done \d+ · In progress \d+ · To do \d+$/),
-    );
-    const side = within(page).getByRole('complementary', { name: 'Requirement details' });
-    expect(side.querySelector('.h1st')).toHaveTextContent('In progress');
-    expect(side.querySelector('.h1thchip')).toHaveTextContent('Frontend');
-    expect(side).toHaveTextContent('Agent Hub (HUB)');
-    expect(side).toHaveTextContent('You · this machine');
-    expect(side.querySelector('.h1eta.h1over')).toHaveTextContent('Overdue');
-    // the ID opens the task panel next to the page
-    fireEvent.click(rows[0]!.querySelector('a.h1k')!);
-    expect(useUrlState.getState().issue).toBe(rows[0]!.getAttribute('data-issue-row'));
-    expect(b).toBeTruthy();
-  });
-
   it.each(['board-v2', 'material3'] as const)(
     "task panel (%s): Type / Priority set by the agent carry one ✦, the user's own pick carries nothing",
     (skin) => {
@@ -162,18 +115,4 @@ describe('design H1', () => {
       localStorage.removeItem('agent-hub.panel-more');
     },
   );
-
-  it('requirement page: not found, and an empty requirement says how to add tasks', async () => {
-    const { b } = h1Board();
-    useUrlState.setState({ id: 'p_nope' });
-    const r = renderUi(<ProjectView />);
-    expect(await screen.findByText('Requirement not found')).toBeInTheDocument();
-    r.unmount();
-    b.projects.push({ ...b.projects[0]!, id: 'p_empty', title: 'Empty requirement', rid: 'HUB-R9', docs: [] });
-    useUrlState.setState({ id: 'p_empty' });
-    renderUi(<ProjectView />);
-    const page = await screen.findByTestId('reqpage');
-    expect(page.querySelector('table.rtab .h1empty')).toHaveTextContent('No subtasks yet');
-    expect(page.querySelector('.rsec .h1r')).toHaveTextContent('0% done');
-  });
 });

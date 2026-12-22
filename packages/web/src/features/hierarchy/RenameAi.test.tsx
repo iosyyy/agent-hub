@@ -185,7 +185,12 @@ describe('where the action lives', () => {
       const menu = within(second).getByRole('button', { name: 'More actions' });
       expect(menu).not.toHaveClass('flag');
       fireEvent.click(menu);
-      expect(picks.at(-1)!.groups[0]!.items.map((x) => x.label)).toEqual(['Rename with AI']);
+      expect(picks.at(-1)!.groups[0]!.items.map((x) => x.label)).toEqual([
+        'Rename',
+        'Rename with AI',
+        typed!.pinned ? 'Unpin' : 'Pin',
+        'Archive',
+      ]);
     },
   );
 

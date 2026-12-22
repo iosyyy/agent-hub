@@ -4,13 +4,13 @@ import './spend.css';
 
 import { Button, useSkin } from '@agent-hub/ui';
 import { Segmented } from '@agent-hub/ui/components/Segmented';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { AgentLogo } from '@/components/AgentLogo';
 import { t } from '@/i18n';
 
-import { errMsg, getJson } from '../workspace-tabs/http';
+import { errMsg } from '../workspace-tabs/http';
+import { Est } from './Est';
 import {
   chartSummary,
   dayLabel,
@@ -24,24 +24,13 @@ import {
   requirementName,
   share,
   type SpendRange,
-  type SpendReport,
   stack,
   taskHref,
   tierHref,
   tokensText,
   totalLabel,
 } from './spend';
-
-const EST_TIP = (): string => t('Estimated from list prices; a subscription isn\'t billed per token');
-
-/** The small "est." beside a figure the tool did not report itself. */
-function Est({ on }: { on: boolean }) {
-  return on ? (
-    <span className="spd-est" title={EST_TIP()}>
-      {t('est.')}
-    </span>
-  ) : null;
-}
+import { useSpend } from './use-spend';
 
 function Bar({ pct }: { pct: number }) {
   return (
@@ -55,13 +44,7 @@ function Bar({ pct }: { pct: number }) {
 export function SpendView() {
   const m3 = useSkin() === 'material3';
   const [range, setRange] = useState<SpendRange>('7d');
-  const q = useQuery({
-    queryKey: ['spend', range],
-    queryFn: () => getJson<SpendReport>(`/api/v2/spend?range=${range}`),
-    retry: false,
-    placeholderData: keepPreviousData,
-    refetchInterval: (query) => (query.state.data?.scanning ? 2000 : 60_000),
-  });
+  const q = useSpend(range);
   const r = q.data;
   const top = r?.totals.top_task ?? null;
   const dayMax = maxDay(r?.by_day ?? []);

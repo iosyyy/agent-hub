@@ -1,0 +1,572 @@
+/* The requirement page (design U4, 1440 wide: padding 20 / 32, columns 1fr · 300, gap 28). Both skins carry the board-v2
+   tokens (--bg, --line, --ink, --head, --ter, --blue …), so one sheet serves both; the few differences are at the end.
+   The breakpoints follow the page's own width: a task panel open beside it narrows it too. */
+.reqpage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 20px 32px 32px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+  container-type: inline-size;
+}
+.reqpage a {
+  text-decoration: none;
+}
+.rqp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-rows: auto 1fr;
+  gap: 14px 28px;
+}
+.rhead {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.rbody {
+  grid-area: 2 / 1;
+  min-width: 0;
+}
+.rside {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: start;
+}
+
+/* ---- crumb, title, actions, description ---- */
+.rcrumb {
+  font-size: 13px;
+  color: var(--ter);
+  overflow-wrap: anywhere;
+}
+.rcrumb a {
+  color: inherit;
+}
+.rcrumb a:hover {
+  color: var(--bluet);
+}
+.rcrumb a.h1me {
+  color: var(--head);
+  font-weight: 700;
+}
+.rtitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 6px;
+}
+.rtitle h1 {
+  margin: 0;
+  min-width: 0;
+  font-size: 24px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: var(--head);
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+.rtitle input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 35px;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  background: var(--card);
+  color: var(--head);
+  border: 1px solid var(--blue);
+  border-radius: 6px;
+  padding: 0 8px;
+}
+.rqp-acts {
+  flex: none;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+:root .rqp-acts .reqmenu {
+  width: 38px;
+  height: 32px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.rhead .rdesc {
+  display: block;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ter);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: text;
+}
+.rhead .rdesc:hover {
+  color: var(--ink);
+}
+.rhead textarea.rdesc-edit {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 84px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--blue);
+  border-radius: 6px;
+  padding: 8px;
+  font: inherit;
+}
+
+/* ---- the four numbers and the bar ---- */
+.rqp-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.rqp-stats > * {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: inherit;
+}
+.rqp-stats > a:hover {
+  background: var(--cardh);
+}
+.rqp-stats b {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--head);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rqp-stats b.ok {
+  color: var(--green);
+}
+.rqp-stats > * > span {
+  display: block;
+  font-size: 12px;
+  color: var(--ter);
+}
+.rbody > .rbar {
+  height: 8px;
+  border-radius: 4px;
+  gap: 0;
+  margin-bottom: 14px;
+}
+.rbody > .rbar .h1t {
+  background: light-dark(#e4e6ea, #3d3f43);
+}
+
+/* ---- subtasks ---- */
+.reqpage table.rtab {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.rtab th {
+  padding: 8px 10px 8px 0;
+  background: var(--cardh);
+  color: var(--ter);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+.rtab td {
+  padding: 9px 10px 9px 0;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+.rtab :is(th, td):first-child {
+  padding-left: 14px;
+}
+.rtab :is(th, td):last-child {
+  width: 30px;
+  padding-right: 14px;
+}
+.rtab th:nth-child(1) {
+  width: 64px;
+}
+.rtab th:nth-child(2),
+.rtab th:nth-child(4) {
+  width: 84px;
+}
+.rtab th:nth-child(5) {
+  width: 90px;
+}
+.rtab tbody tr[data-issue-row] {
+  cursor: pointer;
+}
+.rtab tbody tr[data-issue-row]:hover {
+  background: var(--cardh);
+}
+:root .rtab :is(.catchip, .stchip) {
+  display: block;
+  width: 100%;
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 17px;
+  text-align: left;
+}
+.rtab a.h1k {
+  color: var(--blue);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rtab a.h1k:hover {
+  text-decoration: underline;
+}
+.rtab .h1ct {
+  overflow-wrap: anywhere;
+}
+.rtab .h1est {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--line);
+  color: var(--sec);
+  font-size: 11px;
+}
+.rtab .av,
+.rtab .h1noag {
+  width: 22px;
+  height: 22px;
+  font-size: 9px;
+  display: inline-grid;
+  vertical-align: middle;
+}
+.rtab .h1noag {
+  border-radius: 50%;
+  border: 1px dashed var(--line2);
+  box-sizing: border-box;
+}
+.rtab .h1empty td {
+  padding-left: 14px;
+  color: var(--ter);
+}
+
+/* a planned date: text that turns into the date field while it is edited */
+.rqp-date {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ter);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rtab .rqp-date {
+  width: 100%;
+}
+.rqp-date:hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.rqp-date.over {
+  color: var(--red);
+}
+.rqp-datein {
+  box-sizing: border-box;
+  width: 112px;
+  height: 22px;
+  margin: 0 -22px 0 0;
+  padding: 0 4px;
+  border: 1px solid var(--blue);
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--head);
+  font: inherit;
+  font-size: 12px;
+  position: relative;
+  color-scheme: inherit;
+}
+
+/* ---- linked tasks, tabs ---- */
+.rbody > .rsec {
+  margin-bottom: 16px;
+}
+.rqp-rows.td-sect {
+  border: 0;
+  border-radius: 0;
+}
+.rqp-rows .td-row {
+  padding: 9px 0;
+}
+.rqp-rows [role='list'] > .td-row:first-child,
+.rqp-rows > .td-empty {
+  border-top: 0;
+}
+.main .rqp-rows.td-sect .td-more,
+.rqp-rows > .td-empty {
+  padding-left: 0;
+  padding-right: 0;
+}
+.rqp-rows a.td-t {
+  color: var(--head);
+}
+
+/* ---- details ---- */
+.rside {
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 16px;
+}
+.rside h2 {
+  margin: 0;
+  padding: 10px 0;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: var(--head);
+}
+.rqp-flds {
+  display: grid;
+  grid-template-columns: minmax(76px, max-content) minmax(0, 1fr);
+  gap: 4px 10px;
+  padding-bottom: 10px;
+  font-size: 13px;
+}
+.rside .h1fld {
+  display: contents;
+}
+.rside .h1fld > * {
+  padding: 6px 0;
+}
+.rside .h1fld > span:first-child {
+  color: var(--ter);
+}
+.rside .h1v {
+  min-width: 0;
+  color: var(--head);
+  overflow-wrap: anywhere;
+}
+.rside .h1v a {
+  color: inherit;
+}
+.rside .h1v a:hover {
+  color: var(--bluet);
+  text-decoration: underline;
+}
+:root .rside :is(.h1st, .h1thchip) {
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 17px;
+  text-align: left;
+  cursor: pointer;
+}
+.rside .h1st[data-st='running'] {
+  background: var(--blueb);
+  color: var(--blue);
+}
+.rside .h1st[data-st='done'] {
+  background: light-dark(#dcfff1, #1c3329);
+  color: light-dark(#216e4e, #7ee2b8);
+}
+.rside .h1st[data-st='todo'],
+.rside .h1thchip {
+  background: light-dark(#f1f2f4, #2c2d31);
+  color: var(--head);
+}
+:root .rside .h1thchip.h1none {
+  background: none;
+  outline: 1px dashed var(--line2);
+  outline-offset: -1px;
+  color: var(--ter);
+  font-weight: 400;
+}
+.rside .h1hint {
+  margin-left: 4px;
+  font-size: 12px;
+  color: var(--ter);
+}
+.rside .h1ov {
+  color: var(--red);
+  font-size: 12px;
+}
+.rqp-act {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  cursor: pointer;
+}
+.rqp-act:hover {
+  text-decoration: underline;
+}
+.rqp-etas {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 8px;
+}
+.rqp-etas .h1eta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---- the skins ---- */
+:root[data-skin='board-v2'] {
+  .rqp-acts .btn {
+    background: var(--bg);
+    border-color: var(--line);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .rqp-tabs > .tabs {
+    gap: 22px;
+  }
+  .rqp-tabs > .tabs .tab {
+    padding: 8px 2px;
+    color: var(--ter);
+    font-weight: 600;
+  }
+  .rqp-tabs > .tabs .tab.on {
+    color: var(--blue);
+    border-bottom-color: var(--blue);
+  }
+}
+:root[data-skin='material3'] {
+  .rqp-acts {
+    --md-outlined-button-container-height: 32px;
+    --md-outlined-button-label-text-size: 13px;
+    --md-outlined-button-leading-space: 14px;
+    --md-outlined-button-trailing-space: 14px;
+  }
+  .rqp-acts .reqmenu {
+    border-radius: 16px;
+    border-color: var(--md-sys-color-outline);
+  }
+}
+
+/* ---- narrower: the details go under the title ---- */
+@container (max-width: 860px) {
+  .rqp {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .rhead,
+  .rside,
+  .rbody {
+    grid-area: auto;
+  }
+  .rside {
+    align-self: stretch;
+  }
+  .rqp-flds {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    column-gap: 28px;
+  }
+  .rside .h1fld {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    column-gap: 10px;
+  }
+}
+/* phone: the actions under the title, two numbers a row, a subtask in two lines */
+@container (max-width: 600px) {
+  .rtitle {
+    flex-wrap: wrap;
+  }
+  .rqp-acts {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+  .rqp-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rqp-stats > * {
+    padding: 10px 12px;
+  }
+  .rqp-stats b {
+    font-size: 20px;
+  }
+  .reqpage table.rtab,
+  .rtab tbody {
+    display: block;
+  }
+  .rtab thead {
+    display: none;
+  }
+  .rtab tbody tr[data-issue-row] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'ty id st ag' 'ct ct dt dt';
+    align-items: center;
+    gap: 6px 10px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--line);
+  }
+  .rtab tbody tr[data-issue-row]:first-child {
+    border-top: 0;
+  }
+  .rtab tbody tr[data-issue-row] > td {
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  .rqp-ty {
+    grid-area: ty;
+  }
+  .rqp-id {
+    grid-area: id;
+  }
+  .rtab .h1ct {
+    grid-area: ct;
+  }
+  .rqp-st {
+    grid-area: st;
+  }
+  .rqp-dt {
+    grid-area: dt;
+    text-align: right;
+  }
+  .rtab .rqp-date {
+    text-align: right;
+  }
+  .rtab .rqp-datein {
+    margin: 0;
+  }
+  .rqp-ag {
+    grid-area: ag;
+  }
+  .rtab .h1empty td {
+    display: block;
+    border: 0;
+  }
+}
+@media (max-width: 760px) {
+  .reqpage {
+    padding: 14px 14px 24px;
+  }
+}

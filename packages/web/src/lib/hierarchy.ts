@@ -1,12 +1,12 @@
 // Design H1 (docs/design-h1.md): theme → requirement → subtask by category. Pure helpers for the requirement page, the card
 // category icon and the panel; the server decides categories (agent_hub/categories.py), the web only falls back
 // for boards without them (the bundled fixture, an older hub).
-import type { Board, Category, CategorySource, Issue, Project } from '@shared/types';
+import type { Board, Category, CategorySource, Issue, Pr, Project } from '@shared/types';
 
 import { lazyRows, t } from '@/i18n';
 import { ZH_CATEGORY_PREFIX, ZH_THEME_NAMES } from '@/i18n/zh-data';
 
-import { issueById, projectName, repoSide, taskId } from './board';
+import { issueById, issuePrs, projectName, repoSide, taskId } from './board';
 
 /** Category id, chip label, long label (picker), in the picker's order. */
 export const CATEGORIES = lazyRows<readonly [Category, string, string]>([
@@ -135,22 +135,30 @@ export function themeColor(name: string): string {
   return THEME_COLORS[h % THEME_COLORS.length]!;
 }
 
-export type ThemeGroup = { theme: string; color: string; items: Project[] };
-/** Requirements of one space grouped by theme, themes in the board's requirement order (pinned, then most recent),
- *  No theme last; archived ones left out. */
-export function themeTree(b: Board | undefined, space: string | undefined): ThemeGroup[] {
-  const ps = (b?.projects ?? []).filter(
-    (p) => !p.archived && (!space || (p.space ?? '') === space),
-  );
-  const by = new Map<string, Project[]>();
-  for (const p of ps) {
-    const tv = (p.theme ?? '').trim();
-    by.set(tv, [...(by.get(tv) ?? []), p]);
-  }
-  const themes = [...by.keys()].filter(Boolean);
-  const out = themes.map((tv) => ({ theme: tv, color: themeColor(tv), items: by.get(tv)! }));
-  if (by.has('')) out.push({ theme: '', color: '#8c8f97', items: by.get('')! });
-  return out;
+/** A pull request of a requirement with the task it belongs to. */
+export type ReqPr = { pr: Pr; issue: Issue };
+/** Every PR the hub knows of these tasks, each once: the ones their conversations carry, plus the board's own lists
+ *  (`prs`, `merged_prs`). A PR seen both open and merged is merged: a merge is never undone. */
+export function requirementPrs(b: Board | undefined, list: Issue[]): ReqPr[] {
+  const by = new Map(list.map((i) => [i.id, i]));
+  const out = new Map<string, ReqPr>();
+  const add = (pr: Pr, issue: Issue | undefined) => {
+    if (!issue) return;
+    const had = out.get(pr.url);
+    if (!had || (pr.state === 'MERGED' && had.pr.state !== 'MERGED')) out.set(pr.url, { pr, issue: had?.issue ?? issue });
+  };
+  for (const i of list) for (const p of issuePrs(i)) add(p, i);
+  for (const p of [...(b?.prs ?? []), ...(b?.merged_prs ?? [])]) add(p, by.get(p.issue_id));
+  return [...out.values()];
+}
+
+/** The requirement's planned finish: the latest of its types' dates ('' when none is set). */
+export const plannedFinish = (eta: Record<string, string> | undefined): string =>
+  Object.values(eta ?? {}).filter(Boolean).sort().at(-1) ?? '';
+
+/** "12-24" this year, "2027-01-08" otherwise. */
+export function planDay(date: string, now = Date.now()): string {
+  return date.startsWith(`${new Date(now).getFullYear()}-`) ? date.slice(5) : date;
 }
 
 /** Done / In progress / To do counts of a requirement's live tasks (attention and review count as In progress). */
