@@ -26,6 +26,7 @@ import { agoText, blockedText, tierNote } from '@/features/issues/run-fields';
 import { type Lang, LANG_NAMES, LANGS, t, useLang } from '@/i18n';
 import { themeLabel } from '@/i18n/labels';
 import { AV, colLabel, COLS, profileLetter } from '@/lib/board';
+import { SETUP_NAV } from '@/lib/pages-nav';
 import { useBoard } from '@/lib/queries';
 
 import { useSettings } from '../chat/queries';
@@ -912,6 +913,15 @@ function Executors({ s }: { s: SettingsData }) {
   return (
     <section id="set-executors">
       <h2>{t('Executors')}</h2>
+      <div className="srow" data-setup-link>
+        <div className="tx">
+          <b>{SETUP_NAV.label}</b>
+          <span>{t('Hooks, MCP and each CLI, on one page')}</span>
+        </div>
+        <a className="link" href={SETUP_NAV.href}>
+          {t('Open')}
+        </a>
+      </div>
       {list.map((e) => {
         const c = e.last_check;
         const running = check.isPending && check.variables === e.name;
