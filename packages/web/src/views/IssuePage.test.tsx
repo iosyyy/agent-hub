@@ -178,6 +178,40 @@ describe('task page (design/issue-page.html)', () => {
     },
   );
 
+  it.each(['board-v2', 'material3'] as const)(
+    '100% while still In progress reads "Wrapping up" next to the bar; not once the task has moved on (%s)',
+    async (skin) => {
+      const { i } = sample();
+      i.claims![0]!.progress = '100';
+      i.column = 'running';
+      useUrlState.setState({ id: 'i_hub12' });
+      const first = renderUi(<IssuePageView />, skin);
+      const row = async () => {
+        const page = await screen.findByTestId('issuepage');
+        return [...page.querySelectorAll('.ipside .ipf')].find(
+          (r) => r.firstElementChild?.textContent === 'Progress',
+        )!;
+      };
+      expect(await row()).toHaveTextContent('100% · Wrapping up');
+      expect((await row()).querySelector('.ipv')).toHaveAttribute(
+        'title',
+        'Progress 100% · Wrapping up',
+      );
+      expect((await row()).querySelector('[role="progressbar"]')).toHaveAttribute(
+        'aria-valuenow',
+        '100',
+      );
+      first.unmount();
+
+      const { i: moved } = sample();
+      moved.claims![0]!.progress = '100';
+      moved.column = 'review';
+      renderUi(<IssuePageView />, skin);
+      expect(await row()).toHaveTextContent('100%');
+      expect(await row()).not.toHaveTextContent('Wrapping up');
+    },
+  );
+
   it("the panel's editors work here: status, type, ⋯ and Assigned agent open their pickers", async () => {
     sample();
     const sh = shell();

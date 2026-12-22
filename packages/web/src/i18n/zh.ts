@@ -971,6 +971,7 @@ export const zh = {
   'Conversation ended': '对话已结束',
   'Step {v0} of {v1} ({pct}%)': '第 {v0}/{v1} 步（{pct}%）',
   'Progress {pct}%': '进度 {pct}%',
+  'Wrapping up': '收尾中',
   'Meeting notes': '会议纪要',
   'Codex reviews': 'Codex 评审',
   'Reports': '报告',

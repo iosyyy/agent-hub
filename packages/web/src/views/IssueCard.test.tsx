@@ -333,4 +333,46 @@ describe('agent progress on the card', () => {
       flat.unmount();
     }
   });
+
+  it('100% on a card that is still In progress says "Wrapping up"; in another column it stays a number', async () => {
+    const { fixtureBoard } = await import('@/lib/api');
+    const b = fixtureBoard();
+    type I = (typeof b.issues)[number];
+    const card = (column: I['column'], progress: string): I => ({
+      ...b.issues[0]!,
+      column,
+      claims: [{ ...({} as NonNullable<I['claims']>[number]), progress, updated_at: 2 }],
+    });
+    for (const skin of ['board-v2', 'material3'] as const) {
+      for (const [column, progress, text, wrapping] of [
+        ['running', '100', 'Wrapping up', true],
+        ['running', '4/4', 'Wrapping up', true],
+        ['running', '90', '90%', false],
+        ['review', '100', '100%', false],
+        ['done', '100', '100%', false],
+      ] as const) {
+        const i = card(column, progress);
+        const { container, unmount } = render(
+          <Wrap skin={skin}>
+            <IssueCard
+              board={{ ...b, issues: [i, ...b.issues.slice(1)] }}
+              issue={i}
+              selected={false}
+              onOpen={() => {}}
+            />
+          </Wrap>,
+        );
+        const label = container.querySelector('.meta .prog')!;
+        expect(label).toHaveTextContent(text);
+        expect(label.classList.contains('wrapping')).toBe(wrapping);
+        const bar = container.querySelector('.cprog')!;
+        expect(bar.getAttribute('aria-label')).toBe(
+          wrapping
+            ? `${progress === '4/4' ? 'Step 4 of 4 (100%)' : 'Progress 100%'} · Wrapping up`
+            : `Progress ${progress}%`,
+        );
+        unmount();
+      }
+    }
+  });
 });

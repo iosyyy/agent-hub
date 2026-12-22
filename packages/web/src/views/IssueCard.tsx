@@ -231,8 +231,8 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, 
           </span>
         ) : null}
         {prog ? (
-          <span className="prog" title={prog.title}>
-            {prog.label}
+          <span className={prog.wrapping ? 'prog wrapping' : 'prog'} title={prog.title}>
+            {prog.wrapping ? t('Wrapping up') : prog.label}
           </span>
         ) : null}
         {pr ? (
@@ -407,8 +407,8 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false,
           </span>
         ) : null}
         {prog ? (
-          <span className="prog" title={prog.title}>
-            {prog.label}
+          <span className={prog.wrapping ? 'prog wrapping' : 'prog'} title={prog.title}>
+            {prog.wrapping ? t('Wrapping up') : prog.label}
           </span>
         ) : null}
         {pr ? (

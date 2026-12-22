@@ -223,4 +223,25 @@ describe('agentProgress', () => {
       } as never),
     ).toMatchObject({ pct: 60, label: '3/5' });
   });
+
+  it('100% while the task is still In progress is "wrapping up", in no other column and at no other value', async () => {
+    const { agentProgress } = await import('./board');
+    const at = (progress: string, column?: string) =>
+      agentProgress({ claims: [{ progress, updated_at: 1 }], column } as never);
+    expect(at('100', 'running')).toMatchObject({
+      pct: 100,
+      label: '100%',
+      wrapping: true,
+      title: 'Progress 100% · Wrapping up',
+    });
+    expect(at('5/5', 'running')).toMatchObject({
+      label: '5/5',
+      wrapping: true,
+      title: 'Step 5 of 5 (100%) · Wrapping up',
+    });
+    expect(at('99', 'running')).toMatchObject({ wrapping: false, title: 'Progress 99%' });
+    expect(at('4/5', 'running')).toMatchObject({ wrapping: false });
+    for (const column of ['todo', 'attention', 'review', 'done', undefined])
+      expect(at('100', column)).toMatchObject({ pct: 100, wrapping: false, title: 'Progress 100%' });
+  });
 });
