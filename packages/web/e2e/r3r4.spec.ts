@@ -36,7 +36,13 @@ const noOverflow = (page: Page) =>
 const chip = (page: Page, id: string) => page.locator(`.nt-chip[data-chip="${id}"]`);
 const pop = (page: Page, title: string) => page.locator(`.pal.pop[aria-label="${title}"]`);
 /** Opens a chip's picker, picks the row with this text, and expects the chip to show `shown`. */
-async function pick(page: Page, id: string, title: string, row: string | RegExp, shown: string | RegExp) {
+async function pick(
+  page: Page,
+  id: string,
+  title: string,
+  row: string | RegExp,
+  shown: string | RegExp,
+) {
   await chip(page, id).click();
   await expect(chip(page, id)).toHaveAttribute('aria-expanded', 'true');
   await pop(page, title).locator('.it', { hasText: row }).first().click();
@@ -93,7 +99,9 @@ for (const skin of SKINS) {
       await expect(chip(page, 'type').locator('b')).toHaveText('Auto');
       await expect(chip(page, 'profile').locator('b')).toHaveText('Any free');
       // footer: attach on the left, Create only and the primary Create and dispatch on the right
-      const foot = page.locator(skin === 'material3' ? 'md-dialog.newtask [slot="actions"]' : '.dlg.newtask > .btnrow');
+      const foot = page.locator(
+        skin === 'material3' ? 'md-dialog.newtask [slot="actions"]' : '.dlg.newtask > .btnrow',
+      );
       const xs = await foot
         .locator('.imgbtn, button.btn, md-outlined-button, md-filled-button')
         .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
@@ -116,13 +124,22 @@ for (const skin of SKINS) {
   test(`new task: every chip opens its picker and sets the value; ⌘↵ creates and dispatches · ${skin}`, async ({
     page,
   }) => {
+    test.slow(); // nine pickers and a dispatch in one flow
     await page.setViewportSize({ width: 1440, height: 900 });
     const errors = await open(page, skin, '/');
     await openNew(page);
     const title = `R3 chips ${skin} ${Date.now()}`;
     await page.getByRole('textbox', { name: 'Title', exact: true }).fill(title);
-    await page.getByRole('textbox', { name: 'Description', exact: true }).fill('Done: the totals match');
-    await pick(page, 'project', 'Requirement', 'Agent Hub local workspace', /Agent Hub local workspace$/);
+    await page
+      .getByRole('textbox', { name: 'Description', exact: true })
+      .fill('Done: the totals match');
+    await pick(
+      page,
+      'project',
+      'Requirement',
+      'Agent Hub local workspace',
+      /Agent Hub local workspace$/,
+    );
     await pick(page, 'repo', 'Repo', /^agent-hub/, 'agent-hub');
     await pick(page, 'type', 'Type', 'QA / testing', 'QA / testing');
     await pick(page, 'priority', 'Priority', 'High', 'High');
@@ -135,7 +152,9 @@ for (const skin of SKINS) {
     await expect(chip(page, 'budget').locator('b')).toHaveText('$4');
     await chip(page, 'parent').click();
     await pop(page, 'Parent task').locator('input').fill('Catalog card');
-    await pop(page, 'Parent task').locator('.it', { hasText: 'Catalog card title shrinks' }).click();
+    await pop(page, 'Parent task')
+      .locator('.it', { hasText: 'Catalog card title shrinks' })
+      .click();
     await expect(chip(page, 'parent').locator('b')).toHaveText(/Catalog card title shrinks/);
     // tags: several picks, the picker stays open until Esc; the dialog stays open
     await chip(page, 'tags').click();
@@ -147,7 +166,9 @@ for (const skin of SKINS) {
     await expect(page.locator('.nt-chips')).toBeVisible();
     await pick(page, 'mode', 'Permission mode', /^plan/, 'plan');
 
-    const posted = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/v2/issues'));
+    const posted = page.waitForRequest(
+      (r) => r.method() === 'POST' && r.url().endsWith('/api/v2/issues'),
+    );
     const meta = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/meta'));
     await page.keyboard.press(skin === 'material3' ? 'Control+Enter' : 'Meta+Enter');
     expect((await posted).postDataJSON()).toMatchObject({
@@ -172,11 +193,15 @@ for (const skin of SKINS) {
     expect(errors).toEqual([]);
   });
 
-  test(`new task: an empty title and an empty budget still dispatch with ⌘↵ · ${skin}`, async ({ page }) => {
+  test(`new task: an empty title and an empty budget still dispatch with ⌘↵ · ${skin}`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const errors = await open(page, skin, '/');
     await openNew(page);
-    const posted = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/v2/issues'));
+    const posted = page.waitForRequest(
+      (r) => r.method() === 'POST' && r.url().endsWith('/api/v2/issues'),
+    );
     await page.keyboard.press(skin === 'material3' ? 'Meta+Enter' : 'Control+Enter');
     const body = (await posted).postDataJSON() as Record<string, unknown>;
     expect(body.title).toBe('');
@@ -189,16 +214,22 @@ for (const skin of SKINS) {
 }
 
 const row = (panel: Locator, label: string) =>
-  panel.locator('.row', { has: panel.page().locator('span:first-child', { hasText: new RegExp(`^${label}$`) }) });
+  panel.locator('.row', {
+    has: panel.page().locator('span:first-child', { hasText: new RegExp(`^${label}$`) }),
+  });
 
 for (const skin of SKINS) {
   for (const [width, height] of SIZES) {
     test(`task panel: status row, latest progress, details, More, tabs · ${skin} · ${width}`, async ({
       page,
     }, info) => {
+      test.slow(); // the whole panel, a reload and three tabs
       await page.setViewportSize({ width, height });
       // keep the mock's run working, so the state is the live one
-      await page.request.post('/api/v2/runs/r_ip_dash/message', { headers: { 'X-Agent-Hub': '1' }, data: { text: 'Go on' } });
+      await page.request.post('/api/v2/runs/r_ip_dash/message', {
+        headers: { 'X-Agent-Hub': '1' },
+        data: { text: 'Go on' },
+      });
       const errors = await open(page, skin, '/?issue=i_ip_dash');
       const panel = page.locator('.panel');
       await expect(panel.locator('h2')).toHaveText('Local agent dashboard');
@@ -206,7 +237,10 @@ for (const skin of SKINS) {
       const stat = panel.locator('.pstat');
       await expect(stat.locator('.stpill')).toHaveText(/^(In progress|Done) ▾$/);
       await expect(stat.locator('.stsrc.is-live')).toHaveText('Live from the agent');
-      await expect(stat.locator('.stsrc')).toHaveAttribute('title', "Reported by the agent's hooks");
+      await expect(stat.locator('.stsrc')).toHaveAttribute(
+        'title',
+        "Reported by the agent's hooks",
+      );
       await expect(stat.locator('.pprog')).toContainText('90%');
       await expect(stat.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '90');
       await expect(panel).not.toContainText('reported by hook');
@@ -245,7 +279,8 @@ for (const skin of SKINS) {
       await page.screenshot({ path: info.outputPath(`r4-panel-${skin}-${width}.png`) });
       await more.click();
       await expect(more).toHaveAttribute('aria-expanded', 'true');
-      for (const label of ['Repo', 'Parent task', 'Estimate']) await expect(row(panel, label)).toBeVisible();
+      for (const label of ['Repo', 'Parent task', 'Estimate'])
+        await expect(row(panel, label)).toBeVisible();
       await expect(panel.locator('.pmore-c')).toContainText('Subtasks 2');
       await page.reload();
       await expect(panel.locator('.pmore-b')).toHaveAttribute('aria-expanded', 'true');
@@ -254,8 +289,18 @@ for (const skin of SKINS) {
       await expect(row(panel, 'Repo')).toHaveCount(0);
       // tabs: Conversation first and open, with the run's conversation; then Activity, Changes, Git and the rest
       const tabs = panel.getByRole('tab');
-      await expect(tabs).toHaveText([/^Conversation$/, /^Activity$/, /^Changes( \d+)?$/, /^Git$/, /^Processes$/, /^Preview$/]);
-      await expect(panel.getByRole('tab', { name: 'Conversation' })).toHaveAttribute('aria-selected', 'true');
+      await expect(tabs).toHaveText([
+        /^Conversation$/,
+        /^Activity$/,
+        /^Changes( \d+)?$/,
+        /^Git$/,
+        /^Processes$/,
+        /^Preview$/,
+      ]);
+      await expect(panel.getByRole('tab', { name: 'Conversation' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
       await expect(panel.locator('.pbody .ws')).toHaveCount(1);
       await expect(panel.locator('.pbody aside.chat')).toBeVisible();
       await panel.getByRole('tab', { name: 'Activity' }).click();
@@ -273,12 +318,25 @@ for (const skin of SKINS) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const board = (await (await page.request.get('/api/v2/board')).json()) as {
-      board?: { issues: { id: string; state_guessed: boolean; state_source?: string | null; archived: boolean }[] };
-      issues?: { id: string; state_guessed: boolean; state_source?: string | null; archived: boolean }[];
+      board?: {
+        issues: {
+          id: string;
+          state_guessed: boolean;
+          state_source?: string | null;
+          archived: boolean;
+        }[];
+      };
+      issues?: {
+        id: string;
+        state_guessed: boolean;
+        state_source?: string | null;
+        archived: boolean;
+      }[];
     };
     const issues = board.board?.issues ?? board.issues ?? [];
     const guessed = issues.find(
-      (i) => i.state_guessed && !i.archived && i.state_source !== 'hook' && i.state_source !== 'agent',
+      (i) =>
+        i.state_guessed && !i.archived && i.state_source !== 'hook' && i.state_source !== 'agent',
     );
     expect(guessed, 'the mock has a task with an inferred state').toBeTruthy();
     const errors = await open(page, skin, `/?issue=${guessed!.id}&archived=1`);
@@ -290,7 +348,10 @@ for (const skin of SKINS) {
     // the Antigravity task: three conversations listed; picking one moves the marker, the tabs stay the panel's
     await page.goto(`/?skin=${skin}&issue=i_ag_cart`);
     await expect(panel.locator('h2')).toHaveText('Cart totals in the checkout');
-    await expect(panel.getByRole('tab', { name: 'Conversation' })).toHaveAttribute('aria-selected', 'true');
+    await expect(panel.getByRole('tab', { name: 'Conversation' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     const ws = panel.locator('.pbody .ws');
     await expect(ws).toHaveCount(3);
     await expect(panel.locator('.pbody .ws.on')).toHaveCount(1);
@@ -301,7 +362,9 @@ for (const skin of SKINS) {
     expect(errors).toEqual([]);
   });
 
-  test(`settings: the section list scrolls to a section and follows the page · ${skin}`, async ({ page }) => {
+  test(`settings: the section list scrolls to a section and follows the page · ${skin}`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const errors = await open(page, skin, '/settings');
     const nav = page.getByRole('navigation', { name: 'Sections' });
@@ -318,14 +381,20 @@ for (const skin of SKINS) {
       'Doc directories',
       'Slash commands',
     ]);
-    await expect(nav.getByRole('button', { name: 'Appearance' })).toHaveAttribute('aria-current', 'true');
+    await expect(nav.getByRole('button', { name: 'Appearance' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
     await expect(page.locator('.snav-sel')).toBeHidden();
     // skin names people see; the ids stay in the config
     await expect(page.locator('.skinpick')).toContainText('Classic');
     await expect(page.locator('.skinpick')).toContainText('Material');
     await expect(page.locator('.skinpick')).not.toContainText('board-v2');
     await nav.getByRole('button', { name: 'Column limits' }).click();
-    await expect(nav.getByRole('button', { name: 'Column limits' })).toHaveAttribute('aria-current', 'true');
+    await expect(nav.getByRole('button', { name: 'Column limits' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
     await expect(page.locator('#set-board h2')).toBeInViewport();
     await expect(page.getByLabel('Column limit of In review')).toBeInViewport();
     // the list stays on screen while the page is scrolled, and marks the section in view
@@ -345,7 +414,9 @@ for (const skin of SKINS) {
     expect(errors).toEqual([]);
   });
 
-  test(`settings: on a phone the section list is a select at the top · ${skin}`, async ({ page }) => {
+  test(`settings: on a phone the section list is a select at the top · ${skin}`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const errors = await open(page, skin, '/settings');
     await expect(page.locator('#set-profiles')).toBeVisible();
