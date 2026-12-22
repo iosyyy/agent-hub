@@ -42,7 +42,7 @@
   --r1-accent-bg: var(--md-sys-color-secondary-container);
   --r1-fill: var(--md-sys-color-primary);
   --r1-onfill: var(--md-sys-color-on-primary);
-  --r1-done: var(--md-sys-color-primary);
+  --r1-done: var(--green);
   --r1-track: var(--md-sys-color-surface-container-highest);
   --r1-radius: var(--md-sys-shape-corner-small);
   --r1-pop-radius: var(--md-sys-shape-corner-extra-small);
@@ -338,6 +338,10 @@
     margin: 0;
     padding: 8px 0;
     background: var(--r1-bg);
+    /* covers the shadow of a card that scrolls under the row's edge */
+    box-shadow:
+      -6px 0 0 var(--r1-bg),
+      6px 0 0 var(--r1-bg);
   }
   .lh.thin,
   .colh.thin {
@@ -522,16 +526,19 @@
       padding-left: 16px;
       padding-right: 16px;
     }
-    .bhrow {
-      flex-wrap: nowrap;
-    }
     .bhrow > .tabs,
     .bhrow > .tabsline {
       flex: 1 1 0;
       min-width: 0;
     }
+    /* the page's own tags (sample data, an error) go under the row */
+    .bhrow {
+      flex-wrap: wrap;
+    }
     .bhx {
-      display: none;
+      order: 3;
+      flex: 1 0 100%;
+      padding: 0 0 6px;
     }
     .fctl {
       display: none;
@@ -548,6 +555,25 @@
   .top > .navbtn {
     flex: none;
     width: 34px;
+  }
+  /* phone: the bar keeps ≡, the brand, a search button, New task, the bell and the menu */
+  @media (max-width: 760px) {
+    .top {
+      gap: 6px;
+      padding: 0 10px;
+    }
+    .top > .gsearch {
+      flex: 0 0 34px;
+      justify-content: center;
+      margin: 0 0 0 auto;
+      padding: 0;
+    }
+    .top > .gsearch kbd {
+      display: none;
+    }
+    .top > .create {
+      padding: 0 10px;
+    }
   }
   .morewrap .menu.moremenu {
     top: calc(100% + 6px);
@@ -594,9 +620,12 @@
     font-size: inherit;
   }
   .col > .colh {
+    margin: 0 0 6px;
+    padding: 0 6px 2px;
     background: var(--col);
   }
   .col.thin > .colh {
+    padding: 4px 0 0;
     background: none;
   }
   .lane > .lhd {
@@ -654,6 +683,9 @@
   }
   .col.thin > .colh {
     background: none;
+  }
+  .lh.thin {
+    padding-top: 8px;
   }
   .lane > .lhd .sq.llogo {
     width: 18px;

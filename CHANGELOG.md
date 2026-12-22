@@ -5,6 +5,24 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The board, slimmer (board R1, docs/design-b.md § Board R1). Board, List, PRs & CI and Timeline lose their breadcrumb
+  and big title; the view tabs share one row with the filter controls: the agent logos as an overlapping stack, one
+  Filter menu with a count (the text filter first, then Repo / Priority / Tag), Group, and a View menu (Only in
+  progress, Show archived). `/` opens the Filter menu with the cursor in the text filter. The filters that are set
+  show under the row as removable chips with Clear. A column with no card on the whole board is a 44 px strip with
+  its name written down it and still takes a drop. Lanes have no grey placeholder cells; a lane header is the fold
+  chevron, one mark, the title, the theme chip, done/total and a bar. Cards drop the requirement picker inside a
+  requirement lane and show two tags, then "+N". At phone width the filter row is one Filter button that opens the
+  same controls in a sheet. The top bar's right side is the bell and a "⋯" menu holding language, light / dark, the
+  skin preview and the banner toggle.
+
+### Fixed
+
+- board-v2: the top bar's ≡ button no longer stretches across the bar (it shared a class with the sidebar's rows),
+  so the brand sits on the left and the search has its width again.
+
 ### Added
 
 - Google Antigravity (Gemini) support: its conversations (`~/.gemini/antigravity/conversation_summaries.db`, read
