@@ -34,7 +34,7 @@ for (const skin of SKINS) {
     await expect(rows.locator('a.h1k')).toHaveText(['HUB-22', 'HUB-23', 'HUB-24', 'HUB-21', 'HUB-25']);
     await expect(rows.locator('.stchip')).toHaveText(['Complete', 'Complete', 'Complete', 'In progress', 'To do']);
     await expect(rows.nth(4).locator('.h1noag')).toBeVisible(); // nobody handles the QA task yet: dashed circle
-    await expect(pg.locator('.rqp-stats > * > span')).toHaveText(['Complete', 'In progress', 'PRs merged so far', 'Spend, last 7 days']);
+    await expect(pg.locator('.rqp-stats > * > span')).toHaveText(['Complete', 'In progress', 'PRs merged so far', 'Plan quota, last 7 days']);
     await expect(pg.locator('.rqp-stats b')).toHaveText(['3/5', '1', '0', '$0.00']);
     await expect(pg.locator('.rbar')).toHaveAttribute('aria-label', 'Done 3 · In progress 1 · To do 1 · estimate 11');
     const flex = await pg.locator('.rbar > span').evaluateAll((s) => s.map((x) => getComputedStyle(x).flexGrow));
@@ -139,7 +139,7 @@ for (const skin of SKINS) {
   test(`requirement page: dates, tabs, menu · ${skin}`, async ({ page }) => {
     const errors = await open(page, skin, '/project?id=p_agent-hub');
     const pg = page.getByTestId('reqpage');
-    await expect(pg.locator('.rqp-stats b').nth(3)).toHaveText('$15.20est.');
+    await expect(pg.locator('.rqp-stats b').nth(3)).toHaveText('$0.84est.');
     // a date cell: the field shows only while editing; typed dates save on Enter and reach every task of the type
     const row = pg.locator('tr[data-issue-row]', { has: page.locator('.catchip', { hasText: 'Frontend' }) }).first();
     await row.locator('.rqp-date').click();
@@ -168,12 +168,12 @@ for (const skin of SKINS) {
     await expect(page.locator('.pal.pop .it')).toHaveText(['Rename', 'Rename with AI', 'Unpin', 'Archive']);
     await page.locator('.pal.pop .it', { hasText: 'Unpin' }).click();
     await expect(pg.locator('.rside')).toContainText(/No\s*Pin/);
-    // the spend card opens the Spend page; a row opens the task
+    // the spend card opens the Usage page; a row opens the task
     await row.locator('.h1ct').click();
     await expect(page.locator('.panel')).toBeVisible();
     await page.locator('.panel').getByRole('button', { name: /close/i }).first().click();
     await pg.locator('.rqp-stats a').click();
-    await expect(page).toHaveURL(/\/spend/);
+    await expect(page).toHaveURL(/\/usage/);
     expect(errors).toEqual([]);
   });
 
