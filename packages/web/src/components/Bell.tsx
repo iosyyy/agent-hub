@@ -8,13 +8,7 @@ import { useRouter } from 'next/navigation';
 
 import { t } from '@/i18n';
 import { ago, taskId } from '@/lib/board';
-import {
-  groupIds,
-  type NoticeKind,
-  type NoticeRow,
-  notices,
-  rowIds,
-} from '@/lib/notifications';
+import { groupIds, type NoticeKind, type NoticeRow, notices, rowIds } from '@/lib/notifications';
 import { titleText } from '@/views/bits';
 
 const TONE: Record<NoticeKind, [string, string]> = {

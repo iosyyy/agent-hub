@@ -25,7 +25,12 @@ const unseen = (e: BoardEvent) => !e.seen;
 
 describe('what counts', () => {
   it('classifies by event kind, never by label', () => {
-    expect(['needs_attention', 'ci_red', 'run_done', 'run_failed'].map(noticeKind)).toEqual(['needs', 'ci', 'run', 'run']);
+    expect(['needs_attention', 'ci_red', 'run_done', 'run_failed'].map(noticeKind)).toEqual([
+      'needs',
+      'ci',
+      'run',
+      'run',
+    ]);
     expect(['turn_done', 'pr_ready', 'major', 'ai_filed', 'something_new'].map(noticeKind)).toEqual(
       Array(5).fill('other'),
     );
@@ -77,7 +82,12 @@ describe('notices', () => {
       ['Failed · tests', false],
     ]);
     // Other: turn ends, the PR, and events whose task is not on the board; none unread
-    expect(n.other.map((r) => r.e.kind)).toEqual(['turn_done', 'pr_ready', 'major', 'needs_attention']);
+    expect(n.other.map((r) => r.e.kind)).toEqual([
+      'turn_done',
+      'pr_ready',
+      'major',
+      'needs_attention',
+    ]);
     expect(n.other[0]!.folded).toHaveLength(1); // the two turn ends of one task read the same: one row
     expect(n.other.every((r) => !r.unread)).toBe(true);
     expect(n.other[0]!.text).toBe('Finished');
@@ -86,7 +96,9 @@ describe('notices', () => {
 
   it('folds the same thing said again into one row that counts once; read marks clear the badge', () => {
     const { b, waits, ev } = sample();
-    b.events = [1, 2, 3].map(() => ev('needs_attention', waits.id, 'Waiting for your approval · Bash rm'));
+    b.events = [1, 2, 3].map(() =>
+      ev('needs_attention', waits.id, 'Waiting for your approval · Bash rm'),
+    );
     const n = notices(b, unseen);
     expect(n.unread).toBe(1);
     expect(n.groups[0]!.rows[0]!.folded).toHaveLength(2);
@@ -98,11 +110,19 @@ describe('notices', () => {
 describe('noticeText', () => {
   it('drops the conversation title, keeps what follows it, and leaves other texts alone', () => {
     const { waits } = sample();
-    const i = { ...waits, title: 'Why the PR cannot merge', workspaces: [{ ...waits.workspaces[0]!, title: 'Codex · acme-h5' }] };
+    const i = {
+      ...waits,
+      title: 'Why the PR cannot merge',
+      workspaces: [{ ...waits.workspaces[0]!, title: 'Codex · acme-h5' }],
+    };
     expect(noticeText({ text: 'Needs you · Codex · acme-h5' }, i)).toBe('Needs you');
-    expect(noticeText({ text: 'Needs you · Why the PR cannot merge: pick a branch' }, i)).toBe('Needs you · pick a branch');
+    expect(noticeText({ text: 'Needs you · Why the PR cannot merge: pick a branch' }, i)).toBe(
+      'Needs you · pick a branch',
+    );
     expect(noticeText({ text: 'Finished · Why the PR can…' }, i)).toBe('Finished');
-    expect(noticeText({ text: 'Finished · Why the PR cannot merge ($0.20)' }, i)).toBe('Finished ($0.20)');
+    expect(noticeText({ text: 'Finished · Why the PR cannot merge ($0.20)' }, i)).toBe(
+      'Finished ($0.20)',
+    );
     expect(noticeText({ text: 'CI failed · acme-h5#12' }, i)).toBe('CI failed · acme-h5#12');
     expect(noticeText({ text: 'No separator here' }, i)).toBe('No separator here');
     expect(noticeText({ text: 'Finished · anything' }, undefined)).toBe('Finished · anything');

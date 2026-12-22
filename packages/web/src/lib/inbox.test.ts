@@ -19,7 +19,14 @@ function sample(): { b: Board; ids: string[]; pid: string; other: string } {
     { issue_id: ids[0]!, project_id: other, evidence: 'same branch' },
     { issue_id: ids[1]!, project_id: pid, evidence: 'AI: a', source: 'ai', action: 'project' },
     { issue_id: ids[2]!, project_id: pid, evidence: 'AI: b', source: 'ai', action: 'project' },
-    { issue_id: ids[3]!, project_id: '', evidence: 'AI: c', source: 'ai', action: 'new', new_title: 'Cart copy' },
+    {
+      issue_id: ids[3]!,
+      project_id: '',
+      evidence: 'AI: c',
+      source: 'ai',
+      action: 'new',
+      new_title: 'Cart copy',
+    },
     { issue_id: ids[4]!, project_id: 'p_gone', evidence: 'AI: d', source: 'ai', action: 'project' },
   ];
   return { b, ids, pid, other };
@@ -39,7 +46,12 @@ describe('inboxRows', () => {
     const { b, ids, pid } = sample();
     const i = b.issues.find((x) => x.id === ids[5])!;
     i.project_id = pid;
-    i.membership = { source: 'ai', evidence: 'Filed by AI: same repo', locked: false, filed_at: b.now };
+    i.membership = {
+      source: 'ai',
+      evidence: 'Filed by AI: same repo',
+      locked: false,
+      filed_at: b.now,
+    };
     i.space = 'HUB';
     expect(inboxRows(b).filed.map((x) => x.id)).toEqual([ids[5]]);
     expect(inboxRows(b, 'HUB').filed).toHaveLength(1);
@@ -80,12 +92,22 @@ describe('toggleSelection', () => {
     expect([...toggleSelection(order, new Set(['b']), 'b')]).toEqual([]);
   });
   it('shift takes every row between the anchor and the click, either direction', () => {
-    expect([...toggleSelection(order, new Set(['b']), 'd', { shift: true, anchor: 'b' })]).toEqual(['b', 'c', 'd']);
-    expect([...toggleSelection(order, new Set(['d']), 'a', { shift: true, anchor: 'd' })].sort()).toEqual(['a', 'b', 'c', 'd']);
+    expect([...toggleSelection(order, new Set(['b']), 'd', { shift: true, anchor: 'b' })]).toEqual([
+      'b',
+      'c',
+      'd',
+    ]);
+    expect(
+      [...toggleSelection(order, new Set(['d']), 'a', { shift: true, anchor: 'd' })].sort(),
+    ).toEqual(['a', 'b', 'c', 'd']);
     // clicking a selected row with shift clears the range
-    expect([...toggleSelection(order, new Set(['a', 'b', 'c']), 'c', { shift: true, anchor: 'a' })]).toEqual([]);
+    expect([
+      ...toggleSelection(order, new Set(['a', 'b', 'c']), 'c', { shift: true, anchor: 'a' }),
+    ]).toEqual([]);
     // an anchor that is no longer listed: just the row
-    expect([...toggleSelection(order, new Set(), 'c', { shift: true, anchor: 'zz' })]).toEqual(['c']);
+    expect([...toggleSelection(order, new Set(), 'c', { shift: true, anchor: 'zz' })]).toEqual([
+      'c',
+    ]);
   });
 });
 

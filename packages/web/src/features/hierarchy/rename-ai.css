@@ -1,0 +1,107 @@
+/* "Rename with AI": the requirement's ⋯ menu button (page header, sidebar card) and the proposal dialog. Both skins. */
+.reqmenu {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ter);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.reqmenu:hover,
+.reqmenu:focus-visible {
+  background: var(--cardh);
+  color: var(--ink);
+}
+/* a requirement still named after a conversation: the button carries a dot */
+.reqmenu.flag {
+  position: relative;
+  color: var(--bluet);
+}
+.reqmenu.flag::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+/* sidebar card: the button shows at the card's top right on hover / focus (always on touch screens); the title row
+   makes room for it, so the done / total count stays readable */
+.reqw {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.reqw .reqmenu {
+  position: absolute;
+  top: 8px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  opacity: 0;
+}
+.reqw:hover .reqmenu,
+.reqw:focus-within .reqmenu {
+  opacity: 1;
+}
+.reqw:hover .reqc .rt,
+.reqw:focus-within .reqc .rt {
+  padding-right: 24px;
+}
+@media (hover: none) {
+  .reqw .reqmenu {
+    opacity: 1;
+  }
+  .reqw .reqc .rt {
+    padding-right: 24px;
+  }
+}
+/* requirement page: the hint next to a name that is still a conversation's first sentence */
+.rmain .rtitle .renai-hint {
+  flex: none;
+  white-space: nowrap;
+}
+.rmain .rtitle .grow {
+  flex: 1;
+}
+.renai .renai-row {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 12px;
+}
+.renai .renai-k {
+  font-size: 12px;
+  color: var(--ter);
+}
+.renai .renai-old {
+  color: var(--sec);
+  overflow-wrap: anywhere;
+}
+.renai .renai-new {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.renai .renai-wait {
+  display: grid;
+  gap: 8px;
+  color: var(--sec);
+  margin-bottom: 12px;
+}
+:root[data-skin='material3'] .reqmenu {
+  border-radius: 50%;
+}
+.rmain .rtitle .renai-hint {
+  font-size: 13px;
+  color: var(--bluet);
+}
+.rmain .rtitle .renai-hint:hover {
+  text-decoration: underline;
+}

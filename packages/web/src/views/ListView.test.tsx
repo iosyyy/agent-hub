@@ -25,9 +25,25 @@ describe.each(['board-v2', 'material3'] as const)('List view · %s', (skin) => {
     const b = api.board;
     const [a, c, d] = b.issues.filter((i) => !i.archived);
     Object.assign(a!, { key: '', space: 'HUB', seq: 12, title: 'Keyed by its space', type: 'bug' });
-    Object.assign(c!, { key: 'ACME-7', space: undefined, seq: undefined, title: 'Keyed by its ticket' });
-    Object.assign(d!, { key: '', space: undefined, seq: undefined, num: 0, title: 'No key at all' });
-    b.tags = ['One', 'Two', 'Three', 'Four'].map((name, n) => ({ id: `t${n}`, name, color: '#579dff', count: 1 }));
+    Object.assign(c!, {
+      key: 'ACME-7',
+      space: undefined,
+      seq: undefined,
+      title: 'Keyed by its ticket',
+    });
+    Object.assign(d!, {
+      key: '',
+      space: undefined,
+      seq: undefined,
+      num: 0,
+      title: 'No key at all',
+    });
+    b.tags = ['One', 'Two', 'Three', 'Four'].map((name, n) => ({
+      id: `t${n}`,
+      name,
+      color: '#579dff',
+      count: 1,
+    }));
     a!.tags = ['t0', 't1', 't2', 't3'];
     c!.tags = ['t0', 't1'];
     renderUi(<ListView />, skin);
@@ -39,7 +55,11 @@ describe.each(['board-v2', 'material3'] as const)('List view · %s', (skin) => {
     expect(key.closest('td')!.querySelector('.ty')).toHaveAttribute('aria-label', 'bug');
     // tags: two chips, the rest behind "+2" (named in its tooltip)
     const tags = row.querySelector('.c-tags')!;
-    expect([...tags.querySelectorAll('.tag')].map((x) => x.textContent)).toEqual(['One', 'Two', '+2']);
+    expect([...tags.querySelectorAll('.tag')].map((x) => x.textContent)).toEqual([
+      'One',
+      'Two',
+      '+2',
+    ]);
     expect(tags.querySelector('.more')).toHaveAttribute('title', 'Three, Four');
     const two = screen.getByText('Keyed by its ticket').closest('tr') as HTMLElement;
     expect(within(two).getByRole('link', { name: /^ACME-7/ })).toBeInTheDocument();

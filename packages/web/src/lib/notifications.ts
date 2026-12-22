@@ -69,7 +69,13 @@ export type NoticeRow = {
   text: string;
   issue?: Issue;
 };
-export type NoticeGroup = { issue: Issue; id: string; rows: NoticeRow[]; unread: number; ts: number };
+export type NoticeGroup = {
+  issue: Issue;
+  id: string;
+  rows: NoticeRow[];
+  unread: number;
+  ts: number;
+};
 export type Notices = { groups: NoticeGroup[]; other: NoticeRow[]; unread: number };
 
 const ids = (r: Pick<NoticeRow, 'e' | 'folded'>) => [r.e.id, ...r.folded.map((x) => x.id)];

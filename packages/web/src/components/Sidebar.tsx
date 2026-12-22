@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { ThemeLabel } from '@/features/hierarchy/bits';
+import { ReqMenu } from '@/features/hierarchy/RenameAi';
 import { TODAY_NAV } from '@/features/today/nav';
 import { t } from '@/i18n';
 import {
@@ -135,7 +136,17 @@ function reqAgents(issues: Issue[]) {
 }
 
 /** S3's requirement card: title + done/total, the agents' logos joined by ›, the state, a 3 px progress bar. */
-function ReqCard({ p, issues, active }: { p: Project; issues: Issue[]; active: boolean }) {
+function ReqCard({
+  p,
+  issues,
+  active,
+  fixture,
+}: {
+  p: Project;
+  issues: Issue[];
+  active: boolean;
+  fixture: boolean;
+}) {
   const m3 = useSkin() === 'material3';
   const done = issues.filter((i) => i.column === 'done').length;
   const total = issues.length;
@@ -143,44 +154,47 @@ function ReqCard({ p, issues, active }: { p: Project; issues: Issue[]; active: b
   const agents = reqAgents(issues);
   const name = projectName(p);
   return (
-    <a
-      className={active ? 'reqc on' : 'reqc'}
-      href={`/project?id=${encodeURIComponent(p.id)}`}
-      title={name}
-      aria-current={active ? 'page' : undefined}
-    >
-      <span className="rt">
-        <ThemeLabel theme={p.theme} />
-        <span className={projectUnnamed(p) ? 'rn untitled' : 'rn'}>{name}</span>
-        <span className="rc" aria-label={t('{done} / {total} tasks done', { done, total })}>
-          {done}/{total}
-        </span>
-      </span>
-      <span className="ra">
-        {agents.map((a, k) => (
-          <span key={a.key} className="ral">
-            {k ? (
-              <span className="sep" aria-hidden="true">
-                ›
-              </span>
-            ) : null}
-            {a.vendor ? (
-              <AgentLogo vendor={a.vendor} size={16} title={a.label} />
-            ) : (
-              <i style={{ background: a.color }} title={a.label}>
-                {a.mark}
-              </i>
-            )}
+    <div className="reqw">
+      <a
+        className={active ? 'reqc on' : 'reqc'}
+        href={`/project?id=${encodeURIComponent(p.id)}`}
+        title={name}
+        aria-current={active ? 'page' : undefined}
+      >
+        <span className="rt">
+          <ThemeLabel theme={p.theme} />
+          <span className={projectUnnamed(p) ? 'rn untitled' : 'rn'}>{name}</span>
+          <span className="rc" aria-label={t('{done} / {total} tasks done', { done, total })}>
+            {done}/{total}
           </span>
-        ))}
-        <span className="sp" />
-        <span className={st.warn ? 'rs warn' : 'rs'}>{st.text}</span>
-      </span>
-      <span className="rb" aria-hidden="true">
-        <i style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} />
-      </span>
-      {m3 ? <md-ripple /> : null}
-    </a>
+        </span>
+        <span className="ra">
+          {agents.map((a, k) => (
+            <span key={a.key} className="ral">
+              {k ? (
+                <span className="sep" aria-hidden="true">
+                  ›
+                </span>
+              ) : null}
+              {a.vendor ? (
+                <AgentLogo vendor={a.vendor} size={16} title={a.label} />
+              ) : (
+                <i style={{ background: a.color }} title={a.label}>
+                  {a.mark}
+                </i>
+              )}
+            </span>
+          ))}
+          <span className="sp" />
+          <span className={st.warn ? 'rs warn' : 'rs'}>{st.text}</span>
+        </span>
+        <span className="rb" aria-hidden="true">
+          <i style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} />
+        </span>
+        {m3 ? <md-ripple /> : null}
+      </a>
+  <ReqMenu p={p} fixture={fixture} />
+    </div>
   );
 }
 
@@ -277,7 +291,7 @@ export function Sidebar({
   onNewProject: () => void;
 }) {
   const m3 = useSkin() === 'material3';
-  const { openPalette } = useShell();
+  const { openPalette, fixture } = useShell();
   const path = usePathname();
   const mine = useUrlState((s) => s.mine);
   const pageId = useUrlState((s) => s.id);
@@ -421,6 +435,7 @@ export function Sidebar({
             p={p}
             issues={live.filter((i) => i.project_id === p.id)}
             active={path === '/project' && pageId === p.id}
+            fixture={fixture}
           />
         ))}
         {loaded && !ps.length ? (

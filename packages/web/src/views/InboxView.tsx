@@ -10,13 +10,7 @@ import { type ChangeEvent, type MouseEvent, useState } from 'react';
 import { useShell } from '@/components/shell-context';
 import { useIssuePickers } from '@/features/issues/pickers';
 import { t, tn } from '@/i18n';
-import {
-  createProject,
-  inboxAccept,
-  inboxClassify,
-  patchIssue,
-  undoAutofile,
-} from '@/lib/api';
+import { createProject, inboxAccept, inboxClassify, patchIssue, undoAutofile } from '@/lib/api';
 import { ago, issueById, projectById, projectName, withIssue } from '@/lib/board';
 import {
   type Dest,
@@ -106,7 +100,8 @@ export function InboxView() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [anchor, setAnchor] = useState<string | null>(null);
   const groups = groupRows(sug);
-  const rows: InboxRow[] = tab === 'sug' ? groups.flatMap((g) => g.rows) : tab === 'none' ? none : [];
+  const rows: InboxRow[] =
+    tab === 'sug' ? groups.flatMap((g) => g.rows) : tab === 'none' ? none : [];
   const order = rows.map((r) => r.issue.id);
   const chosen = rows.filter((r) => selected.has(r.issue.id));
   const sel = issueById(board, s.issue);
@@ -447,7 +442,11 @@ export function InboxView() {
           ) : tab === 'none' ? (
             none.length ? (
               <section className="ibx-g" aria-label={t('No suggestion')}>
-                {head(t('No suggestion'), none, none.reduce((n, r) => n + rowTasks(r), 0))}
+                {head(
+                  t('No suggestion'),
+                  none,
+                  none.reduce((n, r) => n + rowTasks(r), 0),
+                )}
                 {none.map(row)}
               </section>
             ) : (

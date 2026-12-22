@@ -56,9 +56,7 @@ export function inboxRows(
   const bySg = new Map((b?.inbox_suggestions ?? []).map((s) => [s.issue_id, s]));
   const sug: InboxRow[] = [];
   const none: InboxRow[] = [];
-  for (const issue of live
-    .filter((i) => !i.project_id)
-    .sort((x, y) => y.last_at - x.last_at)) {
+  for (const issue of live.filter((i) => !i.project_id).sort((x, y) => y.last_at - x.last_at)) {
     const sg = bySg.get(issue.id);
     const dest = destOf(b, sg, issue);
     if (dest) sug.push({ issue, sg, dest });
@@ -66,10 +64,7 @@ export function inboxRows(
   }
   const filed = live
     .filter((i) => i.project_id && i.membership?.source === 'ai')
-    .sort(
-      (x, y) =>
-        (y.membership.filed_at ?? y.last_at) - (x.membership.filed_at ?? x.last_at),
-    );
+    .sort((x, y) => (y.membership.filed_at ?? y.last_at) - (x.membership.filed_at ?? x.last_at));
   return { sug, none, filed };
 }
 
@@ -110,8 +105,7 @@ export function toggleSelection(
   const on = !selected.has(id);
   const from = opts.shift && opts.anchor ? order.indexOf(opts.anchor) : -1;
   const to = order.indexOf(id);
-  const ids =
-    from >= 0 && to >= 0 ? order.slice(Math.min(from, to), Math.max(from, to) + 1) : [id];
+  const ids = from >= 0 && to >= 0 ? order.slice(Math.min(from, to), Math.max(from, to) + 1) : [id];
   for (const x of ids) {
     if (on) next.add(x);
     else next.delete(x);

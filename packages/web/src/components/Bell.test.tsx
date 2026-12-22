@@ -42,7 +42,15 @@ describe('Bell', () => {
 
   it('groups by task as "KEY · title", keeps conversation titles out of the rows, and lists the rest under Other', () => {
     const { board, waits, calm } = sample();
-    render(<Bell board={board} open isUnread={(e) => !e.seen} onRead={vi.fn()} onClose={() => undefined} />);
+    render(
+      <Bell
+        board={board}
+        open
+        isUnread={(e) => !e.seen}
+        onRead={vi.fn()}
+        onClose={() => undefined}
+      />,
+    );
     const groups = screen.getAllByRole('region');
     expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual([
       `${taskId(waits)} · ${waits.title}`,
@@ -51,7 +59,12 @@ describe('Bell', () => {
     ]);
     const first = within(groups[0]!);
     const rows = groups[0]!.querySelectorAll('.ev');
-    expect([...rows].map((r) => [r.className, r.firstElementChild!.nextElementSibling!.firstChild!.textContent])).toEqual([
+    expect(
+      [...rows].map((r) => [
+        r.className,
+        r.firstElementChild!.nextElementSibling!.firstChild!.textContent,
+      ]),
+    ).toEqual([
       ['ev unread', 'Waiting for your approval · Bash git push'],
       ['ev unread', 'Failed · tests'],
     ]);
@@ -99,7 +112,9 @@ describe('Bell', () => {
   it('says so when there is nothing', () => {
     const board = fixtureBoard();
     board.events = [];
-    render(<Bell board={board} open isUnread={() => true} onRead={vi.fn()} onClose={() => undefined} />);
+    render(
+      <Bell board={board} open isUnread={() => true} onRead={vi.fn()} onClose={() => undefined} />,
+    );
     expect(screen.getByText('No notifications')).toBeInTheDocument();
   });
 });

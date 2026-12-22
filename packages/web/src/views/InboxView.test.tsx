@@ -1,8 +1,9 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+
 import type { PickRequest, Shell } from '@/components/shell-context';
 import { ShellContext } from '@/components/shell-context';
 import { projectName } from '@/lib/board';
 import { ONEOFF_ID } from '@/lib/inbox';
-import { fireEvent, screen, within } from '@testing-library/react';
 
 import { renderUi, stubApi } from '../features/workspace-tabs/test-utils';
 import { InboxView } from './InboxView';
@@ -40,7 +41,12 @@ function seed(api: Api) {
   const filed = picked[6]!;
   filed.project_id = b.projects[1]!.id;
   filed.title = 'Filed task';
-  filed.membership = { source: 'ai', evidence: 'Filed by AI: same branch', locked: false, filed_at: b.now - 60 };
+  filed.membership = {
+    source: 'ai',
+    evidence: 'Filed by AI: same branch',
+    locked: false,
+    filed_at: b.now - 60,
+  };
   b.inbox_suggestions = [
     ...[0, 1, 2].map((n) => ({
       issue_id: ids[n]!,
@@ -50,10 +56,30 @@ function seed(api: Api) {
       action: 'project' as const,
       ...(n < 2 ? { confidence: 'high' as const } : {}),
     })),
-    { issue_id: ids[3]!, project_id: '', evidence: 'AI: new', source: 'ai', action: 'new', new_title: 'Desktop cleanup' },
-    { issue_id: ONEOFF_ID, project_id: '', evidence: 'No branch, no follow-up · last 7 days', action: 'archive', confidence: 'high' },
+    {
+      issue_id: ids[3]!,
+      project_id: '',
+      evidence: 'AI: new',
+      source: 'ai',
+      action: 'new',
+      new_title: 'Desktop cleanup',
+    },
+    {
+      issue_id: ONEOFF_ID,
+      project_id: '',
+      evidence: 'No branch, no follow-up · last 7 days',
+      action: 'archive',
+      confidence: 'high',
+    },
   ];
-  b.inbox_ai = { state: 'done', at: b.now - 2 * 86400 - 30, finished_at: b.now - 2 * 86400, cost: 0.23, count: 9, suggested: 4 };
+  b.inbox_ai = {
+    state: 'done',
+    at: b.now - 2 * 86400 - 30,
+    finished_at: b.now - 2 * 86400,
+    cost: 0.23,
+    count: 9,
+    suggested: 4,
+  };
   return { ids, p, filed };
 }
 
@@ -75,7 +101,8 @@ function setup(skin: 'board-v2' | 'material3' = 'board-v2') {
   const api = stubApi(routes);
   const seeded = seed(api);
   // every unsorted task can be patched (the stub keeps the routes object, so these count)
-  for (const id of seeded.ids) routes[`PATCH /api/v2/issues/${encodeURIComponent(id)}`] = { ok: true };
+  for (const id of seeded.ids)
+    routes[`PATCH /api/v2/issues/${encodeURIComponent(id)}`] = { ok: true };
   const picks: PickRequest[] = [];
   const shell: Shell = {
     openNew: vi.fn(),
@@ -126,12 +153,18 @@ describe('Unsorted (design R2)', () => {
     expect(row.querySelector('.ibx-chip')).toHaveAttribute('title', 'AI: reason 0');
     expect(within(row).getByText('High confidence')).toBeInTheDocument();
     expect(within(rowOf('Task 2')).queryByText('High confidence')).toBeNull();
-    expect(within(row).getAllByRole('button').map((x) => x.textContent)).toEqual(['✓ Confirm', '⋯']);
+    expect(
+      within(row)
+        .getAllByRole('button')
+        .map((x) => x.textContent),
+    ).toEqual(['✓ Confirm', '⋯']);
     // the folded one-off runs: one row that stands for all of them
     const fold = groupOf('Archive · Codex one-off runs');
     expect(within(fold).getByText('12 tasks')).toBeInTheDocument();
     const foldRow = rowOf('12 one-off Codex runs');
-    expect(foldRow.querySelector('.ibx-s')).toHaveTextContent('No branch, no follow-up · last 7 days');
+    expect(foldRow.querySelector('.ibx-s')).toHaveTextContent(
+      'No branch, no follow-up · last 7 days',
+    );
     expect(foldRow.querySelector('.ibx-chip')).toHaveTextContent('→ Archive');
     expect(rowOf('Task 3').querySelector('.ibx-s')).toHaveTextContent(/no repo/);
   });
@@ -146,9 +179,13 @@ describe('Unsorted (design R2)', () => {
       ]),
     );
     api.calls.length = 0;
-    fireEvent.click(within(groupOf(`Add to "${projectName(p)}"`)).getByRole('button', { name: 'Confirm all' }));
+    fireEvent.click(
+      within(groupOf(`Add to "${projectName(p)}"`)).getByRole('button', { name: 'Confirm all' }),
+    );
     await vi.waitFor(() => expect(writes(api)).toHaveLength(3));
-    expect(writes(api).map((w) => JSON.parse(w.slice(w.indexOf('{'))).issue_id)).toEqual(ids.slice(0, 3));
+    expect(writes(api).map((w) => JSON.parse(w.slice(w.indexOf('{'))).issue_id)).toEqual(
+      ids.slice(0, 3),
+    );
     api.calls.length = 0;
     // "New requirement": the requirement is made with the suggested name, then the task goes in
     fireEvent.click(within(rowOf('Task 3')).getByRole('button', { name: '✓ Confirm' }));
@@ -159,7 +196,9 @@ describe('Unsorted (design R2)', () => {
       ]),
     );
     api.calls.length = 0;
-    fireEvent.click(within(rowOf('12 one-off Codex runs')).getByRole('button', { name: '✓ Confirm' }));
+    fireEvent.click(
+      within(rowOf('12 one-off Codex runs')).getByRole('button', { name: '✓ Confirm' }),
+    );
     await vi.waitFor(() =>
       expect(writes(api)).toEqual([
         `PATCH /api/v2/issues/${ONEOFF_ID} ${JSON.stringify({ archived: true })}`,
@@ -178,7 +217,9 @@ describe('Unsorted (design R2)', () => {
     fireEvent.click(box('Task 3'), { shiftKey: true });
     expect(within(screen.getByRole('toolbar')).getByText('4 selected')).toBeInTheDocument();
     expect(rowOf('Task 2')).toHaveClass('sel');
-    const all = screen.getAllByRole('checkbox', { name: /^Select all in "Add to/ })[0] as HTMLInputElement;
+    const all = screen.getAllByRole('checkbox', {
+      name: /^Select all in "Add to/,
+    })[0] as HTMLInputElement;
     expect(all.checked).toBe(true);
     fireEvent.click(all); // clears the group
     expect(within(screen.getByRole('toolbar')).getByText('1 selected')).toBeInTheDocument();
@@ -187,7 +228,9 @@ describe('Unsorted (design R2)', () => {
     fireEvent.click(all); // a partly ticked group: tick the rest
     expect(within(screen.getByRole('toolbar')).getByText('4 selected')).toBeInTheDocument();
     // Move to requirement…: one picker, then every selected task goes there
-    fireEvent.click(within(screen.getByRole('toolbar')).getByRole('button', { name: 'Move to requirement…' }));
+    fireEvent.click(
+      within(screen.getByRole('toolbar')).getByRole('button', { name: 'Move to requirement…' }),
+    );
     expect(picks).toHaveLength(1);
     expect(picks[0]!.title).toBe('Move to a requirement');
     const target = api.board.projects[2]!.id;
@@ -208,7 +251,9 @@ describe('Unsorted (design R2)', () => {
     const box = (title: string) => screen.getByRole('checkbox', { name: `Select ${title}` });
     fireEvent.click(box('Task 0'));
     fireEvent.click(box('12 one-off Codex runs'));
-    fireEvent.click(within(screen.getByRole('toolbar')).getByRole('button', { name: 'Confirm suggestions' }));
+    fireEvent.click(
+      within(screen.getByRole('toolbar')).getByRole('button', { name: 'Confirm suggestions' }),
+    );
     await vi.waitFor(() =>
       expect(writes(api2)).toEqual([
         `POST /api/v2/inbox/accept ${JSON.stringify({ issue_id: s2.ids[0], project_id: p.id })}`,
@@ -220,7 +265,11 @@ describe('Unsorted (design R2)', () => {
     fireEvent.click(box('Task 2'));
     fireEvent.click(within(screen.getByRole('toolbar')).getByRole('button', { name: 'Archive' }));
     await vi.waitFor(() => expect(writes(api2)).toHaveLength(2));
-    expect(writes(api2).every((w) => w.startsWith('PATCH /api/v2/issues/') && w.endsWith('{"archived":true}'))).toBe(true);
+    expect(
+      writes(api2).every(
+        (w) => w.startsWith('PATCH /api/v2/issues/') && w.endsWith('{"archived":true}'),
+      ),
+    ).toBe(true);
   });
 
   it('the ⋯ menu: pick another requirement, new requirement, archive', async () => {
@@ -244,18 +293,26 @@ describe('Unsorted (design R2)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'No suggestion 1' }));
     const row = rowOf('Task 5');
     expect(row.querySelector('.ibx-chip')).toBeNull();
-    expect(within(row).getAllByRole('button').map((x) => x.textContent)).toEqual(['Move to requirement…', '⋯']);
+    expect(
+      within(row)
+        .getAllByRole('button')
+        .map((x) => x.textContent),
+    ).toEqual(['Move to requirement…', '⋯']);
     fireEvent.click(within(row).getByRole('button', { name: 'More actions' }));
     expect(picks[0]!.groups[0]!.items.map((x) => x.label)).toEqual(['New requirement', 'Archive']);
     fireEvent.click(within(row).getByRole('button', { name: 'Move to requirement…' }));
     expect(picks[1]!.title).toBe('Move to a requirement');
     // a selection on this tab has no suggestion to confirm
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Task 5' }));
-    expect(within(screen.getByRole('toolbar')).getByRole('button', { name: 'Confirm suggestions' })).toBeDisabled();
+    expect(
+      within(screen.getByRole('toolbar')).getByRole('button', { name: 'Confirm suggestions' }),
+    ).toBeDisabled();
     fireEvent.click(screen.getByRole('tab', { name: 'Filed by AI 1' }));
     expect(screen.queryByRole('toolbar')).toBeNull(); // switching tabs drops the selection
     const f = rowOf('Filed task');
-    expect(f.querySelector('.ibx-chip')).toHaveTextContent(`→ ${projectName(api.board.projects[1])}`);
+    expect(f.querySelector('.ibx-chip')).toHaveTextContent(
+      `→ ${projectName(api.board.projects[1])}`,
+    );
     expect(f.querySelector('.ibx-chip')).toHaveAttribute('title', 'Filed by AI: same branch');
     expect(f.querySelector('input[type="checkbox"]')).toBeNull();
     fireEvent.click(within(f).getByRole('button', { name: 'Undo' }));
@@ -275,7 +332,9 @@ describe('Unsorted (design R2)', () => {
     expect(sort).toHaveTextContent('Sort with AI');
     fireEvent.click(sort);
     await vi.waitFor(() =>
-      expect(api.calls.some((x) => x.method === 'POST' && x.url.includes('/inbox/classify'))).toBe(true),
+      expect(api.calls.some((x) => x.method === 'POST' && x.url.includes('/inbox/classify'))).toBe(
+        true,
+      ),
     );
   });
 
