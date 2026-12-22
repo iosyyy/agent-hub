@@ -484,6 +484,9 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
         if pm.get('source') == 'manual':          # hand-made: stays "manual" even when a locked session names it
             p['source'], p['key'] = 'manual', pm.get('key') or p['key']
         p['docs'] = [doc_json(d, cfg) for d in store.docs_for('project:' + p['id'])]
+        # who named it: the user, its agent (set_meta requirement_title), or nobody ('auto': the name is a
+        # conversation's title, often the first sentence of a prompt; the web offers "Rename with AI" for those)
+        p['title_source'] = ('agent' if pm.get('title_by') == 'agent' else 'user') if pm.get('title') else 'auto'
         p['theme'] = pm.get('theme')
         p['theme_manual'] = bool(pm.get('theme_manual'))
         p['body'] = pm.get('body') or ''
@@ -547,8 +550,8 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
           'column': i['column'], 'last_at': i['last_at']} for i in issues if i['id'] in g['issues']],
         [{'id': ws[k]['id'], 'issue_id': issue_of.get(k), 'source': by_key[k].source, 'native_id': by_key[k].native_id,
           'snapshot': cur[k]} for k in by_key], now=now)
-    events = [e for e in store.events(50) if e['kind'] in ('needs_attention', 'run_failed', 'run_done', 'ci_red',
-                                                            'pr_ready', 'major', 'ai_filed')]
+    events = [e for e in store.events(50) if e['kind'] in ('needs_attention', 'run_failed', 'run_done', 'turn_done',
+                                                            'ci_red', 'pr_ready', 'major', 'ai_filed')]
 
     activity, events_24h = store.activity_24h(now)
 
@@ -560,6 +563,11 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
     sugg, inbox_ai_state = inbox_ai.merge(g['suggestions'], store, shown, projects)
     if inbox_ai_state:
         extras = {**extras, 'inbox_ai': inbox_ai_state}
+    if any(i['id'] == ONEOFF_ID and not i['archived'] for i in shown) and not any(x['issue_id'] == ONEOFF_ID for x in sugg):
+        # the folded one-off Codex runs (no branch, nothing came after): the inbox suggests archiving them as one row
+        sugg.append({'issue_id': ONEOFF_ID, 'project_id': '', 'action': 'archive', 'confidence': 'high',
+                     'evidence': tr('No branch, no follow-up · last {n} days',
+                                    n=int(U.window_s(cfg) // 86400))})
 
     return {
         'now': now, 'version': __version__,

@@ -277,6 +277,27 @@ class HttpWrites(unittest.TestCase):
         self.assertEqual(self.patch('/api/v2/projects/p_HUB-77', {'pinned': 'no'})[0], 400)
         self.assertEqual(self.patch('/api/v2/projects/p_nope', {'pinned': True})[0], 404)
 
+    def test_suggest_name_proposes_and_saves_nothing(self):
+        from unittest import mock
+
+        from agent_hub import inbox_ai
+        pid = self.post('/api/v2/projects', {'title': 'please look at the orders page and tell me why it is slow'})[1]['project_id']
+        p = next(p for p in self.get('/api/v2/board')[1]['projects'] if p['id'] == pid)
+        self.assertEqual(p['title_source'], 'user')                    # typed by hand: offered, never flagged
+        # refusals come before any model call: unknown requirement, nothing to name it from
+        self.assertEqual(self.post('/api/v2/projects/p_nope/suggest-name')[0], 404)
+        st, j = self.post(f'/api/v2/projects/{pid}/suggest-name')
+        self.assertEqual((st, j), (409, {'ok': False, 'error': 'No tasks to name it from'}))
+        with mock.patch.object(inbox_ai, 'suggest_name', return_value={'name': 'Orders page speed', 'cost': 0.03}) as sn:
+            st, j = self.post(f'/api/v2/projects/{pid}/suggest-name')
+        self.assertEqual((st, j), (200, {'ok': True, 'name': 'Orders page speed', 'cost': 0.03}))
+        self.assertEqual(sn.call_args[0][1], pid)
+        p = next(p for p in self.get('/api/v2/board')[1]['projects'] if p['id'] == pid)
+        self.assertTrue(p['title'].startswith('please look at'))       # a proposal only
+        self.assertEqual(self.req('POST', f'/api/v2/projects/{pid}/suggest-name', {}, headers={'X-Agent-Hub': None})[0], 403)
+        auto = next(p for p in self.get('/api/v2/board')[1]['projects'] if p['source'].startswith('auto'))
+        self.assertEqual(auto['title_source'], 'auto')                 # named after a conversation: flagged
+
     # -- dispatch routes
     def test_dispatch_routes_without_module_are_501(self):
         sys.modules['agent_hub.dispatch'] = None
@@ -386,6 +407,16 @@ class HttpWrites(unittest.TestCase):
         self.assertTrue(ev['seen'])
         for bad in ({}, {'ids': 'x'}, {'ids': ['a']}, {'ids': [True]}):
             self.assertEqual(self.post('/api/v2/events/seen', bad)[0], 400, bad)
+
+    def test_a_turn_ending_reads_turn_done_and_a_finished_run_stays_run_done(self):
+        from agent_hub.store import Store
+        st = Store(os.path.join(self.data, 'hub.db'))
+        turn = st.add_event('run_done', 'issue:i_x', 'Finished · a conversation', dedupe='done|desktop:x|1')
+        run = st.add_event('run_done', 'issue:i_x', 'Finished · a run', dedupe='run|r_9|1|run_done')
+        st.close()
+        W.invalidate()                                                  # an event alone does not rebuild the board
+        kinds = {e['id']: e['kind'] for e in self.get('/api/v2/board')[1]['events']}
+        self.assertEqual((kinds[turn], kinds[run]), ('turn_done', 'run_done'))
 
     def test_search_reflects_a_write_at_once(self):
         st, j = self.get('/api/v2/search?q=' + 'welcome')

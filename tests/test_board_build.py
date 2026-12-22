@@ -150,7 +150,8 @@ class BoardTest(unittest.TestCase):
                   'a', encoding='utf-8') as f:
             f.write(json.dumps({'ts': '2026-12-18T06:00:00Z', 'step': 'Go live', 'status': 'FAIL', 'text': 'x'}) + '\n')
         kinds = sorted(e['kind'] for e in self.build()['events'])
-        self.assertIn('run_done', kinds)
+        self.assertIn('turn_done', kinds)                               # a conversation ending a turn, not a run
+        self.assertNotIn('run_done', kinds)
         self.assertIn('run_failed', kinds)
 
     def test_manual_fields_win(self):

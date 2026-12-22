@@ -113,7 +113,8 @@ find it, attach a design or report page to it. Decided in the 2026-12-18 meeting
 | `GET /api/v2/runs/<id>?tail=200` | | `{run, log: [{ts, kind: "text"|"tool"|"result"|"error"|"system", text}]}` (summarised stream, no raw tool output beyond 400 chars) |
 | `POST /api/v2/docs` | `{title, kind: "design"|"spec"|"report"|"note", issue_id?, project_id?, path?, content?, format?: "html"|"md"}` | A file is not copied: `<data>/docs/<id>/` gets a link to the original — a hard link for `spec` / `design` and any title or file name that says PRD (survives the original being moved or deleted), else a symbolic link; a hard link that is impossible (another file system) falls back to a symbolic link and `note` says so. `with_dir` links every file the same way. Pages made here (md / txt / image wrapper, `content`) are written. Reply `{ok, doc_id, url, linked, storage?: "hardlink"\|"symlink"\|"mixed"\|"generated", note?}` (storage only for a path) |
 | `POST /api/v2/docs/<id>/link` | `{issue_id?|project_id?, unlink?: bool}` | |
-| `POST /api/v2/events/seen` | `{ids: [..]}` | Marks bell events read |
+| `POST /api/v2/events/seen` | `{ids: [..]}` | Marks bell events read (kept in the store's `event.seen`, so it holds across reloads and browsers). The bell counts three kinds while unread: `needs_attention` and `ci_red` (only while the task still waits for the user or its CI is still red, the same rule as the sidebar's Needs me), and `run_done` / `run_failed` (a hub run or a progress page finished / failed). `turn_done` (a conversation ended a turn; stored as `run_done` with a `done\|…` dedupe key and told apart on read), `pr_ready`, `major` and `ai_filed` are listed under Other and never counted |
+| `POST /api/v2/projects/<id>/suggest-name` | `{}` | "Rename with AI" (`agent_hub/inbox_ai.py` `suggest_name`): one `claude -p` call with the inbox AI's limits (sonnet tier, no tools, $0.60 cap, 90 s) proposes a short name from the requirement's task titles and one-line summaries. Reply `{ok, name, cost}`; nothing is saved until the user accepts (`PATCH /api/v2/projects/<id>` `{title}`). 404 unknown, 409 no tasks or another request in flight, 503 no `claude`, 502 / 504 no answer |
 
 `GET /api/v2/docs/<id>` → `{doc, links}`; the page itself is `http://127.0.0.1:18801/d/<id>/`.
 
@@ -126,6 +127,13 @@ find it, attach a design or report page to it. Decided in the 2026-12-18 meeting
 - workspace: optional `run` (when the workspace is a hub run): `{id, state: "queued"|"running"|"done"|"failed"|"stopped",
   profile, model, cost_usd, budget_usd, permission_mode, worktree, branch, started_at, ended_at, error, session_id}`.
 - projects: hand-made ones carry `source: "manual"`.
+- projects: `title_source: "user"|"agent"|"auto"` — who named the requirement; `auto` is a conversation's title, which
+  the web flags for "Rename with AI".
+- titles: a conversation without a name of its own (a Codex rollout, an unnamed CLI or Desktop session) is called by
+  an excerpt (≤ 60 characters) of the first thing the user asked, read once from the start of its transcript; the
+  folder name ("Codex · repo", a worktree name) is the fallback when nothing was asked yet.
+- `inbox_suggestions`: the folded one-off Codex runs get `{issue_id: "i_codex_oneoff", action: "archive",
+  confidence: "high"}`; `confidence` is present on AI answers too.
 
 ## Search
 `GET /api/v2/search?q=` — SQLite FTS5 (trigram tokenizer) over issue titles / keys / bodies, workspace titles /

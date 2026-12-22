@@ -102,6 +102,9 @@ class Project(TypedDict):
     priority: NotRequired[Priority | None]
     eta: NotRequired[dict[str, str]]
     """Planned finish date per category ({"pm": "2026-12-24"}), like Jira's Set PRD / Design / Dev ETA."""
+    title_source: NotRequired[Literal['user', 'agent', 'auto']]
+    """Who named it: the user, its agent (set_meta requirement_title), or nobody — 'auto' is a conversation's title
+    (often the first sentence of a prompt), which the web flags for "Rename with AI"."""
 
 
 class ContextUse(TypedDict):
@@ -336,6 +339,10 @@ class BoardPr(Pr):
 
 
 class BoardEvent(TypedDict):
+    """kind: needs_attention (an approval or a question waits), ci_red, run_done / run_failed (a hub run or a progress
+    page finished / failed) — the three the bell counts while unread — and turn_done (a conversation ended a turn),
+    pr_ready, major, ai_filed, which the bell lists under Other without counting."""
+
     id: int
     ts: float
     kind: str
@@ -352,6 +359,8 @@ class InboxSuggestion(TypedDict):
     source: NotRequired[Literal['ai']]
     action: NotRequired[Literal['project', 'new', 'archive']]
     new_title: NotRequired[str]
+    confidence: NotRequired[Literal['high', 'medium', 'low']]
+    """How sure the suggestion is (AI answers, and the folded one-off Codex runs' "archive": high)."""
 
 
 class InboxAi(TypedDict):
@@ -580,6 +589,14 @@ class AgentMetaBody(TypedDict):
 class InboxAcceptBody(TypedDict):
     issue_id: str
     project_id: str
+
+
+class SuggestNameReply(TypedDict):
+    """POST /api/v2/projects/<id>/suggest-name ("Rename with AI"): a proposal only; nothing is saved."""
+
+    ok: Literal[True]
+    name: str
+    cost: float
 
 
 class DispatchBody(TypedDict):
@@ -1217,6 +1234,7 @@ EXPORTS = [
     "IssueMetaBody",
     "AgentMetaBody",
     "InboxAcceptBody",
+    "SuggestNameReply",
     "DispatchBody",
     "DispatchReply",
     "RunMessageBody",
