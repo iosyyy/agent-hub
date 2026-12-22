@@ -188,7 +188,9 @@ function ReqHead({ board, p, tasks, fixture }: PartProps) {
         ) : null}
         <span className="rqp-acts">
           <Button onClick={(e) => newChild(el(e))}>{t('+ Subtask')}</Button>
-          <Button href={`/?space=${encodeURIComponent(p.space ?? '')}`}>{t('View on board')}</Button>
+          <Button href={`/?space=${encodeURIComponent(p.space ?? '')}`}>
+            {t('View on board')}
+          </Button>
           <ReqMenuButton
             p={p}
             className="rqp-more"
@@ -220,7 +222,8 @@ function ReqHead({ board, p, tasks, fixture }: PartProps) {
           onBlur={() => {
             const tv = desc.trim();
             setDesc(null);
-            if (tv !== (p.body ?? ''))
+            // the text may be a task's, shown because the requirement has none: reading it here is not writing it
+            if (tv !== (p.body || description).trim())
               void act(() => patchProject(p.id, { body: tv || null }), {
                 ok: t('Description saved'),
               });
@@ -420,7 +423,11 @@ function Subtasks({
                 {ws ? (
                   <AgentAvatar ws={ws} />
                 ) : (
-                  <span className="h1noag" title={t('No agent yet')} aria-label={t('No agent yet')} />
+                  <span
+                    className="h1noag"
+                    title={t('No agent yet')}
+                    aria-label={t('No agent yet')}
+                  />
                 )}
               </td>
             </tr>

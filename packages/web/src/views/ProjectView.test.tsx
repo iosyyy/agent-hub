@@ -19,7 +19,9 @@ const PID = 'p_agent-hub';
 const spend = (over: object = {}) => ({
   range: '7d',
   scanning: false,
-  by_requirement: [{ id: PID, title: 'x', key: '', tasks: 1, tokens: 9, cost: 15.2, estimated: true }],
+  by_requirement: [
+    { id: PID, title: 'x', key: '', tasks: 1, tokens: 9, cost: 15.2, estimated: true },
+  ],
   ...over,
 });
 const docs = (n: number) => ({
@@ -63,7 +65,9 @@ function setup(routes: Record<string, object> = {}) {
     pinned: true,
     eta: { frontend: '2000-01-01', security: '2001-02-03' },
   });
-  b.spaces = [{ key: 'HUB', name: 'Agent Hub', color: '#6cc3e0', issue_count: 3, waiting: 0, running: 1 }];
+  b.spaces = [
+    { key: 'HUB', name: 'Agent Hub', color: '#6cc3e0', issue_count: 3, waiting: 0, running: 1 },
+  ];
   const mine = b.issues.filter((i) => i.project_id === PID);
   const cats = ['frontend', 'pm', 'qa'] as const;
   mine.forEach((i, n) =>
@@ -82,7 +86,11 @@ function setup(routes: Record<string, object> = {}) {
   b.merged_prs = [];
   useUrlState.setState({ id: PID });
   const picks: PickRequest[] = [];
-  const shell = { openNew: vi.fn(), pick: (r: PickRequest) => picks.push(r), fixture: false } as unknown as Shell;
+  const shell = {
+    openNew: vi.fn(),
+    pick: (r: PickRequest) => picks.push(r),
+    fixture: false,
+  } as unknown as Shell;
   const show = async (skin: 'board-v2' | 'material3' = 'board-v2') => {
     const view = renderUi(
       <ShellContext.Provider value={shell}>
@@ -96,7 +104,9 @@ function setup(routes: Record<string, object> = {}) {
   return { api, b, p, mine, picks, shell, show, patches };
 }
 const stats = (page: HTMLElement) =>
-  [...page.querySelectorAll('.rqp-stats > *')].map((x) => [...x.children].map((c) => c.textContent).join(' '));
+  [...page.querySelectorAll('.rqp-stats > *')].map((x) =>
+    [...x.children].map((c) => c.textContent).join(' '),
+  );
 
 describe('requirement page (design U4)', () => {
   afterEach(() => {
@@ -104,39 +114,42 @@ describe('requirement page (design U4)', () => {
     useUrlState.setState({ id: '', issue: '', archived: false });
   });
 
-  it.each(['board-v2', 'material3'] as const)('crumb, numbers, bar, subtasks and details (%s)', async (skin) => {
-    const { mine, show } = setup();
-    const { page } = await show(skin);
-    expect(page.querySelector('.rtree')).toBeNull();
-    expect(page.querySelector('.rcrumb')).toHaveTextContent('Agent Hub / Frontend / HUB-R3');
-    expect(page.querySelector('.rdesc')).toHaveTextContent('Do it like Jira');
-    const done = mine.filter((i) => i.column === 'done').length;
-    const todo = mine.filter((i) => i.column === 'todo').length;
-    await waitFor(() =>
-      expect(stats(page)).toEqual([
-        `${done}/${mine.length} Complete`,
-        `${mine.length - done - todo} In progress`,
-        '0 PRs merged so far',
-        '$15.20est. Spend, last 7 days',
-      ]),
-    );
-    expect(page.querySelector('.rqp-stats a')).toHaveAttribute('href', '/spend');
-    expect(page.querySelector('.rbar')).toHaveAttribute(
-      'aria-label',
-      expect.stringMatching(/^Done \d+ · In progress \d+ · To do \d+ · estimate \d+$/),
-    );
-    const rows = [...page.querySelectorAll('table.rtab tbody tr')];
-    expect(rows).toHaveLength(mine.length);
-    const order = CATEGORIES.map((c) => c[1]);
-    const shown = rows.map((r) => r.querySelector('.catchip')!.textContent!);
-    expect(shown).toEqual([...shown].sort((x, z) => order.indexOf(x) - order.indexOf(z)));
-    const side = within(page).getByRole('complementary', { name: 'Requirement details' });
-    expect(side.querySelector('.h1st')).toHaveTextContent('In progress');
-    expect(side.querySelector('.h1thchip')).toHaveTextContent('Frontend');
-    expect(side).toHaveTextContent('from subtasks'); // the priority is its highest task's
-    expect(side).toHaveTextContent(/Pinned\s*Yes Unpin/);
-    expect(side).toHaveTextContent('2001-02-03'); // the later of the two dates
-  });
+  it.each(['board-v2', 'material3'] as const)(
+    'crumb, numbers, bar, subtasks and details (%s)',
+    async (skin) => {
+      const { mine, show } = setup();
+      const { page } = await show(skin);
+      expect(page.querySelector('.rtree')).toBeNull();
+      expect(page.querySelector('.rcrumb')).toHaveTextContent('Agent Hub / Frontend / HUB-R3');
+      expect(page.querySelector('.rdesc')).toHaveTextContent('Do it like Jira');
+      const done = mine.filter((i) => i.column === 'done').length;
+      const todo = mine.filter((i) => i.column === 'todo').length;
+      await waitFor(() =>
+        expect(stats(page)).toEqual([
+          `${done}/${mine.length} Complete`,
+          `${mine.length - done - todo} In progress`,
+          '0 PRs merged so far',
+          '$15.20est. Spend, last 7 days',
+        ]),
+      );
+      expect(page.querySelector('.rqp-stats a')).toHaveAttribute('href', '/spend');
+      expect(page.querySelector('.rbar')).toHaveAttribute(
+        'aria-label',
+        expect.stringMatching(/^Done \d+ · In progress \d+ · To do \d+ · estimate \d+$/),
+      );
+      const rows = [...page.querySelectorAll('table.rtab tbody tr')];
+      expect(rows).toHaveLength(mine.length);
+      const order = CATEGORIES.map((c) => c[1]);
+      const shown = rows.map((r) => r.querySelector('.catchip')!.textContent!);
+      expect(shown).toEqual([...shown].sort((x, z) => order.indexOf(x) - order.indexOf(z)));
+      const side = within(page).getByRole('complementary', { name: 'Requirement details' });
+      expect(side.querySelector('.h1st')).toHaveTextContent('In progress');
+      expect(side.querySelector('.h1thchip')).toHaveTextContent('Frontend');
+      expect(side).toHaveTextContent('from subtasks'); // the priority is its highest task's
+      expect(side).toHaveTextContent(/Pinned\s*Yes Unpin/);
+      expect(side).toHaveTextContent('2001-02-03'); // the later of the two dates
+    },
+  );
 
   it('a row opens its task; the ID does too; the chips keep their own click', async () => {
     const { show, picks } = setup();
@@ -157,14 +170,20 @@ describe('requirement page (design U4)', () => {
     const { page } = await show();
     expect(page.querySelector('input[type=date]')).toBeNull();
     const cell = () => {
-      const chip = [...page.querySelectorAll('.rtab .catchip')].find((x) => x.textContent === 'Frontend')!;
+      const chip = [...page.querySelectorAll('.rtab .catchip')].find(
+        (x) => x.textContent === 'Frontend',
+      )!;
       return chip.closest('tr')!.querySelector<HTMLElement>('.rqp-dt')!;
     };
     expect(cell().querySelector('button')).toHaveClass('over');
     fireEvent.click(cell().querySelector('button')!);
     const field = () => cell().querySelector('input')!;
     expect(field()).toHaveFocus();
-    fireEvent.keyDown(field(), { key: 'Escape' });
+    const typing = field();
+    fireEvent.keyDown(typing, { key: '3' });
+    fireEvent.change(typing, { target: { value: '2030-01-01' } });
+    fireEvent.keyDown(typing, { key: 'Escape' });
+    fireEvent.blur(typing); // browsers blur a field that is taken away
     expect(cell().querySelector('button')).toHaveFocus();
     expect(patches()).toEqual([]);
     fireEvent.click(cell().querySelector('button')!);
@@ -202,7 +221,10 @@ describe('requirement page (design U4)', () => {
     const first = setup({ 'GET /api/v2/spend': spend({ scanning: true, by_requirement: [] }) });
     const one = await first.show();
     await waitFor(() =>
-      expect(one.page.querySelector('.rqp-stats a')).toHaveAttribute('title', 'Counting usage for the first time…'),
+      expect(one.page.querySelector('.rqp-stats a')).toHaveAttribute(
+        'title',
+        'Counting usage for the first time…',
+      ),
     );
     expect(stats(one.page)[3]).toBe('— Spend, last 7 days');
     one.view.unmount();
@@ -215,8 +237,16 @@ describe('requirement page (design U4)', () => {
     const { b, mine, show } = setup();
     const pr = (n: number, state: Pr['state']) =>
       ({
-        url: `https://github.com/acme/web/pull/${n}`, repo: 'web', number: n, title: `Change ${n}`, state,
-        draft: false, ci: {}, review: '', merge_state: '', branch: '',
+        url: `https://github.com/acme/web/pull/${n}`,
+        repo: 'web',
+        number: n,
+        title: `Change ${n}`,
+        state,
+        draft: false,
+        ci: {},
+        review: '',
+        merge_state: '',
+        branch: '',
         updated_at: new Date(Date.UTC(2026, 0, n)).toISOString(),
       }) as Pr;
     const merged = Array.from({ length: 28 }, (_, k) => pr(k + 1, 'MERGED'));
@@ -250,7 +280,12 @@ describe('requirement page (design U4)', () => {
     const { page } = await show();
     fireEvent.click(within(page).getByRole('button', { name: 'More actions' }));
     const menu = picks.at(-1)!;
-    expect(menu.groups[0]!.items.map((x) => x.label)).toEqual(['Rename', 'Rename with AI', 'Unpin', 'Archive']);
+    expect(menu.groups[0]!.items.map((x) => x.label)).toEqual([
+      'Rename',
+      'Rename with AI',
+      'Unpin',
+      'Archive',
+    ]);
     const choose = (value: string) => act(() => menu.onPick(value, { value, label: '' }));
     choose('pin');
     await waitFor(() => expect(patches()).toEqual([{ pinned: false }]));
@@ -264,6 +299,23 @@ describe('requirement page (design U4)', () => {
     expect(shell.openNew).toHaveBeenCalledWith({ project_id: PID, category: 'qa' });
   });
 
+  it('description: opening one taken from a task and leaving saves nothing; an edit saves', async () => {
+    const { p, mine, show, patches } = setup();
+    p.body = '';
+    for (const i of mine) Object.assign(i, { claims: [], body: 'What the task says' });
+    const { page } = await show();
+    const open = () =>
+      fireEvent.click(within(page).getByRole('button', { name: 'What the task says' }));
+    const field = () => within(page).getByRole('textbox', { name: 'Requirement description' });
+    open();
+    expect(field()).toHaveValue('What the task says');
+    fireEvent.blur(field());
+    open();
+    fireEvent.change(field(), { target: { value: 'Mine' } });
+    fireEvent.blur(field());
+    await waitFor(() => expect(patches()).toEqual([{ body: 'Mine' }]));
+  });
+
   it('not found; no tasks, theme, dates or description', async () => {
     const { b, show } = setup();
     useUrlState.setState({ id: 'p_nope' });
@@ -271,14 +323,29 @@ describe('requirement page (design U4)', () => {
     expect(await screen.findByText('Requirement not found')).toBeInTheDocument();
     r.unmount();
     b.projects.push({
-      ...b.projects[0]!, id: 'p_empty', key: '', title: 'Empty requirement', rid: 'HUB-R9', docs: [], space: 'HUB',
-      theme: null, body: '', eta: {}, pinned: false, priority: null, status: 'todo',
+      ...b.projects[0]!,
+      id: 'p_empty',
+      key: '',
+      title: 'Empty requirement',
+      rid: 'HUB-R9',
+      docs: [],
+      space: 'HUB',
+      theme: null,
+      body: '',
+      eta: {},
+      pinned: false,
+      priority: null,
+      status: 'todo',
     });
     useUrlState.setState({ id: 'p_empty' });
     const { page } = await show();
     expect(page.querySelector('.rcrumb')).toHaveTextContent('Agent Hub / HUB-R9');
     expect(page.querySelector('table.rtab .h1empty')).toHaveTextContent('No subtasks yet');
-    expect(stats(page).slice(0, 3)).toEqual(['0/0 Complete', '0 In progress', '0 PRs merged so far']);
+    expect(stats(page).slice(0, 3)).toEqual([
+      '0/0 Complete',
+      '0 In progress',
+      '0 PRs merged so far',
+    ]);
     expect(page.querySelector('.rdesc')).toHaveTextContent('Add a description…');
     const side = within(page).getByRole('complementary');
     expect(side).toHaveTextContent('Set theme');

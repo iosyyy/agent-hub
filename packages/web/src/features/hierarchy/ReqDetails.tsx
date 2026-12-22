@@ -11,6 +11,7 @@ import { PRIORITIES } from '@/lib/board';
 import {
   CATEGORIES,
   categoryOf,
+  catLabel,
   catLong,
   isOverdue,
   planDay,
@@ -38,7 +39,15 @@ const STATUS_LABEL: Record<string, string> = {
 const el = (e: MouseEvent<HTMLElement>) => e.currentTarget as HTMLElement;
 
 /** The requirement's details: status, theme, project, priority, planned finish, pinned. */
-export function ReqDetails({ board, p, tasks: rows }: { board: Board; p: Project; tasks: Issue[] }) {
+export function ReqDetails({
+  board,
+  p,
+  tasks: rows,
+}: {
+  board: Board;
+  p: Project;
+  tasks: Issue[];
+}) {
   const { pick, fixture } = useShell();
   const act = useAction(fixture);
   const space = (board.spaces ?? []).find((x) => x.key === p.space);
@@ -221,6 +230,7 @@ function PlannedFinish({ board, p, tasks }: { board: Board; p: Project; tasks: I
       return isOverdue(eta[c] ?? '', now) && !done;
     }),
   );
+  const planned = cats.filter((c) => eta[c]);
   const last = plannedFinish(eta);
   const addType = (anchor: HTMLElement) =>
     pick({
@@ -241,15 +251,16 @@ function PlannedFinish({ board, p, tasks }: { board: Board; p: Project; tasks: I
     <div className="h1fld">
       <span>{t('Planned finish')}</span>
       <div className="h1v">
-        <span
-          title={cats
-            .filter((c) => eta[c])
-            .map((c) => `${catLong(c)} ${eta[c]}`)
-            .join(' · ')}
-        >
+        <span title={planned.map((c) => `${catLong(c)} ${eta[c]}`).join(' · ')}>
           {last ? planDay(last, now) : '—'}
         </span>{' '}
-        {late.size ? <span className="h1ov">{t('Overdue')}</span> : null}{' '}
+        {late.size ? (
+          <span className="h1ov">
+            {/* the date shown is the latest one: with several types, say which of them is late */}
+            {planned.length > 1 ? `${[...late].map(catLabel).join(t(', '))} ` : ''}
+            {t('Overdue')}
+          </span>
+        ) : null}{' '}
         <button
           type="button"
           className="rqp-act"
@@ -262,7 +273,10 @@ function PlannedFinish({ board, p, tasks }: { board: Board; p: Project; tasks: I
           <div className="rqp-etas">
             {cats.map((c) => (
               <span className={late.has(c) ? 'h1eta h1over' : 'h1eta'} key={c}>
-                <CategoryChip cat={c} title={t('Planned finish date of {v0}', { v0: catLong(c) })} />
+                <CategoryChip
+                  cat={c}
+                  title={t('Planned finish date of {v0}', { v0: catLong(c) })}
+                />
                 <PlannedDate
                   value={eta[c] ?? ''}
                   label={t('{v0} planned finish date', { v0: catLong(c) })}

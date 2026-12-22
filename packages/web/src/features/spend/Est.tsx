@@ -9,7 +9,7 @@ export function Est({ on }: { on: boolean }) {
   return on ? (
     <span
       className="spd-est"
-      title={t('Estimated from list prices; a subscription isn\'t billed per token')}
+      title={t("Estimated from list prices; a subscription isn't billed per token")}
     >
       {t('est.')}
     </span>

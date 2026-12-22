@@ -102,15 +102,7 @@ function DocRow({ doc: d, types }: { doc: DocItem | DocRef; types: DocTypeInfo[]
 }
 
 /** Every open PR, then the past ones newest first, with "N more" like the task panel's PR list. */
-function PrRows({
-  prs,
-  now,
-  onOpen,
-}: {
-  prs: ReqPr[];
-  now: number;
-  onOpen: (id: string) => void;
-}) {
+function PrRows({ prs, now, onOpen }: { prs: ReqPr[]; now: number; onOpen: (id: string) => void }) {
   const by = new Map(prs.map((x) => [x.pr.url, x]));
   const { open, past } = orderPrs(prs.map((x) => x.pr));
   return (
@@ -129,7 +121,13 @@ function PrRows({
         const title = `${repoShort(p.repo)} #${p.number}${p.title ? ` · ${p.title}` : ''}`;
         const checks = p.state === 'OPEN' ? checksText(p) : '';
         return (
-          <Row key={p.url} tone={st.tone} status={st.label} kind="pr" right={at ? ago(at, now) : ''}>
+          <Row
+            key={p.url}
+            tone={st.tone}
+            status={st.label}
+            kind="pr"
+            right={at ? ago(at, now) : ''}
+          >
             {url ? (
               <a className="td-t" href={url} target="_blank" rel="noopener noreferrer">
                 {title}

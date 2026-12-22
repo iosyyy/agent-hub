@@ -7,6 +7,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The requirement page, design U4 (docs/design-h1.md § Requirement page). The tree of all themes and requirements is
+  gone and the content takes its width. Under the title: done / total, in progress, PRs merged so far and the spend
+  of the last 7 days (an estimate, linked to the Spend page; a dash while the hub counts usage for the first time),
+  then one bar. The subtask table gains the planned finish of the task's type as a cell that opens a calendar, and a
+  click anywhere on a row opens the task. Activity, Docs and PRs are tabs. Rename, Rename with AI, Unpin and Archive
+  are in the "⋯" menu next to + Subtask and View on board. At phone width it is one column and a subtask takes two
+  lines.
 - The board, slimmer (board R1, docs/design-b.md § Board R1). Board, List, PRs & CI and Timeline lose their breadcrumb
   and big title; the view tabs share one row with the filter controls: the agent logos side by side, one
   Filter menu with a count (the text filter first, then Repo / Priority / Tag), Group, and a View menu (Only in
@@ -19,6 +26,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Status chips that are buttons (requirement page, task panel) keep their colour; the skins' button reset won.
 - board-v2: the top bar's ≡ button no longer stretches across the bar (it shared a class with the sidebar's rows),
   so the brand sits on the left and the search has its width again.
 

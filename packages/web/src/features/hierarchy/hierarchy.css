@@ -115,23 +115,23 @@ button.stchip:hover {
   line-height: 16px;
   white-space: nowrap;
 }
-.stchip[data-col='done'] {
+:root .stchip[data-col='done'] {
   background: light-dark(#dcfff1, #1c3329);
   color: light-dark(#216e4e, #7ee2b8);
 }
-.stchip[data-col='running'] {
+:root .stchip[data-col='running'] {
   background: light-dark(#e9f2ff, #1c2b41);
   color: light-dark(#0055cc, #85b8ff);
 }
-.stchip[data-col='todo'] {
+:root .stchip[data-col='todo'] {
   background: light-dark(#f1f2f4, #2c2d31);
   color: light-dark(#44546f, #a9abaf);
 }
-.stchip[data-col='attention'] {
+:root .stchip[data-col='attention'] {
   background: light-dark(#fff7d6, #3a2f12);
   color: light-dark(#7f5f01, #f5cd47);
 }
-.stchip[data-col='review'] {
+:root .stchip[data-col='review'] {
   background: light-dark(#f3f0ff, #2b273f);
   color: light-dark(#5e4db2, #b8acf6);
 }

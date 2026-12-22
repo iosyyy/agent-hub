@@ -34,10 +34,12 @@ export function PlannedDate({
   const input = useRef<HTMLInputElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const typed = useRef(false);
+  const live = useRef(false); // the field is open: its own blur on the way out must not save again
   const refocus = useRef(false);
   useEffect(() => {
     if (editing) {
       typed.current = false;
+      live.current = true;
       input.current?.focus();
       try {
         input.current?.showPicker?.();
@@ -50,6 +52,8 @@ export function PlannedDate({
     }
   }, [editing]);
   const close = (v: string, back: boolean) => {
+    if (!live.current) return;
+    live.current = false;
     refocus.current = back;
     setDraft(null);
     if (v !== value && complete(v)) onSave(v || null);

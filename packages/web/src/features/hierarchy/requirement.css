@@ -54,7 +54,7 @@
 }
 .rtitle {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   margin: 10px 0 6px;
 }
@@ -82,6 +82,9 @@
   border-radius: 6px;
   padding: 0 8px;
 }
+.rtitle > :is(.renai-hint, .tag) {
+  align-self: center;
+}
 .rqp-acts {
   flex: none;
   margin-left: auto;
@@ -95,7 +98,11 @@
   border: 1px solid var(--line);
   color: var(--ink);
 }
-.rhead .rdesc {
+.rqp-acts .reqmenu.flag::after {
+  top: 5px;
+  right: 8px;
+}
+:root .rhead .rdesc {
   display: block;
   max-width: 100%;
   margin: 0;
@@ -110,7 +117,7 @@
   text-overflow: ellipsis;
   cursor: text;
 }
-.rhead .rdesc:hover {
+:root .rhead .rdesc:hover {
   color: var(--ink);
 }
 .rhead textarea.rdesc-edit {
@@ -150,7 +157,6 @@
   font-weight: 700;
   color: var(--head);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 .rqp-stats b.ok {
   color: var(--green);
@@ -198,18 +204,22 @@
   padding-left: 14px;
 }
 .rtab :is(th, td):last-child {
-  width: 30px;
+  width: 44px;
   padding-right: 14px;
 }
+/* the design's 64 · 84 · 1fr · 84 · 90 · 30, plus the 10 px gap (and the 14 px edge) each cell carries */
+.rtab th {
+  box-sizing: border-box;
+}
 .rtab th:nth-child(1) {
-  width: 64px;
+  width: 88px;
 }
 .rtab th:nth-child(2),
 .rtab th:nth-child(4) {
-  width: 84px;
+  width: 94px;
 }
 .rtab th:nth-child(5) {
-  width: 90px;
+  width: 100px;
 }
 .rtab tbody tr[data-issue-row] {
   cursor: pointer;
@@ -246,8 +256,7 @@
   color: var(--sec);
   font-size: 11px;
 }
-.rtab .av,
-.rtab .h1noag {
+:root .reqpage .rtab :is(.av, .h1noag) {
   width: 22px;
   height: 22px;
   font-size: 9px;
@@ -265,7 +274,7 @@
 }
 
 /* a planned date: text that turns into the date field while it is edited */
-.rqp-date {
+:root .main .rqp-date {
   padding: 2px 0;
   border: 0;
   background: none;
@@ -279,11 +288,11 @@
 .rtab .rqp-date {
   width: 100%;
 }
-.rqp-date:hover {
+:root .main .rqp-date:hover {
   color: var(--blue);
   text-decoration: underline;
 }
-.rqp-date.over {
+:root .main .rqp-date.over {
   color: var(--red);
 }
 .rqp-datein {
@@ -299,6 +308,7 @@
   font: inherit;
   font-size: 12px;
   position: relative;
+  z-index: 1; /* over the agent's logo in the next cell */
   color-scheme: inherit;
 }
 
@@ -401,8 +411,12 @@
   color: var(--ter);
   font-weight: 400;
 }
+.rside .prio {
+  vertical-align: middle;
+}
 .rside .h1hint {
   margin-left: 4px;
+  vertical-align: middle;
   font-size: 12px;
   color: var(--ter);
 }
@@ -410,7 +424,7 @@
   color: var(--red);
   font-size: 12px;
 }
-.rqp-act {
+:root .main .rqp-act {
   padding: 0;
   border: 0;
   background: none;
@@ -418,7 +432,7 @@
   font: inherit;
   cursor: pointer;
 }
-.rqp-act:hover {
+:root .main .rqp-act:hover {
   text-decoration: underline;
 }
 .rqp-etas {
@@ -462,6 +476,18 @@
     --md-outlined-button-label-text-size: 13px;
     --md-outlined-button-leading-space: 14px;
     --md-outlined-button-trailing-space: 14px;
+    --md-outlined-button-label-text-color: var(--ink);
+    --md-outlined-button-hover-label-text-color: var(--ink);
+    --md-outlined-button-focus-label-text-color: var(--ink);
+    --md-outlined-button-pressed-label-text-color: var(--ink);
+  }
+  /* three tabs side by side at the left, on the line the tab strip draws (Material stretches them over 520 px) */
+  .rqp-tabs md-tabs {
+    width: max-content;
+    margin-left: -14px;
+    max-width: 100%;
+    --md-divider-thickness: 0;
+    --md-primary-tab-container-height: 40px;
   }
   .rqp-acts .reqmenu {
     border-radius: 16px;
@@ -549,9 +575,10 @@
   }
   .rqp-dt {
     grid-area: dt;
+    align-self: start;
     text-align: right;
   }
-  .rtab .rqp-date {
+  :root .main .rtab .rqp-date {
     text-align: right;
   }
   .rtab .rqp-datein {
