@@ -9,6 +9,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'fake_runner'))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -462,15 +463,15 @@ class CleanupTest(Base):
         self.assertEqual(WT.decide(dict(f, unpushed=2, touched_at=now - 29 * 86400), now), ('unpushed', ''))
 
     def test_a_long_unused_worktree_goes_and_its_unpushed_commits_stay_on_the_branch(self):
-        head = X.git('rev-parse', 'HEAD', cwd=self.ahead).stdout.strip()
-        branch = X.git('branch', '--show-current', cwd=self.ahead).stdout.strip()
+        head = X.git('rev-parse', 'HEAD', cwd=self.ahead).strip()
+        branch = X.git('branch', '--show-current', cwd=self.ahead).strip()
         with mock.patch.object(WT, 'last_touched', return_value=time.time() - 40 * 86400):
             self.listed(self.board)
             row = self.run_cleanup([self.ahead])['would_remove'][0]
             self.assertEqual((row['reason'], row['unpushed'], row['branch']), ('idle', 1, branch))
             self.assertEqual([r['path'] for r in self.run_cleanup([self.ahead], dry_run=False, confirm=True)['removed']], [self.ahead])
         self.assertFalse(os.path.isdir(self.ahead))
-        self.assertEqual(X.git('rev-parse', branch, cwd=self.repo).stdout.strip(), head)
+        self.assertEqual(X.git('rev-parse', branch, cwd=self.repo).strip(), head)
 
     def test_the_dry_run_names_ignored_files_that_would_go_too(self):
         for name in ('.env', 'node_modules/x/.env', 'notes/plan.md', 'web/.next/a.js'):
