@@ -52,14 +52,15 @@ function CardCategory({ issue }: { issue: Issue }) {
   );
 }
 
-/** "Maybe stuck · 42 min" in the card's footer: In progress, a session running, and no activity for a while. */
+/** "Maybe stuck · 42 min" on its own line in the card's footer, above the meta row (a five-column card is too
+ *  narrow to fit it next to the task ID): In progress, a session running, and no activity for a while. */
 function StuckMark({ issue }: { issue: Issue }) {
   if (!issue.stuck) return null;
   const min = issue.stuck_min ?? 0;
   return (
-    <span className="stuck" title={t('Running, but no activity for {min} min', { min })}>
+    <div className="stuck" title={t('Running, but no activity for {min} min', { min })}>
       {t('Maybe stuck · {min} min', { min })}
-    </span>
+    </div>
   );
 }
 
@@ -202,6 +203,7 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, 
           <i style={{ width: `${prog.pct}%` }} />
         </div>
       ) : null}
+      <StuckMark issue={i} />
       <div className="meta">
         <CardCategory issue={i} />
         {id ? (
@@ -233,7 +235,6 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, 
             {prog.label}
           </span>
         ) : null}
-        <StuckMark issue={i} />
         {pr ? (
           <span className="mt" title={`${prLabel(pr)} · ${ciOf(pr).text}`}>
             #{pr.number}
@@ -377,6 +378,7 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false,
           <i style={{ width: `${prog.pct}%` }} />
         </div>
       ) : null}
+      <StuckMark issue={i} />
       <div className="meta">
         <CardCategory issue={i} />
         {id ? (
@@ -409,7 +411,6 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false,
             {prog.label}
           </span>
         ) : null}
-        <StuckMark issue={i} />
         {pr ? (
           <span className="mt" title={`${prLabel(pr)} · ${ciOf(pr).text}`}>
             #{pr.number}

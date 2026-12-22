@@ -106,13 +106,15 @@ for (const skin of SKINS) {
     await open(page, skin, '/');
     const card = page.locator(`.card[data-issue="${STUCK}"]`);
     await card.scrollIntoViewIfNeeded();
-    const mark = card.locator('.meta .stuck');
+    const mark = card.locator('.stuck');
     await expect(mark).toHaveText('Maybe stuck · 42 min');
-    await expect(page.locator('.card .meta .stuck')).toHaveCount(1); // only that task
-    // red, and inside the card (it gives way before the task ID does)
+    await expect(page.locator('.card .stuck')).toHaveCount(1); // only that task
+    // red, inside the card and not cut short, on its own line above the meta row
     const box = await card.boundingBox();
     const m = await mark.boundingBox();
     expect(m!.x + m!.width).toBeLessThanOrEqual(box!.x + box!.width);
+    expect(await mark.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    expect(m!.y + m!.height).toBeLessThanOrEqual((await card.locator('.meta').boundingBox())!.y + 1);
     const [color, red] = await mark.evaluate((el) => {
       const probe = document.createElement('i');
       probe.style.color = 'var(--red)';

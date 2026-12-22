@@ -18,7 +18,8 @@ describe('IssueCard · maybe stuck', () => {
           <IssueCard board={b} issue={{ ...running, stuck: true, stuck_min: 42 }} selected={false} onOpen={() => {}} />
         </Wrap>,
       );
-      const mark = container.querySelector('.card .meta .stuck')!;
+      const mark = container.querySelector('.card .stuck')!;
+      expect(mark.nextElementSibling).toHaveClass('meta'); // its own line, right above the meta row
       expect(mark).toHaveTextContent('Maybe stuck · 42 min');
       expect(mark).toHaveAttribute('title', 'Running, but no activity for 42 min');
       rerender(
