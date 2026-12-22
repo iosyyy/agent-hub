@@ -1,33 +1,22 @@
 'use client';
 
 import { Button } from '@agent-hub/ui';
-import type { Issue } from '@shared/types';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { type MouseEvent, useEffect, useState } from 'react';
 
 import { useShell } from '@/components/shell-context';
 import { BoardChat } from '@/features/chat/BoardChat';
-import { useIssuePickers } from '@/features/issues/pickers';
 import { BoardTimeline } from '@/features/timeline/Timeline';
 import { t } from '@/i18n';
-import { getDoc, inboxAccept, inboxClassify, linkDoc, patchIssue } from '@/lib/api';
-import {
-  ago,
-  DOC_KIND,
-  filterIssues,
-  issueById,
-  projectById,
-  projectName,
-  spaceCrumb,
-  withIssue,
-} from '@/lib/board';
+import { getDoc, linkDoc } from '@/lib/api';
+import { DOC_KIND, filterIssues, issueById, projectById, projectName } from '@/lib/board';
 import { useAction } from '@/lib/mutations';
 import { useBoard } from '@/lib/queries';
 import { selectFilters, useUrlState } from '@/lib/url-state';
 import { docFrameUrl, safeUrl } from '@/lib/urls';
 
-import { FixtureTag, IssueTitle, titleText } from './bits';
+import { FixtureTag, titleText } from './bits';
 import { BoardHead } from './BoardParts';
 import { IssuePanel } from './IssuePanel';
 
