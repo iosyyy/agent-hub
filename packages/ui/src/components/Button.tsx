@@ -20,8 +20,11 @@ export type ButtonProps = {
   icon?: string;
   className?: string;
   type?: 'button' | 'submit';
-  /** A toggle in a group of choices: sets aria-pressed (the selected one is usually `primary`). */
+  /** A toggle in a group of choices: sets aria-pressed (the selected one is usually `primary`). board-v2 only:
+   *  Material Web buttons do not pass aria-pressed on, so a material3 set of choices uses Segmented. */
   pressed?: boolean;
+  /** The button opens a popover: sets aria-expanded (both skins). */
+  expanded?: boolean;
 };
 
 const MD_TAG = {
@@ -33,10 +36,11 @@ const MD_TAG = {
 } as const;
 
 /** board-v2: `.btn` / `.btn.pri` / `.btn.danger` / `.link` (text); material3: the matching md-*-button. */
-export function Button({ variant = 'secondary', children, onClick, href, target, disabled, title, icon, className, type = 'button', pressed }: ButtonProps) {
+export function Button({ variant = 'secondary', children, onClick, href, target, disabled, title, icon, className, type = 'button', pressed, expanded }: ButtonProps) {
   const skin = useSkin();
   // a string, not a boolean: React writes `true` on a custom element (md-*-button) as an empty attribute
   const ariaPressed = pressed === undefined ? undefined : pressed ? 'true' : 'false';
+  const ariaExpanded = expanded === undefined ? undefined : expanded ? 'true' : 'false';
   if (skin === 'material3') {
     const Tag = MD_TAG[variant];
     return (
@@ -48,7 +52,7 @@ export function Button({ variant = 'secondary', children, onClick, href, target,
         disabled={disabled}
         title={title}
         type={type}
-        aria-pressed={ariaPressed}
+        aria-expanded={ariaExpanded}
       >
         {icon ? <Icon name={icon} slot="icon" /> : null}
         {children}
@@ -64,7 +68,7 @@ export function Button({ variant = 'secondary', children, onClick, href, target,
     );
   }
   return (
-    <button className={cls} type={type} onClick={onClick} disabled={disabled} title={title} aria-pressed={ariaPressed}>
+    <button className={cls} type={type} onClick={onClick} disabled={disabled} title={title} aria-pressed={ariaPressed} aria-expanded={ariaExpanded}>
       {children}
     </button>
   );

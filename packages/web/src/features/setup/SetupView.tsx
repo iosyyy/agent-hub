@@ -71,7 +71,7 @@ function How({ row }: { row: SetupRow }) {
   if (!how.steps.length) return null;
   return (
     <span className="stp-howbox" ref={box}>
-      <Button onClick={() => setOpen((o) => !o)} pressed={open} title={how.title}>
+      <Button onClick={() => setOpen((o) => !o)} expanded={open} title={how.title}>
         {t('How')}
       </Button>
       {open ? (

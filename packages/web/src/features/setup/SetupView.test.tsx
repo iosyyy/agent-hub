@@ -245,7 +245,7 @@ describe('SetupView', () => {
     fireEvent.click(how);
     const pop = screen.getByRole('dialog', { name: 'Trust the hooks in Codex' });
     expect(within(pop).getAllByRole('listitem')).toHaveLength(3);
-    expect(how).toHaveAttribute('aria-pressed', 'true');
+    expect(how).toHaveAttribute('aria-expanded', 'true');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(how);

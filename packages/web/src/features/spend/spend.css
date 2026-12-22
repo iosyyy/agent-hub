@@ -7,6 +7,7 @@
 .spd-head h1{margin:0;font-size:22px;line-height:1.45;font-weight:700}
 .spd-grow{flex:1}
 .spd-ranges{display:flex;gap:6px;align-self:center}
+.spd-head .seg{align-self:center}
 .spd-ranges .btn{font-weight:600;font-size:13px}
 .spd-note{color:var(--p-sub);font-size:13px;padding:0 0 12px}
 .spd-stats{display:flex;gap:12px;margin-bottom:16px}

@@ -132,6 +132,11 @@ describe('SpendView', () => {
         '/list?agent=opus', '/list?agent=codex', '/list?agent=gemini',
       ]);
       expect(tiers.querySelectorAll('svg.agent-logo')).toHaveLength(3);
+      // the range choices say which one is on, in both skins
+      const ranges = within(screen.getByRole('group', { name: 'Range' }));
+      expect(ranges.getAllByRole('button').map((b) => `${b.textContent}:${b.getAttribute('aria-pressed')}`)).toEqual([
+        'Today:false', '7 days:true', '30 days:false',
+      ]);
       const nc = screen.getByRole('region', { name: 'Not counted' });
       expect(nc).toHaveTextContent('Antigravityno usage data · 2 conversations');
       expect(nc).toHaveTextContent('codex-auto-reviewno price · 1.2M tokens');

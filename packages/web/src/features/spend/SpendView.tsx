@@ -2,7 +2,8 @@
 
 import './spend.css';
 
-import { Button } from '@agent-hub/ui';
+import { Button, useSkin } from '@agent-hub/ui';
+import { Segmented } from '@agent-hub/ui/components/Segmented';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
@@ -52,6 +53,7 @@ function Bar({ pct }: { pct: number }) {
 
 /** /spend (design T3): what the agents' conversations cost, read only. */
 export function SpendView() {
+  const m3 = useSkin() === 'material3';
   const [range, setRange] = useState<SpendRange>('7d');
   const q = useQuery({
     queryKey: ['spend', range],
@@ -72,18 +74,29 @@ export function SpendView() {
       <div className="spd-head">
         <h1>{t('Spend')}</h1>
         <span className="spd-grow" />
-        <div className="spd-ranges" role="group" aria-label={t('Range')}>
-          {RANGES.map((x) => (
-            <Button
-              key={x}
-              variant={x === range ? 'primary' : 'secondary'}
-              pressed={x === range}
-              onClick={() => setRange(x)}
-            >
-              {rangeLabel(x)}
-            </Button>
-          ))}
-        </div>
+        {m3 ? (
+          // Material Web buttons do not carry aria-pressed: the skin's segmented control does
+          <Segmented
+            small
+            label={t('Range')}
+            value={range}
+            onChange={(id) => setRange(id as SpendRange)}
+            items={RANGES.map((x) => ({ id: x, label: rangeLabel(x) }))}
+          />
+        ) : (
+          <div className="spd-ranges" role="group" aria-label={t('Range')}>
+            {RANGES.map((x) => (
+              <Button
+                key={x}
+                variant={x === range ? 'primary' : 'secondary'}
+                pressed={x === range}
+                onClick={() => setRange(x)}
+              >
+                {rangeLabel(x)}
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
       {q.isLoading ? <div className="spd-note">{t('Loading spend…')}</div> : null}
       {q.error ? (
