@@ -129,12 +129,17 @@ for (const skin of SKINS) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/timeline?events=all&skin=${skin}`); // the mock's own history: more than two pages
     const older = page.getByRole('button', { name: 'Show earlier' });
-    await expect(page.locator('.tmrow').first()).toBeVisible();
-    for (let n = 0; n < 6 && (await older.count()); n++) {
-      await older.click();
-      await expect(page.getByRole('button', { name: 'Loading…' })).toHaveCount(0);
-    }
-    await expect(older).toHaveCount(0);
+    const days = page.locator('.tmbox [data-day]');
+    await expect(older).toBeEnabled();
+    const before = await days.count();
+    await older.click();
+    await expect.poll(() => days.count()).toBeGreaterThan(before);
+    await expect
+      .poll(async () => {
+        if (await older.count()) await older.click({ timeout: 500 }).catch(() => {}); // it leaves with the last page
+        return older.count();
+      })
+      .toBe(0);
     await page.locator('.tmrow a').first().click();
     await expect(page).toHaveURL(/issue=/);
     await expect(page.locator('.panel')).toBeVisible();

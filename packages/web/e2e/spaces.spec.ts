@@ -79,14 +79,15 @@ for (const skin of SKINS) {
     // Unsorted (design R2) has no crumb: the count next to the title is the space's own
     await expect(page.locator('[data-inbox-count]')).toHaveText(String(misc));
     await page.goto(`/docs?space=HUB&skin=${skin}`);
-    await expect(page.locator('.crumb').first()).toHaveText('Agent Hub / Docs');
-    await expect(page.locator('.dspace')).toHaveCount(1);
-    await expect(page.locator('.dspace')).toHaveAttribute('aria-label', 'Agent Hub');
+    // Docs (design U2) has no crumb: only the space's requirements and its one "No requirement" group are listed
+    const loose = page.locator('.dgh .gn', { hasText: 'No requirement (' });
+    await expect(loose).toHaveText(['No requirement (Agent Hub)']);
+    await expect(page.locator('.dgh .gn', { hasText: 'V3 release' })).toHaveCount(0);
 
     // All projects clears it
     await choose(page, /All projects/);
     await expect(page).not.toHaveURL(/space=/);
-    await expect(page.locator('.dspace')).toHaveCount(3);
+    await expect(loose).toHaveCount(3);
     expect(errors).toEqual([]);
   });
 }

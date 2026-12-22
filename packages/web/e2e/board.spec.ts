@@ -74,7 +74,7 @@ for (const skin of SKINS) {
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.goto(`/timeline?skin=${skin}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Timeline');
-    const first = page.locator('[data-day] .tl > div a').first();
+    const first = page.locator('[data-day] .tmrow a').first();
     await expect(first).toBeVisible();
     // newest first: the first day block is the latest one
     const days = await page.locator('[data-day]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.day));

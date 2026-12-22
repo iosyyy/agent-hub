@@ -60,6 +60,16 @@ for (const skin of SKINS) {
           await expect(page.locator('.td-sect').first()).toContainText(/· \d+/);
           continue;
         }
+        if (path === '/timeline') {
+          // the timeline's controls share the mode chips' row under the tabs (design U1)
+          await expect(head.locator('.fbar')).toHaveCount(0);
+          await expect(page.locator('.tmhead .pchip')).toHaveText(['Important', 'All', 'By task']);
+          await expect(page.locator('.tmhead #filterbtn')).toHaveText('Filter');
+          const chip = (await page.locator('.tmhead .pchip').first().boundingBox())!;
+          const btn = (await page.locator('.tmhead #filterbtn').boundingBox())!;
+          expect(Math.abs(chip.y + chip.height / 2 - (btn.y + btn.height / 2))).toBeLessThanOrEqual(1);
+          continue;
+        }
         const ctl = (await head.locator('.fctl').boundingBox())!;
         // same row: the controls start right of the tabs and overlap them vertically
         expect(ctl.x).toBeGreaterThan(tabs.x + tabs.width);

@@ -57,7 +57,7 @@ export function BoardTimeline({ board, list, fixture = false }: { board: Board; 
     return all.filter((e) => shown.has(e.issue_id));
   }, [local, board.events, mode, q.data, shown]);
   const pages = q.data?.pages.length ?? 0;
-  const { hasNextPage, isFetching, fetchNextPage } = q;
+  const { hasNextPage, isFetching, isFetchingNextPage, fetchNextPage } = q;
   useEffect(() => {
     if (!local && hasNextPage && !isFetching && events.length < FILL_ROWS && pages < FILL_PAGES) void fetchNextPage();
   }, [local, hasNextPage, isFetching, fetchNextPage, events.length, pages]);
@@ -117,11 +117,11 @@ export function BoardTimeline({ board, list, fixture = false }: { board: Board; 
               </section>
             ))}
         {!events.length ? (
-          <div className="tmnote">{!local && (q.isPending || isFetching) ? t('Loading…') : t('No events yet')}</div>
+          <div className="tmnote">{!local && (q.isPending || isFetchingNextPage) ? t('Loading…') : t('No events yet')}</div>
         ) : null}
         {!local && hasNextPage ? (
-          <button type="button" className="tmmore" disabled={isFetching} onClick={() => void fetchNextPage()}>
-            {q.isFetchingNextPage ? t('Loading…') : t('Show earlier')}
+          <button type="button" className="tmmore" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+            {isFetchingNextPage ? t('Loading…') : t('Show earlier')}
           </button>
         ) : null}
       </div>
