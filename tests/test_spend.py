@@ -431,8 +431,9 @@ class Background(Base):
     def test_route(self):
         from agent_hub.server import routes_spend as R
         from agent_hub.server import writes as W
-        self.claude_file('s1', [assistant('msg_1', ts=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), input_tokens=1_000_000)])
-        with mock.patch.object(W, 'cfg', return_value=self.cfg), mock.patch.object(W, 'get_store', return_value=self.store), \
+        self.claude_file('s1', [assistant('msg_1', input_tokens=1_000_000)])
+        real = SP.report                                          # the route reports the real today: pin it to the test's
+        with mock.patch.object(SP, 'report', side_effect=lambda c, st, r: real(c, st, r, NOW)), mock.patch.object(W, 'cfg', return_value=self.cfg), mock.patch.object(W, 'get_store', return_value=self.store), \
                 mock.patch.object(SP, 'ensure_scan', return_value={'running': False, 'at': 5.0, 'ever': True}):
             SP.scan(self.cfg, self.store)
             out = R.get_spend(None, {'range': ['today']})
