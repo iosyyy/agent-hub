@@ -1,13 +1,18 @@
 """Docs space read side (design D1): the tree, one doc, the blog, the content-port pages of discovered docs, and the
 docs.roots setting. Discovery itself is agent_hub.doc_scan (a background pass); nothing here scans or calls a model.
 
-Requirement of a doc, first match wins (docs/design-d1.md "Data"):
-  1. manual link (doc_link: project:<id> | issue:<id> -> its project | 'inbox' -> Unsorted)
+Requirement of a doc, first match wins (docs/design-d1.md "Data"). Only strong evidence attaches a doc:
+  1. a link made by hand or by an agent's add_doc (doc_link: project:<id> | issue:<id> -> its project | 'inbox' ->
+     no requirement). Always wins.
   2. a whitelisted ticket key in the path or title, when that requirement exists (p_<KEY>)
-  3. the author session's task -> its requirement
-  4. a requirement whose sessions' cwd holds the file (deepest cwd; a tie between requirements, or a cwd that is the
-     home dir, decides nothing)
-  5. Unsorted
+  3. a conversation of the requirement wrote it AND the file lives in a repo of the requirement's project (space);
+     a file outside every repo (a report under ~/.claude/reports) goes with the conversation that wrote it first
+  4. no requirement: listed under its space
+A requirement's conversations work for days and touch files everywhere; that a file sits in a folder they ran in, or
+that they wrote it in another project's repo, says nothing about the requirement.
+
+Space of a doc: its requirement's when it has one; else the project of the repo (or folder) it lives in; for a file
+outside every repo, the project of the task whose conversation wrote it; else Other.
 "Referenced by N tasks" = tasks whose sessions read the file (Read tool calls) or that it is linked to by hand.
 """
 from __future__ import annotations
@@ -58,17 +63,11 @@ class Ctx:
             self.issues[r['id']] = {'id': r['id'], 'title': r['title_manual'] or r['title'] or r['id'],
                                     'column': r['column_manual'] or r['column_derived'] or '', 'project_id': pid}
         self.session_issue = {k: w['issue_id'] for k, w in store.workspaces().items() if w.get('issue_id')}
-        self.cwd_projects = []
         for i in board.get('issues') or []:
             self.issues[i['id']] = {'id': i['id'], 'title': i.get('title') or i['id'], 'column': i.get('column') or '',
                                     'project_id': i.get('project_id'), 'space': i.get('space')}
             for w in i.get('workspaces') or []:
                 self.session_issue[f"{w.get('source')}:{w.get('native_id')}"] = i['id']
-                if i.get('project_id'):
-                    for d in (w.get('worktree'), w.get('cwd')):
-                        if d:
-                            self.cwd_projects.append((os.path.realpath(d), i['project_id']))
-        self.home = os.path.realpath(U.HOME)
         from .spaces import Mapper
         self.mapper = Mapper(cfg, store)
         self.spaces = {s['key']: s for s in board.get('spaces') or []}
@@ -89,11 +88,12 @@ class Ctx:
                 return iid
         return None
 
-    def requirement(self, doc_id, keys=(), author=None, path=None):
-        """(project_id or None, how, evidence)."""
+    def requirement(self, doc_id, keys=(), author=None, writers=(), repo=None):
+        """(project_id or None, how, evidence). author / writers: board session keys that wrote the file (the first
+        writer first); repo: the main checkout the file lives in ('' / None for a file outside every repo)."""
         for t in self.links.get(doc_id, []):
             if t == 'inbox':
-                return None, 'manual', tr('moved back to Unsorted by hand')
+                return None, 'manual', tr('set to no requirement by hand')
             if t.startswith('project:'):
                 return t[8:], 'manual', tr('linked to the requirement by hand')
             if t.startswith('issue:'):
@@ -107,34 +107,38 @@ class Ctx:
             pid = 'p_' + k
             if pid in self.projects:
                 return pid, 'ticket', tr('ticket {k}', k=k)
-        if author:
+        home = self.mapper.key(repo) if repo else None
+        if home:
+            seen = set()
+            for key in [author, *(writers or ())]:
+                if not key or key in seen:
+                    continue
+                seen.add(key)
+                iid = self.issue_of_session(key)
+                pid = (self.issues.get(iid) or {}).get('project_id') if iid else None
+                if pid and (self.projects.get(pid) or {}).get('space') == home:
+                    return pid, 'author', tr("written by this requirement's conversation, in a repo of its project")
+        elif not repo and author:
             iid = self.issue_of_session(author)
             pid = (self.issues.get(iid) or {}).get('project_id') if iid else None
             if pid:
-                return pid, 'author', tr('the conversation that wrote it belongs to this requirement')
-        if path:
-            best, depth = set(), -1
-            for d, pid in self.cwd_projects:
-                if d == self.home or not S.under(path, d):
-                    continue
-                n = d.count('/')
-                if n > depth:
-                    best, depth = {pid}, n
-                elif n == depth:
-                    best.add(pid)
-            if len(best) == 1:
-                return best.pop(), 'cwd', tr("in a directory of this requirement's conversations")
+                return pid, 'author', tr("written by this requirement's conversation")
         return None, None, ''
 
-    def space(self, pid, repo=None, author=None):
-        """A doc's space: its requirement's, else the space of the task whose session wrote it (a meeting note under
-        ~/.claude/reports belongs where its author worked), else its repo's, else MISC."""
+    def space(self, pid, repo=None, author=None, path=None):
+        """A doc's space: its requirement's when it has one; else where the file lives (its repo's project, or a
+        project that names its folder); for a file outside every repo, the space of the task whose conversation
+        wrote it (a meeting note under ~/.claude/reports); else MISC."""
         from .spaces import MISC
         k = (self.projects.get(pid) or {}).get('space') if pid else None
+        if not k and repo:
+            k = self.mapper.key(repo)
+        if not k and path:
+            k = self.mapper.folder_key(os.path.dirname(path))
         if not k and author:
             iid = self.issue_of_session(author)
             k = (self.issues.get(iid) or {}).get('space') if iid else None
-        return k or (self.mapper.key(repo) if repo else None) or MISC['key']
+        return k or MISC['key']
 
     def ref_issues(self, doc_id, readers=(), writers=()):
         """[(issue id, how)] — manual issue links, sessions that read it, sessions that wrote it (not counted)."""
@@ -171,13 +175,15 @@ def _author(row):
 
 def found_item(row, ctx, cfg):
     readers, writers = _json_list(row.get('readers')), _json_list(row.get('writers'))
-    pid, how, ev = ctx.requirement(row['id'], _json_list(row.get('keys')), row.get('author_session'), row['path'])
+    pid, how, ev = ctx.requirement(row['id'], _json_list(row.get('keys')), row.get('author_session'), writers,
+                                   row.get('repo'))
     refs = ctx.ref_issues(row['id'], readers, writers)
     return {'id': row['id'], 'title': row.get('title') or os.path.basename(row['path']), 'type': row['type'],
             'type_label': tr(S.TYPE_LABEL.get(row['type'], row['type'])), 'source': 'found', 'path': row['path'],
             'rel': row.get('rel') or '', 'root': row.get('root') or '', 'format': row.get('fmt') or '',
             'date': row.get('mtime') or 0, 'url': D.doc_url(row['id'], cfg), 'author': _author(row),
-            'project_id': pid, 'requirement': {'how': how, 'evidence': ev}, 'space': ctx.space(pid, row.get('repo'), row.get('author_session')),
+            'project_id': pid, 'requirement': {'how': how, 'evidence': ev},
+            'space': ctx.space(pid, row.get('repo'), row.get('author_session'), row['path']),
             'ref_count': sum(1 for _, h in refs if h != 'wrote')}
 
 
@@ -219,7 +225,7 @@ def tree(cfg, store, board):
     items = all_items(cfg, store, ctx)
     groups = {}
     for it in items:
-        # a requirement is one group (its space); Unsorted docs are one group per space
+        # a requirement is one group (its space); docs with no requirement are one group per space
         groups.setdefault((it['project_id'], it['space'] if it['project_id'] is None else None), []).append(it)
     pids = {g[0] for g in groups}
     order = [p for p in ctx.order if p in pids] + sorted(p for p in pids if p and p not in ctx.order)
@@ -230,7 +236,7 @@ def tree(cfg, store, board):
         pid = gk[0]
         docs = sorted(groups[gk], key=lambda d: -(d['date'] or 0))
         p = ctx.projects.get(pid) or {}
-        out.append({'project_id': pid, 'key': p.get('key') or '', 'title': p.get('title') or (tr('Unsorted') if pid is None else pid),
+        out.append({'project_id': pid, 'key': p.get('key') or '', 'title': p.get('title') or (tr('No requirement') if pid is None else pid),
                     'color': p.get('color') or '', 'count': len(docs), 'docs': docs,
                     'space': gk[1] if pid is None else ctx.space(pid)})
     return {'scan': scan_state(store), 'types': types_json(), 'total': len(items), 'groups': out,

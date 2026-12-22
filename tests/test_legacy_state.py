@@ -15,7 +15,7 @@ def norm(payload):
             if pg.get('auto'):
                 pg.pop('added', None)      # written by auto_pages at request time
                 # a new page gets the first free live port of the configured range: the old hub hard-codes
-                # 18810-18889, the tests give the new one 28810-28839
+                # 18810-18889, the tests give the new one a block of their own (TEST_LIVE_RANGE)
                 pg.pop('live_port', None)
                 (pg.get('livestat') or {}).pop('url', None)
             if not pg.get('dir'):

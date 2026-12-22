@@ -78,7 +78,12 @@ imply green lint.
 
 - Vitest + Testing Catalog next to the code (`*.test.ts(x)`). Add tests for new logic: stores, URL sync, API client
   error handling, and a render test per skin for new components.
-- Playwright specs in `packages/web/e2e/` must assert no console errors and no horizontal overflow at 390 px.
+- Playwright specs in `packages/web/e2e/` must assert no console errors and no horizontal overflow at 390 px. They
+  import `test` / `expect` from `./fixtures` (ESLint enforces it): each worker runs its own mock server on free
+  ports, reset to the seed data before every test, so a spec may write freely and must not rely on what another
+  test left behind.
+- Python tests that need live-proxy ports take them from `tests.test_legacy_fixture.TEST_LIVE_RANGE` (a block claimed
+  per test process), never a fixed number: several test runs share this machine.
 - Python: `unittest` in `tests/`, no network, temporary data dirs.
 
 ## Security and configuration

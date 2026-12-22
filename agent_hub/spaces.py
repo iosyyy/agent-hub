@@ -5,7 +5,10 @@
                     removed one included, counts as its main checkout), counted per space; else the space of its
                     sessions' cwd / worktree repo (a folder that is no repo but holds a space's repos, glob
                     ~/code/acme/* for cwd ~/code/acme, counts as that space; several folders vote); else (hand-made tasks) the repo named on the task, then the space
-                    most tasks of its requirement have; else MISC ("Other").
+                    of its requirement; else MISC ("Other").
+  space of a        the space most of its tasks changed files in (a tie: the one with more changes). Tasks placed
+  requirement       only by a working directory or a repo name count when no task of the requirement changed files:
+                    a conversation that merely ran in another project's folder does not move the requirement there.
   space of a repo   config `spaces`: [{key, name, color, repos: [globs on the main checkout path]}], first match wins;
                     any other repo becomes its own space (key from its name, unique, remembered in config_kv
                     'spaces.auto' so it never changes).
@@ -278,6 +281,13 @@ def _pick(counter, order):
 
 def issue_space(issue, edits, mapper, order):
     """(space key or None, evidence)."""
+    k, ev, _ = issue_space_weight(issue, edits, mapper, order)
+    return k, ev
+
+
+def issue_space_weight(issue, edits, mapper, order):
+    """(space key or None, evidence, weight). weight: how many times the task's sessions changed files in that
+    space's repos; 0 when the space comes from a weaker sign (a working directory, the repo named on the task)."""
     by_space = {}
     for w in issue.get('workspaces') or []:
         for repo, n in (edits.get(f"{w.get('source')}:{w.get('native_id')}") or {}).items():
@@ -286,7 +296,7 @@ def issue_space(issue, edits, mapper, order):
                 by_space[k] = by_space.get(k, 0) + n
     k = _pick(by_space, order)
     if k:
-        return k, tr("changed files ({v0} times in this project's repos)", v0=by_space[k])
+        return k, tr("changed files ({v0} times in this project's repos)", v0=by_space[k]), by_space[k]
     by_cwd = {}
     for w in issue.get('workspaces') or []:
         k = workspace_space(w, mapper, order)
@@ -294,12 +304,32 @@ def issue_space(issue, edits, mapper, order):
             by_cwd[k] = by_cwd.get(k, 0) + 1
     k = _pick(by_cwd, order)
     if k:
-        return k, tr("the conversation's working directory is in this project's repos")
+        return k, tr("the conversation's working directory is in this project's repos"), 0
     if issue.get('repo'):
         k = mapper.key(issue['repo'])
         if k:
-            return k, tr("the task's repo {v0}", v0=issue['repo'])
-    return None, ''
+            return k, tr("the task's repo {v0}", v0=issue['repo']), 0
+    return None, '', 0
+
+
+def requirement_space(votes, order):
+    """A requirement's space from its tasks' (space, weight) pairs: the space most of its tasks changed files in.
+    Tasks that changed files decide among themselves (a tie goes to the space with more changes); tasks known only
+    by a working directory or a repo name vote only when no task changed files. So a conversation that merely ran
+    in another project's folder does not pull the requirement there."""
+    strong, changes, weak = {}, {}, {}
+    for k, weight in votes:
+        if not k:
+            continue
+        if weight > 0:
+            strong[k] = strong.get(k, 0) + 1
+            changes[k] = changes.get(k, 0) + weight
+        else:
+            weak[k] = weak.get(k, 0) + 1
+    if strong:
+        top = max(strong.values())
+        return _pick({k: changes[k] for k, n in strong.items() if n == top}, order)
+    return _pick(weak, order)
 
 
 def dir_space(d, mapper):
@@ -338,18 +368,15 @@ def assign(issues, projects, store, cfg, now=None):
     mapper = Mapper(cfg, store)
     order = [s['key'] for s in mapper.spaces]
     edits = session_edits(store)
-    by_id = {}
+    by_id, weight = {}, {}
     for i in issues:
-        k, ev = issue_space(i, edits, mapper, order)
+        k, ev, weight[i['id']] = issue_space_weight(i, edits, mapper, order)
         by_id[i['id']] = k
         i['space_evidence'] = ev
     proj_space = {}
     for p in projects:
-        cnt = {}
-        for i in issues:
-            if i.get('project_id') == p['id'] and by_id.get(i['id']):
-                cnt[by_id[i['id']]] = cnt.get(by_id[i['id']], 0) + 1
-        proj_space[p['id']] = _pick(cnt, order)
+        proj_space[p['id']] = requirement_space(
+            [(by_id[i['id']], weight[i['id']]) for i in issues if i.get('project_id') == p['id']], order)
     for i in issues:
         if not by_id[i['id']]:
             k = proj_space.get(i.get('project_id'))

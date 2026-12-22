@@ -527,6 +527,14 @@ html[data-skin='board-v2'] .ipbody > .chat > .composer .sendrow .ibtn.send {
   border-radius: 3px;
   background: var(--blue);
 }
+/* 100% reported while the task is still In progress: said in words under the bar (the field is too narrow for one
+   line), so the full bar does not read as finished */
+.ipwrap {
+  display: block;
+  color: var(--sec);
+  font-size: 12px;
+  line-height: 16px;
+}
 .ipplain {
   color: var(--ink);
 }

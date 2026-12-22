@@ -192,8 +192,13 @@ export type Activity = {
   kind: 'state' | 'pr' | 'claim' | 'doc' | 'event' | 'created';
   text: string;
   issueId: string;
+  /** kind 'event': the board event's own kind (needs_attention, turn_done, run_done, ci_red, …). */
+  event?: string;
   count?: number;
 };
+
+/** The board event for a conversation ending a turn (the timeline's TURN_KIND). */
+const TURN_EVENT = 'turn_done';
 
 /** Jira's Activity → History from what the board already has, newest first: board events (Needs you / finished / CI /
  *  mergeable / breakthrough), PRs opened or updated, agent claims and their status lines, each task's latest activity. */
@@ -202,7 +207,8 @@ export function activityOf(b: Board | undefined, list: Issue[], limit = 30): Act
   const out: Activity[] = [];
   for (const e of b?.events ?? []) {
     const iid = (e.ref || '').startsWith('issue:') ? e.ref.slice(6) : '';
-    if (iid && ids.has(iid)) out.push({ ts: e.ts, kind: 'event', text: e.text, issueId: iid });
+    if (iid && ids.has(iid))
+      out.push({ ts: e.ts, kind: 'event', text: e.text, issueId: iid, event: e.kind });
   }
   for (const i of list) {
     const id = taskId(i);
@@ -264,14 +270,21 @@ export function activityOf(b: Board | undefined, list: Issue[], limit = 30): Act
         issueId: i.id,
       });
   }
-  // Back-to-back repeats of the same line (an agent's turns: Finished × 12) fold into one row with a count, like
-  // the timeline does.
+  // A task's back-to-back repeats fold into the newest one with a count, like the timeline does (foldRepeats): the
+  // same line again, or one more finished turn whatever its text (Turn finished × 12). Back-to-back is per task:
+  // another task's rows in between do not break a run, any other row of the same task does.
   const folded: Activity[] = [];
+  const last = new Map<string, Activity>();
   for (const a of out.sort((x, z) => z.ts - x.ts)) {
-    const last = folded[folded.length - 1];
-    if (last && last.kind === a.kind && last.text === a.text && last.issueId === a.issueId)
-      last.count = (last.count ?? 1) + 1;
-    else folded.push({ ...a });
+    const prev = last.get(a.issueId);
+    const sameTurn = a.event === TURN_EVENT && prev?.event === TURN_EVENT;
+    if (prev && prev.kind === a.kind && (sameTurn || (prev.text === a.text && prev.event === a.event))) {
+      prev.count = (prev.count ?? 1) + 1;
+      continue;
+    }
+    const row = { ...a };
+    folded.push(row);
+    last.set(a.issueId, row);
   }
   return folded.slice(0, limit);
 }

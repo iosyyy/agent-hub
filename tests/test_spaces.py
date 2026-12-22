@@ -241,6 +241,66 @@ class Detection(unittest.TestCase):
         self.assertEqual(m.store.db.execute('SELECT SUM(n) FROM edit_file').fetchone()[0], 5)
 
 
+class RequirementSpace(unittest.TestCase):
+    """A requirement sits where its tasks changed files; a task known only by its working folder does not outvote that."""
+
+    def setUp(self):
+        self.m = Machine()
+        m = self.m
+        # the coordinator conversation: started in the shop repo, all its changes are in hubtool
+        m.transcript('coord', [tool('coord', 'Edit', os.path.join(m.hub, f'f{n}.py'), T0 - 100 + n, m.shop)
+                               for n in range(6)])
+        S.refresh(m.cfg, m.store, now=T0)
+
+    def tearDown(self):
+        self.m.close()
+
+    def build_in_one_requirement(self, recs):
+        m = self.m
+        pid = m.store.create_project('Board redesign')
+        b = m.build(recs)
+        for i in b['issues']:
+            m.store.set_issue_project(i['id'], pid)
+        b = m.build(recs)
+        return b, next(p for p in b['projects'] if p['id'] == pid)
+
+    def test_changed_files_outvote_a_working_folder(self):
+        m = self.m
+        # one task per space: 6 changed files in HUB against a conversation that only ran in a shop folder.
+        # SHOP is the first configured space, so a plain count of tasks (1 : 1) used to go to SHOP.
+        b, p = self.build_in_one_requirement([rec('coord', 'Coordinate the redesign', cwd=m.shop),
+                                              rec('helper', 'Helper run', cwd=m.wt, last=T0 - 5)])
+        by = {i['title']: i for i in b['issues']}
+        self.assertEqual((by['Coordinate the redesign']['space'], by['Helper run']['space']), ('HUB', 'SHOP'))
+        self.assertEqual(p['space'], 'HUB')
+
+    def test_even_several_folder_only_tasks_do_not_outvote_changed_files(self):
+        m = self.m
+        b, p = self.build_in_one_requirement([rec('coord', 'Coordinate the redesign', cwd=m.shop),
+                                              rec('h1', 'Helper one', cwd=m.wt, last=T0 - 5),
+                                              rec('h2', 'Helper two', cwd=m.shop, last=T0 - 6)])
+        self.assertEqual(p['space'], 'HUB')
+
+    def test_among_tasks_with_changed_files_the_majority_wins_then_the_file_count(self):
+        m = self.m
+        m.transcript('s1', [tool('s1', 'Edit', os.path.join(m.shop, 'a.py'), T0 - 9, m.shop)])
+        m.transcript('s2', [tool('s2', 'Edit', os.path.join(m.shop, 'b.py'), T0 - 8, m.shop)])
+        S.refresh(m.cfg, m.store, now=T0 + 1)
+        recs = [rec('coord', 'Coordinate the redesign', cwd=m.shop), rec('s1', 'Shop one', cwd=m.shop, last=T0 - 5),
+                rec('s2', 'Shop two', cwd=m.shop, last=T0 - 6)]
+        b, p = self.build_in_one_requirement(recs)
+        self.assertEqual(p['space'], 'SHOP')                    # two tasks changed shop files, one changed hubtool
+        b, p2 = self.build_in_one_requirement(recs[:2])
+        self.assertEqual(p2['space'], 'HUB')                    # one task each: 6 changed files against 1
+
+    def test_without_changed_files_the_working_folders_decide(self):
+        m = self.m
+        b, p = self.build_in_one_requirement([rec('x1', 'Look at hubtool', cwd=m.hub),
+                                              rec('x2', 'Look again', cwd=m.hub, last=T0 - 5),
+                                              rec('x3', 'Look at shop', cwd=m.shop, last=T0 - 6)])
+        self.assertEqual(p['space'], 'HUB')
+
+
 class Numbers(unittest.TestCase):
     def setUp(self):
         self.m = Machine()

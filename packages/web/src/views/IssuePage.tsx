@@ -650,6 +650,7 @@ function Side({
                   <span style={{ width: `${prog.pct}%` }} />
                 </span>{' '}
                 {prog.label}
+                {prog.wrapping ? <span className="ipwrap">{t('Wrapping up')}</span> : null}
               </>
             ) : (
               <span className="ipnone">{t('No progress reported yet')}</span>

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 // "Only in progress" (in the View menu) keeps the requirement lanes that still have a task in progress (with all their
 // tasks, done ones too) and hides the requirements whose tasks are all done. The choice lives in the URL (active=1).

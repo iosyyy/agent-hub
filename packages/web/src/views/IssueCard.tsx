@@ -232,9 +232,9 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, 
             </span>
           </span>
         ) : null}
-        {prog && !pr && !sub.total ? (
+        {prog && (prog.wrapping || (!pr && !sub.total)) ? (
           <span className="prog" title={prog.title}>
-            {prog.label}
+            {prog.wrapping ? t('Wrapping up') : prog.label}
           </span>
         ) : null}
         {pr ? (
@@ -412,9 +412,9 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false,
             </span>
           </span>
         ) : null}
-        {prog && !pr && !sub.total ? (
+        {prog && (prog.wrapping || (!pr && !sub.total)) ? (
           <span className="prog" title={prog.title}>
-            {prog.label}
+            {prog.wrapping ? t('Wrapping up') : prog.label}
           </span>
         ) : null}
         {pr ? (

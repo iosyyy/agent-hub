@@ -15,5 +15,23 @@ export default defineConfig([
       'simple-import-sort/exports': 'error',
     },
   },
+  {
+    // Specs take `test` / `expect` from e2e/fixtures.ts: that is what gives each worker its own mock server and
+    // resets it before every test. The plain import would run against no server at all.
+    files: ['e2e/**/*.spec.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@playwright/test',
+              message: "Import from './fixtures' instead (own mock server per worker, reset before each test).",
+            },
+          ],
+        },
+      ],
+    },
+  },
   globalIgnores(['node_modules/**', '.next/**', 'out/**', 'next-env.d.ts', 'test-results/**', 'playwright-report/**', 'public/m3/**']),
 ]);

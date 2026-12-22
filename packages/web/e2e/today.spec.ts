@@ -1,6 +1,5 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from './fixtures';
 
-import { EN_PORT } from '../playwright.config';
 
 // The Today page (design T1), the "Maybe stuck" mark on the board card and the PRs page (design T4), against the
 // mock's sample: a stuck task, an approval and a dispatch request waiting, a PR with failed checks, merged PRs.
@@ -181,11 +180,10 @@ for (const skin of SKINS) {
   }
 }
 
-// "Mark all as seen" changes the mock for everyone, so it runs on the second mock (the one e2e/lang.spec.ts switches
-// between languages: nothing below reads a word) and puts the mock back when it is done.
+// "Mark all as seen" changes the mock; each worker has its own, reset before every test (e2e/fixtures.ts), so it
+// runs like any other test. EN is the test's own origin (relative URLs).
 test.describe('mark all as seen', () => {
-  test.describe.configure({ mode: 'serial' });
-  const EN = `http://127.0.0.1:${EN_PORT}`;
+  const EN = '';
   const reset = (page: Page) =>
     page.request.post(`${EN}/api/v2/_mock/today-reset`, { headers: { 'X-Agent-Hub': '1' }, data: {} });
 

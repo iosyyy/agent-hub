@@ -1,13 +1,11 @@
 // Track J2: workspace tabs (changes, git, processes, preview, chat) and settings (worktrees: u3-worktrees.spec.ts), against the static export
 // behind the dev fixture server (scripts/dev/mock_api.py + mock_j2.py). Both skins; 1440 and 390; no console errors;
-// no horizontal overflow at 390. The mock keeps state for the whole run, so this file runs in order.
-import { expect, type Page, test } from '@playwright/test';
+// no horizontal overflow at 390. Every test starts from the mock's seed data (e2e/fixtures.ts).
+import { expect, type Page, test } from './fixtures';
 
 const SKINS = ['board-v2', 'material3'] as const;
 type SkinName = (typeof SKINS)[number];
 const WID = 'w_r_hub12a';
-
-test.describe.configure({ mode: 'serial' });
 
 async function open(page: Page, skin: SkinName, path: string) {
   const errors: string[] = [];
@@ -124,17 +122,11 @@ for (const skin of SKINS) {
     if (skin === 'material3') await expect(merge).toHaveAttribute('disabled', '');
     else await expect(merge).toBeDisabled();
     await expect(merge).toHaveAttribute('title', 'By your rules, PRs are not merged');
-    await expect(page.locator('.gact .why')).toContainText(
-      'Merge: By your rules, PRs are not merged',
-    );
-    if (skin === 'board-v2') {
-      await btn(page, skin, 'Create draft PR').click();
-      await btn(page, skin, 'Push and create PR').click();
-      await expect(page.locator('.toast').last()).toContainText('Draft PR #41 created');
-    }
-    await expect(page.locator('.prc').first()).toContainText(
-      'The Stop button should also work while queued',
-    );
+    await expect(page.locator('.gact .why')).toContainText('Merge: By your rules, PRs are not merged');
+    await btn(page, skin, 'Create draft PR').first().click();
+    await btn(page, skin, 'Push and create PR').first().click();
+    await expect(page.locator('.toast').last()).toContainText('Draft PR #41 created');
+    await expect(page.locator('.prc').first()).toContainText('The Stop button should also work while queued');
     await expect(btn(page, skin, 'Update PR').first()).toBeVisible();
     expect(errors).toEqual([]);
   });

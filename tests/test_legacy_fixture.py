@@ -10,6 +10,7 @@ lastActivityAt / createdAt -> now + that many milliseconds (so the fixture never
 """
 from __future__ import annotations
 
+import atexit
 import http.client
 import json
 import os
@@ -26,7 +27,6 @@ REPO = os.path.dirname(TESTS)
 FIX = os.path.join(TESTS, 'fixtures', 'desktop', 'legacy-hub')
 BIN_HUB = os.path.join(REPO, 'bin', 'hub')
 OLD_HUB = os.path.join(REPO, 'src', 'hub.py')
-TEST_LIVE_RANGE = (28810, 28839)   # live ports for the new hub in tests: never the real 18810-18889
 
 GH_STUB = r'''#!/usr/bin/env python3
 import json, re, sys
@@ -64,6 +64,49 @@ def listening(port):
         return s.connect_ex(('127.0.0.1', port)) == 0
 
 
+# Live ports for the new hub in tests: never the real 18810-18889. Every test process takes its own block of 30
+# ports (see _claim_live_range), so two test runs on one machine never hand the same live port to their proxies.
+LIVE_BLOCK = 30
+LIVE_BLOCKS = (20000, 300)         # first port, number of blocks: 20000-28999, below every ephemeral port range
+_live_lock = None                  # the claimed block's lock file, held open for the life of the process
+
+
+def _claim_live_range():
+    """(first, last) of a 30-port block that no other test process on this machine holds.
+
+    A fixed range was shared by every process: two runs at once both saw its first ports free, gave them to their
+    registries and then fought over them when the live proxies started. A block is claimed with an exclusive,
+    non-blocking flock on a file in the temp dir; the lock goes away with the process, however it ends. The search
+    starts at a block derived from the pid, so processes that cannot share a temp dir still spread out."""
+    global _live_lock
+    import fcntl
+    first, count = LIVE_BLOCKS
+    start = os.getpid() % count
+    for k in range(count):
+        n = (start + k) % count
+        lo = first + n * LIVE_BLOCK
+        path = os.path.join(tempfile.gettempdir(), f'agent-hub-test-live-{n:03d}.lock')
+        try:
+            fh = open(path, 'w')
+        except OSError:
+            continue
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            fh.close()
+            continue
+        if any(listening(p) for p in range(lo, lo + LIVE_BLOCK)):      # something else lives there: leave it alone
+            fh.close()
+            continue
+        _live_lock = fh
+        atexit.register(fh.close)
+        return lo, lo + LIVE_BLOCK - 1
+    raise RuntimeError('no free block of live ports for the tests')
+
+
+TEST_LIVE_RANGE = _claim_live_range()
+
+
 def _fill(obj, root, live, now_ms):
     if isinstance(obj, dict):
         out = {}
@@ -88,10 +131,32 @@ def _write(path, obj):
         json.dump(obj, f, ensure_ascii=False, indent=1)
 
 
-class Env:
-    """A temp world: copied tree, session records, a gh stub, and one fake HOME per hub under test."""
+def free_live_ports(n=2):
+    """The first n ports of this process's live block that nothing listens on."""
+    lo, hi = TEST_LIVE_RANGE
+    return [p for p in range(lo, hi + 1) if not listening(p)][:n]
 
-    def __init__(self):
+
+def _gone(pid):
+    """The process has exited (a zombie waiting for its parent counts: it holds no port any more)."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    except PermissionError:
+        return False
+    stat = subprocess.run(['ps', '-o', 'stat=', '-p', str(pid)], capture_output=True, text=True).stdout.strip()
+    return not stat or stat.startswith('Z')
+
+
+class Env:
+    """A temp world: copied tree, session records, a gh stub, and one fake HOME per hub under test.
+
+    live: the two live ports the fixture's registry names. Two worlds that are compared with each other (old hub
+    against new hub) are given the same pair, so the comparison never depends on which ports happen to be free at
+    the moment each world is built."""
+
+    def __init__(self, live=None):
         self.tmp = tempfile.mkdtemp(prefix='agent-hub-test-')
         self.root = os.path.join(self.tmp, 'tree')
         self.sessions = os.path.join(self.tmp, 'sessions')
@@ -103,7 +168,7 @@ class Env:
             for fn in files:
                 os.utime(os.path.join(dp, fn), None)
         now_ms = time.time() * 1000
-        self.live = [p for p in range(TEST_LIVE_RANGE[0], TEST_LIVE_RANGE[1]) if not listening(p)][:2]
+        self.live = list(live) if live else free_live_ports(2)
         for dp, _, files in os.walk(os.path.join(FIX, 'sessions')):
             for fn in files:
                 src = os.path.join(dp, fn)
@@ -191,13 +256,28 @@ class Env:
                     p.kill()
             if p.stderr:
                 p.stderr.close()
+        pids = []
         for h in self.homes:          # live proxies started by register / live / check / ensure
             pidf = os.path.join(self.data(h), 'live-proxy.pid')
             try:
                 with open(pidf) as f:
-                    os.kill(int(f.read().strip()), signal.SIGTERM)
+                    pid = int(f.read().strip())
+                os.kill(pid, signal.SIGTERM)
+                pids.append(pid)
             except Exception:
                 pass
+        # The proxy is not this process's child and exits on its own time: wait until it is really gone and its
+        # ports are closed. Returning earlier left the ports taken for the next world, which then picked the next
+        # free ones (old hub on …10, new hub on …12: the two sides of a parity test no longer matched).
+        end = time.time() + 15
+        while time.time() < end and (not all(_gone(p) for p in pids) or (pids and any(listening(p) for p in self.live))):
+            time.sleep(0.05)
+        for p in pids:
+            if not _gone(p):
+                try:
+                    os.kill(p, signal.SIGKILL)
+                except Exception:
+                    pass
         shutil.rmtree(self.tmp, ignore_errors=True)
 
 

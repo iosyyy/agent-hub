@@ -374,14 +374,14 @@
     isolation: isolate;
   }
   /* badges next to the task ID show whole or not at all: one that does not fit wraps to a second line that is cut off.
-     The percentage and the subtask count give way before the PR number; the ID and the avatar never do. */
+     The percentage, the subtask count and the context ring give way before the PR number; the ID and the avatar never do. */
   .card .meta {
     gap: 5px;
   }
   .card .meta .k {
     flex: none;
   }
-  .card .meta :is(.prog, .subs, .mt) {
+  .card .meta :is(.prog, .subs, .mt, .cring) {
     display: flex;
     flex: 0 1000 auto;
     flex-wrap: wrap;
@@ -402,7 +402,7 @@
     gap: 3px;
     height: 16px;
   }
-  .card .meta :is(.prog, .subs, .mt)::before {
+  .card .meta :is(.prog, .subs, .mt, .cring)::before {
     content: '';
     width: 0;
     height: 16px;
@@ -673,20 +673,10 @@
     font-size: 11px;
     line-height: 16px;
   }
-  .lh.thin b,
-  .colh.thin b {
-    padding: 0;
-    background: none;
-    font-size: inherit;
-  }
   .col > .colh {
     margin: 0 0 6px;
     padding: 0 6px 2px;
     background: var(--col);
-  }
-  .col.thin > .colh {
-    padding: 4px 0 0;
-    background: none;
   }
   .lane > .lhd {
     padding: 10px 4px;
@@ -751,14 +741,24 @@
     background: var(--md-sys-color-surface-container-low);
     border-radius: var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large) 0 0;
   }
-  .col.thin {
-    flex: 0 0 44px;
+  /* No grouping: the same five equal columns, all heads as tall as the one with the + button */
+  .board:not(.lanes) > .col {
+    flex: 1 1 0;
+    min-width: 172px;
+    max-width: none;
   }
-  .col.thin > .colh {
-    background: none;
+  .col > .colh {
+    flex: none;
+    box-sizing: border-box;
+    height: 44px;
+    padding: 4px 14px 0;
   }
-  .lh.thin {
-    padding-top: 8px;
+  .col > .cards {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .col:hover > .cards {
+    scrollbar-color: var(--r1-line) transparent;
   }
   .lane > .lhd .sq.llogo {
     width: 18px;

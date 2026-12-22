@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 
 const SKINS = ['board-v2', 'material3'] as const;
 const WIDTHS = [1440, 1024, 390] as const;

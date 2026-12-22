@@ -149,10 +149,28 @@ class BoardTest(unittest.TestCase):
         with open(os.path.join(self.root, 'repos/acme-h5/.claude/worktrees/welcome/.live-progress/progress.jsonl'),
                   'a', encoding='utf-8') as f:
             f.write(json.dumps({'ts': '2026-12-18T06:00:00Z', 'step': 'Go live', 'status': 'FAIL', 'text': 'x'}) + '\n')
-        kinds = sorted(e['kind'] for e in self.build()['events'])
+        events = self.build()['events']
+        kinds = sorted(e['kind'] for e in events)
         self.assertIn('turn_done', kinds)                               # a conversation ending a turn, not a run
         self.assertNotIn('run_done', kinds)
         self.assertIn('run_failed', kinds)
+        # the end of a turn is worded as a turn: the task itself is not done
+        done = next(e for e in events if e['kind'] == 'turn_done')
+        self.assertTrue(done['text'].startswith('Turn finished · '), done['text'])
+
+    def test_turn_events_recorded_with_the_old_wording_read_as_turns(self):
+        from agent_hub import board as B
+        from agent_hub import locale_zh_matchers as ZHM
+        rows = [{'id': 4, 'kind': 'turn_done', 'text': 'Finished · Cart page'},
+                {'id': 3, 'kind': 'turn_done', 'text': ZHM.TURN_DONE_OLD + 'Cart page'},
+                {'id': 2, 'kind': 'turn_done', 'text': 'Turn finished · Cart page'},
+                {'id': 1, 'kind': 'run_done', 'text': 'Finished · Cart page ($0.52)'},      # a hub run that finished
+                {'id': 0, 'kind': 'needs_attention', 'text': 'Finished · not a turn event'}]
+        out = B.turn_wording(rows)
+        self.assertEqual([e['text'] for e in out],
+                         ['Turn finished · Cart page', 'Turn finished · Cart page', 'Turn finished · Cart page',
+                          'Finished · Cart page ($0.52)', 'Finished · not a turn event'])
+        self.assertEqual(rows[0]['text'], 'Finished · Cart page')        # the stored rows are not changed
 
     def test_manual_fields_win(self):
         b = self.build()

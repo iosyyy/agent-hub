@@ -82,7 +82,7 @@ export function tree(): DocsTree {
       {
         project_id: null,
         key: '',
-        title: 'Unsorted',
+        title: 'No requirement',
         color: '',
         count: 1,
         space: 'HUB',
@@ -91,7 +91,7 @@ export function tree(): DocsTree {
       {
         project_id: null,
         key: '',
-        title: 'Unsorted',
+        title: 'No requirement',
         color: '',
         count: 45,
         space: 'SHOP',

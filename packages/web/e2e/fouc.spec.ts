@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 
 // The first paint before Material Web has loaded. The md-*
 // elements are only defined once /m3/material.js has run; until then material3.css draws each one with its final box.

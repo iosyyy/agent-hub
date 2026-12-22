@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 
 // The project switcher (design P2, picked 2026-12-20): the sidebar's top button picks a space; the board, list, PR,
 // timeline, inbox and docs follow it through `?space=`, a view switch keeps it, and All projects clears it.

@@ -26,7 +26,7 @@ type Props = {
 
 /**
  * D1's page tree (300 px): the filter box, then per space its requirements (caret, colour square, name; folds,
- * remembered in this browser) with their docs (type chip + title; the selected one blue), Unsorted last in each space.
+ * remembered in this browser) with their docs (type chip + title; the selected one blue), No requirement last in each space.
  * A group shows GROUP_PAGE docs and a "Show N more" row; the selected doc is always shown.
  */
 export function DocTree({

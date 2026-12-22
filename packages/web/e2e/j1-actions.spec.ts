@@ -1,7 +1,7 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 
 // Track J1: every board-level action, both skins, against the dev fixture server (scripts/dev/mock_api.py). Each test
-// makes its own data (a new issue, a new approval) so the tests can run in parallel on the shared mock.
+// makes its own data (a new issue, a new approval) on top of the mock's seed data (reset before each test).
 const SKINS = ['board-v2', 'material3'] as const;
 type Skin = (typeof SKINS)[number];
 const W = { 'X-Agent-Hub': '1', 'Content-Type': 'application/json' };

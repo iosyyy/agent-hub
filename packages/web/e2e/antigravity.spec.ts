@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 // A Google Antigravity (Gemini) conversation on the board (the mock's i_ag_cart): its card shows the Gemini mark,
 // the filter row has a Gemini avatar with the same mark, and a click on it filters to the Gemini tasks.
