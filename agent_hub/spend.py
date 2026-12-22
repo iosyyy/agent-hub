@@ -474,10 +474,33 @@ def _bump(d, tokens, cost, est):
     d['estimated'] = d['estimated'] or est
 
 
-def not_counted_sources(cfg, days):
-    """Sources whose conversations hold no usage the hub can read: [{source, label, count}]."""
+def _antigravity_without_usage(cfg, store, lo):
+    """Antigravity conversations changed since `lo` that have no usage line in any transcript the hub can read."""
+    from .discover import antigravity as AG
+    db_path = os.path.join(AG.root(cfg), AG.DB)
+    if not os.path.isfile(db_path):
+        return 0
+    try:
+        rows, _ = AG.read_rows(db_path)
+    except Exception:
+        return 0
+    have = {r[0] for r in store.db.execute("SELECT DISTINCT session FROM spend_day WHERE session LIKE 'antigravity:%'")}
+    n = 0
+    for r in rows:
+        cid = str(r.get('conversation_id') or '')
+        if cid and AG._ts(r.get('last_modified_time')) >= lo and 'antigravity:' + cid not in have:
+            n += 1
+    return n
+
+
+def not_counted_sources(cfg, store, days):
+    """Sources whose conversations hold no usage the hub can read: [{source, label, reason, count, tokens}]."""
     out = []
     lo = time.mktime(time.strptime(days[0], '%Y-%m-%d'))
+    if (((cfg or {}).get('discovery') or {}).get('sources') or {}).get('antigravity', True):
+        n = _antigravity_without_usage(cfg, store, lo)
+        if n:
+            out.append({'source': 'antigravity', 'label': 'Antigravity', 'reason': 'no_usage', 'count': n, 'tokens': 0})
     root = os.path.expanduser(((cfg or {}).get('paths') or {}).get('gemini_cli') or '~/.gemini/tmp')
     n = 0
     for f in glob.glob(os.path.join(root, '*', 'chats', '*.json')):
@@ -587,7 +610,7 @@ def report(cfg, store, range_='7d', now=None):
     tier_rows.sort(key=lambda x: (-x['cost'], -x['tokens']))
     not_counted = [{'source': 'no-price', 'label': m, 'reason': 'no_price', 'count': len(u['sessions']),
                     'tokens': u['tokens']} for m, u in sorted(unpriced.items(), key=lambda kv: -kv[1]['tokens'])]
-    not_counted += not_counted_sources(cfg, days)
+    not_counted += not_counted_sources(cfg, store, days)
     return {
         'range': range_, 'days': len(days), 'from': days[0], 'to': days[-1],
         'totals': {'cost': money(totals['cost']), 'daily_average': money(totals['cost'] / len(days)),

@@ -1,5 +1,11 @@
+import { SetupBanner } from '@/features/setup/SetupBanner';
 import { BoardView } from '@/views/BoardView';
 
 export default function Page() {
-  return <BoardView />;
+  return (
+    <>
+      <SetupBanner />
+      <BoardView />
+    </>
+  );
 }

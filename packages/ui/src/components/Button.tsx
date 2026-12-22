@@ -20,6 +20,8 @@ export type ButtonProps = {
   icon?: string;
   className?: string;
   type?: 'button' | 'submit';
+  /** A toggle in a group of choices: sets aria-pressed (the selected one is usually `primary`). */
+  pressed?: boolean;
 };
 
 const MD_TAG = {
@@ -31,7 +33,7 @@ const MD_TAG = {
 } as const;
 
 /** board-v2: `.btn` / `.btn.pri` / `.btn.danger` / `.link` (text); material3: the matching md-*-button. */
-export function Button({ variant = 'secondary', children, onClick, href, target, disabled, title, icon, className, type = 'button' }: ButtonProps) {
+export function Button({ variant = 'secondary', children, onClick, href, target, disabled, title, icon, className, type = 'button', pressed }: ButtonProps) {
   const skin = useSkin();
   if (skin === 'material3') {
     const Tag = MD_TAG[variant];
@@ -44,6 +46,7 @@ export function Button({ variant = 'secondary', children, onClick, href, target,
         disabled={disabled}
         title={title}
         type={type}
+        aria-pressed={pressed}
       >
         {icon ? <Icon name={icon} slot="icon" /> : null}
         {children}
@@ -59,7 +62,7 @@ export function Button({ variant = 'secondary', children, onClick, href, target,
     );
   }
   return (
-    <button className={cls} type={type} onClick={onClick} disabled={disabled} title={title}>
+    <button className={cls} type={type} onClick={onClick} disabled={disabled} title={title} aria-pressed={pressed}>
       {children}
     </button>
   );

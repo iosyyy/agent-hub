@@ -1,0 +1,55 @@
+/* /setup (design T2) and the board's first-run banner. One markup for both skins; the colours come from each skin's
+   own tokens through the --s-* variables. */
+.stp,.stp-banner{--s-line:var(--line);--s-soft:var(--col);--s-sub:var(--ter);--s-ink:var(--ink);--s-card:var(--card);--s-blue:var(--blue);--s-radius:10px}
+[data-skin=material3] .stp,[data-skin=material3] .stp-banner{--s-line:var(--md-sys-color-outline-variant);--s-soft:var(--md-sys-color-surface-container);--s-sub:var(--md-sys-color-on-surface-variant);--s-ink:var(--md-sys-color-on-surface);--s-card:var(--md-sys-color-surface-container-lowest);--s-blue:var(--md-sys-color-primary);--s-radius:var(--md-sys-shape-corner-medium,12px)}
+.stp{flex:1;overflow:auto;padding:20px 28px 28px;color:var(--s-ink)}
+.stp-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.stp-head h1{margin:0;font-size:22px;line-height:1.45;font-weight:700}
+.stp-sum,.stp-sub,.stp-detail{color:var(--s-sub);font-size:13px}
+.stp-grow{flex:1}
+.stp-head .btn{font-weight:600;font-size:13px;align-self:center}
+.stp-head .btn span{margin-right:6px}
+.stp-sub{margin:0 0 16px}
+.stp-note{color:var(--s-sub);font-size:13px;padding:12px 0}
+.stp-card{border:1px solid var(--s-line);border-radius:var(--s-radius);margin:0 0 14px;background:var(--s-card)}
+.stp-card:last-of-type{margin-bottom:0}
+.stp-card h2{margin:0;padding:10px 16px;background:var(--s-soft);border-radius:calc(var(--s-radius) - 1px) calc(var(--s-radius) - 1px) 0 0;font-size:14px;line-height:1.45;font-weight:700;display:flex;gap:8px;align-items:center}
+.stp-card h2 svg{flex:none;border-radius:50%}
+.stp-row{display:grid;grid-template-columns:200px minmax(0,1fr) 170px 130px;gap:12px;padding:11px 16px;border-top:1px solid var(--s-line);align-items:center}
+.stp-detail{overflow-wrap:anywhere}
+.stp-state{font-weight:700;white-space:nowrap}
+.stp-state.ok{color:var(--green)}
+.stp-state.attention{color:light-dark(#b38600,var(--yellow))}
+.stp-state.missing{color:var(--red)}
+.stp-act{display:flex;justify-content:flex-end}
+.stp-act .btn{font-weight:600;font-size:13px}
+.stp-howbox{position:relative;display:inline-flex}
+.stp-how{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(320px,78vw);padding:12px 14px;border:1px solid var(--s-line);border-radius:8px;background:var(--s-card);box-shadow:0 8px 24px rgba(9,30,66,.18);font-size:13px;text-align:left}
+[data-skin=material3] .stp-how{background:var(--md-sys-color-surface-container-high)}
+.stp-how ol{margin:8px 0 0;padding-left:20px;display:grid;gap:4px;color:var(--s-sub)}
+.stp-dlg-hint{margin-bottom:12px}
+.stp-files,.stp-notes{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px;font-size:13px}
+.stp-files li{display:flex;gap:12px;justify-content:space-between;align-items:baseline}
+.stp-files li .mono{overflow-wrap:anywhere;font-size:12.5px}
+.stp-files li span:last-child{color:var(--s-sub);white-space:nowrap;font-size:12px}
+.stp-files li[data-change=none] .mono{color:var(--s-sub)}
+.stp-cmds{display:grid;gap:4px;font-size:12px;color:var(--s-sub);margin-bottom:12px}
+.stp-cmds code{font-size:12px;color:var(--s-ink);overflow-wrap:anywhere}
+.stp-notes{color:var(--s-sub);font-size:12px}
+.stp-banner{display:flex;align-items:center;gap:10px;margin:10px 24px 0;padding:6px 6px 6px 12px;border:1px solid var(--s-line);border-radius:8px;background:var(--s-soft);font-size:13px;flex:none}
+.stp-banner a{color:var(--s-blue);font-weight:600;text-decoration:none}
+.stp-banner a:hover{text-decoration:underline}
+.stp-x{border:0;background:none;color:var(--s-sub);cursor:pointer;width:28px;height:28px;border-radius:6px;font-size:12px}
+.stp-x:hover{background:var(--s-line)}
+@media(max-width:900px){.stp-row{grid-template-columns:140px minmax(0,1fr) 150px 110px}}
+@media(max-width:760px){
+  .stp{padding:16px 14px 24px}
+  .stp-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 14px}
+  .stp-name{grid-column:1;grid-row:1}
+  .stp-state{grid-column:2;grid-row:1;justify-self:end}
+  .stp-detail{grid-column:1/-1;grid-row:2}
+  .stp-act{grid-column:1/-1;grid-row:3;justify-content:flex-start}
+  .stp-act:empty{display:none}
+  .stp-how{right:auto;left:0}
+  .stp-banner{margin:8px 12px 0}
+}

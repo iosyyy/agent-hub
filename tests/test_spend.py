@@ -313,6 +313,27 @@ class Report(Base):
                                              'count': 1, 'tokens': 0}])
 
 
+    def test_antigravity_conversations_without_usage_are_listed(self):
+        import sqlite3
+        os.makedirs(self.ag, exist_ok=True)
+        con = sqlite3.connect(os.path.join(self.ag, 'conversation_summaries.db'))
+        con.execute('CREATE TABLE conversation_summaries (conversation_id TEXT, title TEXT, last_modified_time TEXT)')
+        con.executemany('INSERT INTO conversation_summaries VALUES (?,?,?)',
+                        [('conv-0001', 'Counted', iso(0)), ('conv-0002', 'No transcript', iso(1)),
+                         ('conv-0003', 'Too old', iso(20))])
+        con.commit()
+        con.close()
+        self.ag_file('conv-0001', [{'step_index': 1, 'type': 'PLANNER_RESPONSE', 'created_at': iso(0),
+                                    'model': 'gemini-4-neon-high', 'input_tokens': 1_000_000, 'cache_read_tokens': 0,
+                                    'output_tokens': 0}])
+        self.scan()
+        r = self.report('7d')
+        self.assertEqual(r['not_counted'], [{'source': 'antigravity', 'label': 'Antigravity', 'reason': 'no_usage',
+                                             'count': 1, 'tokens': 0}])
+        self.assertEqual(r['totals']['cost'], 2.0)
+        self.assertEqual(self.report('30d')['not_counted'][0]['count'], 2)
+
+
 class Background(Base):
     def test_ensure_scan_runs_once_and_marks_the_first_pass(self):
         self.claude_file('s1', [assistant('msg_1', input_tokens=100)])
