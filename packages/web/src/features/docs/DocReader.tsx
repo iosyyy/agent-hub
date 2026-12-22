@@ -22,7 +22,7 @@ type Props = {
   /** The doc as the tree has it: shown at once while the detail loads. */
   fromTree: DocItem | undefined;
   types: DocTypeInfo[] | undefined;
-  /** The space name, for a doc in Unsorted. */
+  /** The space name, for a doc with no requirement. */
   spaceName: string;
   onSelect: (id: string) => void;
   onOpenIssue: (id: string) => void;
@@ -39,12 +39,9 @@ const HOW: Record<string, string> = {
   get author() {
     return t('by author conversation');
   },
-  get cwd() {
-    return t('by directory');
-  },
 };
 
-/** The requirement picker behind Link to a requirement…: requirements, Move to Unsorted, Back to automatic (only after a manual move). */
+/** The requirement picker behind Link to a requirement…: requirements, No requirement, Back to automatic (only after a manual move). */
 export function linkChoices(
   board: Board | undefined,
   doc: Pick<DocItem, 'project_id' | 'requirement'>,
@@ -60,7 +57,7 @@ export function linkChoices(
   const other = [
     {
       value: 'inbox',
-      label: t('Move to Unsorted'),
+      label: t('No requirement'),
       sub: !doc.project_id ? t('current') : undefined,
     },
   ];
@@ -164,7 +161,7 @@ export function DocPane({
             v === 'auto'
               ? t('Grouping set to auto')
               : v === 'inbox'
-                ? t('Moved to Unsorted')
+                ? t('Requirement removed')
                 : t('Linked to "{target}"', { target }),
           then: () => {
             void qc.invalidateQueries({ queryKey: ['docs'] });
@@ -258,18 +255,28 @@ export function DocPane({
             ]
               .filter(Boolean)
               .join(' · ')}
-            {t(' · requirement ')}
             {proj ? (
-              <a
-                href={`/project?id=${encodeURIComponent(proj.id)}`}
-                title={doc.requirement?.evidence || HOW[doc.requirement?.how ?? ''] || undefined}
-              >
-                {projectName(proj)}
-              </a>
+              <>
+                {t(' · requirement ')}
+                <a
+                  href={`/project?id=${encodeURIComponent(proj.id)}`}
+                  title={doc.requirement?.evidence || HOW[doc.requirement?.how ?? ''] || undefined}
+                >
+                  {projectName(proj)}
+                </a>
+              </>
             ) : (
-              <span title={spaceName ? t('Unsorted in {spaceName}', { spaceName }) : undefined}>
-                {t('Unsorted')}
-              </span>
+              <>
+                {' · '}
+                <span
+                  title={
+                    doc.requirement?.evidence ||
+                    (spaceName ? t('Listed under {spaceName}', { spaceName }) : undefined)
+                  }
+                >
+                  {t('No requirement')}
+                </span>
+              </>
             )}
             {doc.ref_count
               ? t(' · used by {ref_count} tasks', { ref_count: doc.ref_count })

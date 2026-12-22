@@ -1,7 +1,7 @@
 // Designs R3 (New task: title and description as the body, one chip per field, ⌘↵ dispatches) and R4 (the task
 // panel: one status row, Latest progress, a compact details grid, More, the panel's own tabs with Conversation
 // first), plus the settings page's section list. Both skins; 1440 and 390; no console errors; no overflow at 390.
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from './fixtures';
 
 const SKINS = ['board-v2', 'material3'] as const;
 type Skin = (typeof SKINS)[number];

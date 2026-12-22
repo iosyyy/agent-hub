@@ -305,6 +305,25 @@ def _short(s, n=40):
     return out + '…'
 
 
+# Event texts are stored as written. A finished turn used to be recorded as "Finished · <title>" (in the language of
+# the moment); those rows are shown with today's wording, so the timeline does not mix the two.
+TURN_DONE_OLD = ('Finished · ', ZHM.TURN_DONE_OLD)
+
+
+def turn_wording(events):
+    """The events with every turn_done row (a conversation ended a turn; store.shown_kind) worded as a finished turn
+    (new list; rows already worded so are kept). A hub run that finished (run_done) keeps its own wording."""
+    head = tr('Turn finished · {title}', title='')
+    out = []
+    for e in events:
+        if e.get('kind') == 'turn_done':
+            old = next((p for p in TURN_DONE_OLD if (e.get('text') or '').startswith(p)), None)
+            if old:
+                e = dict(e, text=head + e['text'][len(old):])
+        out.append(e)
+    return out
+
+
 def diff_events(store, prev, cur, recs_by_key, issue_of, now):
     """Snapshot diff -> events (kinds: needs_attention, run_failed, run_done, ci_red, pr_ready, major). Only for
     workspaces seen before, so a fresh database does not replay history."""
@@ -319,7 +338,9 @@ def diff_events(store, prev, cur, recs_by_key, issue_of, now):
         if snap['state'] == 'waiting' and old.get('state') != 'waiting':
             n += bool(store.add_event('needs_attention', ref, tr('Needs you · {title}', title=title), dedupe=f'na|{k}|{snap["last_at"]}', ts=now))
         if old.get('state') == 'running' and snap['state'] in ('idle', 'done'):
-            n += bool(store.add_event('run_done', ref, tr('Finished · {title}', title=title), dedupe=f'done|{k}|{snap["last_at"]}', ts=now))
+            # a conversation ended a turn; that is not the task being done (the card stays where it is), so it is
+            # worded as a turn, not as "Finished"
+            n += bool(store.add_event('run_done', ref, tr('Turn finished · {title}', title=title), dedupe=f'done|{k}|{snap["last_at"]}', ts=now))
         for d, key in snap['progress_last'].items():
             if key and key != (old.get('progress_last') or {}).get(d) and snap['progress_status'].get(d) == 'FAIL':
                 n += bool(store.add_event('run_failed', ref, tr('Failed · {title}', title=title), dedupe=f'fail|{key}', ts=now))
@@ -550,8 +571,9 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
           'column': i['column'], 'last_at': i['last_at']} for i in issues if i['id'] in g['issues']],
         [{'id': ws[k]['id'], 'issue_id': issue_of.get(k), 'source': by_key[k].source, 'native_id': by_key[k].native_id,
           'snapshot': cur[k]} for k in by_key], now=now)
-    events = [e for e in store.events(50) if e['kind'] in ('needs_attention', 'run_failed', 'run_done', 'turn_done',
-                                                            'ci_red', 'pr_ready', 'major', 'ai_filed')]
+    events = turn_wording([e for e in store.events(50) if e['kind'] in ('needs_attention', 'run_failed', 'run_done',
+                                                                         'turn_done', 'ci_red', 'pr_ready', 'major',
+                                                                         'ai_filed')])
 
     activity, events_24h = store.activity_24h(now)
 

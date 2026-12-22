@@ -1,17 +1,12 @@
-import { expect, type Page, test } from '@playwright/test';
-
-import { EN_PORT } from '../playwright.config';
+import { expect, type Page, test } from './fixtures';
 
 // A card that changes column by itself (the next poll moves it) animates there (FLIP, class flip-move while it
-// runs); a card the user moves does not. Runs on the English mock (EN_PORT) so its new cards do not shift the
-// shared board of the other specs.
+// runs); a card the user moves does not.
 const W = { 'X-Agent-Hub': '1' };
-test.use({ baseURL: `http://127.0.0.1:${EN_PORT}` });
-test.describe.configure({ mode: 'serial' });
 
 async function newIssue(page: Page, title: string) {
   const r = await page.request.post('/api/v2/issues', {
-    headers: { ...W, Origin: `http://127.0.0.1:${EN_PORT}` },
+    headers: W,
     data: { title, then: 'todo', repo: 'agent-hub' },
   });
   expect(r.ok()).toBeTruthy();
@@ -45,7 +40,7 @@ for (const skin of ['material3', 'board-v2'] as const) {
 
     // moved elsewhere: shows up in In progress on the next poll, animated
     const r = await page.request.post('/api/v2/_mock/move', {
-      headers: { ...W, Origin: `http://127.0.0.1:${EN_PORT}` },
+      headers: W,
       data: { id: theirs, column: 'running' },
     });
     expect(r.ok()).toBe(true);

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 // Switching pages swaps only the main area. A marker on window
 // survives an in-app navigation and is lost on a reload; the sidebar stays the same DOM node throughout.

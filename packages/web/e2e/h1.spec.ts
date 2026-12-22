@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 
 // Design H1 (docs/design-h1.md, artboard design/hierarchy-h1.dc.html): the requirement page (themes tree, crumb with
 // the requirement ID, child tasks by category, details), category icons on the board in both skins, the task panel's

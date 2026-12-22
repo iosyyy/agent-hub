@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 
 // The live chat (task page Conversation tab): assistant markdown renders as elements, images (a pasted one and a tool's
 // image result) are thumbnails that open in a lightbox, the chat goes full screen and back, and a "↓ Latest" button

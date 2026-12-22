@@ -674,30 +674,30 @@ export function claimText(c: Claim, now: number): string {
   return [who, what, tail].filter(Boolean).join(' · ');
 }
 
-/** The agent's own progress on a task (its newest claim with one): "60" percent or "3/5" steps. */
+/** The agent's own progress on a task (its newest claim with one): "60" percent or "3/5" steps.
+ *  `wrapping`: the agent reports everything done (100%) while the task is still In progress. A full bar there reads
+ *  as finished, so the views say "Wrapping up" next to it (`title` says so too). */
 export function agentProgress(
-  i: Pick<Issue, 'claims'>,
-): { pct: number; label: string; title: string } | null {
+  i: Pick<Issue, 'claims'> & Partial<Pick<Issue, 'column'>>,
+): { pct: number; label: string; title: string; wrapping: boolean } | null {
   const c = [...(i.claims ?? [])]
     .sort((a, z) => (z.updated_at ?? 0) - (a.updated_at ?? 0))
     .find((x) => x.progress);
   const v = c?.progress;
   if (!v) return null;
   const m = /^(\d+)\/(\d+)$/.exec(v);
-  if (m) {
-    const pct = Math.round((Number(m[1]) / Number(m[2])) * 100);
-    return {
-      pct,
-      label: `${m[1]}/${m[2]}`,
-      title: t('Step {v0} of {v1} ({pct}%)', {
-        v0: m[1],
-        v1: m[2],
-        pct,
-      }),
-    };
-  }
-  const pct = Math.max(0, Math.min(100, Number(v)));
-  return Number.isFinite(pct)
-    ? { pct, label: `${pct}%`, title: t('Progress {pct}%', { pct }) }
-    : null;
+  const pct = m
+    ? Math.round((Number(m[1]) / Number(m[2])) * 100)
+    : Math.max(0, Math.min(100, Number(v)));
+  if (!Number.isFinite(pct)) return null;
+  const wrapping = pct >= 100 && i.column === 'running';
+  const title = m
+    ? t('Step {v0} of {v1} ({pct}%)', { v0: m[1]!, v1: m[2]!, pct })
+    : t('Progress {pct}%', { pct });
+  return {
+    pct,
+    label: m ? `${m[1]}/${m[2]}` : `${pct}%`,
+    title: wrapping ? `${title} · ${t('Wrapping up')}` : title,
+    wrapping,
+  };
 }

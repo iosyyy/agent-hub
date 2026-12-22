@@ -711,7 +711,7 @@ export type DocAuthor = {
 };
 
 export type DocRequirement = {
-  how: "manual" | "ticket" | "author" | "cwd" | null;
+  how: "manual" | "ticket" | "author" | null;
   evidence: string;
 };
 

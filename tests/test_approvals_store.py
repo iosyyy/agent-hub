@@ -148,7 +148,18 @@ class ReviewFixes(unittest.TestCase):
         self.st.close()
         self.tmp.cleanup()
 
+    def _approve_in_thread(self, rqid, dispatch, results):
+        st = Store(self.path)               # each request thread has its own connection
+        try:
+            A.approve_request(st, CFG, rqid, dispatch)
+            results.append('ok')
+        except Conflict as e:
+            results.append(str(e))
+        finally:
+            st.close()
+
     def test_two_concurrent_approves_start_one_run(self):
+        """Two approves let loose at the same moment: whatever the interleaving, one run starts."""
         import threading
         rq = A.request_run(self.st, CFG, self.iid, 'opus', 2)
         calls, results = [], []
@@ -159,27 +170,83 @@ class ReviewFixes(unittest.TestCase):
                 time.sleep(0.3)
                 return {'id': 'r_one', 'state': 'queued'}
         d = Slow()
-
-        def go():
-            st = Store(self.path)               # each request thread has its own connection
-            try:
-                A.approve_request(st, CFG, rq['id'], d)
-                results.append('ok')
-            except Conflict as e:
-                results.append(str(e))
-            finally:
-                st.close()
-        ts = [threading.Thread(target=go) for _ in range(2)]
+        ts = [threading.Thread(target=self._approve_in_thread, args=(rq['id'], d, results)) for _ in range(2)]
         for t in ts:
             t.start()
         for t in ts:
             t.join()
         self.assertEqual(len(calls), 1)
-        # Only one run starts; the loser sees either "in progress" or "already handled", depending on
-        # whether it arrived while the winner was still starting the run or after it had finished.
         self.assertEqual(results.count('ok'), 1)
+        # The loser is refused either way; which sentence it gets depends only on when it arrived: while the
+        # winner was still starting the run ("being handled") or after it had finished ("already handled").
+        # The two tests below pin each case.
         loser = next(r for r in results if r != 'ok')
         self.assertIn(loser, ('This dispatch request is already being handled', 'This dispatch request was already handled'))
+        self.assertEqual(A.get_request(self.st, rq['id'])['state'], 'approved')
+
+    def test_approve_while_another_is_starting_the_run(self):
+        """The second approve arrives while the first is inside dispatch.start: refused as "being handled", and the
+        request is still the first one's to finish."""
+        import threading
+        rq = A.request_run(self.st, CFG, self.iid, 'opus', 2)
+        inside, release = threading.Event(), threading.Event()
+        calls, results = [], []
+
+        class Gated(FakeDispatch):
+            def start(self, *a, **kw):
+                calls.append(a)
+                inside.set()
+                release.wait(30)
+                return {'id': 'r_one', 'state': 'queued'}
+        d = Gated()
+        winner = threading.Thread(target=self._approve_in_thread, args=(rq['id'], d, results))
+        winner.start()
+        try:
+            self.assertTrue(inside.wait(30))
+            self.assertEqual(A.get_request(self.st, rq['id'])['state'], 'approving')
+            with self.assertRaises(Conflict) as cm:
+                A.approve_request(self.st, CFG, rq['id'], d)
+            self.assertEqual(str(cm.exception), 'This dispatch request is already being handled')
+            with self.assertRaises(Conflict) as cm:
+                A.reject_request(self.st, rq['id'])           # it cannot be rejected from under the approve either
+            self.assertEqual(str(cm.exception), 'This dispatch request is already being handled')
+        finally:
+            release.set()
+            winner.join()
+        self.assertEqual((len(calls), results), (1, ['ok']))
+        got = A.get_request(self.st, rq['id'])
+        self.assertEqual((got['state'], got['run_id']), ('approved', 'r_one'))
+
+    def test_approve_after_another_finished(self):
+        rq = A.request_run(self.st, CFG, self.iid, 'opus', 2)
+        d = FakeDispatch()
+        A.approve_request(self.st, CFG, rq['id'], d)
+        with self.assertRaises(Conflict) as cm:
+            A.approve_request(self.st, CFG, rq['id'], d)
+        self.assertEqual(str(cm.exception), 'This dispatch request was already handled')
+        self.assertEqual(len(d.calls), 1)
+
+    def test_claim_is_one_conditional_update(self):
+        """Both callers read the row as pending (the narrowest race): the claim itself lets only one through."""
+        rq = A.request_run(self.st, CFG, self.iid, 'opus', 2)
+        real = A._need_pending
+        d = FakeDispatch()
+        other = Store(self.path)
+
+        def stale_read(st, rqid):
+            row = real(st, rqid)                  # this caller saw "pending" ...
+            A._need_pending = real
+            A.approve_request(other, CFG, rqid, d)                    # ... and another approve got in before its UPDATE
+            return row
+        A._need_pending = stale_read
+        try:
+            with self.assertRaises(Conflict) as cm:
+                A.approve_request(self.st, CFG, rq['id'], d)
+        finally:
+            A._need_pending = real
+            other.close()
+        self.assertEqual(str(cm.exception), 'This dispatch request is already being handled')
+        self.assertEqual(len(d.calls), 1)
         self.assertEqual(A.get_request(self.st, rq['id'])['state'], 'approved')
 
     def test_failed_start_goes_back_to_pending(self):

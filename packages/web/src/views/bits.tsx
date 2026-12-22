@@ -236,6 +236,7 @@ export function CtxRing({ c }: { c: ContextUse | null | undefined }) {
       className="cring"
       title={t('Context used {v0} / {v1}', { v0: kfmt(c.used), v1: kfmt(c.window) })}
     >
+      <span className="metain">
       <svg width="14" height="14" viewBox="0 0 36 36" aria-hidden="true">
         <circle cx="18" cy="18" r="15" fill="none" stroke="var(--line2)" strokeWidth="5" />
         <circle
@@ -250,6 +251,7 @@ export function CtxRing({ c }: { c: ContextUse | null | undefined }) {
         />
       </svg>
       {p}%
+      </span>
     </span>
   );
 }

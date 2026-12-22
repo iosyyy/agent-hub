@@ -63,12 +63,12 @@ export function typeStyle(
     : { label: label || type || t('Docs'), bg: '#2e2f32', fg: '#cecfd2' };
 }
 
-/** Docs shown per tree group before "Show N more"; each click shows up to MORE more (SHOP has ~500 in Unsorted). */
+/** Docs shown per tree group before "Show N more"; each click shows up to MORE more (SHOP has ~500 with no requirement). */
 export const GROUP_PAGE = 30;
 export const GROUP_MORE = 100;
 
 export type TreeGroup = {
-  /** Fold / "show more" key: `p:<project id>` for a requirement, `u:<space>` for a space's Unsorted. */
+  /** Fold / "show more" key: `p:<project id>` for a requirement, `u:<space>` for a space's docs with no requirement. */
   key: string;
   project_id: string | null;
   title: string;
@@ -102,7 +102,7 @@ function matches(d: DocItem, q: string): boolean {
 
 /**
  * The tree in D1's order: per space (the server's `spaces` order), its requirements (server order), then the space's
- * Unsorted group last. `filter` keeps docs whose title, path, type or author contain every word; empty groups and spaces
+ * "No requirement" group last (docs nothing ties to a requirement: listed where they live). `filter` keeps docs whose title, path, type or author contain every word; empty groups and spaces
  * are dropped while filtering.
  */
 export function buildTree(tree: DocsTree | undefined, filter = ''): TreeSpace[] {
@@ -118,7 +118,7 @@ export function buildTree(tree: DocsTree | undefined, filter = ''): TreeSpace[] 
         .map((g) => ({
           key: groupKey(g),
           project_id: g.project_id,
-          title: g.project_id ? reqName(g) : t('Unsorted'),
+          title: g.project_id ? reqName(g) : t('No requirement'),
           color: g.project_id ? g.color || UNSORTED_COLOR : UNSORTED_COLOR,
           docs: g.docs.filter((d) => matches(d, q)),
         }))

@@ -55,14 +55,14 @@ describe('Docs · Page tree', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('groups by space and requirement, Unsorted last, caps a large group with Show N more', async () => {
+  it('groups by space and requirement, No requirement last, caps a large group with Show N more', async () => {
     stubApi({ 'GET /api/v2/docs': T });
     view();
     const shop = await screen.findByRole('region', { name: 'Shop' });
     const heads = within(shop)
       .getAllByRole('button', { expanded: true })
       .map((b) => b.textContent);
-    expect(heads).toEqual(['▾ACME-1949 V3 release', '▾Unsorted']);
+    expect(heads).toEqual(['▾ACME-1949 V3 release', '▾No requirement']);
     expect(within(shop).getAllByRole('link')).toHaveLength(2 + 30);
     fireEvent.click(within(shop).getByRole('button', { name: 'Show 15 more' }));
     expect(within(shop).getAllByRole('link')).toHaveLength(2 + 45);
@@ -213,6 +213,27 @@ describe('Docs · Reader', () => {
     view();
     expect(await screen.findByText('Doc not found')).toBeInTheDocument();
   });
+
+  it.each(['board-v2', 'material3'] as const)(
+    'a doc nothing ties to a requirement says "No requirement", listed under its project (%s)',
+    async (skin) => {
+      go('?doc=f_hub_spec');
+      stubApi({ 'GET /api/v2/docs': T, 'GET /api/v2/docs/f_hub_spec': detail(byId('f_hub_spec')) });
+      view(skin);
+      const reader = await screen.findByRole('article', { name: 'Docs space D1' });
+      const byline = reader.querySelector('.dby')!;
+      expect(byline).toHaveTextContent('· No requirement');
+      expect(byline).not.toHaveTextContent('requirement No requirement');
+      expect(within(reader).getByText('No requirement')).toHaveAttribute('title', 'Listed under Agent Hub');
+      expect(screen.getByText('Docs / Agent Hub / Specs')).toBeInTheDocument();
+      // the picker's way out of a requirement carries the same name
+      fireEvent.click(await screen.findByRole('button', { name: 'Link to a requirement…' }));
+      const others = pick.mock.calls.at(-1)![0].groups[1].items;
+      expect(others.map((x: { label: string; sub?: string }) => [x.label, x.sub])).toEqual([
+        ['No requirement', 'current'],
+      ]);
+    },
+  );
 
   it('Link to a requirement… opens the requirement picker and posts the choice', async () => {
     const api = stubApi({

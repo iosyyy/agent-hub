@@ -676,7 +676,7 @@ class DocAuthor(TypedDict):
 
 
 class DocRequirement(TypedDict):
-    how: Literal["manual", "ticket", "author", "cwd"] | None
+    how: Literal["manual", "ticket", "author"] | None
     evidence: str
 
 

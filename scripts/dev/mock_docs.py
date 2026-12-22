@@ -71,9 +71,9 @@ def seed():
     d.append(_doc(2, 'f_codex_b', 'Codex review · board direction B', 'codex_review', R + '2026-12-20-codex-board-b.md',
                   '2026-12-20', CODEX, 'p_agent-hub', how='author'))
     d.append(_doc(3, 'f_design_m3', 'Agent Hub design · Material 3 skin', 'design', H + 'design/board-m3.dc.html',
-                  '2026-12-19', OPUS, 'p_agent-hub', fmt='html', how='cwd'))
+                  '2026-12-19', OPUS, 'p_agent-hub', fmt='html', how='author'))
     d.append(_doc(4, 'f_api_v2', 'API v2 contract (phase 1)', 'report', H + 'docs/api-v2.md', '2026-12-18', OPUS,
-                  'p_agent-hub', how='cwd'))
+                  'p_agent-hub', how='author'))
     d.append(_doc(5, 'f_prd_landing', 'Landing, Navigation and Catalog PRD', 'prd',
                   P + 'landing-catalog-prd.md', '2026-12-09', YOU, 'p_ACME-1949'))
     d.append(_doc(6, 'f_prd_assistant', 'Checkout Assistant PRD', 'prd', P + 'assistant-prd.md', '2026-12-09', YOU,
@@ -162,7 +162,7 @@ class DocsMock:
         for pid, sp in keys:
             docs = sorted(groups[(pid, sp)], key=lambda d: -d['date'])
             p = self.mock.project(pid) or {}
-            out.append({'project_id': pid, 'key': p.get('key') or '', 'title': p.get('title') or 'Unsorted',
+            out.append({'project_id': pid, 'key': p.get('key') or '', 'title': p.get('title') or 'No requirement',
                         'color': p.get('color') or '', 'count': len(docs), 'docs': docs,
                         'space': sp if pid is None else PROJECT_SPACE.get(pid, 'MISC')})
         cnt = {}

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 
 // The task's full page (design/issue-page.html): opened from the side panel's Open in a new page, the draft's parts with the
 // panel's fields, Back to the board panel with browser Back / Forward both ways, and the Conversation tab following the

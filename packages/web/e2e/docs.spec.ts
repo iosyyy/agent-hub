@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 
 // Docs space, design D1 (docs/design-d1.md), against the mock's docs fixtures (scripts/dev/mock_docs.py).
 const SKINS = ['board-v2', 'material3'] as const;
@@ -22,11 +22,11 @@ for (const skin of SKINS) {
     const nav = page.locator('.side .nav', { hasText: 'Docs' });
     await expect(nav).toHaveClass(/on/);
     await expect(nav.locator('.c')).toHaveText('65');
-    // tree: spaces, requirements, Unsorted last, the selected row
+    // tree: spaces, requirements, No requirement last, the selected row
     await expect(page.locator('.dsh .sn')).toHaveText(['Shop', 'Agent Hub', 'Other']);
     await expect(page.locator('.drow.on')).toHaveText(/Meeting notes · Agent Hub/);
     const shop = page.locator('.dspace', { has: page.locator('.dsh', { hasText: 'Shop' }) });
-    await expect(shop.locator('.dgh .gn')).toHaveText(['ACME-1949 V3 release', 'SHOP-033 EUR prices turn into USD', 'Unsorted']);
+    await expect(shop.locator('.dgh .gn')).toHaveText(['ACME-1949 V3 release', 'SHOP-033 EUR prices turn into USD', 'No requirement']);
     await expect(shop.locator('.dmore')).toHaveText('Show 15 more');
     // reader + rail
     const reader = page.locator('.dreader');
@@ -101,7 +101,7 @@ test('docs · Link to a requirement… moves a doc and Back to automatic brings 
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors = await open(page, 'board-v2', 'doc=f_hub_spec');
   const hub = page.locator('.dspace', { has: page.locator('.dsh', { hasText: 'Agent Hub' }) });
-  await expect(hub.locator('.dgroup', { hasText: 'Unsorted' }).locator('.drow', { hasText: 'Docs space, design D1' })).toBeVisible();
+  await expect(hub.locator('.dgroup', { hasText: 'No requirement' }).locator('.drow', { hasText: 'Docs space, design D1' })).toBeVisible();
   await page.getByRole('button', { name: 'Link to a requirement…' }).click();
   await page.locator('.pal.pop .it', { hasText: 'Agent Hub local workspace' }).click();
   await expect(page.locator('.toast')).toHaveText('Linked to "Agent Hub local workspace"');
@@ -109,7 +109,7 @@ test('docs · Link to a requirement… moves a doc and Back to automatic brings 
   await expect(page.locator('.dby')).toContainText('requirement Agent Hub local workspace');
   await page.getByRole('button', { name: 'Link to a requirement…' }).click();
   await page.locator('.pal.pop .it', { hasText: 'Set to auto' }).click();
-  await expect(hub.locator('.dgroup', { hasText: 'Unsorted' }).locator('.drow', { hasText: 'Docs space, design D1' })).toBeVisible();
+  await expect(hub.locator('.dgroup', { hasText: 'No requirement' }).locator('.drow', { hasText: 'Docs space, design D1' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

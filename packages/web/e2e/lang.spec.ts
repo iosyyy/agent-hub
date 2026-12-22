@@ -1,27 +1,22 @@
-import { expect, test } from '@playwright/test';
-
-import { EN_PORT } from '../playwright.config';
 import { zh } from '../src/i18n/zh';
 import { ZH_NATIVE_NAME } from '../src/i18n/zh-data';
+import { expect, test } from './fixtures';
 
 // English is the default; the settings page switches the language at once (no reload) and the choice is saved in the
-// config (ui.lang), so a reload keeps it. A second mock (--lang en) so the mock the other specs share is never
-// switched. The Chinese text comes from the dictionary.
-const EN = `http://127.0.0.1:${EN_PORT}`;
-test.describe.configure({ mode: 'serial' }); // both skins switch the same mock
+// config (ui.lang), so a reload keeps it. The Chinese text comes from the dictionary.
 
 for (const skin of ['material3', 'board-v2'] as const) {
   test(`English by default; settings switches to Chinese and back · ${skin}`, async ({ page }) => {
     const errors: string[] = [];
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${EN}/?skin=${skin}`);
+    await page.goto(`/?skin=${skin}`);
     const nav = page.locator('#side .s3-nav');
     await expect(nav.getByText('Board', { exact: true })).toBeVisible();
     await expect(nav.getByText('Unsorted', { exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
-    await page.goto(`${EN}/settings?skin=${skin}`);
+    await page.goto(`/settings?skin=${skin}`);
     const lang = page.getByRole('group', { name: 'Language' });
     await expect(lang.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
     await page.evaluate(() => ((window as unknown as { __stay: number }).__stay = 1));
@@ -49,7 +44,7 @@ for (const skin of ['material3', 'board-v2'] as const) {
 for (const skin of ['material3', 'board-v2'] as const) {
   test(`top bar: the menu's language row switches at once, and ≡ folds the nav · ${skin}`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${EN}/?skin=${skin}`);
+    await page.goto(`/?skin=${skin}`);
     const nav = page.locator('#side .s3-nav');
     await expect(nav.getByText('Board', { exact: true })).toBeVisible();
 

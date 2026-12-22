@@ -836,6 +836,41 @@ def _stderr_tail(run, n=5):
 
 _lock = threading.RLock()
 _procs = {}            # run id -> Popen (runs this process started)
+
+# A run's state says "ended" a moment before its cleanup script is started (the state is the claim that stops two
+# threads closing the same run, so it has to come first). Whoever removes the worktree must not act in that moment:
+# it would find no cleanup process to wait for, and the script would then be skipped or run in a half-removed tree.
+_closing = collections.Counter()      # run id -> threads between "state written" and "cleanup started"
+_closing_cv = threading.Condition()
+
+
+class _Closing:
+    def __init__(self, run_id):
+        self.run_id = run_id
+
+    def __enter__(self):
+        with _closing_cv:
+            _closing[self.run_id] += 1
+
+    def __exit__(self, *exc):
+        with _closing_cv:
+            _closing[self.run_id] -= 1
+            if _closing[self.run_id] <= 0:
+                del _closing[self.run_id]
+            _closing_cv.notify_all()
+
+
+def wait_closed(run_id, timeout=60):
+    """Returns once no thread is in the middle of closing this run (ended state written, cleanup script not yet
+    started). True when it is settled, False when the wait ran out."""
+    end = time.time() + timeout
+    with _closing_cv:
+        while _closing.get(run_id):
+            left = end - time.time()
+            if left <= 0:
+                return False
+            _closing_cv.wait(left)
+    return True
 _recovered = set()     # db paths whose running runs were re-checked in this process
 
 
@@ -1168,16 +1203,17 @@ def _finish(store, cfg, run, rc, lost=None):
     else:
         state, err = 'done', None
     fields.update(state=state, error=err)
-    if not R.update(store, run['id'], only_state='running', **fields):
-        return
-    ex = E.RUNNER_EXECUTOR.get(run.get('runner') or '')
-    if state == 'done':
-        H.note_ok(store, ex)
-    elif err:
-        H.note_failure(store, ex, err)
-    _close_agent_proc(store, run, rc, 'exited' if rc is not None else 'lost')
-    run = dict(run, **fields)
-    _after_agent(store, cfg, run)
+    with _Closing(run['id']):
+        if not R.update(store, run['id'], only_state='running', **fields):
+            return
+        ex = E.RUNNER_EXECUTOR.get(run.get('runner') or '')
+        if state == 'done':
+            H.note_ok(store, ex)
+        elif err:
+            H.note_failure(store, ex, err)
+        _close_agent_proc(store, run, rc, 'exited' if rc is not None else 'lost')
+        run = dict(run, **fields)
+        _after_agent(store, cfg, run)
     if state == 'failed':
         _event(store, 'run_failed', run, (tr('Budget used up · {v0}', v0=_title(run)) if budget_hit else tr('Failed · {v0}: {err}', v0=_title(run), err=err))[:200])
     elif needs:
@@ -1488,21 +1524,22 @@ def stop(run_id, cfg=None):
         raise DispatchError(tr('Run not found'), 404)
     if run['state'] in R.ACTIVE:
         was = run['state']
-        if R.update(store, run_id, only_state=R.ACTIVE, state='stopped', error=tr('stopped by hand'), ended_at=time.time(),
-                    pending=None):
-            for p in R.processes(store, run_id=run_id, kind='setup', states=('running',)):
-                W.stop_process(store, p)
-            if was == 'running':
-                _kill_group(run)
-                with _lock:
-                    p = _procs.pop(run_id, None)
-                    if p is not None:
-                        p.poll()
-                _close_agent_proc(store, run, p.returncode if p is not None else None, 'stopped')
-                sc = scan_run(run)
-                if isinstance(sc.result, dict) and sc.result.get('total_cost_usd'):
-                    R.update(store, run_id, cost_usd=float(run.get('cost_usd') or 0) + float(sc.result['total_cost_usd']))
-                _after_agent(store, cfg, run)
+        with _Closing(run_id):
+            if R.update(store, run_id, only_state=R.ACTIVE, state='stopped', error=tr('stopped by hand'),
+                        ended_at=time.time(), pending=None):
+                for p in R.processes(store, run_id=run_id, kind='setup', states=('running',)):
+                    W.stop_process(store, p)
+                if was == 'running':
+                    _kill_group(run)
+                    with _lock:
+                        p = _procs.pop(run_id, None)
+                        if p is not None:
+                            p.poll()
+                    _close_agent_proc(store, run, p.returncode if p is not None else None, 'stopped')
+                    sc = scan_run(run)
+                    if isinstance(sc.result, dict) and sc.result.get('total_cost_usd'):
+                        R.update(store, run_id, cost_usd=float(run.get('cost_usd') or 0) + float(sc.result['total_cost_usd']))
+                    _after_agent(store, cfg, run)
     return R.to_json(R.get(store, run_id), store)
 
 

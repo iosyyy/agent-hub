@@ -114,6 +114,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Timeline: a conversation ending a turn reads "Turn finished" (it was "Finished", although the board no longer
+  treats a turn end as the task being done). A task's back-to-back repeats are one row with "× N" at the latest
+  time, across other tasks' events; turn rows are quieter (small grey dot, muted text) than Needs you, CI failed,
+  Ready to merge and Breakthrough. The task Activity list folds and mutes the same way.
+- Progress: a task that reports 100% while it is still In progress says "Wrapping up" (on the card instead of the
+  number, on the task page beside the bar), so a full bar does not read as finished.
+- Docs: a doc is attached to a requirement only by a link made by hand or by `add_doc`, a ticket key in its path or
+  title, or when a conversation of the requirement wrote it and it lives in a repo of the requirement's project or
+  outside every repo.
+  Everything else is listed under the project it lives in as "No requirement" (it was "Unsorted"); a file outside
+  every repo follows the task whose conversation wrote it. `requirement.how` no longer has `cwd`.
 - PRs & CI page: three sections instead of one flat list — Needs you (failed CI, waiting for your review), Still open,
   and Merged in the last 7 days (two rows, then "N more"). A row is the PR's state in one word, "repo #n · title", the
   task ID (a link to the task) with the checks in words ("lint 1 failed · 8 passed", "7/9 passed, 2 running") and the
@@ -168,6 +179,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- One requirement showed hundreds of unrelated docs: every file under a folder its conversation had run in was
+  attached to it. A requirement whose tasks changed files in one project and merely ran a helper in another was
+  listed under the other project (a 1 : 1 tie went to the first configured project); changed files now outweigh a
+  working folder.
+- A workspace deleted in the instant its run ended skipped the repo's cleanup script; two reaps at once recorded a
+  setup / cleanup script that had exited 0 as "lost" (failing the run). A second Approve arriving while the first is
+  still starting the run is refused as "already being handled", as documented.
+- Tests that failed now and then: the chat SSE test read one stream in two passes; test processes shared one range
+  of live ports; the CLI parity test built its second world before the first one's live proxy had released its
+  ports; the e2e specs shared one mock server (each worker now starts its own on free ports and resets it before
+  every test; specs import `test` from `e2e/fixtures.ts`).
 - Settings › Executors › Try it: escape codes are removed from a CLI's output, Gemini CLI's "not running in a
   trusted directory" becomes one line naming the folder to trust (the check never bypasses it), the raw output sits
   behind Details, and the check runs in one fixed folder (`<data>/executor-check`) so trusting it once is enough.
