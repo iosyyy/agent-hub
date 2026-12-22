@@ -389,7 +389,9 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
         open_prs = [p for w in wss for p in w['prs'] if p['state'] == 'OPEN']
         steps = sorted([(p.get('recent') or [{}])[0] for w in wss for p in w['pages'] if p.get('recent')],
                        key=lambda s: s.get('ts') or '', reverse=True)
-        ctx = next((w['context'] for w in sorted(wss, key=lambda w: -w['last_at']) if w['context']), None)
+        # the conversation's own context, not a sub-agent's (an Antigravity helper on the same task)
+        ctx = next((w['context'] for w in sorted(wss, key=lambda w: (bool(w.get('agent_name') and w.get('parent_title')),
+                                                                    -w['last_at'])) if w['context']), None)
         overrides = {by_key[k].extra.get('override') for k in members}
         if man.get('archived') is not None:
             archived = bool(man['archived'])

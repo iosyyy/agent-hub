@@ -207,6 +207,7 @@ class AntigravityBoardTest(unittest.TestCase):
         self.assertEqual((hw['agent_name'], hw['title'], hw['parent_title']),
                          ('verifier', 'verifier', 'Tune the shop assistant'))
         self.assertEqual(hw['vendor'], 'gemini')
+        self.assertEqual(i['context']['used'], 700)     # the conversation itself has none: a helper's bar
         self.assertEqual(w['vendor'], 'gemini')
         self.assertNotIn('parent_title', w)
         self.assertEqual(sum(1 for x in self.b['issues'] if any(
