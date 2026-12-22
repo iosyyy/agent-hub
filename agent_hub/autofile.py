@@ -147,7 +147,7 @@ def tick(store, board, cfg=None, binary=None, now=None, start=None):
         label = f"{i['space']}-{i['seq']}" if i.get('space') and i.get('seq') is not None else i['id']
         store.add_event('ai_filed', 'issue:' + i['id'],
                         tr('{lab} filed by AI under "{name}"', lab=label, name=_project_title(store, pid)),
-                        dedupe=f"ai_filed|{i['id']}", ts=now)
+                        dedupe=f"ai_filed|{i['id']}", ts=now, data={'detail': _project_title(store, pid)})
         filed.append(i['id'])
     if missing and now - float(s.get('classify_at') or 0) >= CLASSIFY_EVERY_S and binary:
         s['classify_at'] = now

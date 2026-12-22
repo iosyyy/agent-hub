@@ -352,6 +352,50 @@ class BoardEvent(TypedDict):
     seen: bool
 
 
+class TimelinePr(TypedDict):
+    url: str
+    repo: str
+    number: int
+    title: str
+
+
+class TimelineWants(TypedDict):
+    """What an agent waits for: approval = a tool call (`summary` = the command or file), dispatch = a run request
+    (`summary` = the agent profile)."""
+
+    kind: Literal['approval', 'dispatch']
+    tool: str
+    summary: str
+
+
+class TimelineEvent(TypedDict):
+    """kind: merged, ci_red, needs_attention, review (moved to In review), done, turn_done, progress, start, run_done,
+    run_failed, pr_ready, major, ai_filed. `text` is the line as it was stored (the fold compares it)."""
+
+    id: int
+    ts: float
+    kind: str
+    issue_id: str
+    text: str
+    pr: NotRequired[TimelinePr]
+    ci: NotRequired[CiCounts]
+    """ci_red: the checks at the moment they failed (the failed ones by name, at most 5)."""
+    wants: NotRequired[TimelineWants]
+    by: NotRequired[str]
+    """start: the agent (claude, codex, …) that claimed the task, or the profile's label of the hub run."""
+    claimed: NotRequired[bool]
+    progress: NotRequired[str]
+    """The agent's own progress: "72" (percent) or "3/5" (steps)."""
+    detail: NotRequired[str]
+
+
+class TimelinePage(TypedDict):
+    """GET /api/v2/events. `next` goes back in as `before` for the older page; null = nothing older."""
+
+    events: list[TimelineEvent]
+    next: str | None
+
+
 class InboxSuggestion(TypedDict):
     issue_id: str
     project_id: str
@@ -680,6 +724,12 @@ class DocRequirement(TypedDict):
     evidence: str
 
 
+class DocTask(TypedDict):
+    id: str
+    key: str
+    """The task's ID as the cards show it (HUB-12)."""
+
+
 class DocItem(TypedDict):
     id: str
     title: str
@@ -698,6 +748,8 @@ class DocItem(TypedDict):
     ref_count: int
     space: NotRequired[str]
     """Its requirement's space, else the space of the repo it lives in, else MISC."""
+    task: NotRequired[DocTask | None]
+    """The task it was linked to by hand, else the one whose conversation wrote it."""
 
 
 class DocTypeInfo(TypedDict):
@@ -1380,6 +1432,10 @@ EXPORTS = [
     "PrOwner",
     "BoardPr",
     "BoardEvent",
+    "TimelinePr",
+    "TimelineWants",
+    "TimelineEvent",
+    "TimelinePage",
     "InboxSuggestion",
     "InboxAi",
     "ProfileBlocked",
@@ -1417,6 +1473,7 @@ EXPORTS = [
     "DocType",
     "DocAuthor",
     "DocRequirement",
+    "DocTask",
     "DocItem",
     "DocTypeInfo",
     "DocScanState",

@@ -55,7 +55,8 @@ class Ctx:
                 self.projects[pid] = {'id': pid, 'key': pm.get('key') or '',
                                       'title': pm.get('title') or pm.get('auto_title') or pid,
                                       'color': color_for(pid), 'archived': bool(pm.get('archived'))}
-        self.issues = {}
+        from .today import task_key
+        self.issues, self.task_keys = {}, {}
         for r in store.db.execute('SELECT id, title, title_manual, project_id, project_manual, column_derived, '
                                   'column_manual FROM issue'):
             pm = r['project_manual']
@@ -66,6 +67,7 @@ class Ctx:
         for i in board.get('issues') or []:
             self.issues[i['id']] = {'id': i['id'], 'title': i.get('title') or i['id'], 'column': i.get('column') or '',
                                     'project_id': i.get('project_id'), 'space': i.get('space')}
+            self.task_keys[i['id']] = task_key(i)
             for w in i.get('workspaces') or []:
                 self.session_issue[f"{w.get('source')}:{w.get('native_id')}"] = i['id']
         from .spaces import Mapper
@@ -156,6 +158,15 @@ class Ctx:
                 out.setdefault(iid, 'wrote')
         return list(out.items())
 
+    def task(self, doc_id, author=None):
+        """{id, key} of the board's task a doc belongs to: linked by hand (or by its agent), else the task whose
+        conversation wrote it first; None without one."""
+        linked = [t[6:] for t in self.links.get(doc_id, []) if t.startswith('issue:')]
+        for iid in [*linked, self.issue_of_session(author) if author else None]:
+            if iid in self.task_keys:
+                return {'id': iid, 'key': self.task_keys[iid]}
+        return None
+
 
 def _json_list(s):
     try:
@@ -184,6 +195,7 @@ def found_item(row, ctx, cfg):
             'date': row.get('mtime') or 0, 'url': D.doc_url(row['id'], cfg), 'author': _author(row),
             'project_id': pid, 'requirement': {'how': how, 'evidence': ev},
             'space': ctx.space(pid, row.get('repo'), row.get('author_session'), row['path']),
+            'task': ctx.task(row['id'], row.get('author_session')),
             'ref_count': sum(1 for _, h in refs if h != 'wrote')}
 
 
@@ -196,6 +208,7 @@ def copied_item(d, ctx, cfg):
             'date': d.get('created_at') or 0, 'url': D.doc_url(d['id'], cfg),
             'author': {'name': tr('you'), 'model': '', 'session_title': '', 'session_id': '', 'source': '', 'at': None},
             'project_id': pid, 'requirement': {'how': how, 'evidence': ev}, 'space': ctx.space(pid),
+            'task': ctx.task(d['id']),
             'ref_count': sum(1 for _, h in refs if h != 'wrote')}
 
 

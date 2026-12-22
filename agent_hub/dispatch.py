@@ -928,8 +928,8 @@ def _kill_group(run, grace=3.0):
             pass
 
 
-def _event(store, kind, run, text, major=False, tag=''):
-    store.add_event(kind, f"issue:{run['issue_id']}", text, major=major,
+def _event(store, kind, run, text, major=False, tag='', detail=''):
+    store.add_event(kind, f"issue:{run['issue_id']}", text, major=major, data={'detail': detail} if detail else None,
                     dedupe=f"run|{run['id']}|{run.get('turn') or 1}|{tag or kind}")
 
 
@@ -940,7 +940,8 @@ def _title(run, n=40):
 
 def _fail(store, run, error, only_state=('starting', 'running')):
     if R.update(store, run['id'], only_state=only_state, state='failed', error=error, ended_at=time.time()):
-        _event(store, 'run_failed', run, tr('Failed · {v0}: {error}', v0=_title(run), error=error)[:200])
+        _event(store, 'run_failed', run, tr('Failed · {v0}: {error}', v0=_title(run), error=error)[:200],
+               detail=_short(error, 160))
 
 
 def _bin(cfg, run):
@@ -1215,9 +1216,11 @@ def _finish(store, cfg, run, rc, lost=None):
         run = dict(run, **fields)
         _after_agent(store, cfg, run)
     if state == 'failed':
-        _event(store, 'run_failed', run, (tr('Budget used up · {v0}', v0=_title(run)) if budget_hit else tr('Failed · {v0}: {err}', v0=_title(run), err=err))[:200])
+        _event(store, 'run_failed', run, (tr('Budget used up · {v0}', v0=_title(run)) if budget_hit else tr('Failed · {v0}: {err}', v0=_title(run), err=err))[:200],
+               detail=_short(tr('Budget used up') if budget_hit else err, 160))
     elif needs:
-        _event(store, 'needs_attention', run, tr('Needs you · {v0}: {v1}', v0=_title(run), v1=_short(needs, 60)), tag='needs')
+        _event(store, 'needs_attention', run, tr('Needs you · {v0}: {v1}', v0=_title(run), v1=_short(needs, 60)), tag='needs',
+               detail=_short(needs, 160))
     else:
         _event(store, 'run_done', run, tr('Finished · {v0}', v0=_title(run)) + (punct('lparen') + f'${cost:.2f}' + punct('rparen') if cost else ''))
 
@@ -1233,7 +1236,8 @@ def _live_update(store, run):
         if needs != (run.get('needs') or ''):
             fields['needs'] = needs
             if needs:
-                _event(store, 'needs_attention', run, tr('Needs you · {v0}: {v1}', v0=_title(run), v1=_short(needs, 60)), tag='needs')
+                _event(store, 'needs_attention', run, tr('Needs you · {v0}: {v1}', v0=_title(run), v1=_short(needs, 60)), tag='needs',
+                       detail=_short(needs, 160))
     if fields:
         R.update(store, run['id'], only_state='running', **fields)
 
