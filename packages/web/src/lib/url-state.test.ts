@@ -1,5 +1,6 @@
 import {
   carryQuery,
+  hasFilterBar,
   issuePageHref,
   issuePanelHref,
   parseSearch,
@@ -167,5 +168,26 @@ describe('saved board choices', () => {
     expect([fromEmpty.active, fromEmpty.archived, fromEmpty.lanes]).toEqual([true, true, 'none']);
     const named = withPrefs(parseSearch('?active=0&lanes=parent'), '?active=0&lanes=parent', prefs);
     expect([named.active, named.lanes, named.archived]).toEqual([false, 'parent', true]);
+  });
+});
+
+describe('every filter-bar choice is remembered', () => {
+  it('agent, repo, priority and tag come back on a bare URL; clearing one is remembered too', () => {
+    window.history.replaceState(null, '', '/');
+    const st = () => useUrlState.getState();
+    st().syncFromUrl();
+    st().setFilters({ agent: 'gemini', repo: 'web', prio: 'high', tag: 't_1', active: true, mine: true });
+    window.history.replaceState(null, '', '/');
+    st().syncFromUrl();
+    expect([st().agent, st().repo, st().prio, st().tag, st().active]).toEqual(['gemini', 'web', 'high', 't_1', true]);
+    expect(st().mine).toBe(false);
+    st().setFilters({ agent: '' });
+    window.history.replaceState(null, '', '/');
+    st().syncFromUrl();
+    expect([st().agent, st().repo]).toEqual(['', 'web']);
+  });
+  it('pages without the filter bar keep their URL clean', () => {
+    expect(['/', '/list', '/list/', '/timeline', '/prs'].every(hasFilterBar)).toBe(true);
+    expect(['/docs', '/settings', '/issue'].some(hasFilterBar)).toBe(false);
   });
 });
