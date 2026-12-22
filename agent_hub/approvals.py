@@ -323,6 +323,10 @@ def _need_pending(st, rqid):
     rq = get_request(st, rqid)
     if not rq:
         raise Missing(tr('No such dispatch request: {rqid}', rqid=rqid))
+    if rq['state'] == 'approving':
+        # another approve claimed it and is still starting the run: say so, whether this caller read the row
+        # before that claim (its own conditional UPDATE then matches nothing) or after it (here)
+        raise Conflict(tr('This dispatch request is already being handled'))
     if rq['state'] != 'pending':
         raise Conflict(tr('This dispatch request was already handled'))
     return rq
