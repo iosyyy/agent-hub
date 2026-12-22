@@ -1,15 +1,24 @@
 import { expect, type Page, test } from './fixtures';
 
-// Timeline: a conversation ending a turn reads "Turn finished", a task's back-to-back repeats are one row with × N at
-// the latest one's time, and turn rows are quieter than the rows that change a task's state.
+// Timeline (design U1): the important events by default, All and By task; a task's back-to-back repeats are one row with
+// × N; the rows that change a task's state are strong, the others quiet.
 // Progress: 100% reported while the task is still In progress reads "Wrapping up" next to the bar (the card: at the
 // start of its bottom bar; the task page: beside or under the bar).
 const SKINS = ['material3', 'board-v2'] as const;
 
-type Ev = { id: number; ts: number; kind: string; ref: string; text: string; major: boolean; seen: boolean };
+type TlEvent = {
+  id: number;
+  ts: number;
+  kind: string;
+  issue_id: string;
+  text: string;
+  pr?: { url: string; repo: string; number: number; title: string };
+  ci?: { fail: number; pass: number; failed: string[] };
+  progress?: string;
+  detail?: string;
+};
 type BoardJson = {
   now: number;
-  events: Ev[];
   issues: { id: string; column: string; title: string; claims?: { progress?: string | null }[] }[];
 };
 
@@ -38,69 +47,104 @@ function watch(page: Page) {
   return errors;
 }
 
+/** GET /api/v2/events answered with `make`'s events, filtered by `kinds` as the server does. */
+async function serveEvents(page: Page, make: (b: BoardJson) => TlEvent[]) {
+  await page.route('**/api/v2/events?*', async (route) => {
+    const board = (await (await page.request.get('/api/v2/board')).json()) as BoardJson;
+    const kinds = (new URL(route.request().url()).searchParams.get('kinds') ?? '').split(',').filter(Boolean);
+    const events = make(board).filter((e) => !kinds.length || kinds.includes(e.kind));
+    await route.fulfill({ json: { events, next: null } });
+  });
+}
+
 for (const skin of SKINS) {
   for (const width of [1440, 390] as const) {
-    test(`timeline folds a task's repeats and keeps state changes strong · ${skin} · ${width}`, async ({ page }) => {
+    test(`timeline: Important by default, All folds a task's turns, By task groups · ${skin} · ${width}`, async ({ page }) => {
       const errors = watch(page);
       await page.setViewportSize({ width, height: 900 });
-      await patchBoard(page, (b) => {
+      await serveEvents(page, (b) => {
         const [one, two] = [b.issues[0]!, b.issues[1]!];
-        const e = (n: number, kind: string, text: string, iid = one.id): Ev => ({
+        const e = (n: number, kind: string, issue_id = one.id, extra: Partial<TlEvent> = {}): TlEvent => ({
           id: 9000 - n,
-          ts: b.now - n * 120,
+          ts: b.now - n * 2,
           kind,
-          ref: `issue:${iid}`,
-          text,
-          major: false,
-          seen: true,
+          issue_id,
+          text: kind,
+          ...extra,
         });
-        b.events = [
-          e(1, 'turn_done', 'Turn finished · Cart page'),
-          e(2, 'turn_done', 'Turn finished · Search box', two.id),
-          e(3, 'turn_done', 'Turn finished · Cart page'),
-          e(4, 'turn_done', 'Turn finished · Cart page'),
-          e(5, 'needs_attention', 'Needs you · Cart page'),
-          e(6, 'turn_done', 'Turn finished · Cart page'),
-          e(7, 'ci_red', 'CI failed · shop#12'),
-          e(8, 'pr_ready', 'Ready to merge · shop#12'),
+        return [
+          e(1, 'turn_done'),
+          e(2, 'turn_done', two.id),
+          e(3, 'progress', one.id, { progress: '72', detail: 'running the tests' }),
+          e(4, 'turn_done'),
+          e(5, 'needs_attention'),
+          e(6, 'turn_done'),
+          e(7, 'ci_red', one.id, {
+            pr: { url: 'https://github.com/acme/shop/pull/12', repo: 'acme/shop', number: 12, title: 'x' },
+            ci: { fail: 1, pass: 8, failed: ['lint'] },
+          }),
         ];
       });
       await page.goto(`/timeline?skin=${skin}`);
       await expect(page.locator('html')).toHaveAttribute('data-skin', skin);
-      const rows = page.locator('.tl > div');
+      const rows = page.locator('.tmrow');
+      const kinds = () => rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-kind')));
+      await expect(rows).toHaveCount(2);
+      expect(await kinds()).toEqual(['needs_attention', 'ci_red']);
+      await expect(rows.nth(1)).toContainText('shop #12');
+      await expect(rows.nth(1).locator('.tmd')).toHaveText('lint 1 failed · 8 passed');
+      await expect(rows.nth(0).locator('.tmt')).toHaveText(/^\d\d:\d\d$/);
+
+      await page.getByRole('button', { name: 'All', exact: true }).click();
+      await expect(page).toHaveURL(/events=all/);
       await expect(rows).toHaveCount(6);
-      await expect(rows.nth(0)).toContainText('Turn finished · Cart page');
-      await expect(rows.nth(0).locator('.tl-n')).toHaveText('× 3');
-      await expect(rows.nth(0)).toContainText('2 min ago'); // the latest of the three
-      await expect(rows.nth(1).locator('.tl-n')).toHaveCount(0);
-      expect(await rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-kind')))).toEqual([
-        'turn_done',
-        'turn_done',
-        'needs_attention',
-        'turn_done',
-        'ci_red',
-        'pr_ready',
-      ]);
-      // turn rows are the quiet ones: smaller, muted text and a smaller dot than a state change
+      expect(await kinds()).toEqual(['turn_done', 'turn_done', 'progress', 'needs_attention', 'turn_done', 'ci_red']);
+      await expect(rows.nth(0).locator('.tmn')).toHaveText('× 2'); // across another task's row and a progress note
+      // a change of state is strong, the rest is quiet: dot size, weight and colour
       const look = await rows.evaluateAll((els) =>
         els.map((el) => {
-          const cs = getComputedStyle(el);
-          const dot = getComputedStyle(el, '::before');
-          return { size: parseFloat(cs.fontSize), color: cs.color, dot: parseFloat(dot.width) };
+          const cs = getComputedStyle(el.querySelector('.tms')!);
+          return { weight: Number(cs.fontWeight), color: cs.color, dot: el.querySelector<HTMLElement>('.tmdot')!.offsetWidth };
         }),
       );
-      const [turn, needs] = [look[0]!, look[2]!];
-      expect(turn.size).toBeLessThan(needs.size);
-      expect(turn.dot).toBeLessThan(needs.dot);
-      expect(turn.color).not.toBe(needs.color);
-      expect(look[3]).toEqual(turn);
-      expect(look[4]!.size).toBe(needs.size);
-      await expect
-        .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), { timeout: 3000 })
-        .toBeLessThanOrEqual(0);
+      expect(look[0]!.weight).toBeLessThan(look[3]!.weight);
+      expect(look[0]!.dot).toBeLessThan(look[3]!.dot);
+      expect(look[0]!.color).not.toBe(look[3]!.color);
+
+      // the choice survives a visit to another page
+      await page.goto(`/settings?skin=${skin}`);
+      await page.goto(`/timeline?skin=${skin}`);
+      await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+      await page.getByRole('button', { name: 'By task' }).click();
+      await expect(page.locator('.tmbox [data-task]')).toHaveCount(2);
+      await expect(page.locator('.tmbox [data-task]').first().locator('.tmrow')).toHaveCount(5);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
       expect(errors).toEqual([]);
     });
   }
+
+  test(`timeline: Show earlier pages back to the end; a row opens its task · ${skin}`, async ({ page }) => {
+    const errors = watch(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/timeline?events=all&skin=${skin}`); // the mock's own history: more than two pages
+    const older = page.getByRole('button', { name: 'Show earlier' });
+    const days = page.locator('.tmbox [data-day]');
+    await expect(older).toBeEnabled();
+    const before = await days.count();
+    await older.click();
+    await expect.poll(() => days.count()).toBeGreaterThan(before);
+    await expect
+      .poll(async () => {
+        if (await older.count()) await older.click({ timeout: 500 }).catch(() => {}); // it leaves with the last page
+        return older.count();
+      })
+      .toBe(0);
+    await page.locator('.tmrow a').first().click();
+    await expect(page).toHaveURL(/issue=/);
+    await expect(page.locator('.panel')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
 
   test(`100% while still In progress reads "Wrapping up" · ${skin}`, async ({ page }) => {
     const errors = watch(page);

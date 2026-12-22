@@ -368,61 +368,19 @@ html,body{height:100%}
    artboard; colours through the tokens above. Type chips carry the spec's bg / fg inline. Blog cards: D3's card
    (design/docs-d3-feed-blog-reference.dc.html). ---- */
 :root[data-skin='board-v2']{
-  .docs-wrap{flex:1;min-width:0;min-height:0;display:flex;gap:20px;padding:14px 24px 0}
-  .dtree{width:300px;flex:none;display:flex;flex-direction:column;gap:2px;overflow:auto;padding-bottom:16px}
-  .dfilter{flex:none;height:32px;display:flex;align-items:center;gap:6px;padding:0 10px;border:1px solid var(--line2);border-radius:6px;color:var(--ter);margin-bottom:8px;cursor:text}
-  .dfilter{position:sticky;top:0;z-index:1;background:var(--bg);box-shadow:0 8px 0 var(--bg)}
-  .dfilter:focus-within{border-color:var(--blue)}
-  .dfilter svg{flex:none}
-  .dfilter input{flex:1;height:30px;border:0;padding:0;background:none;outline:0;color:var(--ink);font-size:14px}
-  .dfilter input::placeholder{color:var(--ter);opacity:1}
-  .dspace{display:flex;flex-direction:column;gap:2px}
-  .dspace+.dspace{margin-top:12px}
-  .dsh{display:flex;align-items:center;gap:8px;padding:4px 4px 2px;font-size:12px;line-height:16px;font-weight:500;color:var(--sec)}
-  .dsh .sq{width:10px;height:10px;border-radius:3px;flex:none}
-  .dsh .sn{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  .dgroup{display:flex;flex-direction:column;gap:2px}
-  .dgh{display:flex;align-items:center;gap:6px;width:100%;padding:6px 4px 2px;border:0;background:none;font-size:12px;line-height:16px;font-weight:600;color:var(--sec);text-align:left;cursor:pointer}
-  .dgh .car{flex:none;width:10px}
-  .dgh .sq{width:8px;height:8px;border-radius:2px;flex:none}
-  .dgh .gn{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  .drow{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 18px;border-radius:6px;text-decoration:none;font-size:13px;line-height:20px;color:var(--ink)}
-  .drow:hover{background:var(--cardh)}
-  .drow.on{background:var(--blueb);color:var(--bluet)}
-  .drow .tt{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .dchip{flex:none;align-self:flex-start;display:inline-block;padding:0 6px;border-radius:4px;font-size:11px;line-height:18px;font-weight:600;white-space:nowrap}
-  .drow .dchip{margin-top:1px}
-  .dmore{align-self:flex-start;margin:2px 0 4px 18px;border:0;background:none;padding:0;font-size:12px;line-height:16px;color:var(--sec);cursor:pointer;text-align:left}
-  .dmore:hover{color:var(--ink);text-decoration:underline}
   .dmsg{padding:4px;font-size:12px;line-height:16px;color:var(--sec)}
   .dmsg.bad{color:var(--red)}
   .dskel{display:flex;flex-direction:column;gap:6px;padding:4px}
   .dskel i{display:block;height:20px;border-radius:4px;background:linear-gradient(90deg,var(--card),var(--cardh),var(--card));background-size:200% 100%;animation:bv2-sk 1.2s infinite}
   .dskel.big i{height:18px}.dskel.big i:nth-child(2){width:80%}.dskel.big i:nth-child(3){width:60%}
   .dskel.posts i{height:96px;border-radius:8px}
-  /* reader: column colour, radius 12 */
-  .dreader{flex:1;min-width:0;background:var(--col);border-radius:12px;padding:24px 32px;margin-bottom:16px;display:flex;flex-direction:column;gap:14px;overflow:auto}
-  .dreader.html{overflow:hidden}
-  .dhead{display:flex;align-items:center;gap:10px;flex:none}
-  .dpath{min-width:0;font-size:12px;line-height:16px;color:var(--sec);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  .dhead .dchip{align-self:center}
+  /* the page list and the reader: packages/web/src/features/docs/docs.css (design U2) */
   .dbtn{flex:none;height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:6px;background:none;color:var(--ink);font-size:13px;line-height:26px;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap;cursor:pointer}
   .dbtn:hover{background:var(--cardh)}
-  .dreader h2.dt{margin:0;font-size:24px;line-height:30px;font-weight:650;color:var(--head);flex:none;overflow-wrap:anywhere}
-  .dby{display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;color:var(--sec);flex:none}
-  .dby a{color:var(--bluet);text-decoration:none}
-  .dby a:hover{text-decoration:underline}
-  .dav{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;line-height:20px;color:#1f1f21;overflow:hidden}
-  .dav.you{background:var(--line2);color:var(--ink)}
-  .dav.logo{background:#fff}
-  .dav.logo .agent-logo{display:block;width:20px;height:20px;border-radius:50%;object-fit:cover}
-  .drule{height:1px;background:var(--line);flex:none}
-  .dframe{flex:1;min-height:360px;position:relative;border-radius:8px;overflow:hidden;background:var(--card)}
-  .dframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent}
   .dempty{margin:auto;text-align:center;color:var(--sec);padding:40px 16px;max-width:520px}
   .dempty h3{margin:0 0 6px;color:var(--head);font-size:16px}
   .dempty p{margin:0;font-size:13px;line-height:20px}
-  .dback{display:none}
   /* rendered Markdown */
   .docbody{font-size:14px;line-height:22px;color:var(--ink);overflow-wrap:anywhere}
   .docbody>:first-child{margin-top:0}
@@ -442,19 +400,7 @@ html,body{height:100%}
   .docbody blockquote{margin:0 0 12px;padding:2px 12px;border-left:3px solid var(--line2);color:var(--sec)}
   .docbody hr{border:0;height:1px;background:var(--line);margin:16px 0}
   .docbody img{max-width:100%}
-  /* right rail on wide screens */
-  .drail{width:240px;flex:none;display:none;flex-direction:column;gap:16px;overflow:auto;padding-bottom:16px}
-  .drail h3{margin:0 0 6px;font-size:12px;line-height:16px;font-weight:600;color:var(--sec)}
-  .drail .ri{display:flex;align-items:center;gap:6px;width:100%;padding:3px 4px;border:0;border-radius:4px;background:none;font-size:13px;line-height:20px;color:var(--ink);text-align:left;text-decoration:none;cursor:pointer}
-  .drail .ri:hover{background:var(--cardh)}
-  .drail .ri[disabled]{cursor:default;opacity:.6}
-  .drail .ri[disabled]:hover{background:none}
-  .drail .rk{flex:none;font-size:12px;font-weight:500;color:var(--sec);white-space:nowrap}
-  .drail .rt,.post .rt{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  .drail .rn{padding:3px 4px;font-size:12px;line-height:16px;color:var(--ter)}
-  .drail .rh{display:flex;gap:8px;padding:3px 4px;font-size:12px;line-height:16px;color:var(--sec)}
-  .drail .rd{flex:none;color:var(--ter)}
-  @media(min-width:1440px){.drail{display:flex}}
+  .post .rt{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   /* Blog: D3's blog cards in one column */
   .blog{flex:1;min-width:0;overflow:auto;padding:14px 24px 24px}
   .blog-col{max-width:720px;display:flex;flex-direction:column;gap:8px}
@@ -475,15 +421,6 @@ html,body{height:100%}
   /* settings: Doc directories rows reuse the tag rows */
   .docroots .srow .tx b{overflow-wrap:anywhere}
   @media(max-width:760px){
-    .docs-wrap{padding:12px 12px 0}
-    .dtree{width:auto;flex:1}
-    .docs-wrap.picked .dtree{display:none}
-    .docs-wrap:not(.picked) .dreader{display:none}
-    .dreader{padding:16px;border-radius:12px}
-    .dback{display:inline-flex;align-self:flex-start;border:0;background:none;padding:0;font-size:13px;color:var(--bluet);cursor:pointer}
-    .dhead{flex-wrap:wrap}
-    .dpath{flex-basis:100%;order:3}
-    .dby{align-items:flex-start}
     .blog{padding:12px}
   }
 }
@@ -561,10 +498,6 @@ html,body{height:100%}
 :root[data-skin='board-v2'] .menu.spmenu .spn{color:var(--sec)}
 
 /* Doc full screen: the reader becomes a large box over the page */
-:root[data-skin='board-v2'] .dfull-backdrop{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55)}
-:root[data-skin='board-v2'] .dreader.full{position:fixed;inset:24px;z-index:61;margin:0;max-width:none;box-shadow:0 12px 40px rgba(0,0,0,.45)}
-:root[data-skin='board-v2'] .dreader.full .dframe{flex:1;min-height:0}
-:root[data-skin='board-v2'] .dreader.full .docbody{max-width:960px;width:100%;margin:0 auto}
 
 /* Jira-like keys and breadcrumb: the task ID is a link; the panel shows project / requirement / parent task / ID */
 :root[data-skin='board-v2'] .meta a.k{color:inherit;text-decoration:none}
@@ -603,10 +536,6 @@ html,body{height:100%}
 :root[data-skin='board-v2'] .card,:root[data-skin='board-v2'] .card *,:root[data-skin='board-v2'] .chip,:root[data-skin='board-v2'] .st,:root[data-skin='board-v2'] .lh,:root[data-skin='board-v2'] .lane,:root[data-skin='board-v2'] .h1bar *,:root[data-skin='board-v2'] .reqc,:root[data-skin='board-v2'] .av .lv{transition:background-color .25s ease,color .25s ease,border-color .25s ease,width .3s ease,opacity .25s ease}
 :root[data-skin='board-v2'] .h1act{animation:ah-in .22s ease-out both}
 :root[data-skin='board-v2'] .h1act .h1n{margin-left:8px;color:var(--ter,#888);font-size:12px;white-space:nowrap}
-/* Timeline: a finished turn is quieter than a change of state (small grey dot, muted text); a task's repeats show × N */
-:root[data-skin='board-v2'] .tl div.turn{color:var(--ter);font-size:12px}
-:root[data-skin='board-v2'] .tl div.turn::before{left:-18px;top:10px;width:6px;height:6px;background:var(--line2)}
-:root[data-skin='board-v2'] .tl .tl-n{margin-left:6px;color:var(--ter);font-size:12px;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){:root[data-skin='board-v2'] .card:not(.drag-clone),:root[data-skin='board-v2'] .h1act{animation:none}:root[data-skin='board-v2'] .card,:root[data-skin='board-v2'] .card *,:root[data-skin='board-v2'] .chip,:root[data-skin='board-v2'] .st,:root[data-skin='board-v2'] .lh,:root[data-skin='board-v2'] .lane,:root[data-skin='board-v2'] .h1bar *,:root[data-skin='board-v2'] .reqc,:root[data-skin='board-v2'] .av .lv{transition:none}}
 /* Lane drag: a grip left of the header; the lane follows the pointer */
 :root[data-skin='board-v2'] .lane{position:relative}

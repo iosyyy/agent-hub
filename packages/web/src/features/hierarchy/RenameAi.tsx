@@ -126,16 +126,20 @@ export function useRenameAi(p: Project | undefined, fixture: boolean) {
 }
 
 /**
- * The requirement's "⋯" menu button (requirement page header, sidebar card): Rename with AI. A requirement whose
- * name is still a conversation's title carries a dot (`flag`).
+ * The requirement's "⋯" menu button (requirement page header, sidebar card): Rename with AI, plus what the page adds
+ * (renaming by hand, pin, archive). A requirement whose name is still a conversation's title carries a dot (`flag`).
  */
 export function ReqMenuButton({
   p,
   onRename,
+  onRenameByHand,
+  more = [],
   className,
 }: {
   p: Project;
   onRename: () => void;
+  onRenameByHand?: () => void;
+  more?: { value: string; label: string; run: () => void }[];
   className?: string;
 }) {
   const { pick } = useShell();
@@ -156,9 +160,19 @@ export function ReqMenuButton({
           anchor: e.currentTarget,
           title: label,
           search: false,
-          groups: [{ items: [{ value: 'rename-ai', label: t('Rename with AI') }] }],
+          groups: [
+            {
+              items: [
+                ...(onRenameByHand ? [{ value: 'rename', label: t('Rename') }] : []),
+                { value: 'rename-ai', label: t('Rename with AI') },
+                ...more.map(({ value, label: text }) => ({ value, label: text })),
+              ],
+            },
+          ],
           onPick: (v) => {
-            if (v === 'rename-ai') onRename();
+            if (v === 'rename') onRenameByHand?.();
+            else if (v === 'rename-ai') onRename();
+            else more.find((x) => x.value === v)?.run();
           },
         });
       }}

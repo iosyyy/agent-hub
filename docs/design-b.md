@@ -103,3 +103,16 @@ Eight changes on top of design B, both skins, same markup with per-skin CSS (`pa
 8. Phone width (≤ 760 px): the tabs and one "Filter" button with the count of everything set; it opens the same
    controls in a sheet from the bottom.
 The crumbs of the other pages (Unsorted, Docs, Settings, Worktrees) are unchanged.
+
+## Timeline U1 (picked 2026-12-22)
+The board's Timeline tab. Code: `packages/web/src/features/timeline/` (`rows.ts` what a row says, `EventRow.tsx` one row
+without page state, `timeline.css` for both skins); data: docs/api-v3.md § Q.
+- Under the tabs: Important (default) / All / By task at the left, the filter controls at the right of the same row (the
+  tab row has none here). The choice is `?events=all|task` and is remembered like the board's filters.
+- Important = merged, CI failed, needs you, moved to In review, done. All adds everything else. By task groups all of a
+  task's events under its ID and title: 5 rows, then "N more"; the times name the day.
+- A row: the clock time, a dot, the kind in its colour, then the task ID and the subject; a grey second line when there
+  is more to say (the failed checks, what the agent asked, "latest 14:20, earliest 11:05" for a fold). Important rows
+  have the 10 px dot and bold text, the others a 6 px dot and grey text. Days are headings: Today, Yesterday, the date.
+- A task's back-to-back repeats are one row with × N. A change of state ends a run; a progress note or a start does not.
+- "Show earlier" loads the next page. A page that the filters leave nearly empty loads up to four more by itself.

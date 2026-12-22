@@ -12,9 +12,13 @@ export type SortKey = SortBy;
  *  "Group: Subtask") or one set of columns ('none'). */
 export type BoardGroup = '' | 'parent' | 'none';
 
+/** Timeline: which events. '' = the important ones (the default), every event, or every event grouped by task. */
+export type EventsMode = '' | 'all' | 'task';
+
 export type UrlState = Filters & {
   group: ListGroup;
   lanes: BoardGroup;
+  events: EventsMode;
   sort: SortKey;
   dir: '' | 'desc';
   issue: string;
@@ -24,8 +28,9 @@ export type UrlState = Filters & {
   /** Page parameters, read only here (/project?id=&tab=, /doc?id=); kept as they are when the store writes. */
   id: string;
   tab: string;
-  /** /docs: the selected doc (`?doc=`), read here and written by setDocs. */
+  /** /docs: the selected doc (`?doc=`) and the type filter (`?type=`), read here and written by setDocs. */
   doc: string;
+  type: string;
 };
 
 export const URL_KEYS = [
@@ -41,6 +46,7 @@ export const URL_KEYS = [
   'agent',
   'group',
   'lanes',
+  'events',
   'sort',
   'dir',
   'issue',
@@ -69,6 +75,7 @@ export function parseSearch(search: string): UrlState {
       ? (sp.get('group') as ListGroup)
       : '',
     lanes: sp.get('lanes') === 'none' ? 'none' : sp.get('lanes') === 'parent' ? 'parent' : '',
+    events: sp.get('events') === 'all' ? 'all' : sp.get('events') === 'task' ? 'task' : '',
     sort: (SORTS as string[]).includes(sp.get('sort') ?? '') ? (sp.get('sort') as SortKey) : '',
     dir: sp.get('dir') === 'desc' ? 'desc' : '',
     issue: sp.get('issue') ?? '',
@@ -78,6 +85,7 @@ export function parseSearch(search: string): UrlState {
     id: sp.get('id') ?? '',
     tab: sp.get('tab') ?? '',
     doc: sp.get('doc') ?? '',
+    type: sp.get('type') ?? '',
   };
 }
 
@@ -97,6 +105,7 @@ export function toSearch(s: UrlState, base = ''): string {
   put('agent', s.agent);
   put('group', s.group);
   put('lanes', s.lanes);
+  put('events', s.events);
   put('sort', s.sort);
   put('dir', s.dir);
   put('issue', s.issue);
@@ -108,10 +117,10 @@ export function toSearch(s: UrlState, base = ''): string {
 }
 
 /** What a view-to-view switch (Board / List / PR / Timeline) carries along: the shared filters, the chat pane, the
- *  skin preview and fixture mode. The open task panel, the list's own grouping and sort and the board's own grouping
- *  (lanes) stay behind. */
+ *  skin preview and fixture mode. The open task panel, the list's own grouping and sort, the board's own grouping
+ *  (lanes) and the timeline's mode stay behind. */
 export function carryQuery(s: UrlState): string {
-  return toSearch({ ...s, issue: '', group: '', lanes: '', sort: '', dir: '' });
+  return toSearch({ ...s, issue: '', group: '', lanes: '', events: '', sort: '', dir: '' });
 }
 
 /** The skin preview and fixture mode, as a query tail ('' or '&skin=…&fixture=1'), for links that leave a view. */
@@ -140,14 +149,16 @@ type Actions = {
   setList: (patch: Partial<Pick<UrlState, 'group' | 'sort' | 'dir'>>) => void;
   /** Board grouping: lanes per requirement (''), per parent task ('parent') or none. */
   setLanes: (lanes: BoardGroup) => void;
+  /** Timeline: Important (''), All or By task. */
+  setEvents: (events: EventsMode) => void;
   openIssue: (id: string) => void;
   closeIssue: () => void;
   /** The right-hand chat pane: a chat id, 'new' for a new chat, '' to close. */
   setChat: (id: string) => void;
   setSkinPreview: (skin: string) => void;
-  /** /docs: the selected doc, the tab (Pages '' / Blog 'blog') and the tree filter (`q`). Selecting a doc or switching
-   *  the tab is a history step (Back returns), typing in the filter replaces. */
-  setDocs: (patch: Partial<Pick<UrlState, 'doc' | 'tab' | 'q'>>) => void;
+  /** /docs: the selected doc, the tab (Pages '' / Blog 'blog'), the text filter (`q`) and the type filter. Selecting a
+   *  doc or switching the tab is a history step (Back returns), filtering replaces. */
+  setDocs: (patch: Partial<Pick<UrlState, 'doc' | 'tab' | 'q' | 'type'>>) => void;
   /** Re-read the URL (popstate, in-app navigation). */
   syncFromUrl: () => void;
 };
@@ -157,6 +168,7 @@ const initial = (): UrlState => ({
   ...EMPTY_FILTERS,
   group: '',
   lanes: '',
+  events: '',
   sort: '',
   dir: '',
   issue: '',
@@ -166,6 +178,7 @@ const initial = (): UrlState => ({
   id: '',
   tab: '',
   doc: '',
+  type: '',
 });
 
 function mirror(s: UrlState, mode: 'push' | 'replace') {
@@ -177,10 +190,10 @@ function mirror(s: UrlState, mode: 'push' | 'replace') {
 }
 
 // The filter bar's choices, kept when the user leaves and comes back: agent, repo, priority, tag, "Only in progress",
-// "Show archived" and the lane grouping. Saved in this browser; a URL that names one wins. The search text is not kept,
+// "Show archived", the lane grouping and the timeline's mode. Saved in this browser; a URL that names one wins. The search text is not kept,
 // and neither is "Only needs me": it is a page of its own in the sidebar, so keeping it would lock the Board link.
 const PREFS_KEY = 'agent-hub.board.prefs';
-const PREF_KEYS = ['active', 'archived', 'lanes', 'agent', 'repo', 'prio', 'tag'] as const;
+const PREF_KEYS = ['active', 'archived', 'lanes', 'events', 'agent', 'repo', 'prio', 'tag'] as const;
 type Prefs = Pick<UrlState, (typeof PREF_KEYS)[number]>;
 /** The views that show the filter bar; other pages (docs, settings, a task) keep their URL clean. */
 const FILTER_VIEWS = ['/', '/list', '/prs', '/timeline'];
@@ -211,6 +224,7 @@ export function withPrefs(s: UrlState, search: string, prefs: Partial<Prefs>): U
     PREF_KEYS.filter((k) => !sp.has(k) && typeof prefs[k] === typeof s[k]).map((k) => [k, prefs[k]]),
   ) as Partial<Prefs>;
   if (saved.lanes && !['none', 'parent'].includes(saved.lanes)) delete saved.lanes;
+  if (saved.events && !['all', 'task'].includes(saved.events)) delete saved.events;
   return { ...s, ...saved };
 }
 
@@ -227,6 +241,11 @@ export const useUrlState = create<UrlState & Actions>()((set, get) => ({
   },
   setLanes: (lanes) => {
     set({ lanes });
+    savePrefs(get());
+    mirror(get(), 'replace');
+  },
+  setEvents: (events) => {
+    set({ events });
     savePrefs(get());
     mirror(get(), 'replace');
   },
@@ -259,7 +278,7 @@ export const useUrlState = create<UrlState & Actions>()((set, get) => ({
     if (typeof window === 'undefined') return;
     const s = get();
     const sp = new URLSearchParams(toSearch(s, window.location.search));
-    for (const k of ['doc', 'tab'] as const) {
+    for (const k of ['doc', 'tab', 'type'] as const) {
       if (s[k]) sp.set(k, s[k]);
       else sp.delete(k);
     }

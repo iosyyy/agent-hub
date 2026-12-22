@@ -5,6 +5,9 @@ import { DOC_TYPES } from '@/lib/docs';
 
 export const TYPES = (Object.keys(DOC_TYPES) as DocType[]).map((id) => ({ id, ...DOC_TYPES[id] }));
 
+/** Weeks before the sample board's clock: not in "Last 7 days" unless a test says so. */
+const WRITTEN = 1796000000;
+
 export function item(
   id: string,
   title: string,
@@ -23,7 +26,7 @@ export function item(
     rel: `${id}.md`,
     root: '/Users/me/.claude/reports',
     format: 'md',
-    date: 1797600000,
+    date: WRITTEN,
     url: `http://127.0.0.1:18983/d/${id}/`,
     author: {
       name: 'Opus 5.5',
@@ -31,7 +34,7 @@ export function item(
       session_title: 'local agent- dashboard',
       session_id: 's1',
       source: 'desktop',
-      at: 1797600000,
+      at: WRITTEN,
     },
     project_id,
     requirement: { how: project_id ? 'ticket' : null, evidence: project_id ? 'Key' : '' },

@@ -6,9 +6,33 @@
 // breakthrough, a task the hub filed) is listed under Other and never counted.
 import type { Board, BoardEvent, Issue } from '@shared/types';
 
-import { foldChurn } from '@/features/timeline/Timeline';
-
 import { issueById, needsMe, taskId } from './board';
+
+/** Turn-by-turn churn: a session going Needs you -> Finished -> Needs you … (a turn ending reads `turn_done`;
+ *  `run_done` is a hub run that finished, and older payloads used it for both). */
+const CHURN = new Set(['needs_attention', 'run_done', 'turn_done']);
+
+/** The bell's fold (the timeline has its own, features/timeline/rows.ts). Runs of one task's events (newest first)
+ *  become one row that keeps them: three or more back-to-back turn events (Needs you / Turn finished), or two or more
+ *  identical ones (the same text again, e.g. a repeated Waiting for your approval). */
+export function foldChurn(items: BoardEvent[]): { e: BoardEvent; folded: BoardEvent[] }[] {
+  const out: { e: BoardEvent; folded: BoardEvent[] }[] = [];
+  let i = 0;
+  while (i < items.length) {
+    const head = items[i]!;
+    let j = i + 1;
+    // a turn run first, so Needs you / Finished of one task fold as one block even where two of them read the same
+    if (CHURN.has(head.kind))
+      while (j < items.length && items[j]!.ref === head.ref && CHURN.has(items[j]!.kind)) j++;
+    if (j - i < 3) {
+      j = i + 1;
+      while (j < items.length && items[j]!.ref === head.ref && items[j]!.text === head.text) j++;
+    }
+    out.push({ e: head, folded: items.slice(i + 1, j) });
+    i = j;
+  }
+  return out;
+}
 
 export type NoticeKind = 'needs' | 'ci' | 'run' | 'other';
 

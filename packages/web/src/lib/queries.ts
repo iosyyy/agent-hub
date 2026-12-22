@@ -7,6 +7,7 @@ import type {
   DocsTree,
   RunLogResponse,
   SearchResult,
+  TimelinePage,
 } from '@shared/types';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -18,6 +19,7 @@ import {
   getDocCounts,
   getDocDetail,
   getDocsTree,
+  getEvents,
   getRun,
   search,
 } from './api';
@@ -161,6 +163,26 @@ export function useBlog(enabled = true) {
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next_before ?? undefined,
     enabled,
+    retry: false,
+  });
+}
+
+export const EVENTS_PAGE = 100;
+
+/** GET /api/v2/events, newest first; the next page starts at `next` (Show earlier). Refreshed every 15 s. */
+export function useEvents(
+  q: { kinds?: readonly string[]; space?: string; project?: string; issue?: string },
+  enabled = true,
+) {
+  return useInfiniteQuery<TimelinePage>({
+    queryKey: ['events', q.kinds?.join(',') ?? '', q.space ?? '', q.project ?? '', q.issue ?? ''],
+    queryFn: ({ pageParam, signal }) =>
+      getEvents({ ...q, before: pageParam as string | null, limit: EVENTS_PAGE }, undefined, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.next ?? undefined,
+    enabled,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
     retry: false,
   });
 }

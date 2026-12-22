@@ -516,7 +516,7 @@ class Http(unittest.TestCase):
         docs = {d['path']: d for g in tree['groups'] for d in g['docs']}
         spec = docs[self.w.spec]
         self.assertEqual(set(spec), {'id', 'title', 'type', 'type_label', 'source', 'path', 'rel', 'root', 'format',
-                                     'date', 'url', 'author', 'project_id', 'requirement', 'ref_count', 'space'})
+                                     'date', 'url', 'author', 'project_id', 'requirement', 'ref_count', 'space', 'task'})
         self.assertEqual(set(spec['author']), {'name', 'model', 'session_title', 'session_id', 'source', 'at'})
         self.assertEqual(spec['url'], f"http://127.0.0.1:{self.content}/d/{spec['id']}/")
         st, d, _ = self.req('GET', f"/api/v2/docs/{spec['id']}")

@@ -1,10 +1,14 @@
 'use client';
 
-import { cx, Tabs, useSkin } from '@agent-hub/ui';
+import './docs.css';
 
+import { cx, Tabs, useSkin } from '@agent-hub/ui';
+import { useState } from 'react';
+
+import { usePhone } from '@/features/board/FilterBar';
 import { t } from '@/i18n';
-import { issueById, projectById, projectName, spaceByKey } from '@/lib/board';
-import { locateDoc, reqName, typeStyle } from '@/lib/docs';
+import { issueById } from '@/lib/board';
+import { locateDoc, newestFirst } from '@/lib/docs';
 import { useBoard, useDocsTree } from '@/lib/queries';
 import { useUrlState } from '@/lib/url-state';
 import { IssuePanel } from '@/views/IssuePanel';
@@ -14,14 +18,17 @@ import { BlogFeed } from './Blog';
 import { DocPane } from './DocReader';
 import { DocTree } from './DocTree';
 
-/** /docs — design D1: Pages (tree + reader + rail on wide screens) and Blog (D3's blog cards). URL: ?doc=, ?tab=blog, ?q=. */
+/** /docs — design U2: Pages (the list and the reader) and Blog (D3's blog cards). URL: ?doc=, ?tab=blog, ?q=, ?type=.
+ *  With no doc in the URL the reader shows the most recent one; on a phone the list comes first. */
 export function DocsView() {
   const m3 = useSkin() === 'material3';
-  const { data } = useBoard();
+  const { data, dataUpdatedAt } = useBoard();
   const board = data?.board;
   const s = useUrlState();
+  const phone = usePhone();
   const all = useDocsTree();
-  // the project switcher (?space=): only that space's requirements and its docs with no requirement (the blog has no space yet)
+  // the project switcher (?space=): only that project's requirements and its docs with no requirement (the blog has no
+  // project yet)
   const docs =
     all.data && s.space
       ? {
@@ -30,30 +37,19 @@ export function DocsView() {
           spaces: all.data.spaces?.filter((x) => x.key === s.space),
         }
       : all.data;
-  const chosen = spaceByKey(board, s.space);
   const blog = s.tab === 'blog';
-  const loc = locateDoc(docs, s.doc);
+  // the doc that opens by itself is chosen once per project: a newer doc never replaces what is being read
+  const [first, setFirst] = useState({ space: '', id: '' });
+  if (docs?.total && (!first.id || first.space !== s.space)) {
+    const id = newestFirst(docs)[0]?.id ?? '';
+    if (id !== first.id || first.space !== s.space) setFirst({ space: s.space, id });
+  }
+  const shown = s.doc || (phone ? '' : first.id);
+  const loc = locateDoc(docs, shown);
   const space = loc ? docs?.spaces?.find((x) => x.key === (loc.group.space ?? '')) : undefined;
-  const proj = projectById(board, loc?.doc.project_id);
-  const where = loc
-    ? loc.group.project_id
-      ? proj
-        ? projectName(proj)
-        : reqName(loc.group)
-      : space?.name || t('No requirement')
-    : '';
-  const crumb = [
-    chosen?.name ?? '',
-    ...(blog
-      ? [t('Docs'), t('Blog')]
-      : [
-          t('Docs'),
-          where,
-          loc ? typeStyle(docs?.types, loc.doc.type, loc.doc.type_label).label : '',
-        ]),
-  ].filter(Boolean);
   const sq = s.space ? `space=${encodeURIComponent(s.space)}` : '';
   const sel = issueById(board, s.issue);
+  const now = board && !data?.fixture ? board.now : (dataUpdatedAt || all.dataUpdatedAt) / 1000;
   const tabs = [
     {
       id: 'pages',
@@ -71,17 +67,16 @@ export function DocsView() {
   const open = (id: string) => s.setDocs({ doc: id, tab: '' });
   return (
     <>
-      <div className="head">
-        <div className="crumb">{crumb.join(' / ')}</div>
-        <div className="title">
-          <h1>{t('Docs')}</h1>
+      <div className="head bhead">
+        <h1 className="sr-only">{t('Docs')}</h1>
+        <div className="bhrow">
+          <Tabs
+            label={t('Docs view')}
+            items={tabs}
+            active={blog ? 'blog' : 'pages'}
+            onChange={(id) => s.setDocs({ tab: id === 'blog' ? 'blog' : '' })}
+          />
         </div>
-        <Tabs
-          label={t('Docs view')}
-          items={tabs}
-          active={blog ? 'blog' : 'pages'}
-          onChange={(id) => s.setDocs({ tab: id === 'blog' ? 'blog' : '' })}
-        />
       </div>
       <div className="body">
         {blog ? (
@@ -90,21 +85,24 @@ export function DocsView() {
           <div className={cx('docs-wrap', !!s.doc && 'picked')}>
             <DocTree
               tree={docs}
+              now={now}
               loading={all.isPending}
               error={all.error}
               onRetry={() => void all.refetch()}
-              selected={s.doc}
+              selected={shown}
               filter={s.q}
               onFilter={(q) => s.setDocs({ q })}
+              type={s.type}
+              onType={(type) => s.setDocs({ type })}
               onSelect={open}
             />
-            {s.doc ? (
+            {shown ? (
               <DocPane
-                key={s.doc}
-                id={s.doc}
+                key={shown}
+                id={shown}
                 board={board}
+                now={now}
                 fromTree={loc?.doc}
-                types={docs?.types}
                 spaceName={space?.name ?? ''}
                 onSelect={open}
                 onOpenIssue={s.openIssue}
@@ -112,19 +110,11 @@ export function DocsView() {
               />
             ) : (
               <article className="dreader none">
-                <div className="dempty">
-                  <h3>{t('Select a doc')}</h3>
-                  <p>
-                    {docs
-                      ? t(
-                          '{total} docs written by agents, read in place',
-                          { total: docs.total },
-                        )
-                      : t(
-                          'Docs written by agents show up here',
-                        )}
-                  </p>
-                </div>
+                {all.data && !all.data.total ? (
+                  <div className="dempty">
+                    <p>{t('Docs written by agents show up here')}</p>
+                  </div>
+                ) : null}
               </article>
             )}
           </div>

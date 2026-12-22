@@ -111,6 +111,9 @@ SCHEMA = [
     # not named yet) and when the end-of-turn nudge was sent (the hub files a task itself 10 minutes later)
     lambda db: [_add_col(db, 'hook_beat', c, t) for c, t in (('tool', 'TEXT'), ('first_excerpt', 'TEXT'),
                                                               ('nudged_at', 'REAL'))],
+    # v13: what an event is about beyond its text (JSON: the PR, the failed checks, who started, what it waits for),
+    # for the Timeline (agent_hub.timeline)
+    lambda db: _add_col(db, 'event', 'data', 'TEXT'),
 ]
 
 
@@ -397,7 +400,12 @@ def new_id(prefix):
 class Missing(LookupError):
     """A write named an issue / project / doc / session the store does not know. str(e) is Chinese."""
 
-EVENT_KINDS = ('needs_attention', 'run_failed', 'run_done', 'ci_red', 'pr_ready', 'major', 'ai_filed')
+# what the board payload carries (the bell, the banner) and the sidebar's last 24 hours count
+BOARD_EVENT_KINDS = ('needs_attention', 'run_failed', 'run_done', 'ci_red', 'pr_ready', 'major', 'ai_filed')
+# recorded for the Timeline only (agent_hub.timeline.record)
+TIMELINE_EVENT_KINDS = ('merged', 'review', 'done', 'start', 'progress')
+EVENT_KINDS = BOARD_EVENT_KINDS + TIMELINE_EVENT_KINDS
+_BOARD_KINDS_SQL = "kind IN ('" + "','".join(BOARD_EVENT_KINDS) + "')"
 
 
 def shown_kind(kind, dedupe):
@@ -812,16 +820,20 @@ class Store:
                         (url, json.dumps(data, ensure_ascii=False) if data is not None else None, fetched_at or time.time()))
 
     # -------------------------------------------------------------- events
-    def add_event(self, kind, ref, text, major=False, dedupe=None, ts=None):
+    def add_event(self, kind, ref, text, major=False, dedupe=None, ts=None, data=None):
         """Returns the new id, or None when the dedupe key was already recorded or the kind is not allowed."""
         if kind not in EVENT_KINDS:
             return None
-        cur = self.db.execute('INSERT OR IGNORE INTO event(ts, kind, ref, text, major, dedupe) VALUES (?,?,?,?,?,?)',
-                              (ts or time.time(), kind, ref, text, int(bool(major)), dedupe))
+        cur = self.db.execute('INSERT OR IGNORE INTO event(ts, kind, ref, text, major, dedupe, data) VALUES (?,?,?,?,?,?,?)',
+                              (ts or time.time(), kind, ref, text, int(bool(major)), dedupe,
+                               json.dumps(data, ensure_ascii=False) if data else None))
         return cur.lastrowid if cur.rowcount else None
 
     def events(self, limit=50):
-        rows = self.db.execute('SELECT id, ts, kind, ref, text, major, seen, dedupe FROM event ORDER BY id DESC LIMIT ?', (limit,)).fetchall()
+        """The newest events of the kinds the board payload carries (the Timeline pages through all of them:
+        agent_hub.timeline.page)."""
+        rows = self.db.execute('SELECT id, ts, kind, ref, text, major, seen, dedupe FROM event '
+                               f'WHERE {_BOARD_KINDS_SQL} ORDER BY id DESC LIMIT ?', (limit,)).fetchall()
         return [{'id': r['id'], 'ts': r['ts'], 'kind': shown_kind(r['kind'], r['dedupe']), 'ref': r['ref'],
                  'text': r['text'], 'major': bool(r['major']), 'seen': bool(r['seen'])} for r in rows]
 
@@ -829,7 +841,8 @@ class Store:
         """Events of the last 24 hours per local hour of day (index 0..23) and their total (sidebar design S3)."""
         now = now or time.time()
         hours = [0] * 24
-        rows = self.db.execute('SELECT ts FROM event WHERE ts > ? AND ts <= ?', (now - 86400, now)).fetchall()
+        rows = self.db.execute(f'SELECT ts FROM event WHERE ts > ? AND ts <= ? AND {_BOARD_KINDS_SQL}',
+                               (now - 86400, now)).fetchall()
         for r in rows:
             hours[time.localtime(r['ts']).tm_hour] += 1
         return hours, len(rows)

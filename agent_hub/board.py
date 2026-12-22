@@ -280,10 +280,18 @@ def _attach_workspace_extras(store, ws):
 def _snapshot(r, ws, infos=None):
     return {'state': r.state, 'title': r.title, 'last_at': r.last_at,
             'prs': {p['url']: {'state': p['state'], 'fail': int((p.get('ci') or {}).get('fail') or 0),
-                               'ready': _pr_ready(p), 'known': p['url'] in (infos or {})} for p in ws['prs']},
+                               'ready': _pr_ready(p), 'known': p['url'] in (infos or {}),
+                               **({'ci': _checks(p['ci'])} if int((p.get('ci') or {}).get('fail') or 0) else {})}
+                    for p in ws['prs']},
             'progress_last': {s['dir']: s.get('last_key') for s in r.extra.get('progress') or []},
             'progress_status': {s['dir']: s.get('last_status') for s in r.extra.get('progress') or []},
             'majors': sorted({m['key'] for s in r.extra.get('progress') or [] for m in s.get('majors') or []})}
+
+
+def _checks(ci):
+    """A failing PR's checks as an event keeps them: the failed ones by name, and the counts."""
+    return {'fail': int(ci.get('fail') or 0), 'pass': int(ci.get('pass') or 0),
+            'failed': [str(x) for x in ci.get('failed') or []][:5]}
 
 
 def _pr_ready(p):
@@ -336,7 +344,8 @@ def diff_events(store, prev, cur, recs_by_key, issue_of, now):
         ref = f'issue:{issue_of.get(k, "")}'
         title = _short(r.title)
         if snap['state'] == 'waiting' and old.get('state') != 'waiting':
-            n += bool(store.add_event('needs_attention', ref, tr('Needs you · {title}', title=title), dedupe=f'na|{k}|{snap["last_at"]}', ts=now))
+            n += bool(store.add_event('needs_attention', ref, tr('Needs you · {title}', title=title), dedupe=f'na|{k}|{snap["last_at"]}', ts=now,
+                                      data={'detail': _short(r.needs, 160)} if r.needs else None))
         if old.get('state') == 'running' and snap['state'] in ('idle', 'done'):
             # a conversation ended a turn; that is not the task being done (the card stays where it is), so it is
             # worded as a turn, not as "Finished"
@@ -350,7 +359,8 @@ def diff_events(store, prev, cur, recs_by_key, issue_of, now):
                 continue        # a PR whose state was not read last time (or now) cannot have changed
             label = url.rsplit('/', 3)[-3] + '#' + url.rsplit('/', 1)[-1] if url.count('/') >= 6 else url
             if p['state'] == 'OPEN' and p['fail'] > 0 and not o.get('fail'):
-                n += bool(store.add_event('ci_red', ref, tr('CI failed · {label}', label=label), dedupe=f'ci|{url}|{now:.0f}', ts=now))
+                n += bool(store.add_event('ci_red', ref, tr('CI failed · {label}', label=label), dedupe=f'ci|{url}|{now:.0f}', ts=now,
+                                          data={'ci': p['ci']} if p.get('ci') else None))
             if p['ready'] and not o.get('ready'):
                 n += bool(store.add_event('pr_ready', ref, tr('Ready to merge · {label}', label=label), dedupe=f'ready|{url}|{now:.0f}', ts=now))
         old_m = set(old.get('majors') or [])
@@ -564,6 +574,11 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
         TD.observe(store, prev, cur, issues, issue_of, now)     # what the Today page lists as done
     except Exception as e:                      # a board without the Today log rather than no board
         print(f'agent-hub today: {type(e).__name__}: {e}', file=sys.stderr)
+    try:
+        from . import timeline as TL
+        TL.record(store, issues, merged_prs, now)               # merges, column moves, starts and progress notes
+    except Exception as e:                      # a board without these events rather than no board
+        print(f'agent-hub timeline: {type(e).__name__}: {e}', file=sys.stderr)
     store.save_snapshot(
         [{'id': p['id'], 'key': p['key'], 'title': p['title'], 'source': p['source'], 'evidence': p['evidence'],
           'root': (g['projects'].get(p['id']) or {}).get('root')} for p in projects if p['id'] in g['projects']],
@@ -571,9 +586,7 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
           'column': i['column'], 'last_at': i['last_at']} for i in issues if i['id'] in g['issues']],
         [{'id': ws[k]['id'], 'issue_id': issue_of.get(k), 'source': by_key[k].source, 'native_id': by_key[k].native_id,
           'snapshot': cur[k]} for k in by_key], now=now)
-    events = turn_wording([e for e in store.events(50) if e['kind'] in ('needs_attention', 'run_failed', 'run_done',
-                                                                         'turn_done', 'ci_red', 'pr_ready', 'major',
-                                                                         'ai_filed')])
+    events = turn_wording(store.events(50))
 
     activity, events_24h = store.activity_24h(now)
 

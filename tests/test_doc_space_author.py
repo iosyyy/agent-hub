@@ -55,6 +55,17 @@ class DocRequirement(unittest.TestCase):
         self.assertEqual(self.c.requirement('d', (), 's2', ['s2', 's3', 's1'], '/r')[:2], ('p1', 'author'))
 
 
+class DocTask(unittest.TestCase):
+    def test_a_link_by_hand_before_the_writers_task_and_only_tasks_on_the_board(self):
+        c = ctx(session_issue={'s1': 'i1', 's9': 'i_off_board'})
+        c.task_keys = {'i1': 'SHOP-1', 'i2': 'SHOP-2'}
+        c.links = {'linked': ['project:p1', 'issue:i2']}
+        self.assertEqual(c.task('linked', 's1'), {'id': 'i2', 'key': 'SHOP-2'})
+        self.assertEqual(c.task('d', 's1'), {'id': 'i1', 'key': 'SHOP-1'})
+        self.assertIsNone(c.task('d', 's9'))
+        self.assertIsNone(c.task('d'))
+
+
 class ProgressUrl(unittest.TestCase):
     def test_progress_doc_opens_at_its_page(self):
         import os

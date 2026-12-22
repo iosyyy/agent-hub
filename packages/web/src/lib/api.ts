@@ -29,6 +29,7 @@ import type {
   SearchResponse,
   SuggestNameReply,
   Tag,
+  TimelinePage,
   WriteError,
 } from '@shared/types';
 
@@ -308,6 +309,18 @@ export const addDocsRoot = (path: string, fetchImpl?: Fetch) =>
   write<DocsRootsWriteReply>('POST', '/api/v2/settings/docs-roots', { path }, fetchImpl);
 export const removeDocsRoot = (path: string, fetchImpl?: Fetch) =>
   write<DocsRootsWriteReply>('DELETE', '/api/v2/settings/docs-roots', { path }, fetchImpl);
+/** One page of the timeline, newest first (docs/api-v3.md § Q); `before` = the last page's `next`. */
+export const getEvents = (
+  q: { kinds?: readonly string[]; space?: string; project?: string; issue?: string; before?: string | null; limit?: number },
+  fetchImpl?: Fetch,
+  signal?: AbortSignal,
+) => {
+  const sp = new URLSearchParams();
+  if (q.kinds?.length) sp.set('kinds', q.kinds.join(','));
+  for (const k of ['space', 'project', 'issue', 'before', 'limit'] as const) if (q[k]) sp.set(k, String(q[k]));
+  const qs = sp.toString();
+  return read<TimelinePage>(`/api/v2/events${qs ? `?${qs}` : ''}`, fetchImpl, signal);
+};
 export const eventsSeen = (ids: number[], fetchImpl?: Fetch) =>
   write<OkReply>('POST', '/api/v2/events/seen', { ids }, fetchImpl);
 export const search = (q: string, fetchImpl?: Fetch, signal?: AbortSignal) =>

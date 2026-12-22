@@ -405,6 +405,48 @@ export type BoardEvent = {
   seen: boolean;
 };
 
+export type TimelinePr = {
+  url: string;
+  repo: string;
+  number: number;
+  title: string;
+};
+
+/**
+ * What an agent waits for: approval = a tool call (`summary` = the command or file), dispatch = a run request
+ * (`summary` = the agent profile).
+ */
+export type TimelineWants = {
+  kind: "approval" | "dispatch";
+  tool: string;
+  summary: string;
+};
+
+/**
+ * kind: merged, ci_red, needs_attention, review (moved to In review), done, turn_done, progress, start, run_done,
+ * run_failed, pr_ready, major, ai_filed. `text` is the line as it was stored (the fold compares it).
+ */
+export type TimelineEvent = {
+  id: number;
+  ts: number;
+  kind: string;
+  issue_id: string;
+  text: string;
+  pr?: TimelinePr;
+  ci?: CiCounts;
+  wants?: TimelineWants;
+  by?: string;
+  claimed?: boolean;
+  progress?: string;
+  detail?: string;
+};
+
+/** GET /api/v2/events. `next` goes back in as `before` for the older page; null = nothing older. */
+export type TimelinePage = {
+  events: TimelineEvent[];
+  next: string | null;
+};
+
 export type InboxSuggestion = {
   issue_id: string;
   project_id: string;
@@ -715,6 +757,11 @@ export type DocRequirement = {
   evidence: string;
 };
 
+export type DocTask = {
+  id: string;
+  key: string;
+};
+
 export type DocItem = {
   id: string;
   title: string;
@@ -732,6 +779,7 @@ export type DocItem = {
   requirement: DocRequirement;
   ref_count: number;
   space?: string;
+  task?: DocTask | null;
 };
 
 export type DocTypeInfo = {

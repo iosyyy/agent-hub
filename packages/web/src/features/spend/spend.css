@@ -493,3 +493,12 @@ a.spd-tr:hover,
     gap: 2px;
   }
 }
+/* the small "est." beside a figure (the requirement page) */
+.spd-est {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ter);
+}
+[data-skin='material3'] .spd-est {
+  color: var(--md-sys-color-on-surface-variant);
+}

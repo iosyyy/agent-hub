@@ -1,195 +1,145 @@
 'use client';
 
-import { useSkin } from '@agent-hub/ui';
-import type { Board, BoardEvent, Issue } from '@shared/types';
-import Link from 'next/link';
+import './timeline.css';
 
+import type { Board, Issue, TimelineEvent } from '@shared/types';
+import { useEffect, useMemo, useState } from 'react';
+
+import { ChoiceChips } from '@/components/ChoiceChips';
+import { ActiveFilters, FilterBar } from '@/features/board/FilterBar';
 import { t } from '@/i18n';
-import { ago, hhmm, keyOfRef } from '@/lib/board';
+import { taskId } from '@/lib/board';
+import { useEvents } from '@/lib/queries';
+import { type EventsMode, issuePanelHref, useUrlState } from '@/lib/url-state';
+import { titleText } from '@/views/bits';
 
-/** A conversation ending a turn (the server tells it apart from `run_done`, a hub run that finished). It happens all
- *  day and does not change the task's state (the card stays where it is), so it is shown weaker than the events that
- *  do: Needs you, CI failed, Ready to merge, Breakthrough, a finished run. */
-export const TURN_KIND = 'turn_done';
+import { EventRow } from './EventRow';
+import {
+  eventLine,
+  type Folded,
+  foldRepeats,
+  fromBoardEvents,
+  groupByDay,
+  groupByTask,
+  IMPORTANT,
+  isImportant,
+  issuesById,
+  withId,
+} from './rows';
 
-/** Event kind -> the `.tl` dot class used by both skins (the requirement page's timeline, draft screen 2). */
-export function eventTone(kind: string): '' | 'ok' | 'warn' | 'turn' {
-  if (
-    kind === 'ci_red' ||
-    kind === 'attention' ||
-    kind === 'needs_attention' ||
-    kind === 'run_failed'
-  )
-    return 'warn';
-  if (kind === 'merged' || kind === 'major' || kind === 'run_done') return 'ok';
-  if (kind === TURN_KIND) return 'turn';
-  return '';
-}
+/** Rows the page fills itself with before it waits for "Show earlier", and the pages it asks for at most to get there
+ *  (a filter can leave little of a page). */
+const FILL_ROWS = 30;
+const FILL_PAGES = 5;
+/** By task: a task's rows before "N more". */
+const TASK_ROWS = 5;
 
-/** Local calendar day label: Today / Yesterday / M/D (with the year when it is not this year's). */
-export function dayLabel(ts: number, now: number): string {
-  const d = new Date(ts * 1000);
-  const n = new Date(now * 1000);
-  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const diff = Math.round((start(n) - start(d)) / 86400000);
-  if (diff === 0) return t('Today');
-  if (diff === 1) return t('Yesterday');
-  const md = t('{v0}/{v1}', { v0: d.getMonth() + 1, v1: d.getDate() });
-  return d.getFullYear() === n.getFullYear() ? md : t('{md}, {v0}', { v0: d.getFullYear(), md });
-}
+const MODES = (): { id: EventsMode; label: string }[] => [
+  { id: '', label: t('Important') },
+  { id: 'all', label: t('All') },
+  { id: 'task', label: t('By task') },
+];
 
-/** Events newest first, cut into days. */
-export function groupByDay(evs: BoardEvent[], now: number): { day: string; items: BoardEvent[] }[] {
-  const out: { day: string; items: BoardEvent[] }[] = [];
-  for (const e of evs.slice().sort((a, b) => b.ts - a.ts || b.id - a.id)) {
-    const day = dayLabel(e.ts, now);
-    const last = out[out.length - 1];
-    if (last && last.day === day) last.items.push(e);
-    else out.push({ day, items: [e] });
-  }
-  return out;
-}
+/** The board's Timeline tab (design U1): the important events of the shown tasks, all of them, or grouped by task. */
+export function BoardTimeline({ board, list, fixture = false }: { board: Board; list: Issue[]; fixture?: boolean }) {
+  const mode = useUrlState((s) => s.events);
+  const setMode = useUrlState((s) => s.setEvents);
+  const space = useUrlState((s) => s.space);
+  const q = useEvents({ kinds: mode ? undefined : IMPORTANT, space }, !fixture);
+  // no events route (the sample board, an older hub): the board's own newest events
+  const local = fixture || (q.isError && !q.data);
+  const shown = useMemo(() => new Set(list.map((i) => i.id)), [list]);
+  const byId = useMemo(() => issuesById(board), [board]);
+  const events = useMemo(() => {
+    const all: TimelineEvent[] = local
+      ? fromBoardEvents(board.events).filter((e) => mode || isImportant(e.kind))
+      : (q.data?.pages ?? []).flatMap((p) => p.events);
+    return all.filter((e) => shown.has(e.issue_id));
+  }, [local, board.events, mode, q.data, shown]);
+  const pages = q.data?.pages.length ?? 0;
+  const { hasNextPage, isFetching, isFetchingNextPage, fetchNextPage } = q;
+  useEffect(() => {
+    if (!local && hasNextPage && !isFetching && events.length < FILL_ROWS && pages < FILL_PAGES) void fetchNextPage();
+  }, [local, hasNextPage, isFetching, fetchNextPage, events.length, pages]);
 
-const when = (ts: number, now: number) => (now - ts < 3600 ? ago(ts, now) : hhmm(ts));
-const clock = (ts: number, now: number) => {
-  if (now - ts < 3600) return ago(ts, now);
-  const d = new Date(ts * 1000);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-};
-
-/** Turn-by-turn churn: a session going Needs you -> Finished -> Needs you … (a turn ending reads `turn_done`;
- *  `run_done` is a hub run that finished, and older payloads used it for both). */
-const CHURN = new Set(['needs_attention', 'run_done', 'turn_done']);
-
-/** The bell's fold (the timeline uses foldRepeats). Runs of one task's events (newest first) become one row that
- *  keeps them: three or more back-to-back turn events (Needs you / Turn finished), or two or more identical ones
- *  (the same text again, e.g. a repeated Waiting for your approval). */
-export function foldChurn(items: BoardEvent[]): { e: BoardEvent; folded: BoardEvent[] }[] {
-  const out: { e: BoardEvent; folded: BoardEvent[] }[] = [];
-  let i = 0;
-  while (i < items.length) {
-    const head = items[i]!;
-    let j = i + 1;
-    // a turn run first, so Needs you / Finished of one task fold as one block even where two of them read the same
-    if (CHURN.has(head.kind))
-      while (j < items.length && items[j]!.ref === head.ref && CHURN.has(items[j]!.kind)) j++;
-    if (j - i < 3) {
-      j = i + 1;
-      while (j < items.length && items[j]!.ref === head.ref && items[j]!.text === head.text) j++;
-    }
-    out.push({ e: head, folded: items.slice(i + 1, j) });
-    i = j;
-  }
-  return out;
-}
-
-/** Fold each task's back-to-back repeats (newest first) into the newest one, with a count: the same event again
- *  (same kind and text, e.g. Needs you five times while a session flaps), or one more finished turn (whatever its
- *  text: a renamed task or a cost in the line is still the same event). "Back-to-back" is per task, so the events
- *  of other tasks in between do not break a run; any other event of the same task does. */
-export function foldRepeats(items: BoardEvent[]): { e: BoardEvent; count: number }[] {
-  const out: { e: BoardEvent; count: number }[] = [];
-  const last = new Map<string, { e: BoardEvent; count: number }>();
-  for (const e of items) {
-    const prev = last.get(e.ref);
-    if (prev && prev.e.kind === e.kind && (e.kind === TURN_KIND || prev.e.text === e.text)) {
-      prev.count += 1;
-      continue;
-    }
-    const row = { e, count: 1 };
-    out.push(row);
-    last.set(e.ref, row);
-  }
-  return out;
-}
-
-/** The requirement page's timeline: events of the given issues, oldest first. */
-export function Timeline({ board, list }: { board: Board; list: Issue[] }) {
-  const m3 = useSkin() === 'material3';
-  const ids = new Set(list.map((i) => `issue:${i.id}`));
-  const evs = board.events.filter((e) => ids.has(e.ref)).sort((a, b) => a.ts - b.ts);
-  if (!evs.length)
-    return (
-      <div
-        className="step"
-        style={{ color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' }}
-      >
-        {t('No events yet')}
-      </div>
-    );
-  return (
-    <div className="tl">
-      {evs.map((e) => (
-        <div className={eventTone(e.kind)} key={e.id}>
-          {e.text} · {when(e.ts, board.now)}
-        </div>
-      ))}
-    </div>
+  const keep = useUrlState((s) => s.skin);
+  const openIssue = useUrlState((s) => s.openIssue);
+  const href = (id: string) => issuePanelHref(id, { skin: keep, fixture });
+  const row = (f: Folded, opts?: { bare: boolean; dated: boolean }) => (
+    <EventRow
+      key={f.e.id}
+      line={eventLine(f, byId.get(f.e.issue_id), board.now, opts)}
+      href={href(f.e.issue_id)}
+      onOpen={openIssue}
+    />
   );
-}
-
-function Row({
-  board,
-  e,
-  count,
-  muted,
-}: {
-  board: Board;
-  e: BoardEvent;
-  count: number;
-  muted: React.CSSProperties;
-}) {
-  const iid = e.ref.slice('issue:'.length);
-  const key = keyOfRef(board, e.ref);
-  return (
-    <div className={eventTone(e.kind)} data-kind={e.kind}>
-      <Link className="plain" href={`/timeline?issue=${encodeURIComponent(iid)}`}>
-        {e.text}
-      </Link>
-      {count > 1 ? (
-        <span className="tl-n" title={t('{count} times in a row', { count })}>
-          × {count}
-        </span>
-      ) : null}
-      <span style={muted}>
-        {' · '}
-        {key && !e.text.includes(key) ? `${key} · ` : ''}
-        {clock(e.ts, board.now)}
-      </span>
-    </div>
-  );
-}
-
-/** The board's Timeline tab: every event of the shown issues, newest first, one block per day; a task's repeats are
- *  one row (× N, at the latest one's time); a row opens its task. */
-export function BoardTimeline({ board, list }: { board: Board; list: Issue[] }) {
-  const m3 = useSkin() === 'material3';
-  const muted = { color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' };
-  const ids = new Set(list.map((i) => `issue:${i.id}`));
-  const days = groupByDay(
-    board.events.filter((e) => ids.has(e.ref)),
-    board.now,
-  );
-  if (!days.length)
-    return (
-      <div className="step" style={muted}>
-        {t('No events yet')}
-      </div>
-    );
   return (
     <>
-      {days.map((g) => (
-        <div key={g.day} data-day={g.day}>
-          <div className="step" style={{ ...muted, fontWeight: 600 }}>
-            {g.day}
-          </div>
-          <div className="tl">
-            {foldRepeats(g.items).map(({ e, count }) => (
-              <Row key={e.id} board={board} e={e} count={count} muted={muted} />
+      <div className="tmhead">
+        <ChoiceChips
+          label={t('Timeline view')}
+          items={MODES()}
+          value={mode}
+          onChange={(id) => setMode(id as EventsMode)}
+        />
+        <FilterBar issues={board.issues} board={board} />
+      </div>
+      <ActiveFilters board={board} />
+      <div className={mode === 'task' ? 'tmbox bytask' : 'tmbox'}>
+        {mode === 'task'
+          ? groupByTask(events).map((g) => {
+              const i = byId.get(g.issueId);
+              const name = withId(i ? taskId(i) : '', titleText(i?.title));
+              return (
+                <section key={g.issueId} aria-label={name} data-task={g.issueId}>
+                  <h2 className="tmday tmtask">
+                    <a
+                      className="tms"
+                      href={href(g.issueId)}
+                      title={name}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                        e.preventDefault();
+                        openIssue(g.issueId);
+                      }}
+                    >
+                      {name}
+                    </a>
+                  </h2>
+                  <TaskRows rows={foldRepeats(g.items)} render={(f) => row(f, { bare: true, dated: true })} />
+                </section>
+              );
+            })
+          : groupByDay(events, board.now).map((g) => (
+              <section key={g.day} aria-label={g.day} data-day={g.day}>
+                <h2 className="tmday">{g.day}</h2>
+                <div role="list">{foldRepeats(g.items).map((f) => row(f))}</div>
+              </section>
             ))}
-          </div>
-        </div>
-      ))}
+        {!events.length ? (
+          <div className="tmnote">{!local && (q.isPending || isFetchingNextPage) ? t('Loading…') : t('No events yet')}</div>
+        ) : null}
+        {!local && hasNextPage ? (
+          <button type="button" className="tmmore" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+            {isFetchingNextPage ? t('Loading…') : t('Show earlier')}
+          </button>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function TaskRows({ rows, render }: { rows: Folded[]; render: (f: Folded) => React.ReactNode }) {
+  const [all, setAll] = useState(false);
+  const rest = rows.length - TASK_ROWS;
+  return (
+    <>
+      <div role="list">{(all ? rows : rows.slice(0, TASK_ROWS)).map(render)}</div>
+      {rest > 0 ? (
+        <button type="button" className="tmmore" aria-expanded={all} onClick={() => setAll((x) => !x)}>
+          {all ? t('Show less') : t('{n} more', { n: rest })}
+        </button>
+      ) : null}
     </>
   );
 }

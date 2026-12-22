@@ -65,6 +65,8 @@ export function notCountedText(n: SpendNotCounted): string {
     : `${t('no usage data')}${DOT}${tn(n.count, '{n} conversation', '{n} conversations')}`;
 }
 
+/** Where the last choice of measure is kept in the browser. */
+export const MEASURE_KEY = 'ah.usage.measure';
 export const MEASURES = ['plan', 'cost', 'tokens'] as const;
 export const measureLabel = (m: (typeof MEASURES)[number]): string =>
   m === 'cost' ? t('API billing') : m === 'plan' ? t('Plan quota') : t('Tokens');

@@ -115,23 +115,23 @@ button.stchip:hover {
   line-height: 16px;
   white-space: nowrap;
 }
-.stchip[data-col='done'] {
+:root .stchip[data-col='done'] {
   background: light-dark(#dcfff1, #1c3329);
   color: light-dark(#216e4e, #7ee2b8);
 }
-.stchip[data-col='running'] {
+:root .stchip[data-col='running'] {
   background: light-dark(#e9f2ff, #1c2b41);
   color: light-dark(#0055cc, #85b8ff);
 }
-.stchip[data-col='todo'] {
+:root .stchip[data-col='todo'] {
   background: light-dark(#f1f2f4, #2c2d31);
   color: light-dark(#44546f, #a9abaf);
 }
-.stchip[data-col='attention'] {
+:root .stchip[data-col='attention'] {
   background: light-dark(#fff7d6, #3a2f12);
   color: light-dark(#7f5f01, #f5cd47);
 }
-.stchip[data-col='review'] {
+:root .stchip[data-col='review'] {
   background: light-dark(#f3f0ff, #2b273f);
   color: light-dark(#5e4db2, #b8acf6);
 }
@@ -161,180 +161,7 @@ button.stchip:hover {
   flex: none;
 }
 
-/* ---- the requirement page (artboard 1440 × 820: padding 28 / 32, columns 260 · 1fr · 280, gap 24) ---- */
-.reqpage {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  box-sizing: border-box;
-  padding: 28px 32px;
-  background: var(--bg);
-  color: var(--ink);
-  font-size: 13.5px;
-}
-.reqpage .rq3 {
-  display: flex;
-  gap: 24px;
-  min-height: 100%;
-  align-items: flex-start;
-}
-.reqpage {
-  container-type: inline-size;
-}
-/* narrower than the artboard (a task panel open, a small window): drop the tree first, then stack the details */
-@container (max-width: 1000px) {
-  .reqpage .rtree {
-    display: none;
-  }
-}
-@container (max-width: 700px) {
-  .reqpage .rq3 {
-    flex-direction: column;
-  }
-  .reqpage .rside {
-    width: auto;
-    align-self: stretch;
-  }
-}
-.reqpage a {
-  text-decoration: none;
-}
-.rtree {
-  width: 260px;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-top: 6px;
-}
-.rtree .h1cap {
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  color: var(--ter);
-  padding: 0 8px 6px;
-  text-transform: uppercase;
-}
-.rtree .h1th {
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  color: var(--head);
-  font-weight: 600;
-  background: none;
-  border: 0;
-  font: inherit;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-  border-radius: 6px;
-}
-.rtree .h1th .h1car {
-  color: var(--ter);
-  width: 10px;
-  display: inline-block;
-}
-.rtree .h1th .h1sq {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  flex: none;
-}
-.rtree .h1th .h1k {
-  margin-left: auto;
-  color: var(--ter);
-  font-weight: 400;
-  font-size: 12px;
-}
-.rtree .h1rq {
-  display: block;
-  padding: 5px 8px 5px 34px;
-  border-radius: 6px;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rtree .h1rq:hover {
-  background: var(--line);
-}
-.rtree .h1rq.h1on {
-  background: var(--blueb);
-  color: var(--bluet);
-}
-.rmain {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.rmain .rcrumb {
-  font-size: 13px;
-  color: var(--sec);
-}
-.rmain .rcrumb a {
-  color: var(--sec);
-}
-.rmain .rcrumb a.h1me {
-  color: var(--head);
-  font-weight: 600;
-}
-.rmain .rtitle {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.rmain .rtitle .h1ep {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: #b8acf6;
-  display: grid;
-  place-items: center;
-  color: #1f1f21;
-  font-weight: 800;
-  flex: none;
-}
-.rmain .rtitle h1 {
-  margin: 0;
-  font-size: 24px;
-  color: var(--head);
-  cursor: text;
-}
-.rmain .rtitle input {
-  flex: 1;
-  font-size: 22px;
-  font-weight: 700;
-  background: var(--card);
-  color: var(--head);
-  border: 1px solid var(--blue);
-  border-radius: 6px;
-  padding: 2px 8px;
-}
-.rmain .rdesc {
-  margin: 0;
-  color: var(--ink);
-  line-height: 21px;
-  white-space: pre-wrap;
-}
-.rmain .rdesc.h1empty {
-  color: var(--ter);
-}
-.rmain textarea.rdesc-edit {
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 84px;
-  background: var(--card);
-  color: var(--ink);
-  border: 1px solid var(--blue);
-  border-radius: 6px;
-  padding: 8px;
-  font: inherit;
-  line-height: 21px;
-}
+/* the requirement page itself: requirement.css; below, what the task panel and page share with it */
 .rsec {
   display: flex;
   flex-direction: column;
@@ -352,18 +179,6 @@ button.stchip:hover {
   font-weight: 400;
   font-size: 12.5px;
 }
-.rsec > .h1hd .h1r button {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--sec);
-  font: inherit;
-  cursor: pointer;
-}
-.rsec > .h1hd .h1r button:hover {
-  color: var(--bluet);
-  text-decoration: underline;
-}
 .rbar {
   display: flex;
   height: 6px;
@@ -379,81 +194,6 @@ button.stchip:hover {
 }
 .rbar .h1t {
   background: var(--line2);
-}
-.reqpage table.rtab {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-  background: var(--card);
-  border-radius: 10px;
-  overflow: hidden;
-}
-.reqpage table.rtab thead tr {
-  color: var(--ter);
-  font-size: 12px;
-  text-align: left;
-}
-.reqpage table.rtab th {
-  white-space: nowrap;
-}
-.reqpage table.rtab th {
-  padding: 8px 6px;
-  font-weight: 500;
-}
-.reqpage table.rtab th:first-child,
-.reqpage table.rtab td:first-child {
-  padding-left: 10px;
-  padding-right: 10px;
-}
-.reqpage table.rtab th:last-child,
-.reqpage table.rtab td:last-child {
-  padding-left: 10px;
-  padding-right: 10px;
-  text-align: right;
-}
-.reqpage table.rtab tbody tr {
-  border-top: 1px solid var(--line);
-}
-.reqpage table.rtab td {
-  padding: 9px 6px;
-  color: var(--ink);
-}
-.reqpage table.rtab td.h1ct {
-  word-break: break-word;
-}
-.reqpage table.rtab a.h1k {
-  color: var(--bluet);
-  text-decoration: underline;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.reqpage table.rtab .h1est {
-  margin-left: 6px;
-  padding: 0 5px;
-  border-radius: 8px;
-  background: var(--line);
-  color: var(--sec);
-  font-size: 11px;
-}
-.reqpage table.rtab .av {
-  width: 22px;
-  height: 22px;
-  font-size: 9px;
-  display: inline-grid;
-  vertical-align: middle;
-}
-.reqpage table.rtab .h1noag {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1px dashed var(--line2);
-  display: inline-block;
-  vertical-align: middle;
-  box-sizing: border-box;
-}
-.reqpage table.rtab .h1empty td {
-  color: var(--ter);
-  text-align: left;
 }
 .rlist {
   display: flex;
@@ -517,128 +257,6 @@ button.stchip:hover {
 .rtabs button[aria-selected='true'] {
   color: var(--bluet);
   border-bottom-color: var(--blue);
-}
-.rside {
-  width: 280px;
-  flex: none;
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  background: var(--col);
-  border-radius: 12px;
-  padding: 16px;
-  box-sizing: border-box;
-}
-.rside .h1st {
-  align-self: flex-start;
-  padding: 5px 12px;
-  border: 0;
-  border-radius: 6px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.rside .h1st[data-st='running'] {
-  background: var(--blueb);
-  color: var(--bluet);
-}
-.rside .h1st[data-st='done'] {
-  background: light-dark(#dcfff1, #1c3329);
-  color: light-dark(#216e4e, #7ee2b8);
-}
-.rside .h1st[data-st='todo'] {
-  background: light-dark(#f1f2f4, #2c2d31);
-  color: var(--sec);
-}
-.rside .h1fld {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.rside .h1fld > span:first-child {
-  font-size: 12px;
-  color: var(--ter);
-}
-.rside .h1fld > .h1v {
-  color: var(--head);
-}
-.rside .h1fld .h1v a {
-  color: var(--head);
-}
-.rside .h1fld .h1v a:hover {
-  color: var(--bluet);
-  text-decoration: underline;
-}
-.rside .h1thchip {
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: var(--blueb);
-  color: var(--bluet);
-  border: 0;
-  font: inherit;
-  cursor: pointer;
-}
-.rside .h1thchip.h1none {
-  background: none;
-  border: 1px dashed var(--line2);
-  color: var(--ter);
-}
-.rside .h1vbtn {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--head);
-  font: inherit;
-  cursor: pointer;
-  text-align: left;
-}
-.rside .h1vbtn:hover {
-  color: var(--bluet);
-}
-.rside .h1eta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-}
-.rside .h1eta input[type='date'] {
-  background: none;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  color: var(--head);
-  font: inherit;
-  font-size: 12px;
-  padding: 1px 4px;
-  color-scheme: inherit;
-}
-.rside .h1eta.h1over input[type='date'] {
-  color: var(--red);
-  border-color: var(--red);
-}
-.rside .h1eta .h1ov {
-  color: var(--red);
-  font-size: 11.5px;
-}
-.rside .h1more {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  font-size: 12px;
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-}
-.rside .h1more button {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--sec);
-  font: inherit;
-  cursor: pointer;
-}
-.rside .h1more button:hover {
-  color: var(--bluet);
-  text-decoration: underline;
 }
 .reqpage + .panel,
 .reqwrap > .panel {
@@ -738,12 +356,6 @@ button.stchip:hover {
   padding: 4px 8px;
   font: inherit;
 }
-.reqpage .h1hint {
-  margin-left: 8px;
-  font-size: 12px;
-  color: var(--ter);
-}
-
 /* ---- full-width pages (requirement, task) at phone width: the skins' nav-folded "0 1fr" grid would put the main
    area in the 0 px column once the side nav is display: none (≤ 760 px); one column instead ---- */
 @media (max-width: 760px) {

@@ -18,15 +18,22 @@ Done / In progress / To do progress bar, every key a link, breadcrumb "Acme Agen
 - Priority and tags: the agent sets them with the same `set_meta`; the hook note asks for what is missing, the Claude
   Stop nudge asks once at the end for everything still missing (requirement, category, priority, tags).
 
-## Requirement page (/project?id=…) — replaces the current one
-- Left 260 px: "<SPACE>'s themes and requirements" tree: theme rows (caret, colour square, name, "Theme"), requirements under them
-  (selected one blue), requirements without a theme under "No theme".
-- Centre: crumb Project / Theme / Requirement ID (links); icon + title 24 px; description (project description or the first
-  agent's summary); "Subtasks (split by role)" header with "N% done · + New subtask"; segmented bar done (green) / In progress (blue)
-  / To do (grey), flex by count; table: Type chip, Key (link, opens the task panel), Summary, Status chip, handling agent (logo
-  avatar, dashed circle when none).
-- Right 280 px panel on the column colour: Status dropdown (In progress / Done …), Theme chip (editable), Project, Assignee,
-  Priority, Docs (counts by type, link to docs filtered), PR (count).
+## Requirement page (/project?id=…), design U4 (2026-12-22, replaces the three-column page)
+- No tree of all themes and requirements; two columns, the content and 300 px of details.
+- Head: crumb project / theme / requirement ID, title 24 px, + Subtask (pick a type), View on board, "⋯" (Rename, Rename
+  with AI, Pin / Unpin, Archive / Unarchive), one line of description (a click edits the whole text).
+- Four numbers: done / total, In progress (Needs you and In review count here), PRs merged so far, spend in the last
+  7 days. PRs are what the hub knows: the PRs of the tasks' conversations plus the board's `prs` / `merged_prs`, each
+  URL once, archived tasks included. The spend is the requirement's row of `GET /api/v2/spend?range=7d` with the Spend
+  page's "est." mark; a dash until the first scan is through.
+- One bar (done / in progress / rest), then the subtasks: type, number, content, status, planned finish, agent. The
+  planned finish is stored per type on the requirement (`eta`), so tasks of one type share it; a click opens the
+  calendar, a picked day saves at once. The row opens the task panel. Linked tasks follow when there are any.
+- Tabs: Activity, Docs N (the docs space's docs filed here), PRs N (open ones first, then the past ones, "N more").
+- Details: Status, Theme, Project, Priority ("from subtasks" when derived), Planned finish (the latest date; Change
+  lists every type), Pinned.
+- By the page's own width (a task panel open narrows it): up to 860 px the details go under the title; up to 600 px a
+  subtask takes two lines and the numbers two per row.
 - Sidebar requirement cards and the board's requirement lanes show the theme as a small label before the title.
 
 ## Keep the home board
@@ -49,7 +56,7 @@ Anything else from Jira is listed in docs as "could copy later" rather than buil
 
 ## Built (2026-12-20, branch feat/h1-hierarchy)
 - Requirement IDs `<SPACE>-R<n>` (project_seq); crumb, tree and `hub claim --requirement HUB-R3` all use them.
-- The page at /project: left tree (collapsible themes), centre crumb / ⚡ title (click to rename) / description (click
+- The page at /project (until U4 replaced it, see above): left tree (collapsible themes), centre crumb / ⚡ title (click to rename) / description (click
   to edit; else the first agent's claim text) / Subtasks table (chip opens the category picker, ID opens the task panel
   beside the page, Status chip changes the column) / Linked tasks / Activity; right panel Status (follow the subtasks or manual), Theme
   (picker, new theme by typing; a hand-set theme is never changed by an agent), Project, Assignee (you · this machine), Priority,

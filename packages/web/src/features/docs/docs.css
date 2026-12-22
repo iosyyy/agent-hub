@@ -1,0 +1,476 @@
+/* The docs page (design U2): the list and the reader. Both skins carry the board-v2 tokens (--bg, --line, --ink, --head,
+   --ter, --blue …), so one sheet serves both; sizes are the artboard's inline styles. The rendered Markdown, the blog
+   and the small shared states (.docbody, .post, .dmsg, .dskel, .dempty) stay in the skins.
+   `:root .main` on a button's rule beats board-v2's own `button` reset. */
+.docs-wrap {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  gap: 20px;
+  padding: 6px 24px 0;
+}
+
+/* ---- the list ---- */
+.dtree {
+  flex: none;
+  width: 340px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  padding-bottom: 16px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.dtree:hover,
+.dreader:hover,
+.dmain:hover,
+.drail:hover {
+  scrollbar-color: var(--line2) transparent;
+}
+.dtop {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 2px 0 8px;
+  background: var(--bg);
+}
+.dfilter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin-bottom: 8px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ter);
+  cursor: text;
+}
+.dfilter:focus-within {
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+.dfilter svg {
+  flex: none;
+}
+:root .main .dfilter input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+}
+.dfilter input::placeholder {
+  color: var(--ter);
+  opacity: 1;
+}
+.dsec {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: var(--ter);
+}
+.dtree section + section > .dsec {
+  padding-top: 12px;
+}
+.drow {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: var(--ink);
+  text-decoration: none;
+  scroll-margin: 100px 0 20px;
+}
+.drow:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.drow.on {
+  background: var(--blueb);
+}
+.drow.on .tt {
+  font-weight: 600;
+}
+.drow:focus-visible,
+.dgh:focus-visible,
+.dmore:focus-visible,
+.dact:focus-visible,
+.drail .ri:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.dtx {
+  min-width: 0;
+}
+.drow .tt,
+.dsub {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dsub {
+  font-size: 11.5px;
+  color: var(--ter);
+}
+
+/* a type in its colour: the word in a row, the chip in the reader */
+.dty,
+.dtchip {
+  --dtc: var(--ter);
+  color: var(--dtc);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dty {
+  padding-top: 2px;
+  font-size: 11px;
+}
+.dtchip {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--dtc) 12%, transparent);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+}
+[data-type='spec']:is(.dty, .dtchip) {
+  --dtc: var(--bluet);
+}
+[data-type='report']:is(.dty, .dtchip) {
+  --dtc: var(--green);
+}
+[data-type='meeting']:is(.dty, .dtchip) {
+  --dtc: var(--purple);
+}
+[data-type='design']:is(.dty, .dtchip) {
+  --dtc: var(--orange);
+}
+[data-type='prd']:is(.dty, .dtchip) {
+  --dtc: var(--teal);
+}
+
+/* groups */
+:root .main .dgh {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+:root .main .dgh:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.dgh .car {
+  flex: none;
+  width: 8px;
+  color: var(--ter);
+  text-align: center;
+  transition: transform 0.12s;
+}
+.dgh[aria-expanded='true'] .car {
+  transform: rotate(90deg);
+}
+.dgh .gn {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dgh .gc {
+  margin-left: auto;
+  color: var(--ter);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+:root .main .dmore {
+  padding: 6px 10px 6px 64px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+:root .main .dmore:hover {
+  text-decoration: underline;
+}
+
+/* ---- the reader ---- */
+.dreader {
+  flex: 1;
+  min-width: 0;
+  container: dreader / inline-size;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 16px;
+  padding: 18px 24px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.dback {
+  display: none;
+}
+.dhead {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ter);
+}
+.dmeta {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:root .main .dtask {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+:root .main .dtask:hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.dacts {
+  flex: none;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+:root .main .dact {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+:root .main .dact:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+:root .main .dact[disabled] {
+  color: var(--ter);
+  cursor: default;
+}
+.dreader h2.dt {
+  flex: none;
+  margin: 12px 0 8px;
+  font-size: 22px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: var(--head);
+  overflow-wrap: anywhere;
+}
+/* body, then the rail: side by side where the card has room for both */
+.dcols {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.dmain {
+  min-width: 0;
+}
+.dframe {
+  position: relative;
+  height: max(360px, calc(100vh - 290px));
+  overflow: hidden;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.dframe iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+.drail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--ter);
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.drail h3 {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: var(--ter);
+}
+:root .main .drail .ri {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--ter);
+  font: inherit;
+  line-height: 1.6;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+:root .main .drail .ri:hover {
+  color: var(--blue);
+}
+:root .main .drail .ri[disabled] {
+  color: var(--ter);
+  cursor: default;
+}
+:root .main .drail .ri.more {
+  color: var(--blue);
+}
+.drail .rk {
+  flex: none;
+  padding: 0;
+}
+.drail .rt {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.drail .rn,
+.drail .rh {
+  line-height: 1.6;
+}
+.drail .rh {
+  display: flex;
+  gap: 6px;
+}
+.drail .rd {
+  flex: none;
+}
+@container dreader (min-width: 640px) {
+  .dcols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 180px;
+    align-items: start;
+  }
+  .drail {
+    position: sticky;
+    top: 0;
+    max-height: calc(100vh - 170px);
+    overflow: auto;
+    padding: 0 0 0 14px;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+}
+
+.dfull-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.55);
+}
+.dreader.full {
+  position: fixed;
+  inset: 24px;
+  z-index: 61;
+  margin: 0;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.dreader.full .dframe {
+  height: calc(100vh - 170px);
+}
+.dreader.full .docbody {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+@media (max-width: 760px) {
+  .docs-wrap {
+    padding: 6px 16px 0;
+  }
+  .dtree {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .docs-wrap.picked .dtree,
+  .docs-wrap:not(.picked) .dreader {
+    display: none;
+  }
+  .dreader {
+    padding: 14px 16px;
+  }
+  :root .main .dback {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 0 0 10px;
+    border: 0;
+    background: none;
+    color: var(--blue);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .dmeta {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .dacts {
+    margin-left: 0;
+  }
+  .dreader.full {
+    inset: 8px;
+  }
+}

@@ -111,6 +111,22 @@ ZH: dict[str, str] = {
         '这个派发申请正在处理',
     'Needs you · {title}':
         '等你处理 · {title}',
+    'Merged · {label}':
+        '已合并 · {label}',
+    'In review · {title}':
+        '进入待评审 · {title}',
+    'Done · {title}':
+        '已完成 · {title}',
+    'Started · {title}':
+        '开始 · {title}',
+    'Progress · {title}':
+        '进度 · {title}',
+    "before must be the last reply's next, or a time in seconds":
+        'before 要用上一次返回的 next，或秒级时间',
+    'No such event kind: {kind}':
+        '没有这种事件：{kind}',
+    'limit must be a number':
+        'limit 要是数字',
     'Turn finished · {title}':
         '一轮结束 · {title}',
     'Failed · {title}':
@@ -563,6 +579,8 @@ ZH: dict[str, str] = {
         'Codex 报错：{v0}',
     'Process exit code {rc}':
         '进程退出码 {rc}',
+    'Budget used up':
+        '预算用完',
     'Budget used up · {v0}':
         '预算用完 · {v0}',
     'Failed · {v0}: {err}':
