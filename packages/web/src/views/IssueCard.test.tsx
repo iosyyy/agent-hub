@@ -3,7 +3,7 @@ import { fireEvent, render } from '@testing-library/react';
 import { fixtureBoard } from '@/lib/api';
 import { Wrap } from '@/test-utils';
 
-import { IssueCard } from './IssueCard';
+import { CARD_TAGS, IssueCard } from './IssueCard';
 
 vi.mock('@agent-hub/ui/lib/material', () => ({ useMaterial: (on: boolean) => on }));
 
@@ -279,6 +279,58 @@ describe('agent progress on the card', () => {
       expect(container.querySelector('.meta .prog')).toHaveTextContent('3/5');
       expect((container.querySelector('.cprog > i') as HTMLElement).style.width).toBe('60%');
       unmount();
+    }
+  });
+
+  it('shows two tags, then "+N" with the rest in its tooltip (board R1)', () => {
+    const four = (b.tags ?? []).slice(0, 4);
+    const ids = four.map((x) => x.id);
+    expect(ids).toHaveLength(4);
+    const names = four.map((x) => x.name);
+    for (const skin of ['board-v2', 'material3'] as const) {
+      const many = render(
+        <Wrap skin={skin}>
+          <IssueCard board={b} issue={{ ...waiting, tags: ids }} selected={false} onOpen={() => {}} />
+        </Wrap>,
+      );
+      const tags = many.container.querySelector('.tags')!;
+      expect([...tags.querySelectorAll('.lbl')].map((x) => x.textContent)).toEqual(names.slice(0, CARD_TAGS));
+      const more = tags.querySelector('.tag.more')!;
+      expect(more).toHaveTextContent('+2');
+      expect(more).toHaveAttribute('title', names.slice(2).join(', '));
+      many.unmount();
+      // exactly two: no "+0"
+      const two = render(
+        <Wrap skin={skin}>
+          <IssueCard board={b} issue={{ ...waiting, tags: ids.slice(0, 2) }} selected={false} onOpen={() => {}} />
+        </Wrap>,
+      );
+      expect(two.container.querySelectorAll('.tags .lbl')).toHaveLength(2);
+      expect(two.container.querySelector('.tags .more')).toBeNull();
+      two.unmount();
+    }
+  });
+
+  it('in a requirement lane the card has no requirement picker; ungrouped it keeps it (board R1)', () => {
+    for (const [skin, chip] of [
+      ['board-v2', 'button.proj'],
+      ['material3', 'md-assist-chip.reqchip'],
+    ] as const) {
+      const lane = render(
+        <Wrap skin={skin}>
+          <IssueCard board={b} issue={waiting} selected={false} onOpen={() => {}} grouped noReq />
+        </Wrap>,
+      );
+      expect(lane.container.querySelector(chip)).toBeNull();
+      expect(lane.container.querySelector('.card .t')).toHaveTextContent(waiting.title);
+      lane.unmount();
+      const flat = render(
+        <Wrap skin={skin}>
+          <IssueCard board={b} issue={waiting} selected={false} onOpen={() => {}} />
+        </Wrap>,
+      );
+      expect(flat.container.querySelector(chip)).toHaveTextContent('ACME-1949');
+      flat.unmount();
     }
   });
 });

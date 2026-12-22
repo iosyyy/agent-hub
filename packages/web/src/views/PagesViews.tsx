@@ -31,7 +31,7 @@ import { selectFilters, useUrlState } from '@/lib/url-state';
 import { docFrameUrl, safeUrl } from '@/lib/urls';
 
 import { FixtureTag, IssueTitle, titleText, useToneColor } from './bits';
-import { BoardTabs, FilterBar } from './BoardParts';
+import { BoardHead } from './BoardParts';
 import { IssuePanel } from './IssuePanel';
 
 const issueHref = (id: string) => `/?issue=${encodeURIComponent(id)}`;
@@ -292,20 +292,19 @@ export function PrsView() {
   const red = prs.filter((p) => ciOf(p).fail).length;
   return (
     <>
-      <div className="head">
-        <div className="crumb">
-          {spaceCrumb(board, space)} {t('/ PRs & CI')}
-        </div>
-        <div className="title">
-          <h1>{t('PRs & CI')}</h1>
-          <FixtureTag on={!!data?.fixture} />
+      <BoardHead
+        active="prs"
+        title={t('PRs & CI')}
+        board={board}
+        filters={false}
+        fixture={!!data?.fixture}
+        extra={
           <span className="tag">
             {prs.length} {t(' open PRs')}
             {red ? t(' · {red} with CI failing', { red }) : ''}
           </span>
-        </div>
-        <BoardTabs active="prs" />
-      </div>
+        }
+      />
       <div className="page">
         <div style={{ height: 12 }} />
         <div className="box">
@@ -523,17 +522,12 @@ export function TimelineView() {
   const sel = issueById(board, s.issue);
   return (
     <>
-      <div className="head">
-        <div className="crumb">
-          {spaceCrumb(board, s.space)} / {s.mine ? t('Needs me') : t('Timeline')}
-        </div>
-        <div className="title">
-          <h1>{t('Timeline')}</h1>
-          <FixtureTag on={!!data?.fixture} />
-        </div>
-        <BoardTabs active="timeline" />
-      </div>
-      <FilterBar issues={board?.issues ?? []} board={board} />
+      <BoardHead
+        active="timeline"
+        title={s.mine ? t('Needs me') : t('Timeline')}
+        board={board}
+        fixture={!!data?.fixture}
+      />
       <div className="body">
         <div className="page" data-scroll="timeline">
           <div style={{ height: 12 }} />

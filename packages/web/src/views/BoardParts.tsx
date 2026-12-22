@@ -1,13 +1,12 @@
 'use client';
 
-import { Chip, ChipSet, IconButton, Tabs, TextField, useSkin } from '@agent-hub/ui';
-import type { PickerItem } from '@agent-hub/ui/components/Picker';
+import { IconButton, Tabs, useSkin } from '@agent-hub/ui';
 import type { Board, Column, Issue } from '@shared/types';
 import { useRouter } from 'next/navigation';
-import { type ReactNode, type RefObject, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, type RefObject, useRef, useState } from 'react';
 
-import { AgentLogo, hasAgentLogo } from '@/components/AgentLogo';
 import { useShell } from '@/components/shell-context';
+import { ActiveFilters, FilterBar } from '@/features/board/FilterBar';
 import { layoutKey, useCardFlip } from '@/features/board/flip';
 import { toggleLane, useFoldedLanes, useLaneOrder } from '@/features/board/lane-fold';
 import { useBoardDnd } from '@/features/board/useBoardDnd';
@@ -15,23 +14,14 @@ import { useLaneDrag } from '@/features/board/useLaneDrag';
 import { Danmaku } from '@/features/danmaku/Danmaku';
 import { ThemeLabel } from '@/features/hierarchy/bits';
 import { t } from '@/i18n';
-import {
-  agentMark,
-  AV_B,
-  COLS,
-  type Filters,
-  prioOf,
-  PRIORITIES,
-  profileLetter,
-  repoFacets,
-  splitDone,
-  tagById,
-} from '@/lib/board';
+import { COLS, type Filters, splitDone } from '@/lib/board';
 import { applyLaneOrder, buildLanes, buildParentLanes, INBOX_LANE, type Lane } from '@/lib/lanes';
 import { carryQuery, useUrlState } from '@/lib/url-state';
 
-import { Sym } from './bits';
+import { FixtureTag, Sym } from './bits';
 import { IssueCard } from './IssueCard';
+
+export { ActiveFilters, FilterBar };
 
 const svg = {
   width: 16,
@@ -123,309 +113,48 @@ export function BoardTabs({ active }: { active: string }) {
   );
 }
 
-/** A facet that opens a picker (repo / priority / tag / grouping): `.facet` in board-v2, md-filter-chip with an icon in M3. */
-function FacetMenu({
-  label,
-  selected,
-  icon,
-  onOpen,
-  id,
-}: {
-  label: string;
-  selected: boolean;
-  icon: string;
-  onOpen: (anchor: HTMLElement) => void;
-  id: string;
-}) {
-  const m3 = useSkin() === 'material3';
-  if (m3)
-    return (
-      <md-filter-chip
-        id={id}
-        label={label}
-        selected={selected}
-        aria-haspopup="dialog"
-        onClick={(e: React.MouseEvent<HTMLElement>) => {
-          e.preventDefault();
-          onOpen(e.currentTarget);
-        }}
-      >
-        <span className="sym" slot="icon" aria-hidden="true">
-          {icon}
-        </span>
-      </md-filter-chip>
-    );
-  return (
-    <button
-      id={id}
-      type="button"
-      className={selected ? 'facet on' : 'facet'}
-      aria-pressed={selected}
-      aria-haspopup="dialog"
-      onClick={(e) => onOpen(e.currentTarget)}
-    >
-      {label}
-    </button>
-  );
-}
-
-/** Design B's agent pills (logo + Opus / Sonnet / Codex): a click shows only the tasks of that tier, again clears it.
- *  Same markup in both skins; material3 draws them as M3 filter-chip-like pills with a ripple. */
-function AgentFilter({ board }: { board: Board | undefined }) {
-  const m3 = useSkin() === 'material3';
-  const agent = useUrlState((s) => s.agent);
-  const set = useUrlState((s) => s.setFilters);
-  const agents = board?.agents ?? [];
-  if (!agents.length) return null;
-  const pick = (p: string) => set({ agent: agent === p ? '' : p });
-  return (
-    <div className="agents" role="group" aria-label={t('Filter by agent profile')}>
-      {agents.map((a) => {
-        const L = profileLetter(a.profile);
-        const on = agent === a.profile;
-        const mk = agentMark(`${a.label} ${a.profile}`);
-        const name = a.label || a.profile;
-        return (
-          <button
-            key={a.profile}
-            type="button"
-            className={on ? 'agav on' : 'agav'}
-            aria-pressed={on}
-            aria-label={t('Only {name}', { name })}
-            title={
-              on
-                ? t('Only {name}', { name })
-                : t('Only {name}', { name })
-            }
-            onClick={() => pick(a.profile)}
-          >
-            {mk && hasAgentLogo(mk.vendor) ? (
-              <AgentLogo vendor={mk.vendor} size={20} />
-            ) : (
-              <i style={{ background: mk?.color ?? AV_B[L] ?? '#9fadbc' }}>{mk?.mark ?? L}</i>
-            )}
-            <span>{tierName(name)}</span>
-            {m3 ? <md-ripple /> : null}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** "Claude Opus 5.5" -> "Opus", "Codex gpt-6.3" -> "Codex": the short tier word for the filter pill. */
-export function tierName(label: string): string {
-  const m = /(opus|sonnet|haiku|codex|gemini)/i.exec(label);
-  const w = m?.[1] ?? '';
-  return w
-    ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
-    : (label.split(/\s+/)[0] ?? label);
-}
-
-const SearchGlyph = (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    aria-hidden="true"
-  >
-    <circle cx="11" cy="11" r="7" />
-    <path d="m20 20-3.5-3.5" />
-  </svg>
-);
-
-/** The filter row (all mirrored to the URL). board-v2 (design B): filter box, agent avatars, Repo ▾, Priority ▾, Tags ▾,
- *  [Group ▾ on the board], then Only mine to handle and Show archived on the right. material3: the same filters as M3 filter chips. */
-export function FilterBar({
-  issues,
+/**
+ * The head of the four board views (board R1): no breadcrumb and no big title (the page's name stays as a heading for
+ * screen readers); the view tabs on the left, then the page's own tags, then the filter controls on the right of the
+ * same row; under it the active filters as removable chips, only when one is set.
+ */
+export function BoardHead({
+  active,
+  title,
   board,
-  search = true,
-  padLeft = true,
+  filters = true,
   grouping = false,
+  fixture = false,
+  error,
+  extra,
 }: {
-  issues: Issue[];
-  board?: Board;
-  search?: boolean;
-  padLeft?: boolean;
+  active: string;
+  title: string;
+  board: Board | undefined;
+  /** The filter controls and the chip row (PRs & CI has none). */
+  filters?: boolean;
+  /** The board's "Group: …" button. */
   grouping?: boolean;
+  fixture?: boolean;
+  error?: string;
+  /** The page's own tags (e.g. the open-PR count), after the tabs. */
+  extra?: ReactNode;
 }) {
-  const f = useUrlState();
-  const set = useUrlState((s) => s.setFilters);
-  const setLanes = useUrlState((s) => s.setLanes);
-  const { pick } = useShell();
-  const m3 = useSkin() === 'material3';
-  const facets = repoFacets(issues);
-  const pr = prioOf(f.prio);
-  const tag = tagById(board, f.tag);
-  const pickPrio = (anchor: HTMLElement) => {
-    if (f.prio) return set({ prio: '' });
-    const n = (p: string) =>
-      issues.filter((i) => !i.archived && (p === 'none' ? !i.priority : i.priority === p)).length;
-    const items: PickerItem[] = [
-      ...PRIORITIES.map(([id, l, g]) => ({
-        value: id,
-        label: m3 ? l : `${g} ${l}`,
-        sub: String(n(id)),
-      })),
-      { value: 'none', label: t('Not set'), sub: String(n('none')) },
-    ];
-    pick({
-      anchor,
-      title: t('Filter by priority'),
-      search: false,
-      groups: [{ items }],
-      onPick: (v) => set({ prio: v }),
-    });
-  };
-  const pickTag = (anchor: HTMLElement) => {
-    if (f.tag) return set({ tag: '' });
-    const items: PickerItem[] = (board?.tags ?? []).map((tv) => ({
-      value: tv.id,
-      label: tv.name,
-      sub: String(tv.count ?? ''),
-      icon: <i className="swc" style={{ background: tv.color, borderRadius: '50%' }} />,
-    }));
-    pick({
-      anchor,
-      title: t('Filter by tag'),
-      groups: [{ items }],
-      onPick: (v) => set({ tag: v }),
-    });
-  };
-  const pickRepo = (anchor: HTMLElement) => {
-    if (f.repo) return set({ repo: '' });
-    const items: PickerItem[] = facets.map(([r, n]) => ({ value: r, label: r, sub: String(n) }));
-    pick({
-      anchor,
-      title: t('Filter by repo'),
-      search: items.length > 8,
-      groups: [{ items }],
-      onPick: (v) => set({ repo: v }),
-    });
-  };
-  const pickGroup = (anchor: HTMLElement) => {
-    const items: PickerItem[] = [
-      { value: 'project', label: t('Requirement'), sub: f.lanes ? '' : t('current') },
-      { value: 'parent', label: t('Subtasks'), sub: f.lanes === 'parent' ? t('current') : '' },
-      { value: 'none', label: t('No grouping'), sub: f.lanes === 'none' ? t('current') : '' },
-    ];
-    pick({
-      anchor,
-      title: t('Board grouping'),
-      search: false,
-      groups: [{ items }],
-      onPick: (v) => setLanes(v === 'none' ? 'none' : v === 'parent' ? 'parent' : ''),
-    });
-  };
-  const prioLabel = f.prio
-    ? t('Priority: {v0}', { v0: f.prio === 'none' ? t('Not set') : (pr?.[1] ?? f.prio) })
-    : t('Priority');
-  const tagLabel = f.tag ? t('Tag: {v0}', { v0: tag?.name ?? f.tag }) : t('Tag');
-  const groupLabel = t('Group: {v0}', {
-    v0:
-      f.lanes === 'none'
-        ? t('No grouping')
-        : f.lanes === 'parent'
-          ? t('Subtasks')
-          : t('Requirement'),
-  });
   return (
-    <div className="bar" style={padLeft ? undefined : { paddingLeft: 0 }}>
-      {search ? (
-        m3 ? (
-          <TextField
-            variant="filter"
-            value={f.q}
-            onChange={(q) => set({ q })}
-            placeholder={t('Filter the board (/)')}
-            ariaLabel={t('Filter the board')}
-            leadingIcon="filter_list"
-            dataKeep="filter"
-          />
-        ) : (
-          <label className="bsearch-w">
-            {SearchGlyph}
-            <TextField
-              variant="filter"
-              value={f.q}
-              onChange={(q) => set({ q })}
-              placeholder={t('Filter the board')}
-              ariaLabel={t('Filter the board (/)')}
-              dataKeep="filter"
-            />
-          </label>
-        )
-      ) : null}
-      {search ? <AgentFilter board={board} /> : null}
-      <ChipSet label={t('Repo')}>
-        <FacetMenu
-          label={
-            m3
-              ? f.repo
-                ? t('Repo: {repo}', { repo: f.repo })
-                : t('Repo')
-              : f.repo
-                ? t('Repo: {repo} ✕', { repo: f.repo })
-                : t('Repo ▾')
-          }
-          selected={!!f.repo}
-          icon={f.repo ? 'close' : 'arrow_drop_down'}
-          onOpen={pickRepo}
-          id="facet-repo"
-        />
-        {board ? (
-          <>
-            <FacetMenu
-              label={m3 ? prioLabel : f.prio ? `${prioLabel} ✕` : t('Priority ▾')}
-              selected={!!f.prio}
-              icon={f.prio ? (pr?.[3] ?? 'close') : 'arrow_drop_down'}
-              onOpen={pickPrio}
-              id="facet-prio"
-            />
-            <FacetMenu
-              label={m3 ? tagLabel : f.tag ? `${tagLabel} ✕` : t('Tag ▾')}
-              selected={!!f.tag}
-              icon={f.tag ? 'close' : 'arrow_drop_down'}
-              onOpen={pickTag}
-              id="facet-tag"
-            />
-            {grouping ? (
-              <FacetMenu
-                label={m3 ? groupLabel : `${groupLabel} ▾`}
-                selected={!f.lanes}
-                icon="arrow_drop_down"
-                onOpen={pickGroup}
-                id="facet-group"
-              />
-            ) : null}
-          </>
+    <div className="head bhead">
+      <h1 className="sr-only">{title}</h1>
+      <div className="bhrow">
+        <BoardTabs active={active} />
+        <div className="bhx">
+          <FixtureTag on={fixture} />
+          {error ? <span className="tag guess">{error}</span> : null}
+          {extra}
+        </div>
+        {filters ? (
+          <FilterBar issues={board?.issues ?? []} board={board} grouping={grouping} />
         ) : null}
-      </ChipSet>
-      {search ? (
-        <>
-          <span className="grow" />
-          <ChipSet label={t('Scope')}>
-            <Chip
-              label={t('Only in progress')}
-              selected={f.active}
-              onClick={() => set({ active: !f.active })}
-            />
-            <Chip
-              label={t('Needs me only')}
-              selected={f.mine}
-              onClick={() => set({ mine: !f.mine })}
-            />
-            <Chip
-              label={t('Show archived')}
-              selected={f.archived}
-              onClick={() => set({ archived: !f.archived })}
-            />
-          </ChipSet>
-        </>
-      ) : null}
+      </div>
+      {filters ? <ActiveFilters board={board} /> : null}
     </div>
   );
 }
@@ -546,25 +275,26 @@ export function Columns({
         boardRef={boardRef}
       />
     );
+  const cols = COLS.map(([id, label]) => {
+    const all = issues.filter((i) => i.column === id);
+    const { shown, hidden } =
+      id === 'done' ? splitDone(all, board.now, filters.older) : { shown: all, hidden: 0 };
+    return { id, label, shown, hidden };
+  });
+  const thin = thinColumns(cols.map((c) => [c.id, c.shown.length + c.hidden]));
   return (
-    <div className="board" data-scroll="board" ref={boardRef}>
-      {COLS.map(([id, label]) => {
-        let cards = issues.filter((i) => i.column === id);
-        let hidden = 0;
-        if (id === 'done') ({ shown: cards, hidden } = splitDone(cards, board.now, filters.older));
+    <div className="board" data-scroll="board" ref={boardRef} style={gridOf(thin)}>
+      {cols.map(({ id, label, shown: cards, hidden }) => {
         const drop = dnd.column(id);
+        const slim = thin.has(id);
         return (
           <section
-            className={drop.over ? 'col drop' : 'col'}
+            className={`col${drop.over ? ' drop' : ''}${slim ? ' thin' : ''}`}
             key={id}
             data-col={id}
             aria-label={label}
           >
-            <div className={wipOver(board, id, cards.length) ? 'colh wipover' : 'colh'}>
-              {label} <b>{cards.length}</b>
-              <Wip board={board} col={id} n={cards.length} />
-              {id === 'todo' ? <AddButton /> : null}
-            </div>
+            <ColHead board={board} id={id} label={label} n={cards.length} thin={slim} cls="colh" />
             <div className="cards">
               {cards.map((i) => (
                 <IssueCard
@@ -588,6 +318,62 @@ export function Columns({
           </section>
         );
       })}
+    </div>
+  );
+}
+
+/** Width of a column that has no card: a strip with the column's name written vertically. */
+export const THIN_COL = 44;
+
+/** The columns drawn as a strip: those with no card on the whole board (cards behind "Show older" count), so the
+ *  columns that have cards get the width. A board with no card at all keeps its five columns. */
+export function thinColumns(counts: ReadonlyArray<readonly [Column, number]>): Set<Column> {
+  if (counts.every(([, n]) => !n)) return new Set();
+  return new Set(counts.filter(([, n]) => !n).map(([id]) => id));
+}
+
+/** The board's column tracks as a CSS variable (`--bcols`): a strip per empty column, the skin's `--bcol` otherwise. */
+function gridOf(thin: ReadonlySet<Column>): CSSProperties {
+  return {
+    '--bcols': COLS.map(([id]) => (thin.has(id) ? `${THIN_COL}px` : 'var(--bcol)')).join(' '),
+  } as CSSProperties;
+}
+
+/** A column's head: name, count, WIP limit and (To do) the + button. An empty column's head is the strip's vertical
+ *  "Name · 0"; its limit moves to the tooltip. */
+function ColHead({
+  board,
+  id,
+  label,
+  n,
+  thin,
+  cls,
+}: {
+  board: Board | undefined;
+  id: Column;
+  label: string;
+  n: number;
+  thin: boolean;
+  cls: 'colh' | 'lh';
+}) {
+  const max = board?.wip?.[id];
+  if (thin)
+    return (
+      <div
+        className={`${cls} thin`}
+        data-col={id}
+        title={max ? `${label} · ${t('Column limit {max}', { max })}` : label}
+      >
+        <span className="vt">
+          {label} · <b>{n}</b>
+        </span>
+      </div>
+    );
+  return (
+    <div className={wipOver(board, id, n) ? `${cls} wipover` : cls} data-col={id}>
+      {label} <b>{n}</b>
+      <Wip board={board} col={id} n={n} />
+      {id === 'todo' ? <AddButton /> : null}
     </div>
   );
 }
@@ -662,19 +448,26 @@ function Lanes({
       else n.add(key);
       return n;
     });
+  const hiddenDone = lanes.reduce(
+    (n, l) => n + (cells.get(l.key)?.find((c) => c.id === 'done')?.hidden ?? 0),
+    0,
+  );
+  const thin = thinColumns(
+    COLS.map(([id]) => [id, count(id) + (id === 'done' ? hiddenDone : 0)] as const),
+  );
   return (
-    <div className="board lanes" data-scroll="board" ref={boardRef}>
+    <div className="board lanes" data-scroll="board" ref={boardRef} style={gridOf(thin)}>
       <div className="lheads">
         {COLS.map(([id, label]) => (
-          <div
-            className={wipOver(board, id, count(id)) ? 'lh wipover' : 'lh'}
+          <ColHead
             key={id}
-            data-col={id}
-          >
-            {label} <b>{count(id)}</b>
-            <Wip board={board} col={id} n={count(id)} />
-            {id === 'todo' ? <AddButton /> : null}
-          </div>
+            board={board}
+            id={id}
+            label={label}
+            n={count(id)}
+            thin={thin.has(id)}
+            cls="lh"
+          />
         ))}
       </div>
       {lanes.length ? null : <div className="lnone">{t('No matching tasks')}</div>}
@@ -684,6 +477,8 @@ function Lanes({
         const allDone = l.issues.length > 0 && l.issues.every((i) => i.column === 'done');
         const open = allDone ? folded.has(`open:${l.key}`) : !folded.has(l.key);
         const flip = () => toggleLane(allDone ? `open:${l.key}` : l.key);
+        const total = l.issues.length;
+        const done = l.issues.filter((i) => i.column === 'done').length;
         return (
           <section className="lane" key={l.key} data-lane={l.key} aria-label={l.label}>
             <button
@@ -698,65 +493,42 @@ function Lanes({
               })}
             >
               <span className="car" aria-hidden="true">
-                {m3 ? <Sym name={open ? 'expand_more' : 'chevron_right'} /> : open ? '▾' : '▸'}
+                {m3 ? (
+                  <Sym name={open ? 'expand_more' : 'chevron_right'} />
+                ) : (
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d={open ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6'} />
+                  </svg>
+                )}
               </span>
-              {(() => {
-                // the project's own logo (trial, 2026-12-20): found in its repos by the server; none -> nothing
-                if (l.key === INBOX_LANE)
-                  // Unsorted has no project: the same inbox mark the sidebar uses
-                  return (
-                    <svg
-                      className="llogo llinbox"
-                      viewBox="0 0 16 16"
-                      width={16}
-                      height={16}
-                      aria-hidden="true"
-                    >
-                      <rect width="16" height="16" rx="4" fill="#8a909c" />
-                      <path
-                        d="M4 5h8v6H4z M4 8.5h2.2l.8 1.2h2l.8-1.2H12"
-                        fill="none"
-                        stroke="#fff"
-                        strokeWidth="1.2"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  );
-                const sp = (board.spaces ?? []).find(
-                  (x) => x.key === (l.project?.space ?? l.parent?.space),
-                );
-                return sp?.logo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    className="llogo"
-                    src={`/api/v2/spaces/${encodeURIComponent(sp.key)}/logo`}
-                    alt=""
-                    width={16}
-                    height={16}
-                    title={sp.name}
-                  />
-                ) : null;
-              })()}
-              <i className="sq" style={{ background: l.color }} />
-              {l.project ? <ThemeLabel theme={l.project.theme} /> : null}
+              <LaneMark board={board} lane={l} />
               <span className="ln">{l.label}</span>
-              <span className="n">
-                {l.issues.length} {l.unit ?? t(' tasks')}
+              {l.project ? <ThemeLabel theme={l.project.theme} /> : null}
+              <span className="n" title={t('{done}/{n} done', { done, n: total })}>
+                {done}/{total}
               </span>
-              {l.waiting ? (
-                <span className="w">
-                  · {l.waiting} {t(' waiting for you')}
-                </span>
-              ) : null}
+              <span className={done === total ? 'lprog full' : 'lprog'} aria-hidden="true">
+                <i style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} />
+              </span>
             </button>
             {open ? (
               <div className="lrow">
                 {(cells.get(l.key) ?? []).map((c) => {
                   const label = COLS.find((x) => x[0] === c.id)?.[1] ?? c.id;
                   const drop = dnd.column(c.id, l.key);
+                  const bare = !c.shown.length && !c.hidden && !c.older;
                   return (
                     <div
-                      className={drop.over ? 'cell drop' : 'cell'}
+                      className={`cell${drop.over ? ' drop' : ''}${thin.has(c.id) ? ' thin' : ''}${bare ? ' bare' : ''}`}
                       key={c.id}
                       data-col={c.id}
                       aria-label={label}
@@ -771,6 +543,7 @@ function Lanes({
                           onOpen={onOpen}
                           drag={dnd.card(i.id, i.column, l.key)}
                           grouped
+                          noReq={by === 'project'}
                         />
                       ))}
                       {c.id === 'done' ? (
@@ -791,5 +564,38 @@ function Lanes({
         );
       })}
     </div>
+  );
+}
+
+/** The lane's one mark: the inbox sign for Unsorted, the project's own logo (found in its repos by the server), else
+ *  the requirement's colour square. */
+function LaneMark({ board, lane: l }: { board: Board; lane: Lane }) {
+  if (l.key === INBOX_LANE)
+    // Unsorted has no project: the same inbox mark the sidebar uses
+    return (
+      <svg className="llogo llinbox" viewBox="0 0 16 16" width={18} height={18} aria-hidden="true">
+        <rect width="16" height="16" rx="4" fill="#8a909c" />
+        <path
+          d="M4 5h8v6H4z M4 8.5h2.2l.8 1.2h2l.8-1.2H12"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  const sp = (board.spaces ?? []).find((x) => x.key === (l.project?.space ?? l.parent?.space));
+  return sp?.logo ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      className="llogo"
+      src={`/api/v2/spaces/${encodeURIComponent(sp.key)}/logo`}
+      alt=""
+      width={18}
+      height={18}
+      title={sp.name}
+    />
+  ) : (
+    <i className="sq llogo" style={{ background: l.color }} />
   );
 }

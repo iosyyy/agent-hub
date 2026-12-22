@@ -1,14 +1,12 @@
 'use client';
 
-import { Button, useSkin, useTheme } from '@agent-hub/ui';
+import { useSkin } from '@agent-hub/ui';
 import type { Board, BoardEvent } from '@shared/types';
 import { useRouter } from 'next/navigation';
 
 import { foldChurn } from '@/features/timeline/Timeline';
 import { t } from '@/i18n';
-import { themeLabel } from '@/i18n/labels';
 import { ago, keyOfRef } from '@/lib/board';
-import { useUrlState } from '@/lib/url-state';
 
 const TONE: Record<string, [string, string]> = {
   // event kind -> [board-v2 colour, material3 colour]
@@ -36,8 +34,6 @@ export function Bell({
 }) {
   const skin = useSkin();
   const router = useRouter();
-  const { theme, cycle } = useTheme();
-  const setSkinPreview = useUrlState((s) => s.setSkinPreview);
   const evs = (board?.events ?? []).slice().sort((a, b) => b.ts - a.ts || b.id - a.id);
   const rows = foldChurn(evs);
   const now = board?.now ?? 0;
@@ -89,17 +85,6 @@ export function Bell({
         ) : (
           <div className="ev">{t('No notifications')}</div>
         )}
-      </div>
-      {/* narrow screens hide the top bar's theme / skin buttons (as phase 1); they live here instead */}
-      <div className="bell-tools">
-        <Button onClick={cycle}>
-          {t('Theme: ')}
-          {themeLabel(theme)}
-        </Button>
-        <Button onClick={() => setSkinPreview(skin === 'material3' ? 'board-v2' : 'material3')}>
-          {t('Skin: ')}
-          {skin === 'material3' ? 'Material 3' : 'board-v2'}
-        </Button>
       </div>
       <div className="hint" style={{ margin: '10px 14px' }}>
         {t('Notifications and sound: ')}

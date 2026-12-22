@@ -8,6 +8,7 @@ import { Chip } from './Chip';
 import { Fab } from './Fab';
 import { IconButton } from './IconButton';
 import { LinearProgress } from './LinearProgress';
+import { Menu } from './Menu';
 import { Tabs } from './Tabs';
 
 vi.mock('../lib/material', () => ({ useMaterial: (on: boolean) => on }));
@@ -135,5 +136,34 @@ describe('material3 skin renders Material Web elements', () => {
   it('LinearProgress is md-linear-progress', () => {
     const { container } = inSkin('material3', <LinearProgress value={0.5} />);
     expect(container.querySelector('md-linear-progress')).not.toBeNull();
+  });
+});
+
+describe('Menu rows: DOM id, tooltip, keep-open', () => {
+  const items = (onSelect: () => void) => [
+    { id: 'a', label: 'Theme: Dark', domId: 'themebtn', title: 'Light / dark', keepOpen: true, onSelect },
+    { id: 'b', label: 'Skin: board-v2', domId: 'skinbtn', onSelect },
+  ];
+
+  it('board-v2: a keep-open row leaves the menu open, any other row closes it', () => {
+    const onSelect = vi.fn();
+    const onClose = vi.fn();
+    const { container } = inSkin('board-v2', <Menu open anchorId="x" items={items(onSelect)} onClose={onClose} label="More" />);
+    const theme = container.querySelector('#themebtn')!;
+    expect(theme).toHaveAttribute('role', 'menuitem');
+    expect(theme).toHaveAttribute('title', 'Light / dark');
+    fireEvent.click(theme);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(container.querySelector('#skinbtn')!);
+    expect(onSelect).toHaveBeenCalledTimes(2);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('material3: md-menu-item carries the id and keep-open', () => {
+    const { container } = inSkin('material3', <Menu open anchorId="x" items={items(() => {})} onClose={() => {}} label="More" />);
+    expect(container.querySelector('md-menu-item#themebtn')).toHaveAttribute('keep-open');
+    expect(container.querySelector('md-menu-item#themebtn')).toHaveAttribute('title', 'Light / dark');
+    expect(container.querySelector('md-menu-item#skinbtn')).not.toHaveAttribute('keep-open');
   });
 });
