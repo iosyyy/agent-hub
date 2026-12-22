@@ -1,6 +1,7 @@
 """CLI parity: the same command sequence through src/hub.py and bin/hub leaves the same data and prints the same.
 
-Each side runs in its own temp world, one after the other (both start a live proxy on the same test live port).
+Each side runs in its own temp world, one after the other, on the same pair of live ports (picked once; a world's
+close() returns only when its live proxy has released them).
 """
 import json
 import os
@@ -13,7 +14,7 @@ from http.server import BaseHTTPRequestHandler
 
 from agent_hub.server.run import Server
 
-from .test_legacy_fixture import Env, free_port, listening
+from .test_legacy_fixture import Env, free_live_ports, free_port, listening
 
 
 def load(path):
@@ -39,9 +40,11 @@ class Upstream(BaseHTTPRequestHandler):
         self.wfile.write(b)
 
 
-def run_sequence(old, app_port, upstream):
-    """Returns (transcript, final data) with temp paths and request-time values normalised."""
-    w = Env()
+def run_sequence(old, app_port, upstream, live):
+    """Returns (transcript, final data) with temp paths and request-time values normalised. live: the live ports
+    of this side's registry; both sides get the same pair, one after the other."""
+    assert not any(listening(p) for p in live), f'live ports {live} are still taken'
+    w = Env(live=live)
     try:
         home = w.home('home')
         data = w.data(home)
@@ -118,8 +121,7 @@ def run_sequence(old, app_port, upstream):
         }
         return out, final
     finally:
-        w.close()
-        time.sleep(0.5)                      # let the proxy release the live port before the other side runs
+        w.close()                            # returns once the live proxy is gone and its ports are free again
 
 
 class CliParity(unittest.TestCase):
@@ -131,8 +133,9 @@ class CliParity(unittest.TestCase):
         threading.Thread(target=cls.up.serve_forever, daemon=True).start()
         port = free_port()
         up = cls.up.server_address[1]
-        cls.old = run_sequence(True, port, up)
-        cls.new = run_sequence(False, port, up)
+        live = free_live_ports(2)
+        cls.old = run_sequence(True, port, up, live)
+        cls.new = run_sequence(False, port, up, live)
 
     @classmethod
     def tearDownClass(cls):
@@ -156,6 +159,45 @@ class CliParity(unittest.TestCase):
         self.assertEqual(checks[0], (('check', '--id', 'be-page'), 0))      # up and framable through the proxy
         self.assertEqual(checks[1][1], 1)                                    # after live --stopped
         self.assertEqual(checks[2][1], 1)                                    # no such card
+
+
+SLOW_PROXY = r'''
+import signal, socket, sys, time
+s = socket.socket()
+s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+s.bind(('127.0.0.1', int(sys.argv[1])))
+s.listen(64)
+signal.signal(signal.SIGTERM, lambda *a: (time.sleep(1.5), sys.exit(0)))   # takes its time to go, like a busy proxy
+print('up', flush=True)
+while True:
+    time.sleep(0.05)
+'''
+
+
+class WorldClose(unittest.TestCase):
+    """The parity tests build two worlds one after the other on the same live ports. That only works when closing
+    the first one really frees them, however long its live proxy takes to exit."""
+
+    def test_close_returns_when_the_live_proxy_has_released_its_ports(self):
+        w = Env()
+        home = w.home('home', with_registry=False)
+        proxy = subprocess.Popen([sys.executable, '-c', SLOW_PROXY, str(w.live[0])], stdout=subprocess.PIPE,
+                                 start_new_session=True)
+        try:
+            self.assertEqual(proxy.stdout.readline().strip(), b'up')
+            with open(os.path.join(w.data(home), 'live-proxy.pid'), 'w') as f:
+                f.write(str(proxy.pid))
+            self.assertTrue(listening(w.live[0]))
+            live = list(w.live)
+            t0 = time.time()
+            w.close()
+            self.assertLess(time.time() - t0, 10)                # it waited for the proxy, not for its own time limit
+            self.assertFalse(listening(live[0]))                 # free the moment close() returns: no sleep needed
+            self.assertEqual(free_live_ports(2), live)           # so the next world can take the very same ports
+        finally:
+            proxy.kill()
+            proxy.wait()
+            proxy.stdout.close()
 
 
 class RegistryLock(unittest.TestCase):
