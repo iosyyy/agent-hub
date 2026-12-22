@@ -23,10 +23,13 @@ import {
   getRun,
   search,
 } from './api';
+import { boardPushed } from './board-stream';
 import { useUrlState } from './url-state';
 import { writeGate } from './write-gate';
 
 export const POLL_MS = 5000;
+/** While the hub pushes changes: only a safety net. */
+export const PUSHED_POLL_MS = 60_000;
 export const RUN_POLL_MS = 2000;
 
 export type BoardData = { board: Board; fixture: boolean };
@@ -47,7 +50,8 @@ export function forgetBoardEtag() {
 }
 
 /**
- * The board, polled every 5 s while the tab is visible, with ETag (304 keeps the last board). `?fixture=1`, or no
+ * The board, fetched when the hub says it changed (board-stream.ts), else every 5 s while the tab is visible, with ETag
+ * (304 keeps the last board). `?fixture=1`, or no
  * server on the first load, shows the bundled sample data instead (and keeps showing it).
  */
 export function useBoard() {
@@ -65,7 +69,7 @@ export function useBoard() {
       const got = await fetchLatest();
       return !writeGate.fresh(stamp) && shown() ? shown()! : got;
     },
-    refetchInterval: (q) => (q.state.data?.fixture ? false : POLL_MS),
+    refetchInterval: (q) => (q.state.data?.fixture ? false : boardPushed() ? PUSHED_POLL_MS : POLL_MS),
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     retry: false,

@@ -26,6 +26,7 @@ import { CommandPalette } from '@/features/search/CommandPalette';
 import { t } from '@/i18n';
 import { eventsSeen, patchIssue } from '@/lib/api';
 import { issueById, shiftColumn, withColumn } from '@/lib/board';
+import { useBoardStream } from '@/lib/board-stream';
 import { inAppHref } from '@/lib/client-links';
 import type { KeyAction } from '@/lib/keyboard';
 import { stepFocus } from '@/lib/keyboard';
@@ -96,6 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data } = useBoard();
   const board = data?.board;
   const fixture = !!data?.fixture;
+  useBoardStream(!!data && !fixture);
   const act = useAction(fixture);
   const [bellOpen, setBellOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);

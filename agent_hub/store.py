@@ -536,8 +536,13 @@ class Store:
         self.db.execute('INSERT OR IGNORE INTO project(id, created_at) VALUES (?,?)', (project_id, time.time()))
         if pinned is not None:
             self.db.execute('UPDATE project SET pinned=? WHERE id=?', (int(bool(pinned)), project_id))
+            # a pin set by hand also keeps it from being archived automatically (a new requirement is pinned by the hub
+            # itself, which says nothing about how long it should stay)
+            self.db.execute('UPDATE project SET archived=? WHERE id=? AND archived=?',
+                            ((2, project_id, 0) if pinned else (0, project_id, 2)))
         if archived is not None:
-            self.db.execute('UPDATE project SET archived=? WHERE id=?', (int(bool(archived)), project_id))
+            # 0 never touched, 1 archived by hand, 2 kept by hand (never archived automatically)
+            self.db.execute('UPDATE project SET archived=? WHERE id=?', (1 if archived else 2, project_id))
         if title is not None:
             self.db.execute('UPDATE project SET title_manual=?, title_by=? WHERE id=?',
                             (title or None, 'user' if title else None, project_id))
@@ -557,7 +562,8 @@ class Store:
     def project_manual(self) -> dict:
         rows = self.db.execute('SELECT id, key, title, source, pinned, archived, title_manual, title_by, key_manual, '
                                'created_at, theme, theme_manual, body, status, priority, eta FROM project').fetchall()
-        return {r['id']: {'pinned': bool(r['pinned']), 'archived': bool(r['archived']), 'title': r['title_manual'],
+        return {r['id']: {'pinned': bool(r['pinned']), 'archived': r['archived'] == 1, 'kept': r['archived'] == 2,
+                          'title': r['title_manual'],
                           'created_at': r['created_at'], 'source': r['source'] or '', 'key': r['key_manual'] or r['key'] or '',
                           'auto_title': r['title'] or '', 'title_by': r['title_by'] or None, 'theme': r['theme'] or None,
                           'theme_manual': bool(r['theme_manual']), 'body': r['body'] or '', 'status': r['status'] or None,

@@ -242,6 +242,9 @@ function ReqHead({ board, p, tasks, fixture }: PartProps) {
           {description || t('Add a description…')}
         </button>
       )}
+      {p.archived_auto ? (
+        <p className="rqp-arch">{t('Archived automatically: done, nothing new for 7 days')}</p>
+      ) : null}
     </header>
   );
 }

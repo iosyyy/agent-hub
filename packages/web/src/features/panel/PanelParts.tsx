@@ -1,6 +1,6 @@
 'use client';
 
-import { IconButton, useSkin } from '@agent-hub/ui';
+import { IconButton, useSkin, useToast } from '@agent-hub/ui';
 import type { Board, Issue, Workspace } from '@shared/types';
 import Link from 'next/link';
 import { type MouseEvent, type ReactNode, useState } from 'react';
@@ -43,6 +43,7 @@ import {
 
 import { CategoryChip } from '../hierarchy/bits';
 import { EstimateEdit } from '../hierarchy/EstimateEdit';
+import { copyText } from '../workspace-tabs/bits';
 import { PrList } from './PrList';
 
 /** After a value: ✦ when the task's agent set it (set_meta); other sources say where it came from. */
@@ -587,10 +588,15 @@ export function WorkspaceExtras({
   const { fixture } = useShell();
   const act = useAction(fixture);
   const pk = useIssuePickers(board);
+  const toast = useToast();
   const [log, setLog] = useState(false);
   const run = w.run;
   const live = run && (run.state === 'running' || run.state === 'queued');
   const stop = () => run && act(() => stopRun(run.id), { ok: t('Stopped') });
+  const copyResume = async () =>
+    (await copyText(w.resume ?? ''))
+      ? toast.show(t('Copied. Paste it into a terminal'), 'ok')
+      : toast.show(w.resume ?? '', 'error');
   const btn = (
     label: string,
     onClick: (e: MouseEvent<HTMLElement>) => void,
@@ -651,6 +657,7 @@ export function WorkspaceExtras({
               log,
             )
           : null}
+        {w.resume && !w.live ? btn(t('Copy terminal command'), () => void copyResume()) : null}
         {onChat ? btn(t('Chat on the board'), onChat, false, !!current) : null}
         {btn(t('Move to…'), (e) => pk.move(el(e), issue, w))}
       </div>

@@ -12,6 +12,7 @@ import inspect
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import threading
@@ -203,6 +204,31 @@ def _repo_short(r, cfg):
     return ''
 
 
+ARCHIVE_DONE_S = 7 * 86400      # a requirement done for this long leaves the sidebar and the pickers
+
+
+def auto_archived(p, kept, now):
+    """A requirement that is done and saw nothing new for a week, unless it was pinned or taken back by hand (`kept`; its
+    pin alone does not count, new requirements come pinned). Derived on every build: new work on it brings it back."""
+    return bool(p['status'] == 'done' and p['issue_count'] and p['last_at'] and now - p['last_at'] > ARCHIVE_DONE_S
+                and not kept)
+
+
+def resume_command(r):
+    """The terminal command that continues this conversation, '' when there is none: a Desktop conversation belongs to
+    the app and Antigravity has no such command. The web offers it only while the conversation is not running."""
+    run = r.extra.get('run') or {}
+    sid, tool = r.native_id, {'claude-cli': 'claude', 'codex': 'codex'}.get(r.source)
+    if r.source == 'hub-run':
+        sid, tool = run.get('session_id') or '', {'claude': 'claude', 'claude-print': 'claude', 'codex': 'codex'}.get(
+            run.get('executor') or run.get('runner'))
+    if not tool or not re.fullmatch(r'[0-9a-fA-F-]{32,40}', sid or ''):
+        return ''
+    cmd = ('claude --resume ' if tool == 'claude' else 'codex resume ') + sid
+    where = r.worktree or r.cwd
+    return f'cd {shlex.quote(where)} && {cmd}' if where else cmd
+
+
 BUG_RX = re.compile(r'(^|[^a-z])(fix|bug|hotfix)([^a-z]|$)|' + ZHM.BUG_WORDS_RX, re.I)
 
 
@@ -219,7 +245,7 @@ def _workspace(r, infos, cfg):
             'branch': r.branch, 'worktree': r.worktree, 'cwd': r.cwd, 'open_url': r.open_url, 'repo': _repo_short(r, cfg),
             'progress': pages[0] if pages else None, 'pages': pages, 'prs': prs, 'report': r.report, 'needs': r.needs,
             'context': {'used': r.context_used, 'window': r.context_window} if r.context_used else None,
-            'last_at': r.last_at, 'vendor': vendor_of(r), **({'run': r.extra['run']} if r.extra.get('run') else {}),
+            'last_at': r.last_at, 'vendor': vendor_of(r), 'resume': resume_command(r), **({'run': r.extra['run']} if r.extra.get('run') else {}),
             **({'chat': r.extra['chat']} if r.extra.get('chat') else {}),
             **({'agent_name': r.extra['agent_name']} if r.extra.get('agent_name') else {}),
             **({'dirs': list(r.extra['workspaces'])} if len(r.extra.get('workspaces') or []) > 1 else {})}
@@ -526,6 +552,8 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
         p['status_manual'] = pm.get('status')
         from .hierarchy import derived_status
         p['status'] = pm.get('status') or derived_status([i for i in issues if i['project_id'] == p['id']])
+        p['archived_auto'] = not p['archived'] and auto_archived(p, pm.get('kept'), time.time())
+        p['archived'] = p['archived'] or p['archived_auto']
     projects.sort(key=lambda p: (not p['pinned'], p['archived'], -p['last_at']))
     spaces = attach_spaces(issues, shown, projects, store, cfg)
     try:
