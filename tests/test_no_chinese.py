@@ -35,7 +35,7 @@ class NoChinese(unittest.TestCase):
         try:
             files = tracked_files()
         except (OSError, subprocess.CalledProcessError):
-            self.skipTest('not a git checkout')
+            raise unittest.SkipTest('not a git checkout') from None
         found = []
         for rel in files:
             # *.zh-CN.md: Chinese editions and bilingual references (README, copy style and glossary).
