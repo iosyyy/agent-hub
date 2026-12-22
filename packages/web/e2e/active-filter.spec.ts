@@ -38,3 +38,18 @@ test('Only in progress survives a page switch', async ({ page }) => {
   await expect(page).toHaveURL(/active=1/);
   await expect(page.getByRole('button', { name: 'Only in progress' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('an agent filter survives a page switch and a fresh open of the board', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/?skin=board-v2');
+  await page.locator('.agents .agav').first().click();
+  await expect(page).toHaveURL(/agent=/);
+  const agent = new URL(page.url()).searchParams.get('agent')!;
+  await page.locator('#side .s3-nav').getByText('Docs', { exact: true }).click();
+  await expect(page).toHaveURL(/\/docs/);
+  expect(page.url()).not.toContain('agent=');
+  await page.locator('#side .s3-nav').getByText('Board', { exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`agent=${agent}`));
+  await page.goto('/');
+  await expect(page).toHaveURL(new RegExp(`agent=${agent}`));
+});

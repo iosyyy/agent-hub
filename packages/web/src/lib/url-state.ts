@@ -176,11 +176,16 @@ function mirror(s: UrlState, mode: 'push' | 'replace') {
   else window.history.replaceState(window.history.state, '', url);
 }
 
-// Board view choices the user expects to keep when they leave and come back (2026-12-21):
-// "Only in progress", "Show archived" and the lane grouping. Saved in this browser; a URL that names one wins.
+// The filter bar's choices, kept when the user leaves and comes back: agent, repo, priority, tag, "Only in progress",
+// "Show archived" and the lane grouping. Saved in this browser; a URL that names one wins. The search text is not kept,
+// and neither is "Only needs me": it is a page of its own in the sidebar, so keeping it would lock the Board link.
 const PREFS_KEY = 'agent-hub.board.prefs';
-type Prefs = Pick<UrlState, 'active' | 'archived' | 'lanes'>;
-const PREF_PARAMS = { active: 'active', archived: 'archived', lanes: 'lanes' } as const;
+const PREF_KEYS = ['active', 'archived', 'lanes', 'agent', 'repo', 'prio', 'tag'] as const;
+type Prefs = Pick<UrlState, (typeof PREF_KEYS)[number]>;
+/** The views that show the filter bar; other pages (docs, settings, a task) keep their URL clean. */
+const FILTER_VIEWS = ['/', '/list', '/prs', '/timeline'];
+
+export const hasFilterBar = (pathname: string) => FILTER_VIEWS.includes(pathname.replace(/\/+$/, '') || '/');
 
 function readPrefs(): Partial<Prefs> {
   try {
@@ -193,21 +198,20 @@ function readPrefs(): Partial<Prefs> {
 
 function savePrefs(s: UrlState): void {
   try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify({ active: s.active, archived: s.archived, lanes: s.lanes }));
+    localStorage.setItem(PREFS_KEY, JSON.stringify(Object.fromEntries(PREF_KEYS.map((k) => [k, s[k]]))));
   } catch {
     /* private mode: the choice lasts for this visit */
   }
 }
 
-/** The URL's state, with saved board choices filled in for the parameters the URL does not name. */
+/** The URL's state, with saved filter choices filled in for the parameters the URL does not name. */
 export function withPrefs(s: UrlState, search: string, prefs: Partial<Prefs>): UrlState {
   const sp = new URLSearchParams(search);
-  const out = { ...s };
-  if (!sp.has(PREF_PARAMS.active) && typeof prefs.active === 'boolean') out.active = prefs.active;
-  if (!sp.has(PREF_PARAMS.archived) && typeof prefs.archived === 'boolean') out.archived = prefs.archived;
-  if (!sp.has(PREF_PARAMS.lanes) && (prefs.lanes === '' || prefs.lanes === 'none' || prefs.lanes === 'parent'))
-    out.lanes = prefs.lanes;
-  return out;
+  const saved = Object.fromEntries(
+    PREF_KEYS.filter((k) => !sp.has(k) && typeof prefs[k] === typeof s[k]).map((k) => [k, prefs[k]]),
+  ) as Partial<Prefs>;
+  if (saved.lanes && !['none', 'parent'].includes(saved.lanes)) delete saved.lanes;
+  return { ...s, ...saved };
 }
 
 export const useUrlState = create<UrlState & Actions>()((set, get) => ({
@@ -267,7 +271,8 @@ export const useUrlState = create<UrlState & Actions>()((set, get) => ({
   },
   syncFromUrl: () => {
     const search = window.location.search;
-    set(withPrefs(parseSearch(search), search, readPrefs()));
+    const fromUrl = parseSearch(search);
+    set(hasFilterBar(window.location.pathname) ? withPrefs(fromUrl, search, readPrefs()) : fromUrl);
     mirror(get(), 'replace');
   },
 }));
