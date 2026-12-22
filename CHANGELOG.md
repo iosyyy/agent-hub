@@ -125,6 +125,20 @@ versions follow [Semantic Versioning](https://semver.org/).
   ("KEY · title") and no longer repeat the conversation's title.
 - List view: the first column shows the task ID (HUB-1) as a link with the type icon instead of a dash; tags stay on
   one line (two chips, then "+N"); sorting by key follows that ID.
+- New task dialog: the title and the description are the body; requirement, repo, type, priority, profile, budget,
+  parent task, tags and permission mode are a row of chips that open their picker in place. The footer has attach on
+  the left, Create only and Create and dispatch on the right; ⌘↵ / Ctrl+Enter creates and dispatches. A breadcrumb
+  (project › New task) replaces the heading. Values, defaults and validation are unchanged.
+- Task panel: one status row (the status pill opens the column picker; a green dot with "Live from the agent" or a
+  grey one with "From records" says where the state comes from, the detail in its tooltip; the agent's progress with
+  a thin bar), a Latest progress card (the agent's last status sentence, when and who) instead of the Claim rows, and
+  a compact details grid (Owner, Type, Priority, Tags, Requirement, PR). A value the agent set carries one ✦ (also on
+  the task page). Repo, parent task, estimate, subtasks, relations and docs sit under More, closed until opened and
+  remembered. The panel has its own tabs: Conversation first (the task's conversations, the one the tabs follow, and
+  its chat), then Activity, Changes, Git, Processes, Preview; the task page lists Conversation first too.
+- Settings: a section list on the left scrolls to a section and marks the one in view (a select at the top on a
+  phone); Language is a section of its own. The skins are named Classic (`board-v2`) and Material (`material3`); the
+  ids are unchanged. The shipped tier notes are translated with the interface.
 - The whole project is in English: code, comments, docs, tests, fixtures and the mock servers' data. Chinese lives only
   in the locale files (`agent_hub/i18n_zh.py`, `agent_hub/locale_zh_matchers.py` for words matched in agent and user
   text, `config/runner-prompt.zh.md`, `README.zh-CN.md`, `packages/web/src/i18n/zh.ts`); `tests/test_no_chinese.py`

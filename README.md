@@ -55,7 +55,7 @@ All screenshots use the bundled fictional data (`scripts/dev/mock_api.py`).
   reports); Markdown and HTML docs found on disk are browsable and linkable to tasks.
 - **English and Chinese** — English by default; switch in _Settings › Appearance › Language_. The CLI, the notes the
   hub sends to agents and the MCP tool descriptions follow the same setting.
-- **Two skins** — Material 3 (default) and board-v2; light, dark or follow the system.
+- **Two skins** — Material (the default, `material3`) and Classic (`board-v2`); light, dark or follow the system.
 - **Stays out of the way** — started on demand by a hook, exits after 10 idle minutes; `bin/hub doctor` explains what
   is wrong. Everything stays on `127.0.0.1`.
 

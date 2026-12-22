@@ -165,7 +165,7 @@ function InputPop({
 }
 
 /**
- * New task (design R3): the title and the description are the body, every other field is a chip that opens its
+ * New task (design/r3r4-dialogs.html, R3): the title and the description are the body, every other field is a chip that opens its
  * picker in place, and ⌘↵ / Ctrl+Enter creates and dispatches.
  */
 export function NewTaskDialog({

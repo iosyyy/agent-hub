@@ -163,7 +163,7 @@ const tabsOf = (w: Workspace | undefined): WorkspaceTab[] =>
 /** The workspace tabs the panel shows after Conversation and Activity, in this order (the others as before). */
 const WS_TABS = ['changes', 'git', 'processes', 'preview'];
 
-/** The task panel (design R4): crumb, title, one status row, the latest progress, a compact details grid, "More",
+/** The task panel (design/r3r4-dialogs.html, R4): crumb, title, one status row, the latest progress, a compact details grid, "More",
  *  then the tabs: Conversation first (the task's conversations, the one the tabs follow, and its chat), Activity,
  *  and the workspace's Changes / Git / Processes / Preview. */
 export function IssuePanel(props: {

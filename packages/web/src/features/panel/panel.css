@@ -1,4 +1,4 @@
-/* The task panel (design R4): one status row, the Latest progress card, a compact details grid, "More" and the
+/* The task panel (design/r3r4-dialogs.html, R4): one status row, the Latest progress card, a compact details grid, "More" and the
    panel's own tabs. Both skins carry the board-v2 tokens (--bg, --line, --ink, --sec, --ter, --cardh, --blue,
    --blueb, --bluet, --green), so one sheet serves both; sizes are the design's. The state-source phrase (.stsrc) and
    the agent marker (.byagent) are shared with the task page. */
