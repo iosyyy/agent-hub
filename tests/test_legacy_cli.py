@@ -9,7 +9,9 @@ import sys
 import threading
 import time
 import unittest
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
+
+from agent_hub.server.run import Server
 
 from .test_legacy_fixture import Env, free_port, listening
 
@@ -125,7 +127,7 @@ class CliParity(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.up = ThreadingHTTPServer(('127.0.0.1', 0), Upstream)
+        cls.up = Server(('127.0.0.1', 0), Upstream)   # binds without the slow host-name lookup
         threading.Thread(target=cls.up.serve_forever, daemon=True).start()
         port = free_port()
         up = cls.up.server_address[1]

@@ -42,6 +42,7 @@ upstream live.json names right now and makes it framable by the hub.
 """
 import json, os, sys, time, socket, subprocess, argparse, mimetypes, urllib.parse, urllib.request, urllib.error
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+import socketserver
 
 
 def _zh_matchers():
@@ -584,6 +585,14 @@ def cmd_check(a):
     print('Verdict: ' + ('the live page works (still take a screenshot to confirm the page content is right)' if ok else 'the live page does not work'))
     sys.exit(0 if ok else 1)
 
+class Server(ThreadingHTTPServer):
+    def server_bind(self):
+        # HTTPServer.server_bind looks up the host's DNS name between bind and listen. Where reverse DNS is slow
+        # (macOS CI runners) the port is taken but nothing answers. The name is never used here.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('cmd')
     ap.add_argument('--id'); ap.add_argument('--title'); ap.add_argument('--dir'); ap.add_argument('--session', default='')
@@ -593,7 +602,7 @@ if __name__ == '__main__':
     a = ap.parse_args()
     if a.cmd == 'serve':
         threading.Thread(target=idle_watch, daemon=True).start()
-        ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()
+        Server(('127.0.0.1', PORT), H).serve_forever()
     elif a.cmd == 'ensure':
         if not listening(PORT):
             subprocess.Popen([sys.executable, os.path.abspath(__file__), 'serve'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)

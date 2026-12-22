@@ -57,6 +57,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: How long the host-name lookup takes here
+        # http.server looks the host name up between bind and listen; the hub's servers skip it (tests/test_server_bind.py).
+        run: |
+          python - <<'PY'
+          import socket, time
+          t = time.time()
+          socket.getfqdn()
+          print(f'socket.getfqdn() took {time.time() - t:.1f} s')
+          PY
       - name: unittest (empty HOME, like a fresh machine)
         run: |
           export HOME="$(mktemp -d)"

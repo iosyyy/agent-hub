@@ -29,6 +29,7 @@ import json
 import os
 import re
 import secrets
+import socketserver
 import sys
 import threading
 import time
@@ -1376,6 +1377,12 @@ class Server(ThreadingHTTPServer):
     # The default listen backlog (5) resets connections when a browser fetches the export's chunks in parallel.
     request_queue_size = 128
     daemon_threads = True
+
+    def server_bind(self):
+        # HTTPServer.server_bind looks up the host's DNS name between bind and listen. Where reverse DNS is slow
+        # (macOS CI runners) the port is taken but nothing answers. The name is never used here.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 def main():

@@ -10,6 +10,7 @@ import http.server
 import json
 import os
 import socket
+import socketserver
 import sys
 import time
 
@@ -27,7 +28,15 @@ class H(http.server.BaseHTTPRequestHandler):
         pass
 
 
-class H6(http.server.HTTPServer):
+class Server(http.server.HTTPServer):
+    def server_bind(self):
+        # HTTPServer.server_bind looks up the host's DNS name between bind and listen. Where reverse DNS is slow
+        # (macOS CI runners) the port is taken but nothing answers. The name is never used here.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
+class H6(Server):
     address_family = socket.AF_INET6
 
 
@@ -48,4 +57,4 @@ print(f'listening on {port}', flush=True)
 if os.environ.get('FAKE_DEV_IPV6'):
     H6(('::1', port), H).serve_forever()
 else:
-    http.server.HTTPServer(('127.0.0.1', port), H).serve_forever()
+    Server(('127.0.0.1', port), H).serve_forever()
