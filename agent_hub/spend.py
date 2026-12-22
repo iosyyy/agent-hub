@@ -41,6 +41,7 @@ FIELDS = ('input', 'output', 'cache_read', 'cache_write', 'cache_write_1h')
 SCAN_EVERY_S = 60.0
 RETRY_S = 5.0
 HOUR_KEEP_DAYS = 35
+OWN_TOOL = {'claude': 'claude', 'codex': 'openai'}       # session source -> the vendor whose plan it draws on
 SESSIONS_SHOWN = 100       # conversations listed under by_session, the most expensive first
 _ready = set()
 _scan_lock = threading.Lock()
@@ -669,7 +670,9 @@ def report(cfg, store, range_='7d', now=None):
         else:
             cost, est = r['est'], True
         # the share of the plan's quota it took, in plan money: from the list price, whatever the CLI reported
-        plan = (r['est'] or 0.0) * Q.plan_rate(quota.get(vendor), noons[r['day']])
+        # and only for the vendor's own tool: a Claude model used in Antigravity takes nothing of the Claude plan
+        own = OWN_TOOL.get(source) == vendor
+        plan = (r['est'] or 0.0) * Q.plan_rate(quota.get(vendor), noons[r['day']]) if own else 0.0
         _bump(totals, r['tokens'], cost, est, plan)
         d = by_day[r['day']]
         d['plan'] += plan

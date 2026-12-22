@@ -1,27 +1,68 @@
 'use client';
 
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
 import { t } from '@/i18n';
+import { stillMotion } from '@/lib/motion';
 
-import {
-  type Col,
-  color,
-  fmt,
-  type Measure,
-  percent,
-  type Series,
-  stackOf,
-  ticks,
-  tickText,
-} from './chart';
+import { type BarsInput, barsOption, PLOT, sumsOf } from './bars';
+import { type Col, color, fmt, type Measure, percent, type Series, stackOf } from './chart';
+import type { Bars } from './echarts-bars';
+
+/** The drawn part: ECharts, loaded when it is first needed. It only draws; the columns over it take the pointer and the
+ *  keyboard. */
+function Drawing(x: Omit<BarsInput, 'narrow' | 'still' | 'floor'>) {
+  const box = useRef<HTMLDivElement>(null);
+  const bars = useRef<Bars | null>(null);
+  const latest = useRef(x);
+  // what is drawn: the measure and the columns
+  const drawn = useRef('');
+  const draw = () => {
+    if (!bars.current) return;
+    const now = latest.current;
+    const meaning = [now.measure, ...now.cols.map((c) => c.id)].join();
+    const input = { ...now, narrow: window.innerWidth <= 580, still: stillMotion() };
+    // new columns or another measure rise from the axis; a hidden model or fresh figures just move
+    bars.current.set(
+      barsOption(input),
+      drawn.current === meaning ? undefined : barsOption({ ...input, floor: true }),
+    );
+    drawn.current = meaning;
+  };
+  useEffect(() => {
+    latest.current = x;
+    draw();
+  });
+  useEffect(() => {
+    let gone = false;
+    let watch: ResizeObserver | undefined;
+    void import('./echarts-bars').then(({ mount }) => {
+      if (gone || !box.current) return;
+      bars.current = mount(box.current);
+      draw();
+      if (typeof ResizeObserver === 'function') {
+        watch = new ResizeObserver(() => bars.current?.resize());
+        watch.observe(box.current);
+      }
+    });
+    return () => {
+      gone = true;
+      watch?.disconnect();
+      bars.current?.dispose();
+      bars.current = null;
+    };
+  }, []);
+  return <div className="uc-draw" ref={box} aria-hidden="true" />;
+}
 
 /**
  * Stacked columns, one per day or hour, coloured by model. Hover or focus a column for its figures; a click opens the
- * day. The legend hides and shows a model; `focus` (a hovered legend entry or table row) dims the others.
+ * day. The legend hides and shows a model; `focus` (a hovered legend entry or table row) dims the others. `every` is all
+ * models of the range, `all` those with a value in the current measure: a switch moves the bars instead of redrawing them.
  */
 export function UsageChart({
   cols,
+  every,
   all,
   measure,
   focus,
@@ -29,6 +70,7 @@ export function UsageChart({
   onOpen,
 }: {
   cols: Col[];
+  every: Series[];
   all: Series[];
   measure: Measure;
   focus: string | null;
@@ -37,12 +79,8 @@ export function UsageChart({
 }) {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [hot, setHot] = useState<number | null>(null);
-  const stacks = cols.map((c) => stackOf(c, all, measure, hidden));
-  const sums = stacks.map((s) => s.reduce((n, x) => n + x.value, 0));
-  const marks = ticks(Math.max(0, ...sums));
-  const top = marks[marks.length - 1] || 1;
+  const { sums } = sumsOf({ cols, all: every, measure, hidden });
   const total = all.reduce((n, s) => n + s.value, 0);
-  const every = cols.length > 24 ? 3 : cols.length > 12 ? 2 : 1;
   const flip = (id: string) =>
     setHidden((old) => {
       const next = new Set(old);
@@ -50,27 +88,18 @@ export function UsageChart({
       return next;
     });
   const tip = hot === null ? undefined : cols[hot];
-  const shown = hot === null ? [] : [...(stacks[hot] ?? [])].sort((a, b) => b.value - a.value);
+  const shown = tip ? stackOf(tip, every, measure, hidden).sort((a, b) => b.value - a.value) : [];
 
   return (
     <>
-      <div className="uc" style={{ '--n': cols.length } as CSSProperties}>
-        <div className="uc-y" aria-hidden="true">
-          {marks.map((v) => (
-            <span key={v} style={{ bottom: `${(v / top) * 100}%` }}>
-              {tickText(v, measure)}
-            </span>
-          ))}
-        </div>
+      <div className="uc" style={{ '--n': cols.length, height: PLOT.height } as CSSProperties}>
+        <Drawing cols={cols} all={every} measure={measure} hidden={hidden} focus={focus} />
         <div
           className="uc-plot"
           role="group"
           aria-label={t('Usage by model')}
           onMouseLeave={() => setHot(null)}
         >
-          {marks.map((v) => (
-            <i className="uc-grid" key={v} style={{ bottom: `${(v / top) * 100}%` }} />
-          ))}
           {cols.map((c, n) => {
             const common = {
               className: 'uc-col',
@@ -79,25 +108,18 @@ export function UsageChart({
               onFocus: () => setHot(n),
               onBlur: () => setHot(null),
             };
-            const bar = (
-              <span className="uc-bar">
-                {[...stacks[n]!].reverse().map((s) => (
-                  <i
-                    key={s.id}
-                    className={focus && focus !== s.id ? 'dim' : undefined}
-                    style={{ height: `${(s.value / top) * 100}%`, background: color(s.slot) }}
-                  />
-                ))}
-              </span>
-            );
             return onOpen ? (
-              <button type="button" key={c.id} onClick={() => onOpen(c.id)} {...common}>
-                {bar}
-              </button>
+              <button
+                type="button"
+                key={c.id}
+                onClick={() => {
+                  setHot(null);
+                  onOpen(c.id);
+                }}
+                {...common}
+              />
             ) : (
-              <span key={c.id} role="img" tabIndex={0} {...common}>
-                {bar}
-              </span>
+              <span key={c.id} role="img" tabIndex={0} {...common} />
             );
           })}
           {tip && hot !== null && shown.length ? (
@@ -120,11 +142,6 @@ export function UsageChart({
               </span>
             </div>
           ) : null}
-        </div>
-        <div className="uc-x" aria-hidden="true">
-          {cols.map((c, n) => (
-            <span key={c.id}>{n % every === 0 ? c.label : ''}</span>
-          ))}
         </div>
       </div>
       <div className="uc-legend">

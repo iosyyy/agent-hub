@@ -120,6 +120,10 @@ def scan(cfg, store):
     add = ('INSERT INTO spend_quota(vendor, win, used, at, resets_at, tier) VALUES (?,?,?,?,?,?) '
            'ON CONFLICT(vendor, win, used) DO UPDATE SET at=MIN(at, excluded.at)')
     src = ((cfg or {}).get('discovery') or {}).get('sources') or {}
+    if src.get('desktop', True):
+        tier = claude_tier(cfg)
+        for t, used in claude_samples(claude_history(cfg)):
+            db.execute(add, ('claude', str(int(t)), used, t, None, tier))
     if src.get('codex', True):
         at = {r['file']: r['offset'] for r in db.execute('SELECT file, offset FROM spend_quota_file')}
         root = U.path(cfg, 'codex_sessions', '~/.codex/sessions')
@@ -134,10 +138,6 @@ def scan(cfg, store):
             for win, used, t, resets, plan in rows:
                 db.execute(add, ('openai', win, used, t, resets, plan))
             db.execute('INSERT OR REPLACE INTO spend_quota_file(file, offset) VALUES (?,?)', (f, end))
-    if src.get('desktop', True):
-        tier = claude_tier(cfg)
-        for t, used in claude_samples(claude_history(cfg)):
-            db.execute(add, ('claude', str(int(t)), used, t, None, tier))
     db.execute('DELETE FROM spend_quota WHERE at < ?', (now - KEEP_DAYS * 86400,))
 
 

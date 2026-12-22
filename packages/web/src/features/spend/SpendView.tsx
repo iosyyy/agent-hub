@@ -6,12 +6,13 @@ import { Button, useSkin } from '@agent-hub/ui';
 import { Segmented } from '@agent-hub/ui/components/Segmented';
 import type { SpendHours } from '@shared/types';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { AgentLogo } from '@/components/AgentLogo';
 import { StatStrip } from '@/components/StatStrip';
 import { t } from '@/i18n';
 import { useKept } from '@/lib/kept';
+import { useSlidingRows } from '@/lib/motion';
 
 import { errMsg, getJson } from '../workspace-tabs/http';
 import {
@@ -28,8 +29,8 @@ import {
   percent,
   series,
   shortDay,
+  unmeasured,
 } from './chart';
-import { QuotaCard } from './QuotaCard';
 import {
   MEASURE_KEY,
   measureLabel,
@@ -145,6 +146,10 @@ export function SpendView() {
   const byModel = r?.by_model ?? [];
   const models = [...byModel].sort((a, b) => modelValue(b, measure) - modelValue(a, measure));
   const all = series(byModel, measure);
+  const every = series(byModel, 'tokens');
+  const left = unmeasured(byModel, measure);
+  // the days stay on screen until the hours are here, then turn into them
+  const hours = day && h.data?.day === day ? h.data.hours : null;
   const total = models.reduce((n, x) => n + modelValue(x, measure), 0);
   type Row = { cost: number; plan: number; tokens: number };
   const val = (x: Row) => x[measure];
@@ -153,6 +158,10 @@ export function SpendView() {
   const convs = ranked(r?.by_session ?? []);
   const shown = more ? convs : convs.slice(0, FIRST);
   const top = r?.totals.top_task ?? null;
+  const modelRows = useRef<HTMLDivElement>(null);
+  const convRows = useRef<HTMLDivElement>(null);
+  useSlidingRows(modelRows, models.map((x) => x.model).join());
+  useSlidingRows(convRows, shown.map((x) => x.key).join());
   const hit = cacheHit(byModel);
   const best = r ? peak(r.by_day, measure) : null;
   const empty = !!r && !r.scanning && !r.totals.tokens && !r.not_counted.length;
@@ -199,7 +208,7 @@ export function SpendView() {
             items={[
               {
                 label: `${t('Plan quota')} · ${totalLabel(r.range)}`,
-                value: rated ? money(r.totals.plan) : '—',
+                ...(rated ? { num: { v: r.totals.plan, format: money } } : { value: '—' }),
                 sub: rated
                   ? t('{pct} of ${usd} a month', { pct: planPercent(r.totals.plan, month), usd: month })
                   : t('No quota readings yet'),
@@ -207,7 +216,7 @@ export function SpendView() {
               },
               {
                 label: `${t('API billing')} · ${totalLabel(r.range)}`,
-                value: money(r.totals.cost),
+                num: { v: r.totals.cost, format: money },
                 sub:
                   r.days > 1 && best
                     ? t('{avg} a day · peak {day}', {
@@ -219,7 +228,7 @@ export function SpendView() {
               },
               {
                 label: t('Tokens'),
-                value: tokensText(r.totals.tokens),
+                num: { v: r.totals.tokens, format: tokensText },
                 sub:
                   hit === null
                     ? undefined
@@ -227,14 +236,15 @@ export function SpendView() {
               },
               {
                 label: t('Most expensive task'),
-                value: top ? money(measure === 'plan' ? top.plan : top.cost) : '—',
+                ...(top
+                  ? { num: { v: measure === 'plan' ? top.plan : top.cost, format: money } }
+                  : { value: '—' }),
                 sub: top ? top.title || top.key : undefined,
                 href: top ? taskHref(top.id) : undefined,
                 title: top ? top.title || top.key : undefined,
               },
             ]}
           />
-          <QuotaCard vendors={quota} />
           <section className="spd-card" aria-label={day ? t('Per hour') : t('Per day')}>
             <div className="spd-ch">
               <h2>{day ? t('Per hour') : t('Per day')}</h2>
@@ -250,22 +260,31 @@ export function SpendView() {
               <div className="spd-note in">{t('No hourly figures for this day')}</div>
             ) : (
               <UsageChart
-                key={day ?? 'days'}
-                cols={day ? hourCols(h.data?.hours ?? []) : dayCols(r.by_day)}
+                cols={hours ? hourCols(hours) : dayCols(r.by_day)}
+                every={every}
                 all={all}
                 measure={measure}
                 focus={focus}
                 onFocus={setFocus}
-                onOpen={day ? undefined : setPicked}
+                onOpen={hours ? undefined : setPicked}
               />
             )}
+            {left.length ? (
+              <div className="spd-left">
+                {measure === 'plan' ? t('Not drawn, no quota data:') : t('Not drawn, no price:')}{' '}
+                {left.map((x) => `${x.model} ${tokensText(x.tokens)}`).join(' · ')}{' '}
+                <button type="button" onClick={() => setMeasure('tokens')}>
+                  {t('Show tokens')}
+                </button>
+              </div>
+            ) : null}
           </section>
           {empty ? <div className="spd-note">{t('No usage in this range')}</div> : null}
           <section className="spd-card" aria-label={t('By model')}>
             <div className="spd-ch">
               <h2>{t('By model')}</h2>
             </div>
-            <div className="spd-t models" role="table" aria-label={t('By model')}>
+            <div className="spd-t models" role="table" ref={modelRows} aria-label={t('By model')}>
               <Head
                 cells={[
                   t('Model'),
@@ -286,6 +305,7 @@ export function SpendView() {
                     className={focus === id ? 'spd-tr on' : 'spd-tr'}
                     role="row"
                     key={x.model}
+                    data-row={x.model}
                     onMouseEnter={() => setFocus(id)}
                     onMouseLeave={() => setFocus(null)}
                   >
@@ -322,7 +342,7 @@ export function SpendView() {
               <h2>{t('By conversation')}</h2>
               <span className="spd-hint">{r.sessions}</span>
             </div>
-            <div className="spd-t convs" role="table" aria-label={t('By conversation')}>
+            <div className="spd-t convs" role="table" ref={convRows} aria-label={t('By conversation')}>
               <Head
                 cells={[
                   t('Conversation'),
@@ -354,11 +374,11 @@ export function SpendView() {
                 );
                 const href = sessionHref(x);
                 return href ? (
-                  <a className="spd-tr" role="row" key={x.key} href={href}>
+                  <a className="spd-tr" role="row" key={x.key} data-row={x.key} href={href}>
                     {cells}
                   </a>
                 ) : (
-                  <div className="spd-tr" role="row" key={x.key}>
+                  <div className="spd-tr" role="row" key={x.key} data-row={x.key}>
                     {cells}
                   </div>
                 );

@@ -7,7 +7,6 @@ import {
   money,
   notCountedText,
   planPercent,
-  quotaTone,
   requirementHref,
   requirementName,
   share,
@@ -15,6 +14,16 @@ import {
   tokensText,
 } from './spend';
 import { SpendView } from './SpendView';
+
+const drawn = vi.hoisted(() => ({ last: null as null | { series: { id: string; data: { name: string; value: number }[] }[] } }));
+vi.mock('./echarts-bars', () => ({
+  mount: () => ({ set: (o: never) => (drawn.last = o), resize: () => {}, dispose: () => {} }),
+}));
+/** The drawn values of one column, bottom to top, without the empty ones. */
+const column = (name: string) =>
+  drawn.last!.series
+    .map((x) => [x.id, x.data.find((d) => d.name === name)?.value ?? 0] as const)
+    .filter(([, v]) => v > 0);
 
 vi.mock('@agent-hub/ui/lib/material', () => ({ useMaterial: (on: boolean) => on }));
 
@@ -139,7 +148,6 @@ describe('usage helpers', () => {
     expect([planPercent(92, 20), planPercent(20, 20), planPercent(0.05, 20), planPercent(0, 20), planPercent(300, 20)]).toEqual([
       '460%', '100%', '<1%', '0%', '1,500%',
     ]);
-    expect([quotaTone(59), quotaTone(80), quotaTone(97), quotaTone(null)]).toEqual(['ok', 'warn', 'bad', 'ok']);
     expect([ticks(0), ticks(7), ticks(42), ticks(780)]).toEqual([[0], [0, 2, 4, 6, 8], [0, 20, 40, 60], [0, 200, 400, 600, 800]]);
     expect([tickText(0.5, 'cost'), tickText(1500, 'plan'), tickText(2_500_000, 'tokens'), tickText(0, 'tokens')]).toEqual([
       '$0.5', '$1,500', '2.5M', '0',
@@ -197,14 +205,8 @@ describe('Usage page', () => {
         ['Most expensive task', '$3.10', 'Split the core into modules'],
       ]);
       expect(container.querySelector('a.stats-c')).toHaveAttribute('href', '/issue?id=i_hub12');
-      const meters = screen.getAllByRole('meter');
-      expect(meters.map((m) => [m.getAttribute('aria-valuenow'), m.className])).toEqual([
-        ['59', 'spd-meter ok'], ['97', 'spd-meter bad'],
-      ]);
-      expect(container.querySelector('.spd-q')).toHaveTextContent('Claude$100 plan59%');
-      expect(container.querySelector('.spd-q')).toHaveTextContent('Codex$20 plan97%Resets');
       expect(container.querySelectorAll('.uc-col')).toHaveLength(7);
-      expect(container.querySelectorAll('.uc-col')[6]!.querySelectorAll('i')).toHaveLength(3);
+      await waitFor(() => expect(column('2026-12-22')).toEqual([['claude-opus-5-5', 28], ['gpt-6.3-astra', 10.5], ['other', 3.5]]));
       expect(Array.from(container.querySelectorAll('.uc-legend button')).map((x) => x.textContent)).toEqual([
         'claude-opus-5-5 71.8%', 'gpt-6.3-astra 23.9%', 'gemini-4-neon 3.6%', 'Other 0.7%',
       ]);
@@ -236,15 +238,20 @@ describe('Usage page', () => {
     expect(req()).toEqual(['$15.20', '$11.40', '$8.10']);
     fireEvent.click(group.getByRole('button', { name: 'Plan quota' }));
     expect(req()).toEqual(['$2.00', '$1.00', '$0.50']);
-    fireEvent.click(group.getByRole('button', { name: 'Tokens' }));
+    // what the plan view cannot show is named, with the way to see it
+    const left = document.querySelector('.spd-left')!;
+    expect(left).toHaveTextContent('Not drawn, no quota data: codex-auto-review 9.0M · gemini-4-neon 5.0M Show tokens');
+    fireEvent.click(screen.getByText('Show tokens'));
     expect(req()).toEqual(['19.8M', '14.1M', '8.3M']);
+    expect(document.querySelector('.spd-left')).toBeNull();
   });
 
   it('a click on a day opens its hours, and back; the legend hides a model', async () => {
     const api = stubApi({ 'GET /api/v2/spend?range=7d': report(), 'GET /api/v2/spend?day=2026-12-20': hours() });
     const { container } = renderUi(<SpendView />);
     await screen.findByText('API billing · Total, 7 days');
-    const last = () => container.querySelectorAll('.uc-col')[6]!.querySelectorAll('i').length;
+    const last = () => column('2026-12-22').length;
+    await waitFor(() => expect(drawn.last).not.toBeNull());
     fireEvent.click(screen.getByRole('button', { name: /^gpt-6.3-astra/ }));
     expect(last()).toBe(2);
     fireEvent.click(screen.getByText('Show all'));
@@ -302,7 +309,6 @@ describe('Usage page', () => {
     stubApi({ 'GET /api/v2/spend': report({ quota: [] }) });
     const { container } = renderUi(<SpendView />);
     await screen.findByText('API billing · Total, 7 days');
-    expect(container.querySelector('.spd-q')).toBeNull();
     expect(cellsOf(container.querySelectorAll('.stats-c')[0]!)).toEqual(['Plan quota · Total, 7 days', '—', 'No quota readings yet']);
     const measure = within(screen.getByRole('group', { name: 'Measure' }));
     expect(measure.queryByRole('button', { name: 'Plan quota' })).toBeNull();
