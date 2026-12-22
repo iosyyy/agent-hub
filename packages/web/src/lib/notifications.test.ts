@@ -1,7 +1,7 @@
 import type { Board, BoardEvent } from '@shared/types';
 
 import { fixtureBoard } from './api';
-import { groupIds, noticeKind, notices, noticeText, stillCounts } from './notifications';
+import { foldChurn, groupIds, noticeKind, notices, noticeText, stillCounts } from './notifications';
 
 function sample() {
   const b: Board = fixtureBoard();
@@ -129,5 +129,66 @@ describe('noticeText', () => {
     expect(noticeText({ text: 'CI failed · acme-h5#12' }, i)).toBe('CI failed · acme-h5#12');
     expect(noticeText({ text: 'No separator here' }, i)).toBe('No separator here');
     expect(noticeText({ text: 'Finished · anything' }, undefined)).toBe('Finished · anything');
+  });
+});
+
+describe('foldChurn', () => {
+  const at = (y: number, m: number, d: number, h: number) => new Date(y, m - 1, d, h).getTime() / 1000;
+  const ev = (id: number, ts: number, kind: string): BoardEvent => ({
+    id,
+    ts,
+    kind,
+    ref: 'issue:i1',
+    text: `e${id}`,
+    major: false,
+    seen: false,
+  });
+
+  it('folds three or more back-to-back turns of one task, keeps the rest', () => {
+    const t = at(2026, 12, 20, 9);
+    const a = (id: number, kind: string, ref = 'issue:i1') => ({ ...ev(id, t - id, kind), ref });
+    const rows = foldChurn([
+      a(1, 'needs_attention'),
+      a(2, 'run_done'),
+      a(3, 'needs_attention'),
+      a(4, 'major'),
+      a(5, 'run_done', 'issue:i2'),
+      a(6, 'run_done'),
+    ]);
+    expect(rows.map((r) => [r.e.id, r.folded.map((x) => x.id)])).toEqual([
+      [1, [2, 3]],
+      [4, []],
+      [5, []],
+      [6, []],
+    ]);
+  });
+
+  it('folds two or more identical events of one task, whatever the kind', () => {
+    const t = at(2026, 12, 20, 9);
+    const a = (id: number, text: string, kind = 'attention') => ({ ...ev(id, t - id, kind), text });
+    const rows = foldChurn([
+      a(1, 'Waiting for your approval · Bash ls'),
+      a(2, 'Waiting for your approval · Bash ls'),
+      a(3, 'Waiting for your approval · Bash ls'),
+      a(4, 'Waiting for your approval · Bash rm'),
+      a(5, 'Breakthrough', 'major'),
+    ]);
+    expect(rows.map((r) => [r.e.id, r.folded.map((x) => x.id)])).toEqual([
+      [1, [2, 3]],
+      [4, []],
+      [5, []],
+    ]);
+  });
+
+  it('a turn run of one task folds whole even where two events read the same', () => {
+    const t = at(2026, 12, 20, 9);
+    const a = (id: number, kind: string, text: string) => ({ ...ev(id, t - id, kind), text });
+    const rows = foldChurn([
+      a(1, 'run_done', 'Turn finished · A'),
+      a(2, 'run_done', 'Turn finished · A'),
+      a(3, 'needs_attention', 'Needs you · A'),
+      a(4, 'run_done', 'Turn finished · A'),
+    ]);
+    expect(rows.map((r) => [r.e.id, r.folded.map((x) => x.id)])).toEqual([[1, [2, 3, 4]]]);
   });
 });

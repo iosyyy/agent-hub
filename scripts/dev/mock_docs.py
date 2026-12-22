@@ -37,6 +37,11 @@ CODEX = {'name': 'gpt-6.3-astra', 'model': 'gpt-6.3-astra', 'session_title': 'Co
          'session_id': 'codex:mock_2', 'source': 'codex'}
 YOU = {'name': 'you', 'model': '', 'session_title': '', 'session_id': '', 'source': ''}
 
+# the task whose conversation wrote a doc (the ones an agent wrote), as the board shows its ID
+TASKS = {'p_agent-hub': {'id': 'i_hub12', 'key': 'HUB-12'}, 'p_ACME-1949': {'id': 'i_be3150', 'key': 'ACME-1949'},
+         'p_SHOP-033': {'id': 'i_shop033', 'key': 'SHOP-033'}}
+NEWEST = '2026-12-20'          # the seed's last day: the tree and the reader show it as today, so "Last 7 days" has docs
+
 MEETING_MD = """<h2 id="sec-1">Conclusion</h2>
 <p>Make it a project of its own, <code>~/code/agent-hub</code>: one local Python process + SQLite + one page per view. Data layers: requirement (= project) → task (board card) → run workspace → conversation.</p>
 <ul><li>requirement = project; cards go under requirements</li><li>automatic dispatch needs your go-ahead</li><li>docs become web pages; per-task progress pages stay</li></ul>
@@ -57,7 +62,7 @@ def _doc(i, did, title, typ, path, day, author, project_id, fmt='md', refs=0, ho
         'rel': path.rsplit('/', 1)[-1], 'root': path.rsplit('/', 1)[0], 'format': fmt, 'date': at + 600,
         'url': '', 'author': dict(author, at=at if author is not YOU else None), 'project_id': project_id,
         'requirement': {'how': how or ('ticket' if project_id else None), 'evidence': 'ticket ' + project_id[2:] if project_id else ''},
-        'ref_count': refs, 'space': space,
+        'ref_count': refs, 'space': space, 'task': TASKS.get(project_id) if author is not YOU else None,
     }
 
 
@@ -122,6 +127,10 @@ class DocsMock:
 
     def view(self, it):
         out = copy.deepcopy(it)
+        days = round((_ts(time.strftime('%Y-%m-%d')) - _ts(NEWEST)) / 86400)
+        out['date'] += days * 86400
+        if out['author']['at']:
+            out['author']['at'] += days * 86400
         if it['id'] in self.place:
             out['project_id'] = self.place[it['id']]
             out['requirement'] = {'how': 'manual', 'evidence': 'linked by hand'}
@@ -220,7 +229,7 @@ class DocsMock:
                     'docs': ds, 'prs_opened': prs_o, 'prs_merged': prs_m, 'attention': at}
 
         def meeting(did, excerpt):
-            x = self.view(self.find(did))
+            x = {**self.view(self.find(did)), 'date': self.find(did)['date']}
             day = time.strftime('%Y-%m-%d', time.localtime(x['date']))
             return {'kind': 'meeting', 'id': 'meeting:' + did, 'date': day, 'ts': x['date'], 'title': x['title'],
                     'doc_id': did, 'url': x['url'], 'author': x['author'], 'project_id': x['project_id'],

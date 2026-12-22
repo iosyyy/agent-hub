@@ -1,0 +1,210 @@
+/* The timeline (design U1). Both skins carry the board-v2 tokens (--line, --ink, --ter, --blue, --green, --red,
+   --yellow), so one sheet serves both; sizes are the artboard's inline styles. */
+.tmhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+.tmhead .pchips {
+  gap: 8px;
+}
+.main .tmhead .pchip {
+  padding: 7px 8px;
+}
+:root[data-skin] .tmhead .fbar {
+  padding: 0;
+  align-self: center;
+}
+.tmbox {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 18px 14px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.tmday {
+  margin: 0;
+  padding: 14px 0 4px;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: var(--head);
+}
+.tmbox > section:first-child > .tmday {
+  padding-top: 10px;
+}
+
+.tmrow {
+  --tmc: var(--ter);
+  display: grid;
+  grid-template-columns: 64px 14px minmax(0, 1fr);
+  gap: 10px;
+  padding: 4px 0;
+  align-items: start;
+}
+.tmrow.big {
+  padding: 8px 0;
+}
+.tmrow[data-tone='ok'] {
+  --tmc: var(--green);
+}
+.tmrow[data-tone='bad'] {
+  --tmc: var(--red);
+}
+.tmrow[data-tone='warn'] {
+  --tmc: var(--yellow);
+}
+.tmrow[data-tone='blue'] {
+  --tmc: var(--blue);
+}
+.tmt {
+  padding-top: 2px;
+  font-size: 12px;
+  color: var(--ter);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tmdot {
+  width: 6px;
+  height: 6px;
+  margin: 7px 4px;
+  border-radius: 50%;
+  background: var(--tmc);
+}
+.tmrow.big .tmdot {
+  width: 10px;
+  height: 10px;
+  margin: 5px 2px;
+}
+.tmb {
+  min-width: 0;
+}
+.tml {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.tmk {
+  flex: none;
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--tmc);
+}
+.tms {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ter);
+  text-decoration: none;
+}
+.tmrow.big .tms {
+  color: var(--head);
+  font-weight: 600;
+}
+a.tms:hover {
+  text-decoration: underline;
+}
+a.tms:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+.tmn {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ter);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.tmd {
+  font-size: 12px;
+  color: var(--ter);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* By task: the task's ID and title over its rows, whose times name the day */
+.tmtask {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.tmtask .tms {
+  color: var(--head);
+}
+.tmbox.bytask .tmrow {
+  grid-template-columns: 92px 14px minmax(0, 1fr);
+}
+.main .tmmore {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.main .tmmore:hover {
+  text-decoration: underline;
+}
+.main .tmmore:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.main .tmmore[disabled] {
+  color: var(--ter);
+  cursor: default;
+  text-decoration: none;
+}
+.main .bytask section .tmmore {
+  margin-left: 126px;
+}
+.tmnote {
+  padding: 10px 0 4px;
+  color: var(--ter);
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .tmbox {
+    padding: 4px 12px 12px;
+  }
+  .tmrow {
+    grid-template-columns: 38px 14px minmax(0, 1fr);
+    gap: 6px;
+  }
+  .tmbox.bytask .tmrow {
+    grid-template-columns: 78px 14px minmax(0, 1fr);
+  }
+  .main .bytask section .tmmore {
+    margin-left: 104px;
+  }
+  /* the text goes under the kind word and may take two lines */
+  .tml {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+  .tmrow .tms {
+    order: 3;
+    flex: 1 0 100%;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .tmd {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

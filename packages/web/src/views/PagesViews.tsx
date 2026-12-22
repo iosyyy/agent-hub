@@ -177,7 +177,8 @@ export function DocView() {
   );
 }
 
-/** /timeline — every event of the tasks that pass the board's filters, newest first, by day; a row opens its task. */
+/** /timeline (design U1): the events of the tasks that pass the board's filters; a row opens its task. The filter
+ *  controls sit on the mode chips' row, so the tab row carries none. */
 export function TimelineView() {
   const { data, isPending } = useBoard();
   const s = useUrlState();
@@ -190,18 +191,16 @@ export function TimelineView() {
         active="timeline"
         title={s.mine ? t('Needs me') : t('Timeline')}
         board={board}
+        filters={false}
         fixture={!!data?.fixture}
       />
       <div className="body">
         <div className="page" data-scroll="timeline">
-          <div style={{ height: 12 }} />
-          <div className="box">
-            {isPending || !board ? (
-              <div className="step">{t('Loading…')}</div>
-            ) : (
-              <BoardTimeline board={board} list={list} />
-            )}
-          </div>
+          {isPending || !board ? (
+            <div className="step">{t('Loading…')}</div>
+          ) : (
+            <BoardTimeline board={board} list={list} fixture={!!data?.fixture} />
+          )}
         </div>
         {sel && board ? <IssuePanel board={board} issue={sel} onClose={s.closeIssue} /> : null}
         <BoardChat />

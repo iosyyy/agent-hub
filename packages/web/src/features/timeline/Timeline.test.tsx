@@ -1,206 +1,126 @@
-import { SkinProvider } from '@agent-hub/ui';
-import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import type { TimelineEvent, TimelinePage } from '@shared/types';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
+import { ShellContext } from '@/components/shell-context';
+import { renderUi, stubApi } from '@/features/workspace-tabs/test-utils';
 import { fixtureBoard } from '@/lib/api';
+import { taskId } from '@/lib/board';
+import { useUrlState } from '@/lib/url-state';
 
-import { BoardTimeline, dayLabel, eventTone, foldChurn, foldRepeats, groupByDay } from './Timeline';
+import { BoardTimeline } from './Timeline';
 
 vi.mock('@agent-hub/ui/lib/material', () => ({ useMaterial: (on: boolean) => on }));
 
-const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime() / 1000;
-const ev = (id: number, ts: number, kind = 'run_done') => ({
+const shell = {
+  openNew: vi.fn(),
+  openProject: vi.fn(),
+  openPalette: vi.fn(),
+  openHelp: vi.fn(),
+  openDispatch: vi.fn(),
+  openDoc: vi.fn(),
+  pick: vi.fn(),
+  fixture: false,
+};
+const board = fixtureBoard();
+const [one, two] = [board.issues[0]!, board.issues[1]!];
+const ev = (id: number, kind: string, issue_id = one.id): TimelineEvent => ({
   id,
-  ts,
+  ts: board.now - id * 120,
   kind,
-  ref: 'issue:i1',
-  text: `e${id}`,
-  major: false,
-  seen: false,
+  issue_id,
+  text: `${kind} · x`,
 });
+const url = (kinds: string, before = '') =>
+  `GET /api/v2/events?${kinds ? `kinds=${encodeURIComponent(kinds)}&` : ''}${before ? `before=${encodeURIComponent(before)}&` : ''}limit=100`;
+const IMPORTANT = 'merged,ci_red,needs_attention,review,done';
+const page = (events: TimelineEvent[], next: string | null = null): TimelinePage => ({ events, next });
 
-describe('timeline', () => {
-  const now = at(2026, 12, 20, 15);
-
-  it('labels days Today / Yesterday / date, with the year only when it differs', () => {
-    expect(dayLabel(at(2026, 12, 20, 1), now)).toBe('Today');
-    expect(dayLabel(at(2026, 12, 19, 23), now)).toBe('Yesterday');
-    expect(dayLabel(at(2026, 12, 3), now)).toBe('12/3');
-    expect(dayLabel(at(2025, 12, 3), now)).toBe('12/3, 2025');
-  });
-
-  it('groups newest first, one block per day', () => {
-    const g = groupByDay(
-      [
-        ev(1, at(2026, 12, 19, 9)),
-        ev(2, at(2026, 12, 20, 9)),
-        ev(3, at(2026, 12, 20, 14)),
-        ev(4, at(2026, 12, 18)),
-      ],
-      now,
-    );
-    expect(g.map((x) => x.day)).toEqual(['Today', 'Yesterday', '12/18']);
-    expect(g[0]?.items.map((e) => e.id)).toEqual([3, 2]);
-  });
-
-  it('folds three or more back-to-back turns of one task, keeps the rest', () => {
-    const t = at(2026, 12, 20, 9);
-    const a = (id: number, kind: string, ref = 'issue:i1') => ({ ...ev(id, t - id, kind), ref });
-    const rows = foldChurn([
-      a(1, 'needs_attention'),
-      a(2, 'run_done'),
-      a(3, 'needs_attention'),
-      a(4, 'major'),
-      a(5, 'run_done', 'issue:i2'),
-      a(6, 'run_done'),
-    ]);
-    expect(rows.map((r) => [r.e.id, r.folded.map((x) => x.id)])).toEqual([
-      [1, [2, 3]],
-      [4, []],
-      [5, []],
-      [6, []],
-    ]);
-  });
-
-  it('folds two or more identical events of one task, whatever the kind', () => {
-    const t = at(2026, 12, 20, 9);
-    const a = (id: number, text: string, kind = 'attention') => ({ ...ev(id, t - id, kind), text });
-    const rows = foldChurn([
-      a(1, 'Waiting for your approval · Bash ls'),
-      a(2, 'Waiting for your approval · Bash ls'),
-      a(3, 'Waiting for your approval · Bash ls'),
-      a(4, 'Waiting for your approval · Bash rm'),
-      a(5, 'Breakthrough', 'major'),
-    ]);
-    expect(rows.map((r) => [r.e.id, r.folded.map((x) => x.id)])).toEqual([
-      [1, [2, 3]],
-      [4, []],
-      [5, []],
-    ]);
-  });
-
-  it('a turn run of one task folds whole even where two events read the same', () => {
-    const t = at(2026, 12, 20, 9);
-    const a = (id: number, kind: string, text: string) => ({ ...ev(id, t - id, kind), text });
-    const rows = foldChurn([
-      a(1, 'run_done', 'Turn finished · A'),
-      a(2, 'run_done', 'Turn finished · A'),
-      a(3, 'needs_attention', 'Needs you · A'),
-      a(4, 'run_done', 'Turn finished · A'),
-    ]);
-    expect(rows.map((r) => [r.e.id, r.folded.map((x) => x.id)])).toEqual([[1, [2, 3, 4]]]);
-  });
-
-  it('maps kinds to the dot colours; a finished turn is the quiet one', () => {
-    expect(eventTone('needs_attention')).toBe('warn');
-    expect(eventTone('run_failed')).toBe('warn');
-    expect(eventTone('ci_red')).toBe('warn');
-    expect(eventTone('major')).toBe('ok');
-    expect(eventTone('pr_ready')).toBe('');
-    expect(eventTone('turn_done')).toBe('turn');
-    expect(eventTone('run_done')).toBe('ok'); // a hub run that finished is a change of state
-  });
-});
-
-describe('foldRepeats', () => {
-  const t0 = at(2026, 12, 20, 9);
-  const a = (id: number, kind: string, text: string, ref = 'issue:i1') => ({
-    ...ev(id, t0 - id * 60, kind),
-    text,
-    ref,
-  });
-
-  it("folds a task's finished turns into the newest one, across other tasks' events and changed texts", () => {
-    const rows = foldRepeats([
-      a(1, 'turn_done', 'Turn finished · A ($0.52)'),
-      a(2, 'turn_done', 'Turn finished · B', 'issue:i2'),
-      a(3, 'turn_done', 'Turn finished · A'),
-      a(4, 'needs_attention', 'Needs you · C', 'issue:i3'),
-      a(5, 'turn_done', 'Turn finished · A (old title)'),
-      a(6, 'turn_done', 'Turn finished · B', 'issue:i2'),
-    ]);
-    expect(rows.map((r) => [r.e.id, r.count])).toEqual([
-      [1, 3],
-      [2, 2],
-      [4, 1],
-    ]);
-    expect(rows[0]?.e.ts).toBe(t0 - 60); // the latest time
-  });
-
-  it('another event of the same task ends the run: state changes are never folded away', () => {
-    const rows = foldRepeats([
-      a(1, 'turn_done', 'Turn finished · A'),
-      a(2, 'turn_done', 'Turn finished · A'),
-      a(3, 'needs_attention', 'Needs you · A'),
-      a(4, 'turn_done', 'Turn finished · A'),
-      a(5, 'ci_red', 'CI failed · shop#12'),
-      a(6, 'turn_done', 'Turn finished · A'),
-    ]);
-    expect(rows.map((r) => [r.e.kind, r.count])).toEqual([
-      ['turn_done', 2],
-      ['needs_attention', 1],
-      ['turn_done', 1],
-      ['ci_red', 1],
-      ['turn_done', 1],
-    ]);
-  });
-
-  it('folds the same event said again, but not a different one of the same kind', () => {
-    const rows = foldRepeats([
-      a(1, 'needs_attention', 'Needs you · A'),
-      a(2, 'needs_attention', 'Needs you · A'),
-      a(3, 'needs_attention', 'Needs you · A: pick a colour'),
-      a(4, 'needs_attention', 'Needs you · A'),
-    ]);
-    expect(rows.map((r) => [r.e.id, r.count])).toEqual([
-      [1, 2],
-      [3, 1],
-      [4, 1],
-    ]);
-  });
-});
+function view(skin: 'board-v2' | 'material3' = 'material3', fixture = false, list = board.issues) {
+  return renderUi(
+    <ShellContext.Provider value={shell}>
+      <BoardTimeline board={board} list={list} fixture={fixture} />
+    </ShellContext.Provider>,
+    skin,
+  );
+}
+const kinds = (el: ParentNode) => [...el.querySelectorAll('.tmrow')].map((r) => r.getAttribute('data-kind'));
 
 describe('BoardTimeline', () => {
-  for (const skin of ['material3', 'board-v2'] as const) {
-    it(`one row per run of turns with × N; state changes keep their own rows · ${skin}`, () => {
-      const board = fixtureBoard();
-      const one = board.issues[0]!;
-      const two = board.issues[1]!;
-      const e = (id: number, kind: string, text: string, iid = one.id) => ({
-        id,
-        ts: board.now - id * 120,
-        kind,
-        ref: `issue:${iid}`,
-        text,
-        major: false,
-        seen: false,
-      });
-      board.events = [
-        e(1, 'turn_done', 'Turn finished · A'),
-        e(2, 'turn_done', 'Turn finished · B', two.id),
-        e(3, 'turn_done', 'Turn finished · A'),
-        e(4, 'turn_done', 'Turn finished · A'),
-        e(5, 'needs_attention', 'Needs you · A'),
-        e(6, 'ci_red', 'CI failed · shop#12'),
-      ];
-      const { container } = render(
-        <SkinProvider serverSkin={skin}>
-          <BoardTimeline board={board} list={board.issues} />
-        </SkinProvider>,
-      );
-      const rows = [...container.querySelectorAll('.tl > div')];
-      expect(rows.map((r) => [r.getAttribute('data-kind'), r.className])).toEqual([
-        ['turn_done', 'turn'],
-        ['turn_done', 'turn'],
-        ['needs_attention', 'warn'],
-        ['ci_red', 'warn'],
-      ]);
-      expect(rows[0]).toHaveTextContent('Turn finished · A× 3');
-      expect(rows[0]?.querySelector('.tl-n')).toHaveAttribute('title', '3 times in a row');
-      expect(rows[1]?.querySelector('.tl-n')).toBeNull();
-      // the folded row carries the latest turn's time (2 minutes ago), not the first one's
-      expect(rows[0]).toHaveTextContent('2 min ago');
-      expect(container.querySelector('button')).toBeNull(); // no "more from this task" expander any more
+  beforeEach(() => {
+    localStorage.clear();
+    window.history.replaceState(null, '', '/timeline');
+    useUrlState.getState().syncFromUrl();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each(['material3', 'board-v2'] as const)('asks for the important events, All for every one; the choice is in the URL · %s', async (skin) => {
+    stubApi({
+      [url(IMPORTANT)]: page([ev(1, 'merged'), ev(2, 'needs_attention', two.id)]),
+      [url('')]: page([ev(1, 'merged'), ev(2, 'turn_done'), ev(3, 'turn_done')]),
     });
-  }
+    const { container } = view(skin);
+    expect(await screen.findByRole('link', { name: new RegExp(taskId(one)) })).toBeInTheDocument();
+    expect(kinds(container)).toEqual(['merged', 'needs_attention']);
+    expect(screen.getByRole('button', { name: 'Important' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    await waitFor(() => expect(kinds(container)).toEqual(['merged', 'turn_done']));
+    expect(container.querySelector('[data-kind="turn_done"] .tmn')).toHaveTextContent('× 2');
+    expect(window.location.search).toBe('?events=all');
+    expect(container.querySelector('[data-kind="merged"]')).toHaveClass('big');
+    expect(container.querySelector('[data-kind="turn_done"]')).not.toHaveClass('big');
+  });
+
+  it('By task puts a task’s events under one heading, five rows then "N more"', async () => {
+    useUrlState.getState().setEvents('task');
+    const many = Array.from({ length: 8 }, (_, n) => ({ ...ev(n + 2, 'progress'), progress: String(90 - n) }));
+    stubApi({ [url('')]: page([ev(1, 'done', two.id), ...many]) });
+    view();
+    const group = await screen.findByRole('region', { name: new RegExp(`^${taskId(one)}`) });
+    expect(kinds(group)).toHaveLength(5);
+    expect(within(group).getAllByText(new RegExp(taskId(one)))).toHaveLength(1); // the heading only
+    fireEvent.click(within(group).getByRole('button', { name: '3 more' }));
+    expect(kinds(group)).toHaveLength(8);
+  });
+
+  it('fills a page a filter left nearly empty, then waits for Show earlier', async () => {
+    const p = (n: number) => page([ev(n, 'done'), ev(100 + n, 'done', 'i_not_shown')], `${n}:1`);
+    const api = stubApi({
+      [url(IMPORTANT)]: p(1),
+      ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [url(IMPORTANT, `${n}:1`), n === 5 ? page([ev(6, 'merged')]) : p(n + 1)])),
+    });
+    const { container } = view();
+    const older = await screen.findByRole('button', { name: 'Show earlier' });
+    await waitFor(() => expect(older).toBeEnabled());
+    const asked = () => new Set(api.calls.filter((c) => c.url.includes('/events')).map((c) => c.url)).size;
+    await waitFor(() => expect(asked()).toBe(5));
+    fireEvent.click(older);
+    await waitFor(() => expect(container.querySelector('[data-kind="merged"]')).not.toBeNull());
+    expect(screen.queryByRole('button', { name: 'Show earlier' })).toBeNull();
+  });
+
+  it('a click opens the task in the panel', async () => {
+    stubApi({ [url(IMPORTANT)]: page([ev(1, 'done')]) });
+    view();
+    fireEvent.click(await screen.findByRole('link', { name: new RegExp(taskId(one)) }));
+    expect(useUrlState.getState().issue).toBe(one.id);
+  });
+
+  it('without the events route it shows the board’s own newest events', async () => {
+    const own = board.events;
+    board.events = [
+      { id: 9, ts: board.now - 60, kind: 'ci_red', ref: `issue:${one.id}`, text: 'CI failed · shop#12', major: false, seen: false },
+      { id: 8, ts: board.now - 90, kind: 'turn_done', ref: `issue:${one.id}`, text: 'Turn finished · x', major: false, seen: false },
+    ];
+    stubApi({});
+    const { container } = view();
+    expect(await screen.findByText(/shop #12/)).toBeInTheDocument();
+    expect(kinds(container)).toEqual(['ci_red']);
+    board.events = own;
+  });
+
+  it('says so when there is nothing', async () => {
+    stubApi({ [url(IMPORTANT)]: page([]) });
+    view();
+    expect(await screen.findByText('No events yet')).toBeInTheDocument();
+  });
 });

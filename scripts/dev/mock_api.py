@@ -41,6 +41,7 @@ import mock_docs  # docs space (design D1)
 import mock_j2  # J2: workspace UI routes (git / review / chats / settings / worktrees), kept in their own module
 import mock_live  # live conversations of dispatched runs and sessions started elsewhere
 import mock_setup_spend  # Setup check and Spend pages (designs T2 / T3)
+import mock_timeline  # GET /api/v2/events
 import mock_today  # the Today page and the PRs page's extra data
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -480,6 +481,7 @@ class Mock:
             }
         self.dm = mock_docs.DocsMock(self)  # docs space (design D1)
         self.td = mock_today.TodayMock(self, lambda: self.handle('GET', '/api/v2/board', {}, {}))
+        self.tl = mock_timeline.TimelineMock(self)
         self.ss = mock_setup_spend.SetupSpendMock(self)  # Setup check and Spend pages
 
     # ---- helpers ------------------------------------------------------------------------------
@@ -813,6 +815,9 @@ class Mock:
             return {'results': res[:30]}
         out = self.dm.handle(method, seg, q, body)  # docs space (design D1)
         if out is not mock_docs.UNHANDLED:
+            return out
+        out = self.tl.handle(method, seg, q, lambda: self.handle('GET', '/api/v2/board', {}, {}))  # Timeline
+        if out is not mock_timeline.UNHANDLED:
             return out
         out = self.td.handle(method, seg, q, body)  # Today
         if out is not mock_today.UNHANDLED:
