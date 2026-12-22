@@ -217,6 +217,16 @@ for (const skin of SKINS) {
       await page.mouse.up();
       await expect(lane.locator(`.cell[data-col="review"] .card[data-issue="${id}"]`)).toBeVisible();
       await expect(page.locator('.lheads .lh[data-col="review"]')).not.toHaveClass(/none/);
+      // No grouping: the same at a 1310 px window, with nothing to scroll sideways and the heads on one line
+      await page.setViewportSize({ width: 1310, height: 760 });
+      await page.goto(`/?skin=${skin}&lanes=none`);
+      await expect(page.locator('.col .card').first()).toBeVisible();
+      const flat = await page.evaluate(() => {
+        const b = document.querySelector('.board')!;
+        const top = (e: Element) => Math.round(e.querySelector('.colh b')!.getBoundingClientRect().top);
+        return { over: b.scrollWidth - b.clientWidth, tops: new Set([...b.querySelectorAll('.col')].map(top)).size };
+      });
+      expect(flat).toEqual({ over: 0, tops: 1 });
       expect(errors).toEqual([]);
     });
 

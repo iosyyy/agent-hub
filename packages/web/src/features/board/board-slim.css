@@ -673,20 +673,10 @@
     font-size: 11px;
     line-height: 16px;
   }
-  .lh.thin b,
-  .colh.thin b {
-    padding: 0;
-    background: none;
-    font-size: inherit;
-  }
   .col > .colh {
     margin: 0 0 6px;
     padding: 0 6px 2px;
     background: var(--col);
-  }
-  .col.thin > .colh {
-    padding: 4px 0 0;
-    background: none;
   }
   .lane > .lhd {
     padding: 10px 4px;
@@ -751,14 +741,24 @@
     background: var(--md-sys-color-surface-container-low);
     border-radius: var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large) 0 0;
   }
-  .col.thin {
-    flex: 0 0 44px;
+  /* No grouping: the same five equal columns, all heads as tall as the one with the + button */
+  .board:not(.lanes) > .col {
+    flex: 1 1 0;
+    min-width: 172px;
+    max-width: none;
   }
-  .col.thin > .colh {
-    background: none;
+  .col > .colh {
+    flex: none;
+    box-sizing: border-box;
+    height: 44px;
+    padding: 4px 14px 0;
   }
-  .lh.thin {
-    padding-top: 8px;
+  .col > .cards {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .col:hover > .cards {
+    scrollbar-color: var(--r1-line) transparent;
   }
   .lane > .lhd .sq.llogo {
     width: 18px;

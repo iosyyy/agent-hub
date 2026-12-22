@@ -139,7 +139,8 @@ for (const skin of SKINS) {
     });
     await page.goto(`/?skin=${skin}&lanes=none`);
     await expect.poll(() => id).not.toBe('');
-    await expect(page.locator(`.card[data-issue="${id}"] .meta .prog`)).toHaveText('100%');
+    // (the number itself gives way to this card's sub-task count; the bar says it)
+    await expect(page.locator(`.card[data-issue="${id}"] .cprog`)).toHaveAttribute('aria-label', 'Progress 100%');
     await expect(page.locator(`.card[data-issue="${id}"]`)).not.toContainText('Wrapping up');
     await page.goto(`/issue?id=${encodeURIComponent(id)}&skin=${skin}`);
     const row = page.locator('.ipside .ipf', { hasText: 'Progress' });
