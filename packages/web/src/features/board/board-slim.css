@@ -440,6 +440,23 @@
     color: var(--r1-ter);
     font-variant-numeric: tabular-nums;
   }
+  /* The name gives way last: on a narrow board the theme label shortens before the requirement's name does. */
+  .lane > .lhd .ln {
+    flex: 0 1 auto;
+    min-width: 6em;
+  }
+  .lane > .lhd .themelbl {
+    flex: 0 10 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lane > .lhd .w {
+    flex: none;
+    font-size: 12px;
+    font-weight: 600;
+  }
   .lprog {
     flex: none;
     width: 72px;

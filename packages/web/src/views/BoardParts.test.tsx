@@ -51,18 +51,28 @@ describe('board lanes (design B)', () => {
     );
     expect(lanes.at(-1)!.dataset.lane).toBe('inbox');
     const acme = lanes.find((l) => l.dataset.lane === 'p_ACME-1949')!;
-    // the header (board R1): chevron, one mark, title, theme chip, done/total and a bar; no "N waiting for you"
+    const mineOf = (pid: string) => live.filter((i) => i.project_id === pid);
+    // the header (board R1): chevron, one mark, title, theme chip, done/total and a bar; "N waiting for you" only
+    // on a lane that has some
     const first = acme.querySelector('.lhd')!;
-    expect([...first.children].map((c) => c.classList[0])).toEqual(['car', 'sq', 'ln', 'n', 'lprog']);
+    const waits = buildLanes(b, filterIssues(b, b.issues, EMPTY_FILTERS)).find((x) => x.key === 'p_ACME-1949')!.waiting;
+    expect([...first.children].map((c) => c.classList[0])).toEqual(
+      waits ? ['car', 'sq', 'ln', 'n', 'lprog', 'w'] : ['car', 'sq', 'ln', 'n', 'lprog'],
+    );
+    expect(waits).toBeGreaterThan(0);
+    expect(first.querySelector('.w')).toHaveTextContent(`${waits} waiting for you`);
     expect(first.querySelectorAll('.llogo')).toHaveLength(1);
     expect(first.querySelector('.ln')).toHaveTextContent('ACME-1949 V3 release');
-    const mine = live.filter((i) => i.project_id === 'p_ACME-1949');
+    const mine = mineOf('p_ACME-1949');
     const done = mine.filter((i) => i.column === 'done').length;
     expect(first.querySelector('.n')).toHaveTextContent(`${done}/${mine.length}`);
     expect(first.querySelector<HTMLElement>('.lprog i')!.style.width).toBe(
       `${Math.round((done / mine.length) * 100)}%`,
     );
-    expect(container.querySelector('.lhd .w')).toBeNull();
+    for (const l of lanes)
+      expect(Boolean(l.querySelector('.lhd .w'))).toBe(
+        buildLanes(b, filterIssues(b, b.issues, EMPTY_FILTERS)).find((x) => x.key === l.dataset.lane)!.waiting > 0,
+      );
     // five cells per lane, cards in their column; a cell without a card is marked bare (no grey placeholder)
     expect(acme.querySelectorAll('.lrow .cell')).toHaveLength(5);
     expect(

@@ -519,6 +519,9 @@ function Lanes({
               <span className={done === total ? 'lprog full' : 'lprog'} aria-hidden="true">
                 <i style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} />
               </span>
+              {l.waiting ? (
+                <span className="w">{t('{waiting} waiting for you', { waiting: l.waiting })}</span>
+              ) : null}
             </button>
             {open ? (
               <div className="lrow">
