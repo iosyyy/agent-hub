@@ -60,7 +60,12 @@ class ChatHttp(unittest.TestCase):
         s.sendall(f'GET /api/v2/chats/{cid}/stream{query} HTTP/1.1\r\nHost: 127.0.0.1:{self.app}\r\n{extra}\r\n'.encode())
         return s
 
-    def read_until(self, s, marker, timeout=10):
+    def read_until(self, s, *markers, timeout=10):
+        """Reads the stream until every marker has been seen, in that order, and returns all of it.
+
+        One recv can carry several events (a turn's result and the idle state that follows it are written
+        back to back), so a caller that waits for two things must ask for both in one call: a second call
+        would start from an empty buffer and wait for bytes that were already consumed."""
         buf = b''
         end = time.time() + timeout
         s.settimeout(0.5)
@@ -72,9 +77,15 @@ class ChatHttp(unittest.TestCase):
             if not chunk:
                 break
             buf += chunk
-            if marker in buf:
+            pos = 0
+            for m in markers:
+                pos = buf.find(m, pos)
+                if pos < 0:
+                    break
+                pos += len(m)
+            else:
                 return buf.decode()
-        raise AssertionError(f'{marker!r} not seen in {buf!r}')
+        raise AssertionError(f'{markers!r} not seen in order in {buf!r}')
 
     def events(self, text):
         out = []
@@ -103,8 +114,7 @@ class ChatHttp(unittest.TestCase):
             self.assertIn('text/event-stream', head)
             st, b = self.req('POST', f'/api/v2/chats/{cid}/messages', {'text': 'hello'})
             self.assertEqual(st, 200, b)
-            text = self.read_until(s, b'event: result')
-            text += self.read_until(s, b'"idle"')
+            text = self.read_until(s, b'event: result', b'"idle"')
         finally:
             s.close()
         evs = self.events(text)
@@ -144,14 +154,13 @@ class ChatHttp(unittest.TestCase):
         st, b = self.req('POST', '/api/v2/chats', {'executor': 'claude', 'dir': self.env.work})
         cid = b['chat']['id']
         s = self.sse(cid)
-        self.read_until(s, b'event: state')
+        self.read_until(s, b'event: state', b'"idle"')      # the whole opening state event, not half of it
         self.req('POST', f'/api/v2/chats/{cid}/messages', {'text': 'early'})
-        self.read_until(s, b'"idle"')
+        self.read_until(s, b'event: result', b'"idle"')
         s.close()
         s = self.sse(cid)                       # a late subscriber gets the buffered turn
         try:
-            text = self.read_until(s, b'event: result')
-            text += self.read_until(s, b': keep-alive')
+            text = self.read_until(s, b'event: result', b': keep-alive')
         finally:
             s.close()
         evs = self.events(text)
