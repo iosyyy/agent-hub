@@ -120,11 +120,13 @@ class Scan(Base):
 
     def test_a_resumed_copy_and_a_subagent_file(self):
         self.claude_file('s1', [assistant('msg_1', input_tokens=100, output_tokens=50)])
-        os.utime(os.path.join(self.claude, '-Users-me-code-shop', 's1.jsonl'), (NOW - 3600, NOW - 3600))
+        s1 = os.path.join(self.claude, '-Users-me-code-shop', 's1.jsonl')
         # s2 resumed s1: the old response is copied in, then a new one; a subagent of s2 has its own file
         self.claude_file('s2', [assistant('msg_1', input_tokens=100, output_tokens=50),
                                 assistant('msg_2', input_tokens=7, output_tokens=3)])
         self.claude_file('s2', [assistant('msg_9', model='claude-sonnet-5-5', input_tokens=20, output_tokens=1)], sub='agent-a1')
+        hour_ago = os.path.getmtime(s1) - 3600                     # s1 is the older file, whatever the clock says
+        os.utime(s1, (hour_ago, hour_ago))
         self.scan()
         got = {(r['session'], r['model']): (r['input'], r['output'], r['msgs']) for r in self.days()}
         self.assertEqual(got, {('claude:s1', 'claude-opus-5-5'): (100, 50, 1), ('claude:s2', 'claude-opus-5-5'): (7, 3, 1),

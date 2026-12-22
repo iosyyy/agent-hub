@@ -29,7 +29,7 @@ for (const skin of SKINS) {
     const row = (id: string) => page.locator(`[data-row="${id}"]`);
     await expect(row('claude.hooks').locator('.stp-detail')).toHaveText('7 events · in ~/.claude/settings.json');
     await expect(row('claude.mcp').locator('.stp-detail')).toHaveText('agent-hub · 23 tools');
-    await expect(row('claude.runs').locator('.stp-detail')).toHaveText(/^claude 2\.1 · tested (2 min|just now|\d+ min) ago|claude 2\.1 · tested just now$/);
+    await expect(row('claude.runs').locator('.stp-detail')).toHaveText(/^claude 2\.1 · tested (just now|\d+ min ago)$/);
     await expect(row('codex.hooks').locator('.stp-state')).toHaveText('! Needs your trust');
     await expect(row('antigravity.hooks').locator('.stp-state')).toHaveText('! Restart needed');
     await expect(row('hub.data').locator('.stp-detail')).toHaveText('~/.claude/live-hub · database v12 · 48 MB');
