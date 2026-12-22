@@ -345,10 +345,10 @@ def mock_inbox(b):
         ('needs_attention', 'i_in_check', 'Needs you · Codex · agent-hub', 55),
         ('run_done', 'i_hub12', 'Finished · HUB-12 split the P0 core ($0.84)', 20),
         ('run_failed', 'i_hub12', 'Failed · HUB-12 split the P0 core: tests', 90),
-        ('turn_done', AG_TASK, 'Finished · Cart totals in the checkout', 8),
+        ('turn_done', AG_TASK, 'Turn finished · Cart totals in the checkout', 8),
         ('needs_attention', AG_TASK, 'Needs you · Cart totals in the checkout', 9),
-        ('turn_done', AG_TASK, 'Finished · Cart totals in the checkout', 10),
-        ('turn_done', 'i_in_ci', 'Finished · Repair the macOS job in CI', 180),
+        ('turn_done', AG_TASK, 'Turn finished · Cart totals in the checkout', 10),
+        ('turn_done', 'i_in_ci', 'Turn finished · Repair the macOS job in CI', 180),
         ('pr_ready', 'i_shop033', 'Ready to merge · acme-h5#3140', 45),
         ('ai_filed', INBOX_FILED, 'Filed by AI under "Orders total reads the counter table"', 290),
     ]

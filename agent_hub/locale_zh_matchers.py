@@ -57,3 +57,6 @@ TAG_SEPARATORS = '，、'
 
 # The "no difference" value agents write in shots/manifest.json (besides none / - / empty).
 NO_DIFF_WORDS = ('无',)
+
+# How a finished turn was worded in events recorded before it was renamed (agent_hub.board.TURN_DONE_OLD).
+TURN_DONE_OLD = '已完成 · '

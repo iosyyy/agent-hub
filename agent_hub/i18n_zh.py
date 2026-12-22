@@ -111,8 +111,8 @@ ZH: dict[str, str] = {
         '这个派发申请正在处理',
     'Needs you · {title}':
         '等你处理 · {title}',
-    'Finished · {title}':
-        '已完成 · {title}',
+    'Turn finished · {title}':
+        '一轮结束 · {title}',
     'Failed · {title}':
         '失败 · {title}',
     'CI failed · {label}':

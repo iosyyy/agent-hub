@@ -604,6 +604,10 @@
 [data-skin=material3] .card,[data-skin=material3] .card *,[data-skin=material3] .chip,[data-skin=material3] .st,[data-skin=material3] .lh,[data-skin=material3] .lane,[data-skin=material3] .h1bar *,[data-skin=material3] .reqc,[data-skin=material3] .av .lv{transition:background-color .25s ease,color .25s ease,border-color .25s ease,width .3s ease,opacity .25s ease}
 [data-skin=material3] .h1act{animation:ah-in .22s ease-out both}
 [data-skin=material3] .h1act .h1n{margin-left:8px;color:var(--ter,#888);font-size:12px;white-space:nowrap}
+/* Timeline: a finished turn is quieter than a change of state (small grey dot, muted text); a task's repeats show × N */
+[data-skin=material3] .tl div.turn{color:var(--md-sys-color-on-surface-variant);font-size:12px}
+[data-skin=material3] .tl div.turn::before{left:-18px;top:10px;width:6px;height:6px;background:var(--md-sys-color-outline-variant)}
+[data-skin=material3] .tl .tl-n{margin-left:6px;color:var(--md-sys-color-on-surface-variant);font-size:12px;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){[data-skin=material3] .card:not(.drag-clone),[data-skin=material3] .h1act{animation:none}[data-skin=material3] .card,[data-skin=material3] .card *,[data-skin=material3] .chip,[data-skin=material3] .st,[data-skin=material3] .lh,[data-skin=material3] .lane,[data-skin=material3] .h1bar *,[data-skin=material3] .reqc,[data-skin=material3] .av .lv{transition:none}}
 /* Lane drag: a grip left of the header; the lane follows the pointer */
 [data-skin=material3] .lane{position:relative}

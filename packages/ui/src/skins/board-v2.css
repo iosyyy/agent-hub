@@ -603,6 +603,10 @@ html,body{height:100%}
 :root[data-skin='board-v2'] .card,:root[data-skin='board-v2'] .card *,:root[data-skin='board-v2'] .chip,:root[data-skin='board-v2'] .st,:root[data-skin='board-v2'] .lh,:root[data-skin='board-v2'] .lane,:root[data-skin='board-v2'] .h1bar *,:root[data-skin='board-v2'] .reqc,:root[data-skin='board-v2'] .av .lv{transition:background-color .25s ease,color .25s ease,border-color .25s ease,width .3s ease,opacity .25s ease}
 :root[data-skin='board-v2'] .h1act{animation:ah-in .22s ease-out both}
 :root[data-skin='board-v2'] .h1act .h1n{margin-left:8px;color:var(--ter,#888);font-size:12px;white-space:nowrap}
+/* Timeline: a finished turn is quieter than a change of state (small grey dot, muted text); a task's repeats show × N */
+:root[data-skin='board-v2'] .tl div.turn{color:var(--ter);font-size:12px}
+:root[data-skin='board-v2'] .tl div.turn::before{left:-18px;top:10px;width:6px;height:6px;background:var(--line2)}
+:root[data-skin='board-v2'] .tl .tl-n{margin-left:6px;color:var(--ter);font-size:12px;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){:root[data-skin='board-v2'] .card:not(.drag-clone),:root[data-skin='board-v2'] .h1act{animation:none}:root[data-skin='board-v2'] .card,:root[data-skin='board-v2'] .card *,:root[data-skin='board-v2'] .chip,:root[data-skin='board-v2'] .st,:root[data-skin='board-v2'] .lh,:root[data-skin='board-v2'] .lane,:root[data-skin='board-v2'] .h1bar *,:root[data-skin='board-v2'] .reqc,:root[data-skin='board-v2'] .av .lv{transition:none}}
 /* Lane drag: a grip left of the header; the lane follows the pointer */
 :root[data-skin='board-v2'] .lane{position:relative}

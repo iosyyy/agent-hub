@@ -490,6 +490,12 @@ button.stchip:hover {
 .rlist .h1it a {
   color: var(--bluet);
 }
+/* A conversation ending a turn is not a change of the task's state: quieter than the rows that are (status, PR,
+   CI, Needs you, an agent's status line). */
+.rlist .h1it.h1act[data-event='turn_done'],
+.rlist .h1it.h1act[data-event='turn_done'] a {
+  color: var(--ter);
+}
 .rlist .h1none {
   padding: 8px 10px;
   color: var(--ter);

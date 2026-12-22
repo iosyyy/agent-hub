@@ -3,13 +3,17 @@
 import { useSkin } from '@agent-hub/ui';
 import type { Board, BoardEvent, Issue } from '@shared/types';
 import Link from 'next/link';
-import { useState } from 'react';
 
 import { t } from '@/i18n';
 import { ago, hhmm, keyOfRef } from '@/lib/board';
 
+/** A conversation ending a turn (the server tells it apart from `run_done`, a hub run that finished). It happens all
+ *  day and does not change the task's state (the card stays where it is), so it is shown weaker than the events that
+ *  do: Needs you, CI failed, Ready to merge, Breakthrough, a finished run. */
+export const TURN_KIND = 'turn_done';
+
 /** Event kind -> the `.tl` dot class used by both skins (the requirement page's timeline, draft screen 2). */
-export function eventTone(kind: string): '' | 'ok' | 'warn' {
+export function eventTone(kind: string): '' | 'ok' | 'warn' | 'turn' {
   if (
     kind === 'ci_red' ||
     kind === 'attention' ||
@@ -17,7 +21,8 @@ export function eventTone(kind: string): '' | 'ok' | 'warn' {
     kind === 'run_failed'
   )
     return 'warn';
-  if (kind === 'merged' || kind === 'major' || kind === 'run_done' || kind === 'turn_done') return 'ok';
+  if (kind === 'merged' || kind === 'major' || kind === 'run_done') return 'ok';
+  if (kind === TURN_KIND) return 'turn';
   return '';
 }
 
@@ -56,8 +61,9 @@ const clock = (ts: number, now: number) => {
  *  `run_done` is a hub run that finished, and older payloads used it for both). */
 const CHURN = new Set(['needs_attention', 'run_done', 'turn_done']);
 
-/** Fold runs of one task's events (newest first) into one row that keeps them: three or more back-to-back turn
- *  events (Needs you / Finished), or two or more identical ones (the same text again, e.g. a repeated Waiting for your approval). */
+/** The bell's fold (the timeline uses foldRepeats). Runs of one task's events (newest first) become one row that
+ *  keeps them: three or more back-to-back turn events (Needs you / Turn finished), or two or more identical ones
+ *  (the same text again, e.g. a repeated Waiting for your approval). */
 export function foldChurn(items: BoardEvent[]): { e: BoardEvent; folded: BoardEvent[] }[] {
   const out: { e: BoardEvent; folded: BoardEvent[] }[] = [];
   let i = 0;
@@ -73,6 +79,26 @@ export function foldChurn(items: BoardEvent[]): { e: BoardEvent; folded: BoardEv
     }
     out.push({ e: head, folded: items.slice(i + 1, j) });
     i = j;
+  }
+  return out;
+}
+
+/** Fold each task's back-to-back repeats (newest first) into the newest one, with a count: the same event again
+ *  (same kind and text, e.g. Needs you five times while a session flaps), or one more finished turn (whatever its
+ *  text: a renamed task or a cost in the line is still the same event). "Back-to-back" is per task, so the events
+ *  of other tasks in between do not break a run; any other event of the same task does. */
+export function foldRepeats(items: BoardEvent[]): { e: BoardEvent; count: number }[] {
+  const out: { e: BoardEvent; count: number }[] = [];
+  const last = new Map<string, { e: BoardEvent; count: number }>();
+  for (const e of items) {
+    const prev = last.get(e.ref);
+    if (prev && prev.e.kind === e.kind && (e.kind === TURN_KIND || prev.e.text === e.text)) {
+      prev.count += 1;
+      continue;
+    }
+    const row = { e, count: 1 };
+    out.push(row);
+    last.set(e.ref, row);
   }
   return out;
 }
@@ -102,14 +128,29 @@ export function Timeline({ board, list }: { board: Board; list: Issue[] }) {
   );
 }
 
-function Row({ board, e, muted }: { board: Board; e: BoardEvent; muted: React.CSSProperties }) {
+function Row({
+  board,
+  e,
+  count,
+  muted,
+}: {
+  board: Board;
+  e: BoardEvent;
+  count: number;
+  muted: React.CSSProperties;
+}) {
   const iid = e.ref.slice('issue:'.length);
   const key = keyOfRef(board, e.ref);
   return (
-    <div className={eventTone(e.kind)}>
+    <div className={eventTone(e.kind)} data-kind={e.kind}>
       <Link className="plain" href={`/timeline?issue=${encodeURIComponent(iid)}`}>
         {e.text}
       </Link>
+      {count > 1 ? (
+        <span className="tl-n" title={t('{count} times in a row', { count })}>
+          × {count}
+        </span>
+      ) : null}
       <span style={muted}>
         {' · '}
         {key && !e.text.includes(key) ? `${key} · ` : ''}
@@ -119,10 +160,10 @@ function Row({ board, e, muted }: { board: Board; e: BoardEvent; muted: React.CS
   );
 }
 
-/** The board's Timeline tab: every event of the shown issues, newest first, one block per day; a row opens its task. */
+/** The board's Timeline tab: every event of the shown issues, newest first, one block per day; a task's repeats are
+ *  one row (× N, at the latest one's time); a row opens its task. */
 export function BoardTimeline({ board, list }: { board: Board; list: Issue[] }) {
   const m3 = useSkin() === 'material3';
-  const [open, setOpen] = useState<Set<number>>(() => new Set());
   const muted = { color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' };
   const ids = new Set(list.map((i) => `issue:${i.id}`));
   const days = groupByDay(
@@ -143,32 +184,9 @@ export function BoardTimeline({ board, list }: { board: Board; list: Issue[] }) 
             {g.day}
           </div>
           <div className="tl">
-            {foldChurn(g.items).flatMap(({ e, folded }) => {
-              const rows = [<Row key={e.id} board={board} e={e} muted={muted} />];
-              if (!folded.length) return rows;
-              if (folded.length === 1)
-                return [
-                  ...rows,
-                  <Row key={folded[0]!.id} board={board} e={folded[0]!} muted={muted} />,
-                ];
-              if (open.has(e.id))
-                return [
-                  ...rows,
-                  ...folded.map((x) => <Row key={x.id} board={board} e={x} muted={muted} />),
-                ];
-              return [
-                ...rows,
-                <div key={`f${e.id}`} data-folded={folded.length}>
-                  <button
-                    className="link linkbtn"
-                    type="button"
-                    onClick={() => setOpen((o) => new Set(o).add(e.id))}
-                  >
-                    {t('{n} more from this task', { n: folded.length })}
-                  </button>
-                </div>,
-              ];
-            })}
+            {foldRepeats(g.items).map(({ e, count }) => (
+              <Row key={e.id} board={board} e={e} count={count} muted={muted} />
+            ))}
           </div>
         </div>
       ))}

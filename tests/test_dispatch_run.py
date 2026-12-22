@@ -91,6 +91,7 @@ class LifecycleTest(RunBase):
         self.assertIn('major', kinds)
         ev = next(e for e in self.env.store.events() if e['kind'] == 'run_done')
         self.assertEqual(ev['ref'], 'issue:i_hand_1')
+        self.assertTrue(ev['text'].startswith('Finished · '), ev['text'])     # a run that finished, not a turn
         self.assertEqual(D.runs_for_issue('i_hand_1')[0]['id'], run['id'])
         self.assertEqual(len(D.list_runs()), 1)
 

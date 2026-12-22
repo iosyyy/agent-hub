@@ -43,7 +43,7 @@ export function ActivityList({
       {items.map((a, n) => {
         const i = issueById(board, a.issueId);
         return (
-          <div className="h1it h1act" key={`${a.ts}-${n}`} data-kind={a.kind}>
+          <div className="h1it h1act" key={`${a.ts}-${n}`} data-kind={a.kind} data-event={a.event}>
             <span className="h1w">{ago(a.ts, now)}</span>
             <span className="h1rel">{KIND[a.kind]}</span>
             {onOpen && i ? (

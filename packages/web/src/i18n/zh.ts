@@ -1376,7 +1376,6 @@ export const zh = {
   'Copied and served on port {port}; .md becomes a page. Relink after edits': '复制后经端口 {port} 显示，.md 转成网页。原文件改动后需重新关联',
   'Dry run: {n} will be deleted. Ones with changes and all branches are kept': '预演：将删除 {n} 个，有改动的和所有分支都保留',
   'Removes it from {n} tasks. This can\'t be undone': '会从 {n} 个任务上移除，无法撤销',
-  '{n} more from this task': '同一任务还有 {n} 条',
   'Nothing found for "{q}"': '没找到「{q}」',
   'Unavailable: ': '暂不可用：',
   'Locked fields run programs or copy files, so agents can\'t change them. {note}': '锁定字段会运行程序或复制文件，agent 不能修改。{note}',

@@ -148,11 +148,10 @@ describe('design H1 helpers', () => {
 });
 
 describe('activityOf folds back-to-back repeats', () => {
-  it('turns Finished × 3 into one row with a count and keeps other rows apart', async () => {
-    const { activityOf } = await import('./hierarchy');
-    const i = {
-      id: 'i1',
-      key: 'HUB-1',
+  const issue = (id: string) =>
+    ({
+      id,
+      key: `HUB-${id.slice(1)}`,
       space: 'HUB',
       seq: 1,
       title: 't',
@@ -160,24 +159,50 @@ describe('activityOf folds back-to-back repeats', () => {
       last_at: 0,
       workspaces: [],
       claims: [],
-    } as never;
-    const ev = (ts: number, text: string) => ({ ts, text, ref: 'issue:i1' });
+    }) as never;
+
+  it('turns the same line × 3 into one row with a count and keeps other rows apart', async () => {
+    const { activityOf } = await import('./hierarchy');
+    const ev = (ts: number, text: string) => ({ ts, text, kind: 'needs_attention', ref: 'issue:i1' });
     const b = {
       events: [
-        ev(100, 'Finished'),
-        ev(90, 'Finished'),
-        ev(80, 'Finished'),
-        ev(70, 'Needs you'),
-        ev(60, 'Finished'),
+        ev(100, 'Needs you · A'),
+        ev(90, 'Needs you · A'),
+        ev(80, 'Needs you · A'),
+        ev(70, 'Needs you · A: pick a colour'),
+        ev(60, 'Needs you · A'),
       ],
     } as never;
-    const out = activityOf(b, [i]);
+    const out = activityOf(b, [issue('i1')]);
     expect(out.map((a) => [a.text, a.count ?? 1])).toEqual([
-      ['Finished', 3],
-      ['Needs you', 1],
-      ['Finished', 1],
+      ['Needs you · A', 3],
+      ['Needs you · A: pick a colour', 1],
+      ['Needs you · A', 1],
     ]);
     expect(out[0]?.ts).toBe(100);
+  });
+
+  it("folds a task's finished turns whatever their text, per task, and stops at any other row of that task", async () => {
+    const { activityOf } = await import('./hierarchy');
+    const ev = (ts: number, kind: string, text: string, iid = 'i1') => ({ ts, kind, text, ref: `issue:${iid}` });
+    const b = {
+      events: [
+        ev(100, 'turn_done', 'Turn finished · A ($0.52)'),
+        ev(95, 'turn_done', 'Turn finished · B', 'i2'),
+        ev(90, 'turn_done', 'Turn finished · A'),
+        ev(85, 'turn_done', 'Turn finished · B', 'i2'),
+        ev(80, 'turn_done', 'Turn finished · A'),
+        ev(70, 'needs_attention', 'Needs you · A'),
+        ev(60, 'turn_done', 'Turn finished · A'),
+      ],
+    } as never;
+    const out = activityOf(b, [issue('i1'), issue('i2')]);
+    expect(out.map((a) => [a.issueId, a.event, a.count ?? 1, a.ts])).toEqual([
+      ['i1', 'turn_done', 3, 100],
+      ['i2', 'turn_done', 2, 95],
+      ['i1', 'needs_attention', 1, 70],
+      ['i1', 'turn_done', 1, 60],
+    ]);
   });
 });
 
