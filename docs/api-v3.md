@@ -388,6 +388,59 @@ and placement through hooks, and agents can see every board and claim work.
   `ci` names the failed checks (`failed`, at most 5) with the first one's page (`log_url`). `owner.vendor` is the
   owner session's vendor. The board never merges: the page's "Merge…" opens the PR on GitHub.
 
+## O · Setup check (agent_hub/setup_check.py, server/routes_setup.py; page `/setup`)
+`hub agents check` and `hub doctor` as a page. Nothing is installed without a click; uninstall stays CLI-only.
+- `GET /api/v2/setup[?fresh=1]` → `SetupStatus` `{checked_at, now, counts: {ok, attention, missing}, hooks_installed,
+  groups: [{id, label, vendor, rows: [SetupRow]}]}`. Groups and rows, in this order: `claude` (claude.hooks,
+  claude.mcp, claude.runs), `codex` (codex.hooks, codex.mcp, codex.runs), `antigravity` (antigravity.hooks,
+  antigravity.mcp, gemini.cli: the Gemini CLI's hooks, MCP server and CLI in one row), `hub` (hub.data, hub.proxy,
+  hub.github). A row is `{id, kind, state: ok | attention | missing, reason?, action?: install | test | how}` plus
+  the facts of its kind (the page words the row from them): hooks `events, file`; mcp `name, tools?, pre_approved?,
+  shared?`; runs `binary, version?, tested_at?, test_ok?, note?, executor`; gemini `events?, mcp?, version?,
+  tested_at?`; data `path, db_version, size_bytes`; proxy `ports: [first, last]`; github `cli, signed_in,
+  refreshed_at?`.
+- Reasons: `not_installed` (Install), `partial` (some of our events or the MCP server are missing: Install again),
+  `no_app` (the app has no settings on this machine: nothing to install into), `trust` (Codex has not been told to
+  trust our hooks), `hooks_off` (`[features] hooks = false`), `restart` (the Antigravity plugin is installed and no
+  hook has arrived since), `migrated` (the settings migration's `claude-agent-hub` group is still there),
+  `not_configured`, `not_found` (no CLI / no gh), `test_failed` (the last executor check failed; `note` says why),
+  `bad_settings`, `no_data`, `not_running` (live proxy), `sign_in` (gh).
+- Codex trust is read from `config.toml`: one `[hooks.state."<hooks.json>:<event>:<group>:<hook>"]` table per trusted
+  hook (Codex 0.177–0.179). Our hooks are trusted when each has one, or when a Codex hook reached the hub after
+  hooks.json was written. The hash inside is not checked.
+- Cost: the file checks run on every request; CLI versions (`--version`, cached per binary file), `gh auth status`
+  and the proxy's process are cached for 30 s. `fresh=1` ("Check again") reads them again.
+- `hooks_installed: false` (no agent has our hooks) makes the board show a one-line banner that links to `/setup`.
+- `POST /api/v2/setup/install {agent: claude | codex | antigravity | gemini, dry_run?: true}` → `{ok, agent, dry_run,
+  files: [{path, change: create | update | none, backup}], commands: [..], notes: [..], done?: [..]}`. With
+  `dry_run` true (the default) it is the installer's dry run and writes nothing: the page lists `files` in a confirm
+  dialog. `dry_run: false` runs the same installer as `hub agents install --<agent>` (a backup
+  `<file>.agent-hub-backup-<time>` before every changed file) and returns its lines in `done`.
+- "Test" is the existing `POST /api/v2/executors/<name>/check` (§ I).
+
+## P · Spend (agent_hub/spend.py, server/routes_spend.py; page `/spend`)
+Read only: no limits and no alerts (the budget cap stays in dispatch).
+- `GET /api/v2/spend?range=today|7d|30d` (default 7d; anything else is a 400) → `SpendReport` `{range, days, from,
+  to, totals: {cost, daily_average, tokens, estimated, top_task: {id, key, title, cost, estimated} | null},
+  by_day: [{day, cost, tokens, vendors: {claude, openai, gemini}}], by_requirement: [{id | null, title, key, tasks,
+  tokens, cost, estimated}], by_tier: [{tier, label, vendor, conversations, tokens, cost, estimated}],
+  not_counted: [{source, label, reason: no_price | no_usage, count, tokens}], scanning, scanned_at}`. Days are local
+  calendar days, oldest first, every day of the range present. `by_requirement` ends with `id: null` (Unsorted).
+- Source: the token usage the agents' own transcripts hold (numbers and model names only): Claude Code
+  `message.usage` per assistant line (a response counts once, by message id and request id, also across a resumed
+  or forked session's file), Codex `token_count` events (`last_token_usage` whenever the running total moved),
+  Antigravity `PLANNER_RESPONSE` token fields. Tokens = input + output + cache read + cache write.
+- The transcripts are not rescanned per request: `spend_scan` keeps a byte offset per file, `spend_day` the counts
+  per (conversation, local day, model), `spend_seen` the Claude responses already counted. A background pass runs at
+  most once a minute when the page asks; `scanning: true` only while the first pass of a data dir is still running.
+- Cost: config `pricing.models` (config/defaults.json; USD per million tokens `input`, `output`, `cache_read`,
+  `cache_write`, `cache_write_1h`; the longest key a model id starts with wins). Every figure priced from the table
+  has `estimated: true` (the page shows "est."). A hub run or a board chat whose CLI reported its cost
+  (stream-json `total_cost_usd`) uses that figure for its conversation, spread over its days by estimated share,
+  and is not an estimate.
+- `not_counted`: a model without a price (`no_price`, with its tokens) and a source whose conversations hold no
+  usage the hub reads (`no_usage`: Gemini CLI sessions). They are listed, never added as $0.
+
 ## Where wave-3 routes live
 Each track adds `agent_hub/server/routes_<track>.py` exposing `READ`, `WRITE` (POST / PATCH / DELETE) and, for SSE,
 `STREAM` lists (see agent_hub/server/plugins.py). app.py and writes.py are not edited by feature tracks.

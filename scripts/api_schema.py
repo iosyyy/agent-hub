@@ -927,6 +927,171 @@ class SpacesPutReply(TypedDict):
     spaces: list[SpaceConfig]
 
 
+# ---- setup check and spend (docs/api-v3.md § N, § O) --------------------------------------------------
+SetupState = Literal["ok", "attention", "missing"]
+"""A setup row: works / works after something only the user can do (or half set up) / not installed."""
+SetupAction = Literal["install", "test", "how"]
+SetupAgent = Literal["claude", "codex", "antigravity", "gemini"]
+AgentVendorName = Literal["claude", "openai", "gemini"]
+SpendRange = Literal["today", "7d", "30d"]
+
+
+class SetupRow(TypedDict):
+    """One line of the setup check. `kind` says which facts it carries; the page words the line from them."""
+
+    id: str
+    kind: Literal["hooks", "mcp", "runs", "gemini", "data", "proxy", "github"]
+    state: SetupState
+    reason: NotRequired[str]
+    """Why it is not ok: not_installed, no_app, partial, trust, hooks_off, restart, migrated, not_configured,
+    not_found, test_failed, bad_settings, no_data, not_running, sign_in."""
+    action: NotRequired[SetupAction]
+    agent: NotRequired[SetupAgent]
+    executor: NotRequired[str]
+    """The executor `test` checks (POST /api/v2/executors/<name>/check)."""
+    events: NotRequired[int]
+    file: NotRequired[str]
+    name: NotRequired[str]
+    tools: NotRequired[int]
+    pre_approved: NotRequired[bool]
+    shared: NotRequired[bool]
+    mcp: NotRequired[bool]
+    binary: NotRequired[str]
+    version: NotRequired[str]
+    tested_at: NotRequired[float]
+    test_ok: NotRequired[bool]
+    note: NotRequired[str]
+    path: NotRequired[str]
+    db_version: NotRequired[int]
+    size_bytes: NotRequired[int]
+    ports: NotRequired[list[int]]
+    cli: NotRequired[bool]
+    signed_in: NotRequired[bool | None]
+    refreshed_at: NotRequired[float]
+
+
+class SetupGroup(TypedDict):
+    id: Literal["claude", "codex", "antigravity", "hub"]
+    label: str
+    vendor: AgentVendorName | None
+    rows: list[SetupRow]
+
+
+class SetupCounts(TypedDict):
+    ok: int
+    attention: int
+    missing: int
+
+
+class SetupStatus(TypedDict):
+    """GET /api/v2/setup."""
+
+    checked_at: float
+    now: float
+    counts: SetupCounts
+    hooks_installed: bool
+    """False = no agent reports to the hub yet (the board shows the first-run banner)."""
+    groups: list[SetupGroup]
+
+
+class SetupFileChange(TypedDict):
+    path: str
+    change: Literal["create", "update", "none"]
+    backup: bool
+
+
+class SetupInstallBody(TypedDict):
+    agent: SetupAgent
+    dry_run: NotRequired[bool]
+    """Default true: only `dry_run: false` writes."""
+
+
+class SetupInstallReply(TypedDict):
+    ok: Literal[True]
+    agent: SetupAgent
+    dry_run: bool
+    files: list[SetupFileChange]
+    commands: list[str]
+    notes: list[str]
+    done: NotRequired[list[str]]
+
+
+class SpendTopTask(TypedDict):
+    id: str
+    key: str
+    title: str
+    cost: float
+    estimated: bool
+
+
+class SpendTotals(TypedDict):
+    cost: float
+    daily_average: float
+    tokens: int
+    estimated: bool
+    """True when any part of the figure was priced from the table instead of reported by the CLI."""
+    top_task: SpendTopTask | None
+
+
+class SpendVendors(TypedDict):
+    claude: float
+    openai: float
+    gemini: float
+
+
+class SpendDay(TypedDict):
+    day: str
+    cost: float
+    tokens: int
+    vendors: SpendVendors
+
+
+class SpendRequirement(TypedDict):
+    id: str | None
+    """null = Unsorted (conversations and tasks outside any requirement)."""
+    title: str
+    key: str
+    tasks: int
+    tokens: int
+    cost: float
+    estimated: bool
+
+
+class SpendTier(TypedDict):
+    tier: str
+    label: str
+    vendor: AgentVendorName | None
+    conversations: int
+    tokens: int
+    cost: float
+    estimated: bool
+
+
+class SpendNotCounted(TypedDict):
+    source: str
+    label: str
+    reason: Literal["no_price", "no_usage"]
+    count: int
+    tokens: int
+
+
+class SpendReport(TypedDict):
+    """GET /api/v2/spend?range=today|7d|30d."""
+
+    range: SpendRange
+    days: int
+    from_: str
+    to: str
+    totals: SpendTotals
+    by_day: list[SpendDay]
+    by_requirement: list[SpendRequirement]
+    by_tier: list[SpendTier]
+    not_counted: list[SpendNotCounted]
+    scanning: bool
+    """True while the first pass over the transcripts of this data dir is still running."""
+    scanned_at: float | None
+
+
 class EventsSeenBody(TypedDict):
     ids: list[int]
 
@@ -1274,6 +1439,26 @@ EXPORTS = [
     "SpacesSettings",
     "SpacesPutBody",
     "SpacesPutReply",
+    "SetupState",
+    "SetupAction",
+    "SetupAgent",
+    "AgentVendorName",
+    "SpendRange",
+    "SetupRow",
+    "SetupGroup",
+    "SetupCounts",
+    "SetupStatus",
+    "SetupFileChange",
+    "SetupInstallBody",
+    "SetupInstallReply",
+    "SpendTopTask",
+    "SpendTotals",
+    "SpendVendors",
+    "SpendDay",
+    "SpendRequirement",
+    "SpendTier",
+    "SpendNotCounted",
+    "SpendReport",
     "EventsSeenBody",
     "TodayPr",
     "TodayNeedKind",
@@ -1305,4 +1490,4 @@ EXPORTS = [
 ]
 
 # Python names that are not valid or not wanted as JSON keys.
-RENAME = {"pass_": "pass"}
+RENAME = {"pass_": "pass", "from_": "from"}
