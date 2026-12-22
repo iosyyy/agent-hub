@@ -172,8 +172,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   setup / cleanup script that had exited 0 as "lost" (failing the run). A second Approve arriving while the first is
   still starting the run is refused as "already being handled", as documented.
 - Tests that failed now and then: the chat SSE test read one stream in two passes; test processes shared one range
-  of live ports; the e2e specs shared one mock server (each worker now starts its own on free ports and resets it
-  before every test; specs import `test` from `e2e/fixtures.ts`).
+  of live ports; the CLI parity test built its second world before the first one's live proxy had released its
+  ports; the e2e specs shared one mock server (each worker now starts its own on free ports and resets it before
+  every test; specs import `test` from `e2e/fixtures.ts`).
 - Settings › Executors › Try it: escape codes are removed from a CLI's output, Gemini CLI's "not running in a
   trusted directory" becomes one line naming the folder to trust (the check never bypasses it), the raw output sits
   behind Details, and the check runs in one fixed folder (`<data>/executor-check`) so trusting it once is enough.
