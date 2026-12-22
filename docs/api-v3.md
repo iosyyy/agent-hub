@@ -171,7 +171,7 @@ carries `wip` ({column: max}) from settings `ui.wip` (PATCH /api/v2/settings {ui
     count), `cleanable` (every task working in it is Done or archived, or it has no task and nothing touched it for
     7 days), else `keep` (`task_open` / `recent`).
   - `POST /api/v2/worktrees/open` `{path, app}` opens a listed worktree in the editor / terminal / Finder.
-  - `POST /api/v2/worktrees/cleanup` `{paths, dry_run: true}` → `{would_remove, skipped, freed_kb}`; nothing is
+  - `POST /api/v2/worktrees/cleanup` `{paths, dry_run: true}` → `{would_remove, skipped, freed_kb}`; a row in `would_remove` also has `local` (up to 8 ignored files or folders that would be deleted with it, without what a build puts back; null when git could not tell) and `local_count`; nothing is
     touched. `{paths, dry_run: false, confirm: true}` checks every path again and runs `git worktree remove <path>`
     (never `--force`, never `rm`) for the cleanable ones, then `git worktree prune`; → `{removed, skipped, freed_kb}`.
     `skipped[].why`: `gone` | `in_use` | `dirty` | `unpushed` | `keep` | `failed` (`note` = git's message). `paths`

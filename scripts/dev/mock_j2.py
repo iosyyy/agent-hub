@@ -578,6 +578,7 @@ class WorkspaceMock:
             skipped = [dict(w, why=w['state']) for w in rows if w['state'] != 'cleanable']
             freed = sum(w['size_kb'] or 0 for w in go)
             if dry:
+                go = [dict(w, local=['.env', 'notes/'] if n == 0 else [], local_count=2 if n == 0 else 0) for n, w in enumerate(go)]
                 return {'dry_run': True, 'would_remove': go, 'removed': [], 'skipped': skipped, 'freed_kb': freed}
             gone = {w['path'] for w in go}
             self.worktrees = [w for w in self.worktrees if w['path'] not in gone]

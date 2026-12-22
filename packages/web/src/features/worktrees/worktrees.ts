@@ -110,8 +110,37 @@ export function summary(rows: WorktreeRow[]): Summary {
   return { count: rows.length, kb, partial, cleanableKb, makers, filters };
 }
 
-export const shown = (rows: WorktreeRow[], f: Filter): WorktreeRow[] =>
-  f === 'all' ? rows : rows.filter((w) => w.state === f);
+/** The rows of a filter, the ones that can be cleaned up first (the server's order otherwise). */
+export function shown(rows: WorktreeRow[], f: Filter): WorktreeRow[] {
+  if (f !== 'all') return rows.filter((w) => w.state === f);
+  const can = (w: WorktreeRow) => w.state === 'cleanable';
+  return [...rows.filter(can), ...rows.filter((w) => !can(w))];
+}
+
+/** Clean-up requests go in batches: every path is checked again on the server, and a hundred of them in one request
+ *  would leave the page without a sign of life for minutes. */
+export const BATCH = 10;
+export async function inBatches(
+  paths: string[],
+  send: (paths: string[]) => Promise<CleanupReply>,
+  onDone: (n: number) => void,
+): Promise<CleanupReply> {
+  let sum: CleanupReply | null = null;
+  for (let i = 0; i < paths.length; i += BATCH) {
+    const r = await send(paths.slice(i, i + BATCH));
+    sum = sum
+      ? {
+          ...r,
+          would_remove: [...sum.would_remove, ...r.would_remove],
+          removed: [...sum.removed, ...r.removed],
+          skipped: [...sum.skipped, ...r.skipped],
+          freed_kb: sum.freed_kb + r.freed_kb,
+        }
+      : r;
+    onDone(Math.min(i + BATCH, paths.length));
+  }
+  return sum!;
+}
 
 /** "1.9 GB"; "…" while it is being measured; "—" when it could not be. */
 export function rowSize(w: Pick<WorktreeRow, 'size_kb' | 'size_pending'>): string {

@@ -63,6 +63,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   `git worktree remove` (never forced) and `git worktree prune`; every path is checked again at that moment and
   branches are never deleted.
 
+  Select all takes only what can be cleaned up. The dry run names the ignored files that would be deleted with a
+  worktree (`.env`, notes, a local database; not `node_modules` or build output), because git removes those silently.
 - GitHub project setup: `CI` workflow (Python 3.11–3.13 on Linux, ruff, generated types, web typecheck /
   lint / unit tests, build artifact, Playwright e2e, one `CI OK` gate), CodeQL for Python and JavaScript/TypeScript,
   a tag-driven `Release` workflow (source and web tarballs, notes from this file, dry run by hand), Dependabot for npm

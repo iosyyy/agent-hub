@@ -28,6 +28,7 @@ runs on its own: every removal starts from a request.
 from __future__ import annotations
 
 import os
+import re
 import queue
 import shutil
 import subprocess
@@ -57,6 +58,12 @@ SIZE_WORKERS = 4         # `du` at once
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INSTALL_ROOT = '~/.local/share/agent-hub'
 ONEOFF_ID = 'i_codex_oneoff'
+# Ignored files a build or an install puts back: `git worktree remove` deletes ignored files without a word, so the dry
+# run names all the others (.env, notes, a local database).
+REBUILT = re.compile(r'^(?:node_modules|\.next.*|\.nuxt|\.turbo|\.swc|\.vite|\.cache|\.parcel-cache|out|dist|build|target|bin|'
+                     r'\.gradle|\.kotlin|__pycache__|\.venv|venv|\.(?:pytest|ruff|mypy)_cache|.*\.egg-info|coverage|'
+                     r'test-results|playwright-report|\.DS_Store|next-env\.d\.ts|install-state\.gz|\.pnp\.c?js|.*\.tsbuildinfo|.*\.py[co])$')
+LOCAL_SHOWN = 8
 
 
 class WorktreeError(Exception):
@@ -437,6 +444,17 @@ def check_git(path, ref):
     return {'checked': True, 'dirty': dirty, 'unpushed': unpushed, 'note': ''}
 
 
+def local_files(path):
+    """(names, count) of ignored files and folders a clean-up would delete for good, without what a build puts back;
+    (None, 0) when git could not tell."""
+    r = _git(['status', '--porcelain', '-z', '--ignored=matching'], path, CHECK_TIMEOUT)
+    if r.returncode != 0:
+        return None, 0
+    found = [x[3:] for x in r.stdout.split('\0') if x.startswith('!! ')]
+    names = [x for x in found if not any(REBUILT.match(s) for s in x.rstrip('/').split('/'))]
+    return names[:LOCAL_SHOWN], len(names)
+
+
 def decide(f, now):
     """(state, reason) from a row's facts."""
     if f.get('protected'):
@@ -732,7 +750,8 @@ def _sorted_out(cfg, old, row):
 
 
 def cleanup(paths, dry_run=True, confirm=False, cfg=None, board=None):
-    """Dry run: {would_remove, skipped, freed_kb} for the named paths, nothing touched. Real run (needs confirm):
+    """Dry run: {would_remove, skipped, freed_kb} for the named paths, nothing touched; each row to remove
+    names the ignored files that go with it (local, local_count). Real run (needs confirm):
     each path is checked again right before its turn and only a cleanable one is removed with `git worktree
     remove` (no --force), then `git worktree prune`. Branches stay.
     skipped[].why: gone | in_use | dirty | unpushed | keep | failed."""
@@ -748,7 +767,11 @@ def cleanup(paths, dry_run=True, confirm=False, cfg=None, board=None):
             for old in listed:
                 row, skip = _sorted_out(cfg, old, fresh[old['path']])
                 (go if row else skipped).append(row or skip)
-            go = [dict(r, size_kb=size_now(r['path']), size_pending=False) for r in go]
+            with ThreadPoolExecutor(max_workers=SIZE_WORKERS) as ex:
+                local = list(ex.map(lambda r: local_files(r['path']), go))
+                sizes = list(ex.map(lambda r: size_now(r['path']), go))
+            go = [dict(r, size_kb=kb, size_pending=False, local=names, local_count=n)
+                  for r, kb, (names, n) in zip(go, sizes, local)]
             return {'dry_run': True, 'would_remove': go, 'removed': [], 'skipped': with_sizes(skipped),
                     'freed_kb': sum(r['size_kb'] or 0 for r in go)}
         for old in listed:                             # one at a time: the check is never older than its removal

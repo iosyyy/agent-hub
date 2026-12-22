@@ -31,6 +31,9 @@ export type WorktreeRow = {
   /** null until measured (`size_pending`), or when it could not be measured. */
   size_kb: number | null;
   size_pending: boolean;
+  /** Dry run only: ignored files that would be deleted with it (not what a build puts back); null = git could not tell. */
+  local?: string[] | null;
+  local_count?: number;
 };
 
 export type WorktreeList = {

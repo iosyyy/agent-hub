@@ -449,6 +449,20 @@ class CleanupTest(Base):
             self.assertTrue(os.path.isdir(p))
         self.assertEqual(len(self.registered()), 6)
 
+    def test_the_dry_run_names_ignored_files_that_would_go_too(self):
+        for name in ('.env', 'node_modules/x/.env', 'notes/plan.md', 'web/.next/a.js'):
+            p = os.path.join(self.clean, name)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, 'w', encoding='utf-8') as fh:
+                fh.write('x')
+        info = subprocess.run(['git', 'rev-parse', '--git-common-dir'], cwd=self.repo, capture_output=True, text=True).stdout.strip()
+        with open(os.path.join(self.repo, info, 'info', 'exclude'), 'a', encoding='utf-8') as fh:
+            fh.write('.env\nnode_modules/\nnotes/\n.next/\n')
+        self.listed(self.board)
+        row = {r['path']: r for r in self.run_cleanup([self.clean, self.hub])['would_remove']}
+        self.assertEqual((sorted(row[self.clean]['local']), row[self.clean]['local_count']), (['.env', 'notes/'], 2))
+        self.assertEqual((row[self.hub]['local'], row[self.hub]['local_count']), ([], 0))
+
     def test_real_run_needs_confirm(self):
         self.listed(self.board)
         with self.assertRaises(WT.WorktreeError):

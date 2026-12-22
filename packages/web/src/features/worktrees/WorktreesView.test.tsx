@@ -189,12 +189,12 @@ describe.each(['board-v2', 'material3'] as const)('WorktreesView · %s', (skin) 
     expect(rows[0]).toHaveTextContent(
       'acme-backend/.claude/worktrees/quiet-fox-91Claude · ACME-481.9 GBCan clean up',
     );
-    expect(rows[1]).toHaveTextContent('Claude · ACME-472.4 GBHas uncommitted changes');
-    expect(rows[3]).toHaveTextContent('Claude · HUB-1310 MBIn use');
+    expect(rows[3]).toHaveTextContent('Claude · ACME-472.4 GBHas uncommitted changes');
+    expect(rows[4]).toHaveTextContent('Claude · HUB-1310 MBIn use');
     expect(rows[5]).toHaveTextContent('Codex…Has unpushed commits');
     // "Clean up" only on rows that can be cleaned up
     expect(rows.map((r) => within(r as HTMLElement).queryAllByText('Clean up').length)).toEqual([
-      1, 0, 1, 0, 1, 0, 0,
+      1, 1, 1, 0, 0, 0, 0, // and those rows are on top
     ]);
     expect(
       screen.getByText('Clean up selected…').closest('button, md-filled-button'),
@@ -255,6 +255,34 @@ describe.each(['board-v2', 'material3'] as const)('WorktreesView · %s', (skin) 
     await screen.findByText('Removed 2 worktrees, freed 1.9 GB');
     expect(posts()[1]).toEqual({ paths: [clean.path, hub.path], dry_run: false, confirm: true });
     await waitFor(() => expect(container.querySelectorAll('.wt-row:not(.hd)')).toHaveLength(5));
+  });
+
+  it('select all takes only what can be cleaned up; requests go in batches; ignored files are named first', async () => {
+    const many = Array.from({ length: 12 }, (_, n) => ({ ...clean, path: `/w/c${n}`, short: `w/c${n}` }));
+    const api = stubApi({
+      'GET /api/v2/worktrees': list([dirty, ...many]),
+      'POST /api/v2/worktrees/cleanup': ({ body }) => {
+        const { paths } = body as { paths: string[] };
+        return reply({
+          would_remove: many
+            .filter((w) => paths.includes(w.path))
+            .map((w) => (w.path === '/w/c11' ? { ...w, local: ['.env', 'notes/'], local_count: 5 } : { ...w, local: [] })),
+          freed_kb: paths.length,
+        });
+      },
+    });
+    const { container } = renderUi(<WorktreesView />, skin);
+    await screen.findByTitle(/^\/w\/c0/);
+    // what can be cleaned up is on top
+    expect(container.querySelector('.wt-row:not(.hd)')).toHaveTextContent('w/c0');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all that can be cleaned up (12)' }));
+    expect(screen.getByRole('checkbox', { name: `Select ${dirty.short}` })).not.toBeChecked();
+    fireEvent.click(screen.getByText('Clean up selected…'));
+    await screen.findByText('Clean up 12');
+    const sent = api.calls.filter((c) => c.method === 'POST').map((c) => (c.body as { paths: string[] }).paths.length);
+    expect(sent).toEqual([10, 2]);
+    expect(container.querySelector('.wt-risk')).toHaveTextContent('1 of them hold ignored files that go too');
+    expect(container.querySelector('.wt-it')).toHaveTextContent('Also deletes ignored files: .env, notes/ 3 more');
   });
 
   it("a row's own Clean up also starts with the dry run; cancel removes nothing", async () => {

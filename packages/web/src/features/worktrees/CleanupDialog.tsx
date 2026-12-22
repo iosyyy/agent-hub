@@ -22,6 +22,16 @@ function Items({ title, rows, maker }: { title: string; rows: WorktreeRow[]; mak
           </span>
           {maker ? <span className="wt-who">{makerLabel(w.maker)}</span> : null}
           <b>{rowSize(w)}</b>
+          {w.local === null ? (
+            <span className="wt-local">{t('Could not check for ignored files')}</span>
+          ) : w.local?.length ? (
+            <span className="wt-local" title={w.local.join('\n')}>
+              {t('Also deletes ignored files: {names}', { names: w.local.join(', ') })}
+              {(w.local_count ?? 0) > w.local.length
+                ? ` ${t('{n} more', { n: (w.local_count ?? 0) - w.local.length })}`
+                : ''}
+            </span>
+          ) : null}
         </div>
       ))}
     </section>
@@ -35,16 +45,21 @@ function Items({ title, rows, maker }: { title: string; rows: WorktreeRow[]; mak
 export function CleanupDialog({
   dry,
   busy,
+  progress,
   onClose,
   onConfirm,
 }: {
   dry: CleanupReply | null;
   busy: boolean;
+  progress: { done: number; of: number } | null;
   onClose: () => void;
   onConfirm: (paths: string[]) => void;
 }) {
   const m3 = useSkin() === 'material3';
-  const go = dry?.would_remove ?? [];
+  // rows that take ignored files with them come first: they are the ones to read
+  const all = dry?.would_remove ?? [];
+  const risky = all.filter((w) => w.local === null || w.local?.length);
+  const go = [...risky, ...all.filter((w) => !risky.includes(w))];
   const skipped = dry?.skipped ?? [];
   return (
     <Dialog
@@ -62,7 +77,9 @@ export function CleanupDialog({
             onClick={() => onConfirm(go.map((w) => w.path))}
             disabled={busy || !go.length}
           >
-            {t('Clean up {n}', { n: go.length })}
+            {progress
+              ? t('Cleaning up… {done}/{of}', progress)
+              : t('Clean up {n}', { n: go.length })}
           </Button>
         </>
       }
@@ -74,6 +91,11 @@ export function CleanupDialog({
               size: sizeText(dry?.freed_kb ?? 0),
             })
           : t('Dry run: nothing can be removed')}
+        {risky.length ? (
+          <b className="wt-risk">
+            {t('{n} of them hold ignored files that go too', { n: risky.length })}
+          </b>
+        ) : null}
       </div>
       <div className="wt-secs">
         <Items title={t('Made by Agent Hub')} rows={go.filter((w) => w.maker === 'hub')} />

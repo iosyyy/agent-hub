@@ -1,7 +1,7 @@
 // The worktrees page (design U3) against the static export behind the dev fixture server (scripts/dev/mock_j2.py has
 // one row per maker and state). Both skins; 1440 and 390; no console errors; no horizontal overflow at 390.
 // The mock keeps state for the whole run, so this file runs in order and the removal comes last.
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 
 const SKINS = ['board-v2', 'material3'] as const;
 type SkinName = (typeof SKINS)[number];

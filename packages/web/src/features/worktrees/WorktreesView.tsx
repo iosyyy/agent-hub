@@ -19,6 +19,7 @@ import {
   type Filter,
   filterLabel,
   FILTERS,
+  inBatches,
   OPEN_APPS,
   rowSize,
   shown,
@@ -56,6 +57,8 @@ export function WorktreesView() {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [dry, setDry] = useState<CleanupReply | null>(null);
+  /** How far a clean-up (dry or real) is, for more than one batch. */
+  const [progress, setProgress] = useState<{ done: number; of: number } | null>(null);
   const fail = (e: unknown) => toast.show(errMsg(e), 'error');
   const selected = rows.filter((w) => picked.has(w.path)).map((w) => w.path);
 
@@ -64,19 +67,32 @@ export function WorktreesView() {
     onSuccess: (r) => qc.setQueryData(KEY, r),
     onError: fail,
   });
+  const send = (paths: string[], how: { dry_run: boolean; confirm?: boolean }) => {
+    setProgress({ done: 0, of: paths.length });
+    return inBatches(
+      paths,
+      (some) => post<CleanupReply>('/api/v2/worktrees/cleanup', { paths: some, ...how }),
+      (done) => setProgress({ done, of: paths.length }),
+    );
+  };
   const preview = useMutation({
     mutationFn: (paths: string[]) =>
-      post<CleanupReply>('/api/v2/worktrees/cleanup', { paths, dry_run: true }),
+      send(paths, { dry_run: true }),
     onSuccess: setDry,
+    onSettled: () => setProgress(null),
     onError: fail,
   });
   const clean = useMutation({
     mutationFn: (paths: string[]) =>
-      post<CleanupReply>('/api/v2/worktrees/cleanup', { paths, dry_run: false, confirm: true }),
+      send(paths, { dry_run: false, confirm: true }),
     onSuccess: (r) => {
       setDry(null);
       setPicked(new Set());
       toast.show(cleanupResult(r), r.skipped.length ? 'info' : 'ok');
+    },
+    // also after a failure half-way: the batches before it are gone
+    onSettled: () => {
+      setProgress(null);
       void qc.invalidateQueries({ queryKey: KEY });
     },
     onError: fail,
@@ -95,6 +111,9 @@ export function WorktreesView() {
     });
   const scanning = !!q.data?.scanning || refresh.isPending;
   const list = shown(rows, filter);
+  const able = list.filter((w) => w.state === 'cleanable').map((w) => w.path);
+  const all = able.length > 0 && able.every((p) => picked.has(p));
+  const some = able.some((p) => picked.has(p));
 
   return (
     <div className="wt">
@@ -108,6 +127,11 @@ export function WorktreesView() {
         {scanning ? (
           <span className="wt-sum" role="status">
             {t('Scanning…')}
+          </span>
+        ) : null}
+        {preview.isPending ? (
+          <span className="wt-sum" role="status">
+            {t('Checking…')} {progress ? `${progress.done}/${progress.of}` : ''}
           </span>
         ) : null}
         <span className="wt-grow" />
@@ -171,7 +195,26 @@ export function WorktreesView() {
       {list.length ? (
         <div className="wt-table" role="table" aria-label="Worktree">
           <div className="wt-row hd" role="row">
-            <span role="columnheader" />
+            <span className="wt-pick" role="columnheader">
+              <input
+                type="checkbox"
+                checked={all}
+                ref={(el) => {
+                  if (el) el.indeterminate = some && !all;
+                }}
+                disabled={!able.length}
+                onChange={() =>
+                  setPicked((old) => {
+                    const next = new Set(old);
+                    for (const p of able) if (all) next.delete(p);
+                      else next.add(p);
+                    return next;
+                  })
+                }
+                aria-label={t('Select all that can be cleaned up ({n})', { n: able.length })}
+                title={t('Select all that can be cleaned up ({n})', { n: able.length })}
+              />
+            </span>
             <span role="columnheader">{t('Path')}</span>
             <span role="columnheader">{t('Made by · Task')}</span>
             <span role="columnheader">{t('Size')}</span>
@@ -198,6 +241,7 @@ export function WorktreesView() {
       <CleanupDialog
         dry={dry}
         busy={clean.isPending}
+        progress={clean.isPending ? progress : null}
         onClose={() => setDry(null)}
         onConfirm={(paths) => clean.mutate(paths)}
       />

@@ -145,6 +145,8 @@
 .wt-secs {
   display: grid;
   gap: 14px;
+}
+:root[data-skin='board-v2'] .wt-secs {
   max-height: 50vh;
   overflow: auto;
 }
@@ -163,6 +165,7 @@
 }
 .wt-it {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
   border: 1px solid;
@@ -344,4 +347,19 @@
   .wt-ops {
     grid-area: ops;
   }
+}
+/* what a clean-up deletes beyond the checkout: its own line under the path */
+.wt-it .wt-local {
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--yellow);
+  overflow-wrap: anywhere;
+}
+.wt-dry .wt-risk {
+  display: block;
+  margin-top: 4px;
+  font-weight: 600;
+  color: var(--yellow);
 }
