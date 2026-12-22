@@ -650,21 +650,7 @@ export function groupIssues(
   })).filter((g) => g.items.length);
 }
 
-/** Where a session's state came from (docs/api-v3.md § M): shown next to Status in the panel. */
-export const STATE_SOURCE_LABEL: Record<string, string> = {
-  get hook() {
-    return t('reported by hook');
-  },
-  get agent() {
-    return t('reported by the agent');
-  },
-  record: '',
-  get inferred() {
-    return t('status inferred');
-  },
-};
-
-/** One "Declared by the agent" line: who, what it holds, its own status, when. */
+/** One claim as a line (the tooltip of the panel's Latest progress): who, what it holds, its own status, when. */
 export function claimText(c: Claim, now: number): string {
   const who = `${c.agent === 'codex' ? 'Codex' : c.agent === 'claude' ? 'Claude' : 'agent'}${c.title ? t(' "{title}"', { title: c.title }) : ''}`;
   const what = [

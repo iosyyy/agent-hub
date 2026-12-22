@@ -14,6 +14,7 @@ import { ActivityList } from '@/features/hierarchy/Activity';
 import { CategoryChip, StatusChip } from '@/features/hierarchy/bits';
 import { EstimateEdit } from '@/features/hierarchy/EstimateEdit';
 import { useIssuePickers } from '@/features/issues/pickers';
+import { PrList } from '@/features/panel/PrList';
 import { type WorkspaceTab, workspaceTabs } from '@/features/workspace-tabs/registry';
 import { WorkspaceTabBody } from '@/features/workspace-tabs/WorkspaceTabsHost';
 import { t } from '@/i18n';
@@ -28,8 +29,6 @@ import {
   issueTags,
   projectById,
   projectName,
-  prStatusText,
-  STATE_SOURCE_LABEL,
   taskId,
   withIssue,
   WS_KIND,
@@ -41,26 +40,35 @@ import { useBoard } from '@/lib/queries';
 import { issuePageHref, issuePanelHref, useUrlState } from '@/lib/url-state';
 import { safeUrl } from '@/lib/urls';
 
-import { AgentAvatar, IssueTitle, PrioChip, TagChip, titleText, TypeIcon } from './bits';
+import {
+  AgentAvatar,
+  AgentSet,
+  IssueTitle,
+  PrioChip,
+  StateSource,
+  TagChip,
+  titleText,
+  TypeIcon,
+} from './bits';
 
 const el = (e: MouseEvent<HTMLElement>) => e.currentTarget as HTMLElement;
 const isLiveRun = (w: Workspace) =>
   !!w.run && (w.run.state === 'running' || w.run.state === 'queued');
 
-/** The tabs under the sub-tasks (design: Activity / Conversation / Changes / Git / Processes); all but Activity belong to one workspace. */
+/** The tabs under the sub-tasks (Conversation first, as in the panel, then Activity / Changes / Git / Processes); all but Activity belong to one workspace. */
 const TABS: { id: string; label: string; ws?: string }[] = [
-  {
-    id: 'activity',
-    get label() {
-      return t('Activity');
-    },
-  },
   {
     id: 'chat',
     get label() {
       return t('Conversation');
     },
     ws: 'chat',
+  },
+  {
+    id: 'activity',
+    get label() {
+      return t('Activity');
+    },
   },
   {
     id: 'changes',
@@ -505,7 +513,7 @@ const ST_TEXT: Record<string, string> = {
   },
 };
 
-/** Right 340 px: the status dropdown and where the state came from, the Details box, created / updated / by. */
+/** Right 340 px: the status dropdown and where the state comes from (the panel's dot and phrase), the Details box, created / updated / by. */
 function Side({
   board,
   issue: i,
@@ -526,14 +534,8 @@ function Side({
   const cat = categoryOf(i);
   const prog = agentProgress(i);
   const prs = issuePrs(i);
-  const src =
-    i.state_source === 'hook' || i.state_source === 'agent'
-      ? STATE_SOURCE_LABEL[i.state_source]
-      : i.state_guessed
-        ? STATE_SOURCE_LABEL.inferred
-        : '';
   const by = (x: string | null | undefined) =>
-    x && x !== 'user' && x !== 'default'
+    x && x !== 'user' && x !== 'default' && x !== 'agent'
       ? (CAT_SOURCE_LABEL[x as keyof typeof CAT_SOURCE_LABEL] ?? x)
       : '';
   const model = ws ? ws.model || ws.run?.model || '' : '';
@@ -597,18 +599,7 @@ function Side({
           {ST_TEXT[i.column] ?? i.column}
           {i.archived ? t(' · archived') : ''} ▾
         </button>
-        {src ? (
-          <span
-            className="ipsrc"
-            title={
-              i.state_guessed
-                ? t('Inferred from records')
-                : t('Reported by the conversation')
-            }
-          >
-            {src}
-          </span>
-        ) : null}
+        <StateSource source={i.state_source} guessed={i.state_guessed} />
       </div>
       <div className="ipbox">
         <div className="ipboxh">{t('Details')}</div>
@@ -632,20 +623,15 @@ function Side({
           <span>{t('Type')}</span>
           <span className="ipv">
             <CategoryChip cat={cat.cat} onClick={(e) => pk.category(el(e), i)} />
-            {by(cat.src) ? (
-              <span className="ipby">
-                {cat.src === 'agent' ? t('chosen by the agent') : by(cat.src)}
-              </span>
-            ) : null}
+            <AgentSet src={cat.src} />
+            {by(cat.src) ? <span className="ipby">{by(cat.src)}</span> : null}
           </span>
         </div>
         <div className="ipf">
           <span>{t('Priority')}</span>
           <span className="ipv">
             <PrioChip p={i.priority} onClick={(e) => pk.priority(el(e), i)} />
-            {i.priority_source === 'agent' ? (
-              <span className="ipby">{t('chosen by the agent')}</span>
-            ) : null}
+            <AgentSet src={i.priority_source} />
           </span>
         </div>
         <div className="ipf">
@@ -676,6 +662,7 @@ function Side({
             {tags.map((tv) => (
               <TagChip key={tv.id} name={tv.name} color={tv.color} />
             ))}
+            <AgentSet src={i.tags_source} />
             <button
               type="button"
               className={tags.length ? 'ipedit' : 'ipedit ipshow'}
@@ -684,9 +671,6 @@ function Side({
             >
               {t('+ Tag')}
             </button>
-            {i.tags_source === 'agent' ? (
-              <span className="ipby">{t('chosen by the agent')}</span>
-            ) : null}
           </span>
         </div>
         <div className="ipf">
@@ -744,25 +728,7 @@ function Side({
         <div className="ipf">
           <span>PR</span>
           <span className="ipv ipprs">
-            {prs.length
-              ? prs.map((x) => (
-                  <span key={x.url}>
-                    <a
-                      className="ippr"
-                      href={safeUrl(x.url)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      #{x.number}
-                    </a>{' '}
-                    {x.state === 'MERGED'
-                      ? t('Merged')
-                      : x.state === 'CLOSED'
-                        ? t('Closed')
-                        : prStatusText(x)}
-                  </span>
-                ))
-              : t('No PR yet')}
+            {prs.length ? <PrList prs={prs} linkClass="ippr" /> : t('No PR yet')}
           </span>
         </div>
       </div>

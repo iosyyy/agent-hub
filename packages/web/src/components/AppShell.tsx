@@ -3,6 +3,7 @@
 import '@/features/board/actions.css';
 import '@/features/hierarchy/hierarchy.css';
 import '@/features/board/board-slim.css';
+import '@/features/panel/panel.css';
 
 import { Fab, useSkin } from '@agent-hub/ui';
 import { Picker } from '@agent-hub/ui/components/Picker';

@@ -37,6 +37,8 @@ class FirstPrompt(unittest.TestCase):
 
     def test_excerpt_is_one_line_of_at_most_60_characters(self):
         self.assertEqual(U.excerpt('  Add a\n  dark   theme '), 'Add a dark theme')
+        self.assertEqual(U.excerpt('# Task: add a dark theme'), 'Task: add a dark theme')
+        self.assertEqual(U.excerpt('#12 is broken'), '#12 is broken')
         cut = U.excerpt('x' * 80)
         self.assertEqual((len(cut), cut[-1]), (60, '…'))
         self.assertEqual(U.excerpt('y' * 60), 'y' * 60)

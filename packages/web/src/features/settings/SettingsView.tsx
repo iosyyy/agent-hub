@@ -1,6 +1,7 @@
 'use client';
 
 import '../workspace-tabs/styles';
+import './settings-nav.css';
 
 import {
   Button,
@@ -18,13 +19,14 @@ import {
 import { LockedValue } from '@agent-hub/ui/components/LockedValue';
 import { Segmented } from '@agent-hub/ui/components/Segmented';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { AgentBadge } from '@/components/AgentLogo';
-import { agoText, blockedText } from '@/features/issues/run-fields';
+import { agoText, blockedText, tierNote } from '@/features/issues/run-fields';
 import { type Lang, LANG_NAMES, LANGS, t, useLang } from '@/i18n';
 import { themeLabel } from '@/i18n/labels';
 import { AV, colLabel, COLS, profileLetter } from '@/lib/board';
+import { SETUP_NAV } from '@/lib/pages-nav';
 import { useBoard } from '@/lib/queries';
 
 import { useSettings } from '../chat/queries';
@@ -54,17 +56,13 @@ import { useSwitchLang } from './useSwitchLang';
 
 type TagRow = { id: string; name: string; color: string; count: number };
 
+/** The names people see for the skins (the ids stay board-v2 / material3). */
 const SKIN_TEXT: Record<Skin, [string, string]> = {
   get 'board-v2'(): [string, string] {
-    return ['board-v2', t('Jira-style board')];
+    return [t('Classic'), t('Jira-style board')];
   },
   get material3(): [string, string] {
-    return [
-      t('Material 3 (default)'),
-      t(
-        "Material Design 3 components",
-      ),
-    ];
+    return [t('Material'), t('Material Design 3 components')];
   },
 };
 const THEME_ICON: Record<Theme, string> = {
@@ -102,10 +100,7 @@ function Appearance() {
       patch<{ ok: true; settings: SettingsData }>('/api/v2/settings', { ui: { skin: next } }),
     onSuccess: (r, next) => {
       if (r?.settings) qc.setQueryData(['settings'], r.settings);
-      toast.show(
-        t('Skin changed to {v0}', { v0: SKIN_TEXT[next][0].replace(t(' (default)'), '') }),
-        'ok',
-      );
+      toast.show(t('Skin changed to {v0}', { v0: SKIN_TEXT[next][0] }), 'ok');
       qc.invalidateQueries({ queryKey: ['settings'] });
       qc.invalidateQueries({ queryKey: ['board'] });
     },
@@ -113,7 +108,7 @@ function Appearance() {
   });
   const pick = (s: Skin) => s !== saved && save.mutate(s);
   return (
-    <section>
+    <section id="set-appearance">
       <h2>
         {t('Appearance')}
         {preview ? <span className="why">{t('Previewing ?skin=, not saved')}</span> : null}
@@ -160,20 +155,22 @@ function Appearance() {
           }))}
         />
       </div>
-      <LanguageRow saved={settings.data?.ui?.lang} />
     </section>
   );
 }
 
 /** Interface language (config ui.lang): applies at once, saved for the board, the CLI and the notes sent to agents. */
-function LanguageRow({ saved }: { saved: Lang | undefined }) {
+function Language() {
+  const saved = useSettings().data?.ui?.lang as Lang | undefined;
   const lang = useLang();
   const current = saved ?? lang;
   const save = useSwitchLang();
   return (
-    <div className="srow">
+    <section id="set-language">
+      <h2>{t('Language')}</h2>
+      <div className="srow">
       <div className="tx">
-        <b>{t('Language')}</b>
+        <b>{t('Display language')}</b>
         <span>{t('UI, CLI and agent notes')}</span>
       </div>
       <Segmented
@@ -181,8 +178,9 @@ function LanguageRow({ saved }: { saved: Lang | undefined }) {
         value={current}
         onChange={(v) => v !== current && save.mutate(v as Lang)}
         items={LANGS.map((l) => ({ id: l, label: LANG_NAMES[l] }))}
-      />
-    </div>
+        />
+      </div>
+    </section>
   );
 }
 
@@ -419,7 +417,7 @@ function Profiles({ s }: { s: SettingsData }) {
   const blockedOf = (name: string) =>
     data?.board.capabilities?.profiles.find((x) => x.name === name)?.blocked;
   return (
-    <section>
+    <section id="set-profiles">
       <h2>{t('Agent profiles')}</h2>
       {list.map((p: ProfileSetting) => {
         const L = profileLetter(p.name);
@@ -434,7 +432,11 @@ function Profiles({ s }: { s: SettingsData }) {
             <div className="tx">
               <b>{p.label || p.name}</b>
               <span>
-                {[p.model || t('(no model)'), t('Concurrency {v0}', { v0: p.cap ?? 1 }), p.use_for]
+                {[
+                  p.model || t('(no model)'),
+                  t('Concurrency {v0}', { v0: p.cap ?? 1 }),
+                  tierNote(p.use_for),
+                ]
                   .filter(Boolean)
                   .join(' · ')}
               </span>
@@ -497,7 +499,7 @@ function Repos({ s }: { s: SettingsData }) {
   });
   const [edit, setEdit] = useState('');
   return (
-    <section>
+    <section id="set-repos">
       <h2>{t('Repos and scripts')}</h2>
       {repos.map((r, n) => (
         <div className="srow" key={r.name}>
@@ -525,7 +527,7 @@ function Switches({ s }: { s: SettingsData }) {
   const save = useSaveSettings();
   const keys = Object.keys(s.switches);
   return (
-    <section>
+    <section id="set-switches">
       <h2>
         {t('Switches')}
         <span className="why">
@@ -596,7 +598,7 @@ function WipLimits({ s }: { s: SettingsData }) {
     );
   };
   return (
-    <section>
+    <section id="set-board">
       <h2>{t('Column limits')}</h2>
       <div className="srow">
         <div className="tx">
@@ -639,7 +641,7 @@ function EditorTerminal({ s }: { s: SettingsData }) {
       ? t('{value} (auto-detected)', { value: s.editor_resolved.value })
       : t('(not set; idea not found)'));
   return (
-    <section>
+    <section id="set-editor">
       <h2>{t('Editor and terminal')}</h2>
       <div className="srow">
         <div className="tx">
@@ -717,7 +719,7 @@ function Tags() {
     onError: fail,
   });
   return (
-    <section>
+    <section id="set-tags">
       <h2>{t('Tags')}</h2>
       {q.isLoading ? <Note>{t('Loading tags…')}</Note> : null}
       {q.error ? (
@@ -843,7 +845,7 @@ function Slash() {
     staleTime: 60_000,
   });
   return (
-    <section>
+    <section id="set-slash">
       <h2>
         {t('Slash commands')}
         <span className="grow" />
@@ -909,8 +911,17 @@ function Executors({ s }: { s: SettingsData }) {
   const bad = { color: m3 ? 'var(--md-sys-color-error)' : 'var(--red)' };
   const good = { color: m3 ? 'var(--md-sys-color-primary)' : 'var(--green)' };
   return (
-    <section>
+    <section id="set-executors">
       <h2>{t('Executors')}</h2>
+      <div className="srow" data-setup-link>
+        <div className="tx">
+          <b>{SETUP_NAV.label}</b>
+          <span>{t('Hooks, MCP and each CLI, on one page')}</span>
+        </div>
+        <a className="link" href={SETUP_NAV.href}>
+          {t('Open')}
+        </a>
+      </div>
       {list.map((e) => {
         const c = e.last_check;
         const running = check.isPending && check.variables === e.name;
@@ -960,39 +971,128 @@ function Executors({ s }: { s: SettingsData }) {
   );
 }
 
+/** The section list on the left (a select at the top on a phone): scrolls to a section and marks the one in view. */
+function SettingsNav({ items }: { items: { id: string; label: string }[] }) {
+  const [cur, setCur] = useState(items[0]?.id ?? '');
+  const quiet = useRef(false); // while a click's own scroll runs, the click decides which one is current
+  const ids = items.map((x) => x.id).join(' ');
+  useEffect(() => {
+    const list = ids.split(' ');
+    const onScroll = (e: Event) => {
+      if (quiet.current) return;
+      const sc = e.target instanceof HTMLElement ? e.target : document.scrollingElement;
+      const there = list.filter((id) => document.getElementById(id));
+      const first = there[0] ? document.getElementById(there[0]) : null;
+      if (!first || (sc && !sc.contains(first))) return; // a list scrolling inside the page is not the page
+      let best = there[0]!;
+      for (const id of there)
+        if (document.getElementById(id)!.getBoundingClientRect().top <= 140) best = id;
+      // the last sections are short: at the end of the page the last one is in view
+      if (
+        sc &&
+        sc.scrollHeight > sc.clientHeight &&
+        sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2
+      )
+        best = there.at(-1) ?? best;
+      setCur(best);
+    };
+    document.addEventListener('scroll', onScroll, true);
+    return () => document.removeEventListener('scroll', onScroll, true);
+  }, [ids]);
+  // `jump`: at once, for the select (a smooth scroll started while its menu closes is dropped by the browser)
+  const go = (id: string, jump = false) => {
+    setCur(id);
+    quiet.current = true;
+    window.setTimeout(() => (quiet.current = false), 800);
+    const calm =
+      jump ||
+      (typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    document
+      .getElementById(id)
+      ?.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  };
+  const active = items.some((x) => x.id === cur) ? cur : (items[0]?.id ?? '');
+  return (
+    <>
+      <nav className="snav" aria-label={t('Sections')}>
+        {items.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            aria-current={x.id === active ? 'true' : undefined}
+            onClick={() => go(x.id)}
+          >
+            {x.label}
+          </button>
+        ))}
+      </nav>
+      <div className="snav-sel">
+        <Select
+          label={t('Section')}
+          value={active}
+          onChange={(id) => go(id, true)}
+          options={items.map((x) => ({ value: x.id, label: x.label }))}
+        />
+      </div>
+    </>
+  );
+}
+
 export function SettingsView() {
   const s = useSettings();
+  const loaded = !!s.data;
+  const sections = [
+    { id: 'set-appearance', label: t('Appearance') },
+    { id: 'set-language', label: t('Language') },
+    ...(loaded
+      ? [
+          { id: 'set-profiles', label: t('Agent profiles') },
+          { id: 'set-executors', label: t('Executors') },
+          { id: 'set-repos', label: t('Repos and scripts') },
+          { id: 'set-switches', label: t('Switches') },
+          { id: 'set-board', label: t('Column limits') },
+          { id: 'set-editor', label: t('Editor and terminal') },
+        ]
+      : []),
+    { id: 'set-tags', label: t('Tags') },
+    { id: 'set-docs', label: t('Doc directories') },
+    { id: 'set-slash', label: t('Slash commands') },
+  ];
   return (
     <>
       <div className="head">
-        <div className="crumb">{t('Settings')}</div>
         <div className="title">
           <h1>{t('Settings')}</h1>
         </div>
       </div>
       <div className="page">
-        <div className="settings">
-          <Appearance />
-          {s.isLoading ? <Note>{t('Loading settings…')}</Note> : null}
-          {s.error ? (
-            <Note error>
-              {t('Couldn\'t load settings: ')}
-              {errMsg(s.error)}
-            </Note>
-          ) : null}
-          {s.data ? (
-            <>
-              <Profiles s={s.data} />
-              <Executors s={s.data} />
-              <Repos s={s.data} />
-              <Switches s={s.data} />
-              <WipLimits s={s.data} />
-              <EditorTerminal s={s.data} />
-            </>
-          ) : null}
-          <Tags />
-          <DocsRoots />
-          <Slash />
+        <div className="setwrap">
+          <SettingsNav items={sections} />
+          <div className="settings">
+            <Appearance />
+            <Language />
+            {s.isLoading ? <Note>{t('Loading settings…')}</Note> : null}
+            {s.error ? (
+              <Note error>
+                {t("Couldn't load settings: ")}
+                {errMsg(s.error)}
+              </Note>
+            ) : null}
+            {s.data ? (
+              <>
+                <Profiles s={s.data} />
+                <Executors s={s.data} />
+                <Repos s={s.data} />
+                <Switches s={s.data} />
+                <WipLimits s={s.data} />
+                <EditorTerminal s={s.data} />
+              </>
+            ) : null}
+            <Tags />
+            <DocsRoots />
+            <Slash />
+          </div>
         </div>
       </div>
     </>

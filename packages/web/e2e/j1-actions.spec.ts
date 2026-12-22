@@ -46,10 +46,13 @@ for (const skin of SKINS) {
       await page.keyboard.press('c');
       const title = `J1 dispatch test ${skin} ${Date.now()}`;
       await field(page, skin, 'Title').fill(title);
-      if (skin === 'material3') await page.locator('.who label', { hasText: 'Any free profile' }).click();
-      else await page.locator('.opt', { hasText: 'Any free profile' }).click();
+      // the fields are chips now: Profile stays on Any free, Budget opens a one-field popover
+      await expect(page.locator('.nt-chip[data-chip="profile"] b')).toHaveText('Any free');
+      await page.locator('.nt-chip[data-chip="budget"]').click();
       await field(page, skin, 'Budget cap ($)').fill('2');
-      await button(page, 'Create and dispatch').click();
+      await field(page, skin, 'Budget cap ($)').press('Enter');
+      await expect(page.locator('.nt-chip[data-chip="budget"] b')).toHaveText('$2');
+      await button(page, 'Create and dispatch.*').click(); // the label carries the ⌘↵ hint
       await expect(toast(page, /Created/)).toBeVisible();
       await expect(page.locator('.panel h2')).toHaveText(title);
       const ws = page.locator('.panel .ws', { hasText: 'Agent Hub dispatch' });
@@ -227,6 +230,7 @@ for (const skin of SKINS) {
       await page.locator('.pal.pop .it', { hasText: 'Design' }).click();
       await page.keyboard.press('Escape');
       await expect(page.locator('.panel .row').filter({ hasText: 'Tags' }).locator('.lbl', { hasText: 'Design' })).toBeVisible();
+      await page.locator('.panel .pmore-b').click(); // Relations sit under More
       await page.locator('.panel .row').filter({ hasText: 'Relations' }).getByText('+ Relation').click();
       await page.locator('.pal.pop input').fill('Catalog card');
       await page.locator('.pal.pop .it', { hasText: 'Catalog card title shrinks to one line at 390px' }).click();
@@ -285,6 +289,7 @@ for (const skin of SKINS) {
     test(`J1 pages · ${skin} · ${width}: no console errors, no horizontal overflow`, async ({ page }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       const errors = await open(page, skin, '/', '&issue=i_hub12');
+      await page.locator('.panel .pmore-b').click(); // subtasks and relations sit under More
       await expect(page.locator('.panel .box', { hasText: 'Subtasks 2' })).toBeVisible();
       for (const [path, ready] of [
         ['/list', 'table.lt'],
