@@ -34,6 +34,7 @@ const overflow = (page: Page) => page.evaluate(() => document.documentElement.sc
 for (const skin of SKINS) {
   test.describe(`board R1 · ${skin}`, () => {
     test('head: no breadcrumb or big title; tabs and filter controls share one row', async ({ page }) => {
+      test.setTimeout(60_000); // four pages
       await page.setViewportSize({ width: 1440, height: 900 });
       const errors = await open(page, skin);
       await expect(page.locator('.card').first()).toBeVisible();

@@ -92,8 +92,8 @@
     margin-left: auto;
     display: flex;
     align-items: center;
-    padding: 6px 0;
-    align-self: center;
+    padding: 0 0 6px;
+    align-self: flex-end;
   }
   .fctl {
     display: flex;
@@ -154,22 +154,26 @@
     display: flex;
     align-items: center;
     gap: 0;
-    padding-left: 6px;
+    padding: 2px;
   }
   .fbar .agav {
     position: relative;
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
+    display: block;
+    width: 22px;
+    height: 22px;
     margin-left: -6px;
     padding: 0;
-    border: 2px solid var(--r1-bg);
+    border: 0;
     border-radius: 50%;
     background: var(--r1-bg);
+    /* a hairline of the page colour keeps two overlapping logos apart */
+    box-shadow: 0 0 0 1.5px var(--r1-bg);
     color: inherit;
     cursor: pointer;
     font: inherit;
+  }
+  .fbar .agav:first-child {
+    margin-left: 0;
   }
   .fbar .agav .agent-logo,
   .fbar .agav i {
@@ -194,7 +198,7 @@
   }
   .fbar .agav.on {
     z-index: 1;
-    border-color: var(--r1-bg);
+    border: 0;
     background: var(--r1-bg);
     box-shadow: 0 0 0 2px var(--r1-accent);
   }
@@ -504,12 +508,9 @@
     min-height: 44px;
   }
   .fsheet .agents {
-    padding: 4px 10px 4px 16px;
+    padding: 4px 10px;
   }
-  .fsheet .agav {
-    width: 36px;
-    height: 36px;
-  }
+  .fsheet .agav,
   .fsheet .agav .agent-logo,
   .fsheet .agav i {
     width: 32px;
@@ -575,6 +576,18 @@
       padding: 0 10px;
     }
   }
+  /* the menu button: a small round tinted button, as drawn */
+  .morewrap > .morebtn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--blueb);
+    color: var(--bluet);
+  }
+  .morewrap > .morebtn:hover {
+    background: var(--blueb);
+    filter: brightness(0.96);
+  }
   .morewrap .menu.moremenu {
     top: calc(100% + 6px);
     right: 0;
@@ -604,6 +617,11 @@
   }
   .bhrow > .tabs .tab {
     padding: 8px 0;
+  }
+  .lheads .lh {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ter);
   }
   .lh b,
   .colh b {
@@ -648,6 +666,18 @@
 
 /* ---- material3 ---- */
 :root[data-skin='material3'] {
+  .morewrap > .morebtn {
+    border-radius: 50%;
+    background: var(--md-sys-color-secondary-container);
+    --md-icon-button-icon-color: var(--md-sys-color-primary);
+    --md-icon-button-hover-icon-color: var(--md-sys-color-primary);
+    --md-icon-button-focus-icon-color: var(--md-sys-color-primary);
+    --md-icon-button-pressed-icon-color: var(--md-sys-color-primary);
+    --md-icon-button-state-layer-width: 32px;
+    --md-icon-button-state-layer-height: 32px;
+    width: 32px;
+    height: 32px;
+  }
   md-menu.moremenu {
     --md-menu-container-color: var(--md-sys-color-surface-container);
     --md-menu-container-shape: var(--md-sys-shape-corner-small);
@@ -669,6 +699,7 @@
   }
   .fbar {
     padding: 8px 0;
+    align-self: center;
   }
   .ftext .bsearch {
     flex: 1;
