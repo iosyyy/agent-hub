@@ -136,8 +136,14 @@ for (const skin of SKINS) {
     const paths = page.locator('.uc-draw svg path[fill^="var(--viz-0)"]');
     await expect(paths.first()).toBeVisible();
     await page.waitForTimeout(700); // the bars have grown
-    const [bar, hit] = [(await paths.last().boundingBox())!, (await page.locator('.uc-col').last().boundingBox())!];
-    expect(bar.width).toBeLessThanOrEqual(26);
+    const hit = (await page.locator('.uc-col').last().boundingBox())!;
+    // the shape itself: a bounding box would add the outline that parts two models
+    const bar = await paths.last().evaluate((el) => {
+      const [b, o] = [(el as SVGPathElement).getBBox(), el.closest('svg')!.getBoundingClientRect()];
+      return { x: b.x + o.x, y: b.y + o.y, width: b.width, height: b.height };
+    });
+    expect(bar.width).toBeLessThanOrEqual(24);
+    expect(bar.height).toBeGreaterThan(10);
     expect(Math.abs(bar.x + bar.width / 2 - (hit.x + hit.width / 2))).toBeLessThanOrEqual(1.5);
     expect(Math.abs(bar.y + bar.height - (hit.y + hit.height))).toBeLessThanOrEqual(1.5);
     // hover names the models; the card stays inside the chart
