@@ -143,6 +143,7 @@ your overrides of [`config/defaults.json`](config/defaults.json); the settings p
 | `ticket_prefixes`     | Ticket keys (`SHOP-123`) in titles, branches or PRs that group sessions into one task                              |
 | `repos.<name>`        | Per-repo short name, GitHub slug, side (`frontend` / `backend`), path and workspace scripts                        |
 | `docs.roots`          | Directories searched in place for `.md` / `.html` / `.txt`; `@progress` and `@repos` are automatic                 |
+| `board.stuck_minutes` | Minutes without activity after which a running task is marked "Maybe stuck" (default 30)                           |
 | `dispatch.budget_usd` | Default budget cap per run / chat in dollars (`null` = no cap); `max_budget_usd` is the ceiling                    |
 | `switches.*`          | Optional behaviour (notifications, sound, auto-dispatch), all off by default                                       |
 

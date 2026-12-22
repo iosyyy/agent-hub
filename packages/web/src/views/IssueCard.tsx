@@ -1,5 +1,7 @@
 'use client';
 
+import './stuck.css';
+
 import { Card, useSkin } from '@agent-hub/ui';
 import type { Board, Issue, Tag } from '@shared/types';
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
@@ -47,6 +49,18 @@ function CardCategory({ issue }: { issue: Issue }) {
       cat={cat}
       title={t('Type: {v0} ({v1})', { v0: catLong(cat), v1: CAT_SOURCE_LABEL[src] })}
     />
+  );
+}
+
+/** "Maybe stuck · 42 min" on its own line in the card's footer, above the meta row (a five-column card is too
+ *  narrow to fit it next to the task ID): In progress, a session running, and no activity for a while. */
+function StuckMark({ issue }: { issue: Issue }) {
+  if (!issue.stuck) return null;
+  const min = issue.stuck_min ?? 0;
+  return (
+    <div className="stuck" title={t('Running, but no activity for {min} min', { min })}>
+      {t('Maybe stuck · {min} min', { min })}
+    </div>
   );
 }
 
@@ -189,6 +203,7 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, 
           <i style={{ width: `${prog.pct}%` }} />
         </div>
       ) : null}
+      <StuckMark issue={i} />
       <div className="meta">
         <CardCategory issue={i} />
         {id ? (
@@ -363,6 +378,7 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false,
           <i style={{ width: `${prog.pct}%` }} />
         </div>
       ) : null}
+      <StuckMark issue={i} />
       <div className="meta">
         <CardCategory issue={i} />
         {id ? (

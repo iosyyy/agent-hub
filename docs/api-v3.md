@@ -353,6 +353,41 @@ and placement through hooks, and agents can see every board and claim work.
   (Codex CLI 0.179.0, `stop.command.output`) does accept `decision: "block"` + `reason` and its input carries
   `stop_hook_active`, but this round keeps Codex on the note as briefed (see docs/design-h1.md, open question).
 
+## N · Today and the PRs page (agent_hub/today.py, server/routes_today.py)
+- `GET /api/v2/today[?since=<epoch seconds>][&space=<KEY>]` -> `{now, seen_at, since, counts: {needs, running, done,
+  stuck, spend_usd}, needs: [...], done: [...], running: [...], spend: {total_usd, by: [{vendor, label, usd}]}}`,
+  built from the board the server already has (shared/types.ts `Today`).
+  - `needs` (current, not cut by `since`), in this order: `approval` (a pending tool approval: `tool`, `summary`) and
+    `dispatch` (a pending run request: `profile`), `question` (a session waits on the user: `text`), `ci_failed` (an
+    OPEN PR with failed checks: `pr`, `fail`, `failed` names), `stuck` (`minutes`). `counts.needs` leaves the stuck
+    rows out; they are `counts.stuck`.
+  - `done`, newest first, one row per task, only what happened after `since`: `merged` (a PR went OPEN -> MERGED),
+    `done` (the task moved to Done and is still there), `review` (it entered In review and is still there, with the
+    PR it waits on). A conversation turn ending is none of these. A task with a merge shows the merge only. The
+    board build keeps the log (config_kv `today.log`, 7 days, 300 entries; `today.columns` is the last build's
+    columns); a task or workspace seen for the first time logs nothing.
+  - `running`: tasks in In progress with a running session that are not stuck: `vendor` / `model` of that session,
+    `progress` ("60" or "3/5", the agent's own), `status` (the agent's latest status line, else the last step),
+    `last_at`.
+  - `spend`: what the hub's own runs and chats cost since the local day began (their `cost_usd` minus what they had
+    cost at the day's first board build, config_kv `today.spend_base`), in total and per agent (a Claude model's
+    family, Codex, Gemini). Sessions started outside the hub are not in it, and there is no per-hour split:
+    `spend.hours` (24 values) is left out until a source with hourly data exists; the page draws the bars when it is
+    there.
+  - `since` defaults to the stored `seen_at`; never marked = the last 24 hours. `space` keeps one project's tasks
+    (spend stays the whole hub's). 400 for a `since` that is not a time.
+- `POST /api/v2/today/seen` -> `{ok, seen_at}`: "Mark all as seen". `seen_at` (config_kv `today.seen_at`, one value:
+  the hub has one user) becomes now and every notification counts as read. Reading the page never moves it.
+- Maybe stuck (board): an issue in `running` with a session in state running whose workspaces all had no activity
+  (`last_at`: transcript change, hook beat, run log) for `board.stuck_minutes` (config, a number of minutes, default
+  30) carries `stuck: true` and `stuck_min`. Derived on every build, never stored; other issues carry neither key.
+  It does not change the column and is not part of "Needs me".
+- PRs page (board): `merged_prs` lists the PRs merged in the last 7 days, newest first, shaped like `prs` (with
+  `issue_id`, `owner`) plus `merged_at`; a merged PR gh never read (the hub never saw it open) is left out, since
+  its merge time is unknown. A PR read by gh also carries `additions` / `deletions`, and its
+  `ci` names the failed checks (`failed`, at most 5) with the first one's page (`log_url`). `owner.vendor` is the
+  owner session's vendor. The board never merges: the page's "Merge…" opens the PR on GitHub.
+
 ## Where wave-3 routes live
 Each track adds `agent_hub/server/routes_<track>.py` exposing `READ`, `WRITE` (POST / PATCH / DELETE) and, for SSE,
 `STREAM` lists (see agent_hub/server/plugins.py). app.py and writes.py are not edited by feature tracks.

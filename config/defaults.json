@@ -12,6 +12,7 @@
     "sources": {"desktop": true, "claude_cli": true, "codex": true, "manual": true, "progress_dirs": true}
   },
   "ui": {"_doc": "skin: material3 (Material Design 3 with the board-v2 colours, default) or board-v2. `bin/hub install --skin` and the settings page change it. lang: the interface language, en (default) or zh; it also sets the language of the notes and prompts the hub sends to agents.", "skin": "material3", "lang": "en"},
+  "board": {"_doc": "stuck_minutes: a task in In progress whose running session had no activity for this many minutes is marked Maybe stuck (a number of minutes, default 30).", "stuck_minutes": 30},
   "archive_idle_hours": 24,
   "idle_exit_minutes": 10,
   "pr_ttl_seconds": 90,

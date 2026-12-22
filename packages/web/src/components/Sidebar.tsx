@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { ThemeLabel } from '@/features/hierarchy/bits';
+import { TODAY_NAV } from '@/features/today/nav';
 import { t } from '@/i18n';
 import {
   type AgentVendor,
@@ -301,6 +302,7 @@ export function Sidebar({
   const targets = [
     href('/'),
     href('/', 'mine=1'),
+    href(TODAY_NAV.href),
     href('/inbox'),
     href('/docs'),
     '/worktrees',
@@ -342,6 +344,12 @@ export function Sidebar({
         {m3 ? <md-ripple /> : null}
       </button>
       <div className="s3-nav">
+        <NavItem
+          href={href(TODAY_NAV.href)}
+          label={TODAY_NAV.label}
+          icon={icon(TODAY_NAV.symbol, TODAY_NAV.glyph)}
+          active={path === TODAY_NAV.href}
+        />
         <NavItem
           href={href('/')}
           label={t('Board')}

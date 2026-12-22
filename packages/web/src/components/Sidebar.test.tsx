@@ -55,15 +55,17 @@ describe('board design B chrome', () => {
       // 3: nav
       const navs = [...side.querySelectorAll('.s3-nav .nav')];
       expect(navs.map((n) => n.querySelector('.n')?.textContent)).toEqual([
+        'Today',
         'Board',
         'Needs me',
         'Unsorted',
         'Docs',
         'Worktree',
       ]);
-      expect(navs[1]!.querySelector('.c.warn')).toHaveTextContent('3');
-      expect(navs[3]).toHaveAttribute('href', '/docs');
-      expect(navs[3]!.querySelector('.c')).toHaveTextContent('129');
+      expect(navs[0]).toHaveAttribute('href', '/today');
+      expect(navs[2]!.querySelector('.c.warn')).toHaveTextContent('3');
+      expect(navs[4]).toHaveAttribute('href', '/docs');
+      expect(navs[4]!.querySelector('.c')).toHaveTextContent('129');
       // 4: requirement cards, pinned first: title, done/total, agent logos, state, progress bar
       const cards = [...side.querySelectorAll('.s3-reqs .reqc')];
       expect(cards.length).toBeGreaterThan(0);
@@ -207,7 +209,10 @@ describe('project switcher (P2)', () => {
       fireEvent.click(items[2]!);
       expect(window.location.search).toBe('?space=HUB');
       expect(container.querySelector('#spacebtn')).toHaveTextContent('Agent Hub');
-      const board = container.querySelector('.s3-nav .nav')!;
+      const navs = [...container.querySelectorAll('.s3-nav .nav')];
+      const today = navs[0]!;
+      const board = navs[1]!;
+      expect(today).toHaveAttribute('href', '/today?space=HUB');
       expect(board).toHaveAttribute('href', '/?space=HUB');
       expect(board.querySelector('.c')).toHaveTextContent(
         String(spaced.issues.filter((i) => !i.archived && i.space === 'HUB').length),

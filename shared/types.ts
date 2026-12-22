@@ -219,6 +219,8 @@ export type CiCounts = {
   fail?: number;
   pending?: number;
   skipped?: number;
+  failed?: string[];
+  log_url?: string;
 };
 
 export type Pr = {
@@ -233,6 +235,9 @@ export type Pr = {
   merge_state: string;
   branch: string;
   updated_at: string;
+  merged_at?: string;
+  additions?: number;
+  deletions?: number;
 };
 
 export type RunSession = {
@@ -367,15 +372,18 @@ export type Issue = {
   tags_source?: MetaBy | null;
   estimate?: number | null;
   created_at?: number | null;
+  stuck?: boolean;
+  stuck_min?: number;
 };
 
 export type PrOwner = {
   title: string;
   model: string;
   native_id: string;
+  vendor?: string;
 };
 
-/** Every OPEN PR of any workspace. */
+/** A PR of any workspace with its task and owner: `prs` (every OPEN one) and `merged_prs`. */
 export type BoardPr = Pr & {
   issue_id: string;
   owner: PrOwner;
@@ -491,6 +499,7 @@ export type Board = {
   projects: Project[];
   issues: Issue[];
   prs: BoardPr[];
+  merged_prs?: BoardPr[];
   events: BoardEvent[];
   inbox_suggestions: InboxSuggestion[];
   inbox_ai?: InboxAi;
@@ -927,6 +936,94 @@ export type SpacesPutReply = {
 
 export type EventsSeenBody = {
   ids: number[];
+};
+
+export type TodayPr = {
+  url: string;
+  repo: string;
+  number: number;
+};
+
+export type TodayNeedKind = "approval" | "dispatch" | "question" | "ci_failed" | "stuck";
+
+export type TodayDoneKind = "merged" | "done" | "review";
+
+/**
+ * One "Needs you" row. approval: tool + summary; dispatch: profile; question: text (the agent's words);
+ * ci_failed: pr + fail + failed (check names); stuck: minutes.
+ */
+export type TodayNeed = {
+  kind: TodayNeedKind;
+  issue_id: string;
+  key: string;
+  title: string;
+  tool?: string;
+  summary?: string;
+  profile?: string;
+  text?: string;
+  pr?: TodayPr;
+  fail?: number;
+  failed?: string[];
+  minutes?: number;
+};
+
+/** A PR merged, a task moved to Done, or a task that entered In review, since `since`. One row per task. */
+export type TodayDone = {
+  kind: TodayDoneKind;
+  issue_id: string;
+  key: string;
+  title: string;
+  at: number;
+  pr?: TodayPr;
+};
+
+export type TodayRunning = {
+  issue_id: string;
+  key: string;
+  title: string;
+  vendor: string;
+  model: string;
+  progress: string | null;
+  status: string;
+  last_at: number;
+};
+
+export type TodaySpendPart = {
+  vendor: string;
+  label: string;
+  usd: number;
+};
+
+/** Today's spend of the hub's own runs and chats. */
+export type TodaySpend = {
+  total_usd: number;
+  by: TodaySpendPart[];
+  hours?: number[];
+};
+
+export type TodayCounts = {
+  needs: number;
+  running: number;
+  done: number;
+  stuck: number;
+  spend_usd: number;
+};
+
+/** GET /api/v2/today[?since=&space=]. */
+export type Today = {
+  now: number;
+  seen_at: number | null;
+  since: number;
+  counts: TodayCounts;
+  needs: TodayNeed[];
+  done: TodayDone[];
+  running: TodayRunning[];
+  spend: TodaySpend;
+};
+
+export type TodaySeenReply = {
+  ok: true;
+  seen_at: number;
 };
 
 export type CreateChatBody = {

@@ -85,9 +85,22 @@ versions follow [Semantic Versioning](https://semver.org/).
   in `~/.claude/settings*.json` (read only).
 - The Settings page marks a blocked tier like the sidebar and the run picker do.
 - A run card with no worktree or branch shows its folder and age.
+- Today page (`/today`, `GET /api/v2/today`): what changed since you last looked — five numbers, then Needs you
+  (approvals and questions waiting, failed CI, maybe stuck), Got done (a PR merged, a task moved to Done or into In
+  review; a conversation turn ending does not count), Running now (agent, its own progress and status line) and
+  today's spend of the hub's own runs and chats. "Mark all as seen" moves the time the page counts from and reads
+  every notification; opening the page does not. The sidebar entry is not wired yet.
+- Maybe stuck: a task in In progress whose running session had no activity for `board.stuck_minutes` (config,
+  default 30) says "Maybe stuck · 42 min" in red above its card's footer row (`stuck` / `stuck_min` on the board's issue).
+  It does not move the card and is not part of "Needs me".
 
 ### Changed
 
+- PRs & CI page: three sections instead of one flat list — Needs you (failed CI, waiting for your review), Still open,
+  and Merged in the last 7 days (two rows, then "N more"). A row is the PR's state in one word, "repo #n · title", the
+  task ID (a link to the task) with the checks in words ("lint 1 failed · 8 passed", "7/9 passed, 2 running") and the
+  agent, and one action: View log, Review or Merge…, each of which opens GitHub (the board never merges). The board
+  carries `merged_prs`, the failed checks' names and a PR's diff size.
 - The whole project is in English: code, comments, docs, tests, fixtures and the mock servers' data. Chinese lives only
   in the locale files (`agent_hub/i18n_zh.py`, `agent_hub/locale_zh_matchers.py` for words matched in agent and user
   text, `config/runner-prompt.zh.md`, `README.zh-CN.md`, `packages/web/src/i18n/zh.ts`); `tests/test_no_chinese.py`

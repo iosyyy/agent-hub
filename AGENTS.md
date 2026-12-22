@@ -11,7 +11,7 @@ docs. The backend is Python (standard library only); the front end is a Next.js 
 - `tests/` — Python `unittest` suites (`python3 -m unittest discover -s tests -t .`).
 - `packages/web/` (`@agent-hub/web`) — the Next.js app (official create-next-app template: App Router, TypeScript,
   ESLint, Tailwind, `src/`). Built as a static export to `packages/web/out`, which the Python server serves at `/`.
-  - `src/app/` routes (`/`, `/project`, `/list`, `/inbox`, `/prs`, `/doc`, `/settings`, `/worktrees`), `providers.tsx`.
+  - `src/app/` routes (`/`, `/today`, `/project`, `/list`, `/inbox`, `/prs`, `/doc`, `/settings`, `/worktrees`), `providers.tsx`.
   - `src/components/` the page frame (top bar, navigation, bell, new-task dialog); `src/views/` page views;
     `src/lib/` API client, TanStack Query hooks, Zustand URL state, pure board helpers; `src/fixtures/` sample board.
   - `e2e/` Playwright specs.

@@ -52,7 +52,7 @@ class BoardTest(unittest.TestCase):
 
     def test_shape_matches_contract(self):
         b = self.build()
-        self.assertEqual(set(b), {'now', 'version', 'health', 'agents', 'projects', 'issues', 'prs', 'events',
+        self.assertEqual(set(b), {'now', 'version', 'health', 'agents', 'projects', 'issues', 'prs', 'merged_prs', 'events',
                                   'inbox_suggestions', 'capabilities', 'tags', 'approvals', 'run_requests', 'docs_count',
                                   'spaces', 'activity_24h', 'events_24h', 'wip', 'lang'})
         self.assertEqual(len(b['activity_24h']), 24)

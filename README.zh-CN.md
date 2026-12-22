@@ -135,6 +135,7 @@ bin/hub agents uninstall                            # 只删 Agent Hub 自己加
 | `ticket_prefixes`     | 标题、分支或 PR 里出现这些单号（`SHOP-123`）时，相关对话归成同一个任务                 |
 | `repos.<名字>`        | 每个仓库的简称、GitHub 路径、前后端（`frontend` / `backend`）、本地路径和工作区脚本    |
 | `docs.roots`          | 原地搜索 `.md` / `.html` / `.txt` 的目录；`@progress` 和 `@repos` 是自动的             |
+| `board.stuck_minutes` | 运行中的任务多少分钟没有动静就标成「可能卡住」（默认 30）                              |
 | `dispatch.budget_usd` | 每次运行 / 对话的默认预算上限（美元，`null` = 不限）；`max_budget_usd` 是最高值        |
 | `switches.*`          | 可选行为（通知、提示音、自动派发），默认全关                                           |
 

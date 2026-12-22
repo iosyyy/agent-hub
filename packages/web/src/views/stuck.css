@@ -1,0 +1,12 @@
+/* The card footer's "Maybe stuck · 42 min" (a task in In progress whose running session went quiet): one small red
+   line above the meta row, in both skins. */
+.card .stuck {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--red);
+}
