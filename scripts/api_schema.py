@@ -1157,12 +1157,16 @@ class TodaySpendPart(TypedDict):
 
 
 class TodaySpend(TypedDict):
-    """Today's spend of the hub's own runs and chats."""
+    """Today's figures of the Spend page: every agent's transcripts, not only what the hub started."""
 
     total_usd: float
     by: list[TodaySpendPart]
     hours: NotRequired[list[float]]
-    """Dollars per local hour (24 values). Left out while the source has no per-hour data."""
+    """Dollars per local hour (24 values)."""
+    estimated: NotRequired[bool]
+    """Some of it is priced from the list prices, not reported by the CLI."""
+    scanning: NotRequired[bool]
+    """The transcripts have not been read through once yet: the figures are still growing."""
 
 
 class TodayCounts(TypedDict):

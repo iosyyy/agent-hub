@@ -855,7 +855,7 @@ export const zh = {
   'Running, but no activity for {min} min': '显示运行中，但 {min} 分钟没有动静',
   'Today\'s spend': '今天花费',
   'Today\'s spend · {usd}': '今天花费 · {usd}',
-  'Runs and chats started from the hub': '只算 hub 发起的执行和对话',
+  'All agents on this machine, at list prices': '本机所有 agent，按公开价目估算',
   'Spend by hour': '每小时花费',
   'Nothing spent today': '今天还没有花费',
   'See details': '看明细',

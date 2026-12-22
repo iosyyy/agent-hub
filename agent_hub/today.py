@@ -6,30 +6,27 @@ Today is built from the board the server already has, plus three small values ke
   today.columns     {issue id: column} at the last board build, to tell when a task moved
   today.log         [{ts, kind, issue_id, url?}] the moves that count as done: a PR merged, a task moved to Done,
                     a task entered In review (a conversation turn ending is none of these); 7 days, 300 entries
-  today.spend_base  {day, base: {run:<id> | chat:<id>: dollars}} what each hub run / chat had cost when the local
-                    day began, so today's spend is the difference
 
 "Maybe stuck": a task in In progress with a running session whose workspaces all had no activity (transcript
 change, hook beat, run log — the workspaces' last_at) for board.stuck_minutes (default 30). It is derived on every
 build and never stored.
 
-Spend covers what the hub itself paid for (its runs and its chats, the only dollar amounts it has): a total and a
-total per agent. There is no per-hour split (`spend.hours` is left out).
+Spend is the Spend page's local day (agent_hub.spend.today): every agent's transcripts, a total, a line per agent and
+24 hourly values.
 """
 from __future__ import annotations
 
 import re
-import sqlite3
 import time
 from datetime import datetime
 
+from . import spend as S
 from .discover import _util as U
 
 STUCK_MINUTES = 30
 SEEN_KEY = 'today.seen_at'
 COLUMNS_KEY = 'today.columns'
 LOG_KEY = 'today.log'
-SPEND_KEY = 'today.spend_base'
 LOG_KEEP_S = 7 * 86400
 LOG_MAX = 300
 MERGED_WINDOW_S = 7 * 86400
@@ -99,7 +96,6 @@ def observe(store, prev_ws, cur_ws, issues, issue_of, now):
                         log.append(e)
                         have.add(e.get('url'))
                 store.kv_set(LOG_KEY, log[-LOG_MAX:])
-    _spend_base(store, now)
 
 
 def _log(store) -> list:
@@ -126,60 +122,13 @@ def mark_seen(store, now=None) -> float:
 
 # ---------------------------------------------------------------- spend
 
-def day_start(now) -> float:
-    t = time.localtime(now)
-    return time.mktime((t.tm_year, t.tm_mon, t.tm_mday, 0, 0, 0, 0, 0, -1))
-
-
-def agent_label(executor, model):
-    """(vendor, label) for a spend line: a Claude model's family (Opus, Sonnet …), Codex, Gemini."""
-    from .board import EXECUTOR_VENDOR
-    m = (model or '').lower()
-    vendor = EXECUTOR_VENDOR.get(executor or '') or ('claude' if 'claude' in m else 'openai' if re.search(r'gpt|codex', m)
-                                                    else 'gemini' if 'gemini' in m else '')
-    if vendor == 'claude':
-        x = re.search(r'claude-([a-z]+)', m)
-        return vendor, x.group(1).capitalize() if x else 'Claude'
-    return vendor, {'openai': 'Codex', 'gemini': 'Gemini'}.get(vendor) or model or executor or 'Agent'
-
-
-def _paid(store) -> list:
-    """Every hub run and hub chat: (key, dollars so far, executor, model, created at)."""
-    out = []
-    for table, cols in (('run', 'id, cost_usd, COALESCE(executor, runner), model, created_at'),
-                        ('chat', 'id, cost_usd, executor, model, created_at')):
-        try:
-            rows = store.db.execute(f'SELECT {cols} FROM {table}').fetchall()   # noqa: S608 (fixed names)
-        except sqlite3.OperationalError:          # no run / chat table yet
-            continue
-        out += [(f'{table}:{r[0]}', float(r[1] or 0), r[2] or '', r[3] or '', float(r[4] or 0)) for r in rows]
-    return out
-
-
-def _spend_base(store, now) -> dict:
-    """What each run / chat had cost when the local day of `now` began. A new day starts from what they cost now
-    (the board builds every few seconds while the hub is used, so little is lost around midnight)."""
-    day = time.strftime('%Y-%m-%d', time.localtime(now))
-    cur = store.kv_get(SPEND_KEY)
-    if isinstance(cur, dict) and cur.get('day') == day and isinstance(cur.get('base'), dict):
-        return cur['base']
-    start = day_start(now)
-    base = {k: cost for k, cost, _, _, created in _paid(store) if cost > 0 and created < start}
-    store.kv_set(SPEND_KEY, {'day': day, 'base': base})
-    return base
-
-
-def spend(store, now) -> dict:
-    base = _spend_base(store, now)
-    by = {}
-    for k, cost, executor, model, _ in _paid(store):
-        usd = cost - float(base.get(k) or 0)
-        if usd <= 0:
-            continue
-        vendor, label = agent_label(executor, model)
-        by.setdefault(label, {'vendor': vendor, 'label': label, 'usd': 0.0})['usd'] += usd
-    parts = sorted(({**p, 'usd': round(p['usd'], 2)} for p in by.values()), key=lambda p: -p['usd'])
-    return {'total_usd': round(sum(p['usd'] for p in by.values()), 2), 'by': parts}
+def spend(cfg, store, now) -> dict:
+    """The local day's figures of the Spend page (agent_hub.spend): the total, a line per agent, 24 hourly values.
+    `scanning` = the transcripts have not been read through once yet, so the figures are still growing."""
+    d = S.today(cfg, store, now)
+    by = [{'vendor': t['vendor'] or '', 'label': t['label'], 'usd': round(t['cost'], 2)} for t in d['tiers']]
+    return {'total_usd': round(d['cost'], 2), 'by': sorted((p for p in by if p['usd'] > 0), key=lambda p: -p['usd']),
+            'hours': d['hours'], 'estimated': d['estimated'], 'scanning': d['scanning']}
 
 
 # ---------------------------------------------------------------- the page
@@ -307,4 +256,12 @@ def build(board, store, cfg=None, since=None, space=None, now=None) -> dict:
     since = float(since) if since is not None else (seen if seen is not None else now - FIRST_LOOK_S)
     issues = [i for i in board.get('issues') or []
               if not i.get('archived') and (not space or i.get('space') == space)]
-    return compose(issues, _log(store), since, seen, spend(store, now), now)
+    return compose(issues, with_merges(_log(store), board.get('merged_prs')), since, seen, spend(cfg, store, now), now)
+
+
+def with_merges(log, merged_prs) -> list:
+    """The done log with every merge the board has a time for: a PR merged between two builds, while the hub was off
+    or before the log existed counts as well. GitHub's merge time wins over the time a build noticed it."""
+    known = {p.get('url'): p for p in merged_prs or [] if p.get('url') and p.get('issue_id') and iso_ts(p.get('merged_at'))}
+    return ([e for e in log if not (e.get('kind') == 'merged' and e.get('url') in known)]
+            + [{'ts': iso_ts(p['merged_at']), 'kind': 'merged', 'issue_id': p['issue_id'], 'url': u} for u, p in known.items()])

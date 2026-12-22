@@ -1165,11 +1165,13 @@ export type TodaySpendPart = {
   usd: number;
 };
 
-/** Today's spend of the hub's own runs and chats. */
+/** Today's figures of the Spend page: every agent's transcripts, not only what the hub started. */
 export type TodaySpend = {
   total_usd: number;
   by: TodaySpendPart[];
   hours?: number[];
+  estimated?: boolean;
+  scanning?: boolean;
 };
 
 export type TodayCounts = {

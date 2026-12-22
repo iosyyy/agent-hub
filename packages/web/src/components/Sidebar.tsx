@@ -21,6 +21,7 @@ import {
   projectUnnamed,
   wsMark,
 } from '@/lib/board';
+import { SPEND_NAV } from '@/lib/pages-nav';
 import { useDocCounts } from '@/lib/queries';
 import { useUrlState } from '@/lib/url-state';
 
@@ -319,6 +320,7 @@ export function Sidebar({
     href(TODAY_NAV.href),
     href('/inbox'),
     href('/docs'),
+    SPEND_NAV.href,
     '/worktrees',
     '/settings',
     ...cards.map((p) => `/project?id=${encodeURIComponent(p.id)}`),
@@ -399,6 +401,12 @@ export function Sidebar({
               : ''
           }
           active={path === '/docs'}
+        />
+        <NavItem
+          href={SPEND_NAV.href}
+          label={SPEND_NAV.label}
+          icon={icon(SPEND_NAV.icon.symbol, SPEND_NAV.icon.glyph)}
+          active={SPEND_NAV.active(path)}
         />
         <NavItem
           href="/worktrees"

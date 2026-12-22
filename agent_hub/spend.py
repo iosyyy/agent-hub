@@ -683,7 +683,7 @@ def report(cfg, store, range_='7d', now=None):
 
 def today(cfg, store, now=None):
     """The local day so far, for the Today page: {'day', 'cost', 'tokens', 'estimated', 'vendors': {claude, openai,
-    gemini}, 'hours': [24 costs], 'hour_tokens': [24 counts], 'scanning'}. Read only: it starts no scan (GET
+    gemini}, 'tiers': [{vendor, label, cost}], 'hours': [24 costs], 'hour_tokens': [24 counts], 'scanning'}. Read only: it starts no scan (GET
     /api/v2/spend and ensure_scan do), so the figures are as fresh as the last pass. cost / vendors are report()'s
     (a cost the CLI reported replaces the estimate); the hours are priced from the table and scaled to add up to
     cost. Tokens of models without a price count in tokens and hour_tokens, not in the costs."""
@@ -711,4 +711,5 @@ def today(cfg, store, now=None):
         ever = bool(store.kv_get('spend.scanned_at', 0))
     return {'day': day['day'], 'cost': rep['totals']['cost'], 'tokens': rep['totals']['tokens'],
             'estimated': rep['totals']['estimated'], 'vendors': dict(day['vendors']),
+            'tiers': [{'vendor': t['vendor'], 'label': t['label'], 'cost': t['cost']} for t in rep['by_tier'] if t['cost'] > 0],
             'hours': [round(h * k, 4) for h in hours], 'hour_tokens': tokens, 'scanning': not ever}

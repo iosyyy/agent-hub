@@ -369,11 +369,9 @@ and placement through hooks, and agents can see every board and claim work.
   - `running`: tasks in In progress with a running session that are not stuck: `vendor` / `model` of that session,
     `progress` ("60" or "3/5", the agent's own), `status` (the agent's latest status line, else the last step),
     `last_at`.
-  - `spend`: what the hub's own runs and chats cost since the local day began (their `cost_usd` minus what they had
-    cost at the day's first board build, config_kv `today.spend_base`), in total and per agent (a Claude model's
-    family, Codex, Gemini). Sessions started outside the hub are not in it, and there is no per-hour split:
-    `spend.hours` (24 values) is left out until a source with hourly data exists; the page draws the bars when it is
-    there.
+  - `spend`: the Spend page's local day (§ P): `total_usd`, a line per agent (`by`), 24 `hours`, `estimated`, and
+    `scanning` while the transcripts have not been read through once. The request starts the same background scan as
+    `/api/v2/spend` (at most one a minute).
   - `since` defaults to the stored `seen_at`; never marked = the last 24 hours. `space` keeps one project's tasks
     (spend stays the whole hub's). 400 for a `since` that is not a time.
 - `POST /api/v2/today/seen` -> `{ok, seen_at}`: "Mark all as seen". `seen_at` (config_kv `today.seen_at`, one value:

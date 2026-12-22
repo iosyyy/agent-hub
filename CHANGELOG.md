@@ -107,7 +107,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Today page (`/today`, `GET /api/v2/today`): what changed since you last looked — five numbers, then Needs you
   (approvals and questions waiting, failed CI, maybe stuck), Got done (a PR merged, a task moved to Done or into In
   review; a conversation turn ending does not count), Running now (agent, its own progress and status line) and
-  today's spend of the hub's own runs and chats. "Mark all as seen" moves the time the page counts from and reads
+  today's spend of every agent on the machine (the Spend page's figures, by hour). "Mark all as seen" moves the time the page counts from and reads
   every notification; opening the page does not. The sidebar entry is not wired yet.
 - Maybe stuck: a task in In progress whose running session had no activity for `board.stuck_minutes` (config,
   default 30) says "Maybe stuck · 42 min" in red above its card's footer row (`stuck` / `stuck_min` on the board's issue).
