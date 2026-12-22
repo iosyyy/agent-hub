@@ -255,29 +255,41 @@ RENAME_PROJECT = 'p_in_first'
 RENAME_ANSWERS = {RENAME_PROJECT: 'Faster report charts'}
 
 
+def inbox_ws(tmpl, wid, source, model, title, last_at, state='done'):
+    w = copy.deepcopy(tmpl['workspaces'][0])
+    w.update(id=wid, source=source, native_id=wid[2:] + '-0000-4000-8000-000000000000', model=model, title=title,
+             state=state, live=False, branch='', worktree='', open_url='', progress=None, prs=[], report='',
+             last_at=last_at)
+    if source == 'antigravity':
+        w['vendor'] = 'gemini'
+    return w
+
+
+def inbox_task(tmpl, iid, title, repo, last_at, wss=None, **kw):
+    """An Unsorted task shaped like the fixture's own (tmpl), with one finished conversation unless wss is given."""
+    base = {k: copy.deepcopy(v) for k, v in tmpl.items() if k not in ('workspaces', 'docs', 'runs')}
+    if wss is None:
+        wss = [inbox_ws(tmpl, 'w_' + iid[2:], 'codex', 'Codex gpt-test', title, last_at)]
+    return with_v3({**base, 'id': iid, 'key': '', 'title': title, 'type': 'task', 'project_id': None,
+                    'repo': repo, 'column': 'done', 'column_source': 'derived', 'needs': None, 'ci_red': False,
+                    'last_step': '', 'context': None, 'workspaces': wss, 'docs': [], 'runs': [],
+                    'archived': False, 'last_at': last_at, 'tags': [], 'relations': [], 'children': [],
+                    'parent_id': None, 'priority': None, 'approvals': [], 'run_requests': [], 'claims': [],
+                    'membership': {'source': 'inbox', 'evidence': 'no ticket, spawn link or shared branch / PR',
+                                   'locked': False}, **kw})
+
+
 def mock_inbox(b):
     now = time.time()
     tmpl = next(i for i in b['issues'] if i['id'] == 'i_codex_cli')
-    base = {k: copy.deepcopy(v) for k, v in tmpl.items() if k not in ('workspaces', 'docs', 'runs')}
 
-    def ws(wid, source, model, title, last_at, state='done'):
-        w = copy.deepcopy(tmpl['workspaces'][0])
-        w.update(id=wid, source=source, native_id=wid[2:] + '-0000-4000-8000-000000000000', model=model, title=title,
-                 state=state, live=False, branch='', worktree='', open_url='', progress=None, prs=[], report='',
-                 last_at=last_at)
-        if source == 'antigravity':
-            w['vendor'] = 'gemini'
-        return w
+    def ws(wid, source, model, title, last_at):
+        return inbox_ws(tmpl, wid, source, model, title, last_at)
 
     def task(iid, title, repo, last_at, wss, **kw):
-        return with_v3({**base, 'id': iid, 'key': '', 'title': title, 'type': 'task', 'project_id': None,
-                        'repo': repo, 'column': 'done', 'column_source': 'derived', 'needs': None, 'ci_red': False,
-                        'last_step': '', 'context': None, 'workspaces': wss, 'docs': [], 'runs': [],
-                        'archived': False, 'last_at': last_at, 'tags': [], 'relations': [], 'children': [],
-                        'parent_id': None, 'priority': None, 'approvals': [], 'run_requests': [], 'claims': [],
-                        'membership': {'source': 'inbox', 'evidence': 'no ticket, spawn link or shared branch / PR',
-                                       'locked': False}, **kw})
+        return inbox_task(tmpl, iid, title, repo, last_at, wss, **kw)
 
+    b['tags'].append({'id': 't_in_docs', 'name': 'Docs', 'color': '#4bce97', 'count': 1})
     for iid, seq, title, source, model, repo, hours, sg in INBOX_TASKS:
         at = now - hours * 3600
         extra = {'space': 'HUB', 'seq': seq} if seq else {}
@@ -288,6 +300,9 @@ def mock_inbox(b):
                 'issue_id': iid, 'project_id': target if action == 'project' else '', 'evidence': 'AI: ' + reason,
                 'source': 'ai', 'action': action, **({'new_title': target} if action == 'new' else {}),
                 **({'confidence': confidence} if confidence else {})})
+    # three tags on one task: the list keeps two on the line and folds the third into "+1"
+    next(i for i in b['issues'] if i['id'] == 'i_in_gif').update(tags=['t_ip_hub', 't_ip_jira', 't_in_docs'],
+                                                                 tags_source='user')
     # the folded one-off Codex runs: one card, one row, twelve runs behind it
     runs = [ws(f'w_oneoff{n}', 'codex', 'Codex gpt-test', f'Review change {n}', now - n * 7200) for n in range(1, 4)]
     b['issues'].append(task(ONEOFF_ID, 'One-off Codex runs · 12', '', now - 7200, runs,
@@ -300,7 +315,7 @@ def mock_inbox(b):
     at = now - 5 * 3600
     b['issues'].append(task(INBOX_FILED, 'Count orders from the counter table', 'acme-data', at,
                             [ws('w_in_filed', 'codex', 'Codex gpt-test', 'Count orders from the counter table', at)],
-                            project_id='p_orders',
+                            project_id='p_orders', space='SHOP', seq=21,
                             membership={'source': 'ai', 'evidence': 'Filed by AI: same branch as the orders work',
                                         'locked': False, 'filed_at': at + 600}))
     b['inbox_ai'] = {'state': 'done', 'at': now - 2 * 86400 - 40, 'finished_at': now - 2 * 86400, 'cost': 0.23,
@@ -308,7 +323,9 @@ def mock_inbox(b):
     # a requirement nobody named: it still carries the first sentence of the conversation that started it
     old = now - 30 * 86400
     for p in b['projects']:
-        p.setdefault('title_source', 'auto' if (p.get('source') or '').startswith('auto') else 'user')
+        # the H1 sample's requirements were named by their agents (they carry a theme); ticket ones by nobody
+        p.setdefault('title_source', 'agent' if p.get('theme') else
+                     'auto' if (p.get('source') or '').startswith('auto') else 'user')
     b['projects'].append({
         'id': RENAME_PROJECT, 'key': '', 'title': 'please take over the report page chat and make the charts load faster',
         'color': '#8c8f94', 'source': 'auto:spawn', 'evidence': 'spawn tree: 2 related child conversations',
@@ -330,7 +347,7 @@ def mock_inbox(b):
         ('turn_done', AG_TASK, 'Finished · Cart totals in the checkout', 10),
         ('turn_done', 'i_in_ci', 'Finished · Repair the macOS job in CI', 180),
         ('pr_ready', 'i_shop033', 'Ready to merge · acme-h5#3140', 45),
-        ('ai_filed', INBOX_FILED, 'ACME-21 filed by AI under "Orders total reads the counter table"', 290),
+        ('ai_filed', INBOX_FILED, 'SHOP-21 filed by AI under "Orders total reads the counter table"', 290),
     ]
     for n, (kind, iid, text, minutes) in enumerate(ev):
         b['events'].append({'id': 2001 + n, 'ts': now - minutes * 60, 'kind': kind, 'ref': f'issue:{iid}', 'text': text,
@@ -691,6 +708,34 @@ class Mock:
             it['column_source'] = 'manual'  # keep it there (derive() would put a task without sessions back in To do)
             it['last_at'] = time.time()
             return {'ok': True}
+        if method == 'POST' and seg == ['_mock', 'inbox']:
+            # e2e only: one more Unsorted task of the test's own (space HUB), with an AI suggestion when `action` is
+            # given, or already filed by the hub when `filed` names a requirement
+            iid = self.nid('i_e2e_in_')
+            self.inbox_seq = getattr(self, 'inbox_seq', 500) + 1
+            i = inbox_task(next(x for x in b['issues'] if x['id'] == 'i_codex_cli'), iid,
+                           str(body.get('title') or iid), 'agent-hub', time.time(), space='HUB', seq=self.inbox_seq)
+            if body.get('filed'):
+                i['project_id'] = body['filed']
+                i['membership'] = {'source': 'ai', 'evidence': 'Filed by AI: e2e', 'locked': False,
+                                   'filed_at': time.time()}
+            elif body.get('action') in ('project', 'new', 'archive'):
+                act = body['action']
+                b['inbox_suggestions'].append({
+                    'issue_id': iid, 'project_id': body.get('target') if act == 'project' else '',
+                    'evidence': 'AI: e2e', 'source': 'ai', 'action': act,
+                    **({'new_title': body.get('target')} if act == 'new' else {}),
+                    **({'confidence': body['confidence']} if body.get('confidence') else {})})
+            b['issues'].append(i)
+            return {'ok': True, 'issue_id': iid}
+        if method == 'POST' and seg == ['_mock', 'event']:
+            # e2e only: one bell event of the given kind for a task
+            i = self.issue(body.get('issue_id')) or self.missing('task')
+            self.event_seq = getattr(self, 'event_seq', 9000) + 1
+            b['events'].append({'id': self.event_seq, 'ts': time.time(), 'kind': str(body.get('kind')),
+                                'ref': f'issue:{i["id"]}', 'text': str(body.get('text') or ''), 'major': False,
+                                'seen': False})
+            return {'ok': True, 'id': self.event_seq}
         if method == 'GET' and len(seg) == 3 and seg[0] == 'workspaces' and seg[2] == 'conversation':
             conv = mock_live.conversation(b, seg[1])
             if not conv:
