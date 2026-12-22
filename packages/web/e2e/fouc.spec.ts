@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 // The first paint before Material Web has loaded. The md-*
 // elements are only defined once /m3/material.js has run; until then material3.css draws each one with its final box.
 // This test slows the CPU 4x, holds the Material bundle back (at least 1.5 s, and until the board's cards are on
-// screen), and checks that the top bar, tabs, filter chips and first column do not move or resize when it arrives.
+// screen), and checks that the top bar, tabs, filter row and first column do not move or resize when it arrives.
 
 type Box = { x: number; y: number; w: number; h: number };
 type Boxes = Record<string, Box>;
@@ -23,14 +23,13 @@ const PARTS: [string, string, boolean][] = [
   ['settings', '.side .me .gear', false],
   ['tabs', 'md-tabs', false],
   ['tab', 'md-primary-tab', true],
-  ['filter field', '.bar .bsearch', false],
-  ['tier pill', '.bar .agav', true],
-  ['filter chip', '.bar md-filter-chip', true],
+  ['filter row', '.bhead .fctl', false],
+  ['agent avatar', '.fctl .agav', true],
+  ['filter button', '.fctl .fbtn', true],
   ['column head', '.lheads .lh', true],
   ['first lane head', '.lane .lhd', false],
   ['first column cell', '.lane .cell', false],
   ['first card', '.lane .cell .card', false],
-  ['requirement chip', '.lane .cell .card md-assist-chip', false],
 ];
 
 async function boxes(page: Page): Promise<Boxes> {

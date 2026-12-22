@@ -28,7 +28,6 @@ for (const skin of SKINS) {
     const errors = await open(page, skin);
     await expect(page.locator('.card').first()).toBeVisible();
     await expect(page.locator('#spacebtn')).toContainText('All projects');
-    await expect(page.locator('.crumb').first()).toHaveText('All projects / Board');
 
     // the menu: All projects (current) and every space with its counts, the waiting one in yellow
     await page.locator('#spacebtn').click();
@@ -39,10 +38,9 @@ for (const skin of SKINS) {
     await expect(item('Agent Hub').locator('.spw')).toHaveCount(0);
     await page.getByRole('menuitem', { name: /Agent Hub/ }).click();
 
-    // the board follows: URL, button, crumb, cards, sidebar counts and requirements
+    // the board follows: URL, button, cards, sidebar counts and requirements (the board views have no crumb, board R1)
     await expect(page).toHaveURL(/space=HUB/);
     await expect(page.locator('#spacebtn')).toContainText('Agent Hub');
-    await expect(page.locator('.crumb').first()).toHaveText('Agent Hub / Board');
     const ids = await page.locator('.card').evaluateAll((cs) => cs.map((c) => c.getAttribute('data-issue')));
     expect(ids.length).toBeGreaterThan(0);
     // every card is in Agent Hub (other tests may add tasks to the shared mock, so ask the API rather than a fixed list)
@@ -59,18 +57,18 @@ for (const skin of SKINS) {
     if (skin === 'material3') await page.locator('md-primary-tab', { hasText: 'List' }).click();
     else await page.locator('.tabs .tab', { hasText: 'List' }).click();
     await expect(page).toHaveURL(/\/list\?.*space=HUB/);
-    await expect(page.locator('.crumb').first()).toHaveText('Agent Hub / List');
+    await expect(page.locator('#spacebtn')).toContainText('Agent Hub');
 
     // PRs & CI, Unsorted and Docs are scoped too (counts from the API: other tests share the mock)
     type ApiBoard = { issues: { id: string; space?: string; project_id: string | null; archived: boolean }[]; prs: { issue_id: string }[] };
     const now = (await (await page.request.get('/api/v2/board')).json()) as ApiBoard;
     const spaceOf = (id: string) => now.issues.find((i) => i.id === id)?.space;
     await page.goto(`/prs?space=SHOP&skin=${skin}`);
-    await expect(page.locator('.crumb').first()).toHaveText('Shop / PRs & CI');
+    await expect(page.locator('#spacebtn')).toContainText('Shop');
     await expect(page.locator('.prrow')).toHaveCount(now.prs.filter((p) => spaceOf(p.issue_id) === 'SHOP').length);
     expect(now.prs.filter((p) => spaceOf(p.issue_id) === 'SHOP').length).toBeGreaterThan(0);
     await page.goto(`/prs?space=HUB&skin=${skin}`);
-    await expect(page.locator('.crumb').first()).toHaveText('Agent Hub / PRs & CI');
+    await expect(page.locator('#spacebtn')).toContainText('Agent Hub');
     await expect(page.locator('.prrow')).toHaveCount(now.prs.filter((p) => spaceOf(p.issue_id) === 'HUB').length);
     await page.goto(`/inbox?space=MISC&skin=${skin}`);
     await expect(page.locator('.crumb').first()).toHaveText('Other / Unsorted');
