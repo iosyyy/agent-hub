@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 
 // Docs space, design D1 (docs/design-d1.md), against the mock's docs fixtures (scripts/dev/mock_docs.py).
 const SKINS = ['board-v2', 'material3'] as const;

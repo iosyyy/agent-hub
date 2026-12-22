@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 // The meta row never pushes the agent avatar out of its card.
 for (const skin of ['material3', 'board-v2'] as const) {

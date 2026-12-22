@@ -9,7 +9,8 @@ pages, and, with --static, a built static export (packages/web/out) the way the 
     python3 scripts/dev/mock_api.py [--port 18962] [--content-port 18963] [--static packages/web/out]
                                     [--allow-origin http://127.0.0.1:3000] [--skin material3]
 
-`pnpm dev --mock` starts it behind `next dev`; the Playwright e2e starts it with --static. Writes follow the real
+`pnpm dev --mock` starts it behind `next dev`; the Playwright e2e starts one per worker with --static on free ports
+(--port 0 --content-port 0 --stdin-lifeline) and calls POST /api/v2/_mock/reset before every test. Writes follow the real
 rules: header X-Agent-Hub: 1 and an allowed Origin, else 403; errors are {"ok": false, "error": "<message>"}.
 GET /api/v2/board answers with an ETag and 304 on If-None-Match, like the real server is meant to.
 Wave 3 (docs/api-v3.md § G/H, added for the web track J1): priority / tags / parent via PATCH …/meta, tags, relations
@@ -432,6 +433,7 @@ def project_rids(out):
 
 class Mock:
     def __init__(self, content_port, skin=None, lang='en'):
+        self.seed_args = (content_port, skin, lang)  # POST /api/v2/_mock/reset builds the same mock again
         with open(FIXTURE, encoding='utf-8') as fh:
             b = json.load(fh)
         b['_note'] = 'Mock API (scripts/dev/mock_api.py), not real data'
@@ -699,9 +701,14 @@ class Mock:
 
     # ---- routes -------------------------------------------------------------------------------
     def handle(self, method, path, q, body):
+        seg = [urllib.parse.unquote(s) for s in path.split('/') if s][2:]  # after api/v2
+        if method == 'POST' and seg == ['_mock', 'reset']:
+            # e2e only: back to the seed data (issues, runs and their clocks, chats, settings, docs), so a test
+            # never sees what an earlier one created, moved or switched
+            self.__init__(*self.seed_args)
+            return {'ok': True}
         self.tick()
         b = self.b
-        seg = [urllib.parse.unquote(s) for s in path.split('/') if s][2:]  # after api/v2
         if method == 'POST' and seg == ['_mock', 'move']:
             # e2e only: a card changes column by itself, the way a session's state change moves it on the next poll
             it = next((i for i in b['issues'] if i['id'] == body.get('id')), None)
@@ -1578,12 +1585,22 @@ def main():
     ap.add_argument('--skin', choices=('board-v2', 'material3'), help='capabilities.ui.skin to report')
     ap.add_argument('--lang', choices=('en', 'zh'), default='en',
                     help='ui.lang to report (the fictional data is English either way)')
+    ap.add_argument('--stdin-lifeline', action='store_true',
+                    help='exit when stdin closes (the e2e worker that started this mock is gone)')
     a = ap.parse_args()
-    mock = Mock(a.content_port, a.skin, a.lang)
-    content = Server(('127.0.0.1', a.content_port), make_content(mock))
+    # Bind first, build the mock after: with --port 0 / --content-port 0 the system picks free ports (printed
+    # below), which is how each e2e worker gets a mock of its own without two runs ever sharing a port.
+    content = Server(('127.0.0.1', a.content_port), BaseHTTPRequestHandler)
+    content_port = content.server_address[1]
+    mock = Mock(content_port, a.skin, a.lang)
+    content.RequestHandlerClass = make_content(mock)
     threading.Thread(target=content.serve_forever, daemon=True).start()
-    app = Server(('127.0.0.1', a.port), make_app(mock, a.port, a.static, a.allow_origin))
-    print(f'Mock API: http://127.0.0.1:{a.port}/  content port: {a.content_port}', flush=True)
+    app = Server(('127.0.0.1', a.port), BaseHTTPRequestHandler)
+    port = app.server_address[1]
+    app.RequestHandlerClass = make_app(mock, port, a.static, a.allow_origin)
+    if a.stdin_lifeline:
+        threading.Thread(target=lambda: (sys.stdin.read(), os._exit(0)), daemon=True).start()
+    print(f'Mock API: http://127.0.0.1:{port}/  content port: {content_port}', flush=True)
     app.serve_forever()
 
 
