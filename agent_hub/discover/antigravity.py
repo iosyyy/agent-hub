@@ -3,11 +3,13 @@
 
 Whitelist only:
   conversation_summaries: conversation_id, title, last_modified_time, workspace_uris (JSON list of file:// URIs, the
-    first is the cwd), status, agent_name, parent_conversation_id, not_fully_idle, killed, step_count
+    first is the cwd), status, agent_name, parent_conversation_id, nesting_depth, not_fully_idle, killed, step_count
+    (a sub-agent: parent_conversation_id set, empty title, agent_name like "verifier", which becomes its title)
   conversation_parents: conversation_id -> parent_id (sub-agents)
   annotations/<id>.pbtxt: title:"…" (the name shown in the app, when the user renamed it)
-  brain/<id>/.system_generated/logs/transcript_full.jsonl (else transcript.jsonl): from the tail, the last
-    PLANNER_RESPONSE's model and input_tokens + cache_read_tokens. Never message text.
+  brain/<id>/.system_generated/logs/transcript_full.jsonl (else transcript.jsonl): from the tail (256 KB, then 4 MB
+    when that holds none), the last PLANNER_RESPONSE's model and input_tokens + cache_read_tokens. Never message text.
+    The context window is 1M (Gemini; config discovery.context_windows may say otherwise).
 Never read: preview, raw_summary, the FTS tables, conversations/<id>.db.
 
 State (seen on Antigravity 2026-12: CASCADE_RUN_STATUS_IDLE and CASCADE_RUN_STATUS_RUNNING; the others are guesses
@@ -35,9 +37,11 @@ from . import _util as U
 DEFAULT_ROOT = '~/.gemini/antigravity'
 DB = 'conversation_summaries.db'
 COLS = ('conversation_id', 'title', 'last_modified_time', 'workspace_uris', 'status', 'agent_name',
-        'parent_conversation_id', 'not_fully_idle', 'killed', 'step_count')
+        'parent_conversation_id', 'nesting_depth', 'not_fully_idle', 'killed', 'step_count')
 TITLE_RX = re.compile(r'(?:^|\s)title:\s*"((?:[^"\\]|\\.)*)"')
 TAIL_BYTES = 262144
+WIDE_TAIL_BYTES = 4 << 20      # a sub-agent's last tool outputs can push its last PLANNER_RESPONSE past TAIL_BYTES
+CONTEXT_WINDOW = 1_000_000     # Gemini's window, as Antigravity's own hook adapter assumes (DEFAULT_CONTEXT_WINDOW)
 
 _tail_cache = {}   # path -> ((mtime, size), info)
 
@@ -166,8 +170,16 @@ def tail_info(f) -> dict:
     hit = _tail_cache.get(f)
     if hit and hit[0] == sig:
         return hit[1]
-    for line in reversed(U.tail_lines(f, TAIL_BYTES)):
-        if b'"PLANNER_RESPONSE"' not in line[:300] and b'"PLANNER_RESPONSE"' not in line:
+    for n in (TAIL_BYTES, WIDE_TAIL_BYTES):
+        if _scan_tail(f, n, out) or sig[1] <= n:
+            break
+    _tail_cache[f] = (sig, out)
+    return out
+
+
+def _scan_tail(f, n, out) -> bool:
+    for line in reversed(U.tail_lines(f, n)):
+        if b'"PLANNER_RESPONSE"' not in line:
             continue
         j = U.loads(line)
         if not j or j.get('type') != 'PLANNER_RESPONSE':
@@ -178,9 +190,8 @@ def tail_info(f) -> dict:
                 out['used'] = int(j.get('input_tokens') or 0) + int(j.get('cache_read_tokens') or 0)
             except (TypeError, ValueError):
                 out['used'] = 0
-            break
-    _tail_cache[f] = (sig, out)
-    return out
+            return True
+    return False
 
 
 def state_of(status, not_fully_idle, killed, last_at, now, running_max_s) -> str:
@@ -195,6 +206,24 @@ def state_of(status, not_fully_idle, killed, last_at, now, running_max_s) -> str
     if 'ERROR' in s or 'FAIL' in s:
         return 'failed'
     return 'idle'
+
+
+def _window(model, cfg) -> int:
+    """Config discovery.context_windows may name a model's window; else Gemini's 1M."""
+    for k, v in (((cfg or {}).get('discovery') or {}).get('context_windows') or {}).items():
+        if k and k in (model or ''):
+            try:
+                return int(v)
+            except (TypeError, ValueError):
+                break
+    return CONTEXT_WINDOW
+
+
+def _int(v) -> int:
+    try:
+        return int(v or 0)
+    except (TypeError, ValueError):
+        return 0
 
 
 def _truthy(v) -> bool:
@@ -254,19 +283,24 @@ def discover(cfg):
         cwd = ws[0] if ws else ''
         repo, wt = repo_of_worktree(cwd, cfg) if cwd else ('', '')
         base = repo or os.path.basename(cwd.rstrip('/')) or 'Antigravity'
-        title = annotation_title(r, cid) or str(row.get('title') or '').strip() or f'Antigravity · {base}'
         info = tail_info(tp)
         agent = str(row.get('agent_name') or '').strip()
         parent = str(row.get('parent_conversation_id') or '').strip() or parents.get(cid, '')
+        parent = parent if parent != cid else ''
+        own = annotation_title(r, cid) or str(row.get('title') or '').strip()
+        # a sub-agent has no title of its own: its name ("verifier") is what the app shows
+        title = own or (agent if parent and agent else '') or f'Antigravity · {base}'
+        model = info['model'] or 'Gemini'
         out.append(SessionRecord(
-            source='antigravity', native_id=cid, title=title, model=info['model'] or 'Gemini', cwd=cwd,
+            source='antigravity', native_id=cid, title=title, model=model, cwd=cwd,
             branch=_branch(wt or cwd) if cwd else '', worktree=wt,
             state=state_of(row.get('status'), row.get('not_fully_idle'), row.get('killed'), last_at, now, run_s),
-            state_guessed=False, last_at=last_at, parent_native_id=parent if parent != cid else '',
-            context_used=info['used'], context_window=0,
+            state_guessed=False, last_at=last_at, parent_native_id=parent,
+            context_used=info['used'], context_window=_window(model, cfg) if info['used'] else 0,
             extra={'vendor': 'gemini', 'agent_name': agent, 'antigravity_status': str(row.get('status') or ''),
                    'workspaces': ws, 'repo_name': repo, 'steps': int(row.get('step_count') or 0),
-                   'transcript': tp}))
+                   'transcript': tp, 'title_placeholder': not own and not (parent and agent),
+                   'subagent': bool(parent), 'depth': _int(row.get('nesting_depth'))}))
     by = {x.native_id: x for x in out}
     for x in out:                       # sub-agents: the root is the top-most ancestor present in this snapshot
         cur, seen = x, {x.native_id}

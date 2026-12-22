@@ -54,6 +54,43 @@ class AntigravityPayloads(unittest.TestCase):
         _, q, _ = HK.normalize('antigravity', 'Stop', cases[4][0])
         self.assertTrue(HK.beat_of('antigravity', 'Stop', q)['stop_active'])
 
+    def test_tool_and_termination(self):
+        _, q, _ = HK.normalize('antigravity', 'PostToolUse',
+                               ag('PostToolUse', toolCall={'name': 'run_command', 'args': {'CommandLine': 'ls'}}))
+        b = HK.beat_of('antigravity', 'PostToolUse', q)
+        self.assertEqual(b['tool'], 'run_command')
+        self.assertNotIn('CommandLine', json.dumps(b))                 # the tool's arguments are never kept
+        for reason, active in (('', False), ('NO_TOOL_CALL', False), ('USER_CANCELLED', True), ('ERROR', True)):
+            _, q, _ = HK.normalize('antigravity', 'Stop', ag('Stop', terminationReason=reason))
+            self.assertEqual(HK.beat_of('antigravity', 'Stop', q)['stop_active'], active, reason)
+
+    def test_stop_waits_for_the_ask(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(HK, 'post', return_value={}) as post:
+            HK.run('antigravity', 'Stop', json.dumps(ag('Stop')).encode(), port=1, data_dir=d)
+            HK.run('antigravity', 'PostToolUse', json.dumps(ag('PostToolUse')).encode(), port=1, data_dir=d)
+        self.assertEqual([c[0][2] for c in post.call_args_list], [1.4, 0.8])
+
+    def test_first_prompt_kept_and_titles_an_unnamed_conversation(self):
+        from agent_hub.model import SessionRecord
+        with tempfile.TemporaryDirectory() as d:
+            st = Store(os.path.join(d, 'hub.db'))
+            try:
+                for ts, text in ((100, 'Make the shop assistant friendlier'), (110, 'and shorter')):
+                    _, q, _ = HK.normalize('antigravity', 'PreInvocation',
+                                           ag('PreInvocation', invocationNum=0, lastUserInput=text))
+                    CL.record_beat(st, HK.beat_of('antigravity', 'UserPromptSubmit', q, now=ts))
+                row = CL.beats(st)[CID]
+                self.assertEqual((row['first_excerpt'], row['prompt_excerpt']),
+                                 ('Make the shop assistant friendlier', 'and shorter'))
+                r = SessionRecord(source='antigravity', native_id=CID, title='Antigravity · shop', last_at=50,
+                                  extra={'title_placeholder': True})
+                named = SessionRecord(source='antigravity', native_id='other', title='Named', extra={})
+                CL.apply_beats([r, named], st, now=200)
+                self.assertEqual(r.title, 'Make the shop assistant friendlier')
+                self.assertEqual(named.title, 'Named')
+            finally:
+                st.close()
+
     def test_full_transcript_preferred(self):
         with tempfile.TemporaryDirectory() as d:
             short, full = os.path.join(d, 'transcript.jsonl'), os.path.join(d, 'transcript_full.jsonl')

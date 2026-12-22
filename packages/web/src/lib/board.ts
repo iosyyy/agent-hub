@@ -160,9 +160,31 @@ export function handlingWorkspace(i: Pick<Issue, 'workspaces'>): Workspace | und
 }
 
 export type AgentVendor = 'claude' | 'openai' | 'gemini';
+const VENDOR_MARK: Record<AgentVendor, { mark: string; color: string }> = {
+  claude: { mark: 'Cl', color: '#e2825f' },
+  openai: { mark: 'Cx', color: '#dcdfe4' },
+  gemini: { mark: 'Ge', color: '#85b8ff' },
+};
+const isVendor = (v: unknown): v is AgentVendor =>
+  v === 'claude' || v === 'openai' || v === 'gemini';
+
 /** The agent behind a model: vendor (for its logo), two-letter mark (agent + tier; the fallback when there is no
- *  logo) and the mark's colour. null without a model. */
+ *  logo) and the mark's colour. `vendor` (the workspace's source: Antigravity is Gemini, Codex is OpenAI) fills in
+ *  when the model names none, and stands alone when there is no model. null with neither. */
 export function agentMark(
+  model: string | null | undefined,
+  vendor?: string | null,
+): { mark: string; color: string; vendor: AgentVendor | null } | null {
+  const byModel = markOfModel(model);
+  if (byModel?.vendor || !isVendor(vendor)) return byModel;
+  return byModel ? { ...byModel, vendor } : { ...VENDOR_MARK[vendor], vendor };
+}
+
+/** agentMark for a workspace: its model (or its run's), with its vendor as the fallback. */
+export const wsMark = (w: Pick<Workspace, 'model' | 'run' | 'vendor'> | null | undefined) =>
+  w ? agentMark(w.model || w.run?.model, w.vendor) : null;
+
+function markOfModel(
   model: string | null | undefined,
 ): { mark: string; color: string; vendor: AgentVendor | null } | null {
   const m = String(model || '').trim();

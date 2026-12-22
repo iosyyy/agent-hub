@@ -426,7 +426,11 @@ function Profiles({ s }: { s: SettingsData }) {
         const blocked = blockedOf(p.name);
         return (
           <div className="srow" key={p.name}>
-            <AgentBadge name={`${p.label || ''} ${p.name}`} letter={L} color={AV[L] ?? '#9fadbc'} />
+            <AgentBadge
+              name={`${p.label || ''} ${p.name} ${p.model || ''} ${p.executor || ''}`}
+              letter={L}
+              color={AV[L] ?? '#9fadbc'}
+            />
             <div className="tx">
               <b>{p.label || p.name}</b>
               <span>

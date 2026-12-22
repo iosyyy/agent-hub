@@ -166,7 +166,7 @@ export function ListView() {
           <span className="tag">{i.repo || '—'}</span>
         </td>
         <td className="c-av">
-          <Avatar model={i.workspaces[0]?.model} />
+          <Avatar model={i.workspaces[0]?.model} vendor={i.workspaces[0]?.vendor} />
         </td>
         <td className="c-upd">{ago(i.last_at, now)}</td>
       </tr>

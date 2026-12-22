@@ -17,6 +17,7 @@ import {
   prioOf,
   type Tone,
   typeOf,
+  wsMark,
 } from '@/lib/board';
 
 /** Status colours. Both skins carry the board-v2 palette (material3 maps it onto the M3 roles). */
@@ -33,11 +34,19 @@ export function useToneColor() {
 }
 
 /** `live` (board-v2, design B cards): the 8 px green dot at the bottom right. */
-export function Avatar({ model, live }: { model?: string | null; live?: boolean }) {
+export function Avatar({
+  model,
+  live,
+  vendor,
+}: {
+  model?: string | null;
+  live?: boolean;
+  vendor?: string | null;
+}) {
   const m3 = useSkin() === 'material3';
   const l = agentLetter(model);
   const dot = live && !m3 ? <i className="lv" aria-label={t('running')} /> : null;
-  const mk = agentMark(model);
+  const mk = agentMark(model, vendor);
   if (mk && hasAgentLogo(mk.vendor))
     return (
       <span className="av logo" title={model ?? undefined} data-vendor={mk.vendor}>
@@ -281,7 +290,7 @@ export function PrioIcon({
  *  The live dot stays; the tier (Opus vs Sonnet) is in the title. */
 export function AgentAvatar({ ws, live }: { ws: Workspace | undefined; live?: boolean }) {
   const dot = live ? <i className="lv" aria-label={t('running')} /> : null;
-  const m = agentMark(ws?.model || ws?.run?.model);
+  const m = wsMark(ws);
   if (!ws || !m) {
     const tv = (ws && agentLabel(ws)) || t('not dispatched');
     return (

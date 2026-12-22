@@ -953,8 +953,8 @@ ZH: dict[str, str] = {
         'requirement_title 太长（上限 {MAX_TITLE} 字）',
     'Waiting for your approval: {v0}':
         '等你批准：{v0}',
-    'You are sorting the "Unsorted" tasks of a local agent workspace. Each task is one or a few AI coding conversations; a requirement is a group of related tasks.\nJudge only from the titles, sources, repos, branches, directory names and times given below; do not make anything up.\n\nGive each unsorted task one suggestion (action):\n- project: it clearly belongs to an existing requirement; give its project_id (only ids listed below)\n- new: it fits no existing requirement but deserves one of its own; give a short new_title (at most 8 words)\n- archive: a one-off small thing, a test, small talk, or an exploration that no longer matters\n- keep: not sure; leave it\nreason: one sentence of evidence, at most 20 words. When unsure, use keep; fewer suggestions are better.\nGive every task (including the "tasks without a category" below) a category (kind of work), one of: {menu}.\nFor the "tasks without a category" give only the category; action is always keep.\n\nExisting requirements (JSON):\n{projects}\n\nUnsorted tasks (JSON):\n{items}\n\nTasks without a category (JSON):\n{categorize}\n':
-        '你在整理一个本地 agent 工作台的「未归类」任务。每个任务是一个或几个 AI 编程对话；需求是一组相关任务。\n只根据下面给的标题、来源、仓库、分支、目录名和时间判断，不要编造。\n\n对每个未归类任务给一个建议（action）：\n- project：明显属于某个已有需求，给出 project_id（只能用下面列出的 id）\n- new：和已有需求都不相关，但值得单独成一个需求，给出简短中文 new_title（不超过 20 个字）\n- archive：一次性的小事、测试、闲聊、已经没有意义的探索\n- keep：拿不准，先放着\nreason 用中文写一句依据，不超过 30 个字。拿不准就用 keep，宁可少给建议。\n每个任务（包括下面「还没定类别的任务」）都给一个 category（工作类别），只能是：{menu}。\n「还没定类别的任务」只要 category，action 一律写 keep。\n\n已有需求（JSON）：\n{projects}\n\n未归类任务（JSON）：\n{items}\n\n还没定类别的任务（JSON）：\n{categorize}\n',
+    'You are sorting the "Unsorted" tasks of a local agent workspace. Each task is one or a few AI coding conversations; a requirement is a group of related tasks.\nJudge only from the titles, sources, repos, branches, directory names and times given below; do not make anything up.\n\nGive each unsorted task one suggestion (action):\n- project: it clearly belongs to an existing requirement; give its project_id (only ids listed below)\n- new: it fits no existing requirement but deserves one of its own; give a short new_title (at most 8 words)\n- archive: a one-off small thing, a test, small talk, or an exploration that no longer matters\n- keep: not sure; leave it\nreason: one sentence of evidence, at most 20 words. When unsure, use keep; fewer suggestions are better.\nconfidence: high only when the evidence is clear (the hub may file the task by itself on a high one), else medium or low.\nGive every task (including the "tasks without a category" below) a category (kind of work), one of: {menu}.\nFor the "tasks without a category" give only the category; action is always keep.\n\nExisting requirements (JSON):\n{projects}\n\nUnsorted tasks (JSON):\n{items}\n\nTasks without a category (JSON):\n{categorize}\n':
+        '你在整理一个本地 agent 工作台的「未归类」任务。每个任务是一个或几个 AI 编程对话；需求是一组相关任务。\n只根据下面给的标题、来源、仓库、分支、目录名和时间判断，不要编造。\n\n对每个未归类任务给一个建议（action）：\n- project：明显属于某个已有需求，给出 project_id（只能用下面列出的 id）\n- new：和已有需求都不相关，但值得单独成一个需求，给出简短中文 new_title（不超过 20 个字）\n- archive：一次性的小事、测试、闲聊、已经没有意义的探索\n- keep：拿不准，先放着\nreason 用中文写一句依据，不超过 30 个字。拿不准就用 keep，宁可少给建议。\nconfidence：证据明确才写 high（看板可能据此自动归类），否则写 medium 或 low。\n每个任务（包括下面「还没定类别的任务」）都给一个 category（工作类别），只能是：{menu}。\n「还没定类别的任务」只要 category，action 一律写 keep。\n\n已有需求（JSON）：\n{projects}\n\n未归类任务（JSON）：\n{items}\n\n还没定类别的任务（JSON）：\n{categorize}\n',
     'AI sorting in progress; please wait':
         'AI 正在分类，请稍候',
     'No unsorted or uncategorised tasks':
@@ -1921,6 +1921,16 @@ ZH: dict[str, str] = {
         '配合 --antigravity：删掉设置迁移生成的 claude-agent-hub hook 组',
     'Folder not trusted: run {name} once in {folder} and choose Trust':
         '目录未受信任：在 {folder} 运行一次 {name} 并选择信任',
+    'Filed by AI':
+        'AI 归类',
+    'created by AI':
+        'AI 创建',
+    '{lab} filed by AI under "{name}"':
+        '{lab} 由 AI 归到「{name}」',
+    'Needs issue_id':
+        '缺 issue_id',
+    'sub-agent "{name}" of "{v1}"':
+        '「{v1}」的子 agent「{name}」',
 }
 
 # agent_hub.i18n.punct: the Chinese punctuation between translated pieces.

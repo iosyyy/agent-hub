@@ -186,6 +186,7 @@ export type Membership = {
   source: string;
   evidence: string;
   locked: boolean;
+  filed_at?: number;
 };
 
 export type ProgressStep = {
@@ -285,6 +286,10 @@ export type Workspace = {
   run?: Run | null;
   dev?: DevServer | null;
   state_source?: StateSource;
+  vendor?: "claude" | "openai" | "gemini" | "";
+  agent_name?: string;
+  parent_title?: string;
+  dirs?: string[];
 };
 
 /**

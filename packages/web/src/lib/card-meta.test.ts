@@ -1,7 +1,15 @@
 import type { Workspace } from '@shared/types';
 
 import { fixtureBoard } from './api';
-import { agentLabel, agentMark, handlingWorkspace, repoSide, subtaskCount, taskId } from './board';
+import {
+  agentLabel,
+  agentMark,
+  handlingWorkspace,
+  repoSide,
+  subtaskCount,
+  taskId,
+  wsMark,
+} from './board';
 
 const b = fixtureBoard();
 const ws = (x: Partial<Workspace>): Workspace => ({
@@ -85,6 +93,14 @@ describe('card meta row (Jira-like)', () => {
     });
     expect(agentMark('Qwen 3')).toEqual({ mark: 'Qw', color: '#a9abaf', vendor: null });
     expect(agentMark('')).toBeNull();
+    // the source names the vendor when the model does not: an Antigravity sub-agent without a model is Gemini
+    expect(agentMark('', 'gemini')).toEqual({ mark: 'Ge', color: '#85b8ff', vendor: 'gemini' });
+    expect(agentMark('helper-x', 'gemini')).toMatchObject({ mark: 'He', vendor: 'gemini' });
+    expect(agentMark('Opus 5.5', 'gemini')).toMatchObject({ vendor: 'claude' }); // the model wins
+    expect(agentMark('', '')).toBeNull();
+    expect(agentMark('', 'other')).toBeNull();
+    expect(wsMark(ws({ model: '', vendor: 'gemini' }))?.vendor).toBe('gemini');
+    expect(wsMark(undefined)).toBeNull();
     expect(agentLabel(ws({ model: 'Opus 5.5', source: 'desktop', title: 'Board card' }))).toBe(
       'Opus 5.5 · Desktop · Conversation "Board card"',
     );

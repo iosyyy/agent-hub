@@ -273,6 +273,14 @@ export const inboxClassify = (fetchImpl?: Fetch) =>
     {},
     fetchImpl,
   );
+/** A task the hub filed itself (agent_hub.autofile) goes back to Unsorted and is never filed by the hub again. */
+export const undoAutofile = (issueId: string, fetchImpl?: Fetch) =>
+  write<OkReply & { undone: boolean }>(
+    'POST',
+    '/api/v2/inbox/autofile/undo',
+    { issue_id: issueId },
+    fetchImpl,
+  );
 export const createDoc = (body: CreateDocBody, fetchImpl?: Fetch) =>
   write<CreateDocReply>('POST', '/api/v2/docs', body, fetchImpl);
 export const linkDoc = (id: string, body: DocLinkBody, fetchImpl?: Fetch) =>

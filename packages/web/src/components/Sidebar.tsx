@@ -9,7 +9,6 @@ import { useEffect, useState } from 'react';
 import { ThemeLabel } from '@/features/hierarchy/bits';
 import { t } from '@/i18n';
 import {
-  agentMark,
   type AgentVendor,
   AV_B,
   ciOf,
@@ -18,6 +17,7 @@ import {
   profileLetter,
   projectName,
   projectUnnamed,
+  wsMark,
 } from '@/lib/board';
 import { useDocCounts } from '@/lib/queries';
 import { useUrlState } from '@/lib/url-state';
@@ -117,7 +117,7 @@ function reqAgents(issues: Issue[]) {
     .flatMap((i) => i.workspaces)
     .sort((a, b) => (a.last_at || 0) - (b.last_at || 0));
   for (const w of ws) {
-    const m = agentMark(w.model || w.run?.model);
+    const m = wsMark(w);
     if (!m) continue;
     const key = m.vendor ?? m.mark;
     if (seen.has(key)) continue;

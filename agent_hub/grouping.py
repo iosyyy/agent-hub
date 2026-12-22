@@ -3,7 +3,8 @@
 Order (docs/api-v2.md, minutes 2026-12-18), first hit wins and records its source + evidence (Chinese):
   1. manual  — a membership lock set by the user
   2. ticket  — a whitelisted ticket (config ticket_prefixes) in the title, branch or an own PR's title
-  3. spawn   — the spawn tree root (Desktop startChain / spawnedFrom; Codex subthreads are already folded)
+  3. spawn   — the spawn tree root (Desktop startChain / spawnedFrom; Codex subthreads are already folded); an
+               Antigravity sub-agent always joins its parent conversation's task as another workspace
   4. pr / branch — shares an own PR or a non-default branch with another session (joins that issue as a workspace)
   5. inbox   — none of the above (project_id None), with suggestions by shared PR / branch / directory
 Auto project creation: a whitelisted ticket, or a spawn tree with >= 2 children related to the root (same branch,
@@ -120,6 +121,20 @@ def resolve_root(r, by_native):
     return top
 
 
+def helpers_of(recs, by_native, manual=None):
+    """{helper session key: root record}: Antigravity sub-agents (a parent conversation, a name like "verifier")
+    whose top-most ancestor in this snapshot is an Antigravity conversation. A sub-agent the user placed by hand
+    stays where it was put."""
+    out = {}
+    for r in recs:
+        if r.source != 'antigravity' or not (r.extra or {}).get('subagent') or skey(r) in (manual or {}):
+            continue
+        root = resolve_root(r, by_native)
+        if root is not None and root is not r and root.source == 'antigravity':
+            out[skey(r)] = root
+    return out
+
+
 # ---------------------------------------------------------------- columns
 
 IDLE_STAYS_S = 24 * 3600   # like Jira: a task stays In progress between turns; only a day without activity resolves it
@@ -167,10 +182,12 @@ def group(records, prefixes, manual=None, pr_titles=None, default_branches=DEFAU
     """
     manual = manual or {}
     seeds = seeds or {}
-    recs = list(records)
-    by_key = {skey(r): r for r in recs}
-    by_native = {r.native_id: r for r in recs}
-    tickets = {skey(r): record_tickets(r, prefixes, pr_titles) for r in recs}
+    allrecs = list(records)
+    by_key = {skey(r): r for r in allrecs}
+    by_native = {r.native_id: r for r in allrecs}
+    tickets = {skey(r): record_tickets(r, prefixes, pr_titles) for r in allrecs}
+    helpers = helpers_of(allrecs, by_native, manual)
+    recs = [r for r in allrecs if skey(r) not in helpers]
     issues, projects, place = {}, {}, {}
     used_ids = set()
 
@@ -339,6 +356,13 @@ def group(records, prefixes, manual=None, pr_titles=None, default_branches=DEFAU
             src = derived_from.get(k)
             new_issue(r, None, 'inbox', tr('spawned by "{v0}" but shares no branch / PR / ticket', v0=_trim(src)) if src
                       else tr('no ticket, spawn link or shared branch / PR'))
+    # 6. an Antigravity sub-agent ("verifier", "monitor") is a helper of its parent conversation: another workspace
+    #    on the parent's task, never a task of its own
+    for hk, root in sorted(helpers.items(), key=lambda kv: by_key[kv[0]].last_at):
+        h = by_key[hk]
+        iid = place[skey(root)]['issue']
+        join(h, iid, 'spawn', tr('sub-agent "{name}" of "{v1}"', name=_trim(h.title), v1=_trim(root.title)))
+        place[hk]['helper_of'] = skey(root)
     for k, src in derived_from.items():
         iid = (place.get(k) or {}).get('issue')
         if iid:

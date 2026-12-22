@@ -199,6 +199,8 @@ def hooks_post(m, body):
     if row.get('event') == 'Stop' and row.get('agent') in CL.STOP_AGENTS and not body.get('stop_active'):
         try:
             block = stop_nudge(st, row)
+            if block:
+                CL.set_nudged(st, row['session'])
         except Exception as ex:
             from ..hooks import log
             log(f'stop nudge failed: {type(ex).__name__}: {ex}')

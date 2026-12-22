@@ -59,6 +59,43 @@ describe.each(['board-v2', 'material3'] as const)(
   },
 );
 
+describe('PanelRows: a task the hub filed itself', () => {
+  it('says Filed by AI with the reason in the tooltip and offers Undo', () => {
+    const p = b.projects[0]!;
+    const issue: Issue = {
+      ...base,
+      project_id: p.id,
+      membership: { source: 'ai', evidence: 'Filed by AI: same assistant work', locked: false },
+    };
+    const { container, getByText } = render(
+      <Wrap skin="board-v2">
+        <PanelRows board={b} issue={issue} />
+      </Wrap>,
+    );
+    const tag = container.querySelector('.tag.ai');
+    expect(tag?.textContent).toBe('Filed by AI');
+    expect(tag?.getAttribute('title')).toBe('Filed by AI: same assistant work');
+    expect(getByText('Undo')).toBeTruthy();
+    expect(container.textContent).not.toContain('Auto-filed');
+  });
+
+  it('shows nothing of the kind for a task the user filed', () => {
+    const p = b.projects[0]!;
+    const issue: Issue = {
+      ...base,
+      project_id: p.id,
+      membership: { source: 'manual', evidence: 'set by you', locked: true },
+    };
+    const { container } = render(
+      <Wrap skin="board-v2">
+        <PanelRows board={b} issue={issue} />
+      </Wrap>,
+    );
+    expect(container.querySelector('.tag.ai')).toBeNull();
+    expect(container.textContent).not.toContain('Undo');
+  });
+});
+
 describe('claimText', () => {
   it('names a session that is no longer running', () => {
     expect(
