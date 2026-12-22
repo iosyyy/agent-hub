@@ -1,0 +1,365 @@
+/* The worktrees page (design U3): one markup, the layout shared, colours and type per skin. */
+.wt {
+  flex: 1;
+  overflow: auto;
+  padding: 20px 28px 24px;
+  min-width: 0;
+}
+.wt-head {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.wt-head h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 700;
+}
+.wt-sum {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.wt-grow {
+  flex: 1;
+}
+.wt-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.wt-tile {
+  border: 1px solid;
+  border-radius: 10px;
+  padding: 12px 16px;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.wt-tile b {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.wt-tile span {
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.wt-table {
+  border: 1px solid;
+  border-radius: 10px;
+}
+.wt-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 170px 80px 150px 150px;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 16px;
+  border-top: 1px solid;
+  min-height: 44px;
+}
+.wt-row.hd {
+  border-top: 0;
+  border-radius: 9px 9px 0 0;
+  font-size: 12px;
+  padding: 9px 16px;
+  min-height: 0;
+}
+.wt-row:last-child {
+  border-radius: 0 0 9px 9px;
+}
+.wt-pick {
+  display: flex;
+}
+.wt-pick input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+.wt-path {
+  display: flex;
+  min-width: 0;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.wt-path .h {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wt-path .t {
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wt-who {
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-size {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.wt-state {
+  font-size: 12.5px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-ops {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.wt-ops i {
+  font-style: normal;
+}
+.wt-open {
+  position: relative;
+  display: inline-flex;
+}
+.wt-dry {
+  margin-bottom: 12px;
+}
+.wt-secs {
+  display: grid;
+  gap: 14px;
+}
+:root[data-skin='board-v2'] .wt-secs {
+  max-height: 50vh;
+  overflow: auto;
+}
+.wt-sec {
+  display: grid;
+  gap: 6px;
+}
+.wt-sec h3 {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.wt-sec h3 span {
+  font-weight: 400;
+}
+.wt-it {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  min-width: 0;
+}
+.wt-it .mono {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-it b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.wt-it.skip {
+  display: grid;
+  gap: 2px;
+}
+.wt-it .wt-why {
+  font-size: 12px;
+}
+
+/* board-v2 */
+:root[data-skin='board-v2'] .wt-sum,
+:root[data-skin='board-v2'] .wt-tile span,
+:root[data-skin='board-v2'] .wt-who,
+:root[data-skin='board-v2'] .wt-row.hd,
+:root[data-skin='board-v2'] .wt-state,
+:root[data-skin='board-v2'] .wt-ops i,
+:root[data-skin='board-v2'] .wt-sec h3,
+:root[data-skin='board-v2'] .wt-it .wt-why {
+  color: var(--sec);
+}
+:root[data-skin='board-v2'] .wt-tile,
+:root[data-skin='board-v2'] .wt-table,
+:root[data-skin='board-v2'] .wt-row,
+:root[data-skin='board-v2'] .wt-it {
+  border-color: var(--line);
+}
+:root[data-skin='board-v2'] .wt-tile.ok b,
+:root[data-skin='board-v2'] .wt-state.green {
+  color: var(--green);
+}
+:root[data-skin='board-v2'] .wt-state.yellow {
+  color: var(--yellow);
+}
+:root[data-skin='board-v2'] .wt-state.blue {
+  color: var(--blue);
+}
+:root[data-skin='board-v2'] .wt-row.hd {
+  background: var(--col);
+}
+:root[data-skin='board-v2'] .wt-row.on {
+  background: var(--blueb);
+}
+:root[data-skin='board-v2'] .wt-pick input {
+  accent-color: var(--blue);
+}
+:root[data-skin='board-v2'] .wt-open .menu {
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 160px;
+}
+
+/* material3 */
+[data-skin='material3'] .wt-head h1 {
+  font-family: var(--md-ref-typeface-brand);
+}
+[data-skin='material3'] .wt-sum,
+[data-skin='material3'] .wt-tile span,
+[data-skin='material3'] .wt-who,
+[data-skin='material3'] .wt-row.hd,
+[data-skin='material3'] .wt-state,
+[data-skin='material3'] .wt-ops i,
+[data-skin='material3'] .wt-sec h3,
+[data-skin='material3'] .wt-it .wt-why {
+  color: var(--md-sys-color-on-surface-variant);
+}
+[data-skin='material3'] .wt-tile,
+[data-skin='material3'] .wt-table,
+[data-skin='material3'] .wt-row,
+[data-skin='material3'] .wt-it {
+  border-color: var(--md-sys-color-outline-variant);
+}
+[data-skin='material3'] .wt-tile,
+[data-skin='material3'] .wt-table {
+  background: var(--md-sys-color-surface);
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+[data-skin='material3'] .wt-tile.ok b,
+[data-skin='material3'] .wt-state.green {
+  color: var(--md-sys-color-tertiary);
+}
+[data-skin='material3'] .wt-state.yellow {
+  color: var(--md-sys-color-warning);
+}
+[data-skin='material3'] .wt-state.blue {
+  color: var(--md-sys-color-primary);
+}
+[data-skin='material3'] .wt-row.hd {
+  background: var(--md-sys-color-surface-container-low);
+  border-radius: calc(var(--md-sys-shape-corner-medium) - 1px)
+    calc(var(--md-sys-shape-corner-medium) - 1px) 0 0;
+}
+[data-skin='material3'] .wt-row:last-child {
+  border-radius: 0 0 calc(var(--md-sys-shape-corner-medium) - 1px)
+    calc(var(--md-sys-shape-corner-medium) - 1px);
+}
+[data-skin='material3'] .wt-row.on {
+  background: var(--md-sys-color-secondary-container);
+}
+[data-skin='material3'] .wt-pick input {
+  accent-color: var(--md-sys-color-primary);
+}
+[data-skin='material3'] .wt-ops {
+  gap: 0;
+}
+[data-skin='material3'] .wt-ops i {
+  display: none;
+}
+[data-skin='material3'] .wt-ops md-text-button {
+  --md-text-button-container-height: 32px;
+  --md-text-button-leading-space: 8px;
+  --md-text-button-trailing-space: 8px;
+}
+[data-skin='material3'] .wt-it {
+  border-radius: var(--md-sys-shape-corner-small);
+}
+[data-skin='material3'] .wt-dlg {
+  min-width: min(560px, 94vw);
+}
+
+@media (max-width: 1100px) {
+  .wt-row {
+    grid-template-columns: 24px minmax(0, 1fr) 150px 72px 130px 130px;
+  }
+}
+@media (max-width: 900px) {
+  .wt {
+    padding: 16px 16px 24px;
+  }
+  .wt-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wt-row.hd {
+    display: none;
+  }
+  .wt-row {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-areas: 'pick path path' '. who size' '. state ops';
+    gap: 6px 10px;
+    align-items: center;
+  }
+  .wt-row:nth-child(2) {
+    border-top: 0;
+    border-radius: 9px 9px 0 0;
+  }
+  .wt-pick {
+    grid-area: pick;
+  }
+  .wt-path {
+    grid-area: path;
+  }
+  .wt-who {
+    grid-area: who;
+  }
+  .wt-size {
+    grid-area: size;
+    text-align: right;
+  }
+  .wt-state {
+    grid-area: state;
+  }
+  .wt-ops {
+    grid-area: ops;
+  }
+}
+/* what a clean-up deletes beyond the checkout: its own line under the path */
+.wt-it .wt-local {
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--yellow);
+  overflow-wrap: anywhere;
+}
+.wt-dry .wt-risk {
+  display: block;
+  margin-top: 4px;
+  font-weight: 600;
+  color: var(--yellow);
+}

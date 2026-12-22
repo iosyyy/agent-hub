@@ -71,7 +71,10 @@ HUNKS = {
                 ('-', "  row.append(button('Message the agent', { disabled: true }));"),
                 ('-', "  row.append(button('Stop', { disabled: true }));"),
                 ('+', "  const run = ws.find((w) => w.run)?.run;"),
-                ('+', "  row.append(button('Message the agent', { disabled: !run, onClick: () => openMessage(run) }));"),
+                (
+                    '+',
+                    "  row.append(button('Message the agent', { disabled: !run, onClick: () => openMessage(run) }));",
+                ),
                 ('+', "  row.append(button('Stop', {"),
                 ('+', "    disabled: !run || run.state !== 'running',"),
                 ('+', "    onClick: () => post(`/api/v2/runs/${run.id}/stop`, {}),"),
@@ -223,51 +226,131 @@ SLASH = {
     'claude': [
         {'name': '/review', 'description': 'Review the changes on this branch', 'scope': 'user'},
         {'name': '/ship', 'description': 'Commit, push and open a PR', 'scope': 'user'},
-        {'name': '/grill-with-docs', 'description': 'Pin down the requirement and write it into the docs', 'scope': 'skill'},
+        {
+            'name': '/grill-with-docs',
+            'description': 'Pin down the requirement and write it into the docs',
+            'scope': 'skill',
+        },
     ],
     'codex': [{'name': '/prompts:review', 'description': 'Check a PR against the checklist', 'scope': 'user'}],
 }
+
+
+def _wt(path, short, repo, maker, state, size_kb, task='', reason='', **kw):
+    """One row of GET /api/v2/worktrees (agent_hub/worktrees.py). Fictional paths and tasks."""
+    row = {
+        'path': path,
+        'short': short,
+        'repo': repo,
+        'repo_path': '/Users/me/code/' + repo,
+        'branch': 'work/' + path.rsplit('/', 1)[-1],
+        'head': 'a1b2c3d4',
+        'maker': maker,
+        'maker_by': 'path',
+        'issue_id': 'i_' + task.lower().replace('-', '') if task else None,
+        'task': task,
+        'task_title': 'A fictional task' if task else '',
+        'task_done': state == 'cleanable' and bool(task),
+        'wid': None,
+        'run_id': None,
+        'state': state,
+        'reason': reason,
+        'dirty': 0,
+        'unpushed': 0,
+        'note': '',
+        'touched_at': 1766300000.0,
+        'size_kb': size_kb,
+        'size_pending': False,
+    }
+    row.update(kw)
+    return row
+
+
+# every maker (hub, claude, antigravity, codex, other) and every state (cleanable, dirty, unpushed, in_use, keep)
 WORKTREES = [
-    {
-        'path': '/Users/me/code/agent-hub/.claude/worktrees/hub-hub-12-actions',
-        'repo': 'agent-hub',
-        'branch': 'hub/hub-12-actions',
-        'size_kb': 412000,
-        'run_id': 'r_hub12a',
-        'issue_id': 'i_hub12',
-        'run_state': 'running',
-        'orphaned': False,
-    },
-    {
-        'path': '/Users/me/code/acme-backend/.claude/worktrees/hub-be3150',
-        'repo': 'acme-backend',
-        'branch': 'hub/be3150-ci',
-        'size_kb': 1830000,
-        'run_id': 'r_be3150',
-        'issue_id': 'i_be3150',
-        'run_state': 'done',
-        'orphaned': False,
-    },
-    {
-        'path': '/Users/me/code/agent-hub/.claude/worktrees/hub-design-copy',
-        'repo': 'agent-hub',
-        'branch': 'hub/design-copy',
-        'size_kb': 96000,
-        'run_id': None,
-        'issue_id': None,
-        'run_state': None,
-        'orphaned': True,
-    },
-    {
-        'path': '/Users/me/code/acme-h5/.claude/worktrees/hub-old-landing',
-        'repo': 'acme-h5',
-        'branch': 'hub/old-landing',
-        'size_kb': 2240000,
-        'run_id': None,
-        'issue_id': None,
-        'run_state': None,
-        'orphaned': True,
-    },
+    _wt(
+        '/Users/me/code/acme-backend/.claude/worktrees/quiet-fox-91',
+        'acme-backend/.claude/worktrees/quiet-fox-91',
+        'acme-backend',
+        'claude',
+        'cleanable',
+        1992295,
+        'ACME-48',
+    ),
+    _wt(
+        '/Users/me/code/acme-h5/.claude/worktrees/welcome-fix',
+        'acme-h5/.claude/worktrees/welcome-fix',
+        'acme-h5',
+        'claude',
+        'dirty',
+        2516582,
+        'ACME-47',
+        dirty=6,
+    ),
+    _wt(
+        '/Users/me/.gemini/antigravity/worktrees/acme-h5/task_one',
+        '~/.gemini/antigravity/worktrees/acme-h5/task_one',
+        'acme-h5',
+        'antigravity',
+        'cleanable',
+        1153434,
+        'ACME-84',
+    ),
+    _wt(
+        '/Users/me/code/agent-hub-wt/r1-board',
+        'agent-hub-wt/r1-board',
+        'agent-hub',
+        'claude',
+        'in_use',
+        317440,
+        'HUB-1',
+        reason='process',
+        maker_by='session',
+    ),
+    _wt(
+        '/Users/me/code/acme-backend/.claude/worktrees/hub-task-9d8d',
+        'acme-backend/.claude/worktrees/hub-task-9d8d',
+        'acme-backend',
+        'hub',
+        'cleanable',
+        43008,
+        'ACME-45',
+    ),
+    _wt(
+        '/Users/me/code/agent-hub/.claude/worktrees/hub-hub-12-actions',
+        'agent-hub/.claude/worktrees/hub-hub-12-actions',
+        'agent-hub',
+        'hub',
+        'in_use',
+        412000,
+        'HUB-12',
+        reason='session',
+        run_id='r_hub12a',
+        wid='w_r_hub12a',
+    ),
+    _wt(
+        '/Users/me/code/acme-backend/.claude/worktrees/hub-be3150',
+        'acme-backend/.claude/worktrees/hub-be3150',
+        'acme-backend',
+        'hub',
+        'keep',
+        1830000,
+        'ACME-3150',
+        reason='task_open',
+        run_id='r_be3150',
+    ),
+    _wt(
+        '/Users/me/.codex/worktrees/ab12/acme-h5',
+        '~/.codex/worktrees/ab12/acme-h5',
+        'acme-h5',
+        'codex',
+        'unpushed',
+        655360,
+        unpushed=2,
+        branch='',
+    ),
+    _wt('/Users/me/trees/scratch-idea', '~/trees/scratch-idea', 'agent-hub', 'other', 'keep', 18432, reason='recent'),
+    _wt('/Users/me/trees/old-spike', '~/trees/old-spike', 'acme-h5', 'other', 'cleanable', 96000),
 ]
 CHAT_REPLY = [
     'First list the tables in store.py and their callers.',
@@ -472,17 +555,42 @@ class WorkspaceMock:
                 raise Err(404, f'No such agent: {seg[1]}')
             return {'executor': seg[1], 'commands': SLASH.get(seg[1], [])}
         if seg == ['worktrees'] and m == 'GET':
-            return {'worktrees': copy.deepcopy(self.worktrees)}
+            return {
+                'worktrees': copy.deepcopy(self.worktrees),
+                'scanning': False,
+                'scanned_at': 1766300000.0,
+                'took_ms': 840,
+                'sizes_pending': 0,
+                'error': '',
+            }
+        if seg == ['worktrees', 'open'] and m == 'POST':
+            if body.get('app') not in ('editor', 'terminal', 'finder'):
+                raise Err(400, 'app can only be editor / terminal / finder')
+            return {'opened': body['app'], 'dir': self._listed([body.get('path')])[0]['path'], 'argv': ['open']}
         if seg == ['worktrees', 'cleanup'] and m == 'POST':
-            dry = body.get('dry_run', True)
-            if not isinstance(dry, bool):
-                raise Err(400, 'dry_run can only be true / false')
-            rows = [w for w in self.worktrees if w['orphaned']]
+            dry, confirm = body.get('dry_run', True), body.get('confirm', False)
+            if not isinstance(dry, bool) or not isinstance(confirm, bool):
+                raise Err(400, 'dry_run and confirm can only be true / false')
+            rows = self._listed(body.get('paths'))
+            if not dry and not confirm:
+                raise Err(400, 'Cleaning up needs confirmation (confirm: true)')
+            go = [w for w in rows if w['state'] == 'cleanable']
+            skipped = [dict(w, why=w['state']) for w in rows if w['state'] != 'cleanable']
+            freed = sum(w['size_kb'] or 0 for w in go)
             if dry:
-                return {'dry_run': True, 'would_remove': copy.deepcopy(rows), 'removed': [], 'kept': []}
-            self.worktrees = [w for w in self.worktrees if not w['orphaned']]
-            return {'dry_run': False, 'would_remove': [], 'removed': [dict(w, note='') for w in rows], 'kept': []}
+                go = [dict(w, local=['.env', 'notes/'] if n == 0 else [], local_count=2 if n == 0 else 0) for n, w in enumerate(go)]
+                return {'dry_run': True, 'would_remove': go, 'removed': [], 'skipped': skipped, 'freed_kb': freed}
+            gone = {w['path'] for w in go}
+            self.worktrees = [w for w in self.worktrees if w['path'] not in gone]
+            return {'dry_run': False, 'would_remove': [], 'removed': go, 'skipped': skipped, 'freed_kb': freed}
         return UNHANDLED
+
+    def _listed(self, paths):
+        """The listed rows a request names; any other path is refused (as the real server does)."""
+        by_path = {w['path']: w for w in self.worktrees}
+        if not isinstance(paths, list) or not paths or any(p not in by_path for p in paths):
+            raise Err(400, 'Not a worktree in the current list')
+        return [copy.deepcopy(by_path[p]) for p in dict.fromkeys(paths)]
 
     # ------------------------------------------------------------ § G / § I per workspace
     def _workspace(self, m, wid, rest, q, body):
@@ -792,7 +900,8 @@ class WorkspaceMock:
                         and not (k == 'extra_args' and list(p[k] or []) == list(old.get(k) or []))
                     ):
                         raise Err(
-                            403, f'{k} of profile {name}: this can only be changed in {CONFIG_PATH} (so an agent cannot change scripts over the API)'
+                            403,
+                            f'{k} of profile {name}: this can only be changed in {CONFIG_PATH} (so an agent cannot change scripts over the API)',
                         )
                 cap = p.get('cap')
                 if cap is not None and (isinstance(cap, bool) or not isinstance(cap, int) or not 1 <= cap <= 8):
@@ -812,7 +921,10 @@ class WorkspaceMock:
             s['default_profile'] = body['default_profile']
         for k in ('editor', 'terminal_app'):
             if k in body and body[k] != s[k]:
-                raise Err(403, f'{k}: this can only be changed in {CONFIG_PATH} (so an agent cannot change scripts over the API)')
+                raise Err(
+                    403,
+                    f'{k}: this can only be changed in {CONFIG_PATH} (so an agent cannot change scripts over the API)',
+                )
         if 'switches' in body:
             for k, v in (body['switches'] or {}).items():
                 if k not in s['switches']:
@@ -852,12 +964,16 @@ class WorkspaceMock:
                     k == 'copy_files' and list(v or []) == list(r.get(k) or [])
                 ):
                     raise Err(
-                        403, f"{k} of repo {r['name']}: this can only be changed in {CONFIG_PATH} (so an agent cannot change scripts over the API)"
+                        403,
+                        f"{k} of repo {r['name']}: this can only be changed in {CONFIG_PATH} (so an agent cannot change scripts over the API)",
                     )
             elif k == 'dev_port_env':
                 v = v or 'PORT'
                 if not isinstance(v, str) or not re.match(r'^[A-Z_][A-Z0-9_]{0,63}$', v):
-                    raise Err(400, 'dev_port_env must be an environment variable name (capital letters, digits, underscores), like PORT')
+                    raise Err(
+                        400,
+                        'dev_port_env must be an environment variable name (capital letters, digits, underscores), like PORT',
+                    )
                 if v in ('PATH', 'HOME', 'HOST') or v.startswith(('AGENT_HUB_', 'LD_', 'DYLD_', 'GIT_')):
                     raise Err(400, f'dev_port_env cannot be the reserved variable {v}')
                 r['dev_port_env'] = v
@@ -1114,7 +1230,9 @@ class WorkspaceMock:
 
     def _decide(self, aid, body, headers):
         if headers.get('X-Agent-Hub-Token') != TOKEN:
-            raise Err(403, 'Needs the confirmation token from the board page (X-Agent-Hub-Token); act from the board page')
+            raise Err(
+                403, 'Needs the confirmation token from the board page (X-Agent-Hub-Token); act from the board page'
+            )
         a = self.approvals.get(aid)
         if not a:
             raise Err(404, 'No such approval request')

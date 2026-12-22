@@ -56,7 +56,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The hub files a task itself when its agent was asked at the end of its turn to file it and did not: after 10
   minutes (or once the conversation ended) it applies a high-confidence inbox AI suggestion, marks it "Filed by AI"
   and offers Undo in the panel; a requirement the user or the agent chose always wins.
+- Worktrees page: lists every linked git worktree of the known repos, whoever made it (Agent Hub, Claude,
+  Antigravity, Codex, other), with its task, size and state (can clean up, uncommitted changes, unpushed commits, in
+  use). Tiles and filter chips count them. "Clean up selected…" shows a dry run first (what goes, how much it frees,
+  what is skipped and why; other tools' worktrees under their own heading) and removes only on confirm, with
+  `git worktree remove` (never forced) and `git worktree prune`; every path is checked again at that moment and
+  branches are never deleted.
 
+  Select all takes only what can be cleaned up. The dry run names the ignored files that would be deleted with a
+  worktree (`.env`, notes, a local database; not `node_modules` or build output), because git removes those silently.
 - GitHub project setup: `CI` workflow (Python 3.11–3.13 on Linux, ruff, generated types, web typecheck /
   lint / unit tests, build artifact, Playwright e2e, one `CI OK` gate), CodeQL for Python and JavaScript/TypeScript,
   a tag-driven `Release` workflow (source and web tarballs, notes from this file, dry run by hand), Dependabot for npm

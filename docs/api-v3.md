@@ -151,8 +151,32 @@ carries `wip` ({column: max}) from settings `ui.wip` (PATCH /api/v2/settings {ui
 - `PATCH /api/v2/workspaces/<wid>` `{name?, pinned?, archived?}`; `POST …/duplicate` (new run, same issue and prompt);
   `DELETE /api/v2/workspaces/<wid>` with body `{"confirm": 1, "force"?: 1}` (plug-in write routes do not see the query
   string; hub runs only: stop the agent, let its cleanup finish, `git worktree remove`, delete branch if merged or
-  `force=1`); `GET /api/v2/worktrees` (hub worktrees with size, run, issue, orphaned flag); `POST
-  /api/v2/worktrees/cleanup` `{dry_run}` removes orphans (no run, or run deleted).
+  `force=1`).
+- Worktrees page (`agent_hub/worktrees.py`, routes in `server/routes_worktrees.py`): every linked git worktree of the
+  repos the hub knows (config `repos` plus the main checkout of every workspace directory on the board), whoever made
+  it. The main checkout is never a row.
+  - `GET /api/v2/worktrees[?refresh=1]` → `{worktrees, scanning, scanned_at, took_ms, sizes_pending, error}`. The scan
+    (`git worktree list --porcelain` per repo, `git status` / `git rev-list` per worktree, one `lsof` for process
+    cwds) runs in a background thread and is cached for 60 s; a request waits at most 1.5 s and serves the last
+    result with `scanning: true`. `refresh=1` starts a new scan. Sizes (`du -sk`) come from their own workers and
+    are kept for 15 minutes: `size_kb` is null with `size_pending: true` until measured.
+  - Row: `path`, `short` (as shown), `repo`, `repo_path`, `branch`, `head`, `maker` (`hub` | `claude` | `antigravity`
+    | `codex` | `other`, by path; a path that says nothing takes the agent of the session working in it,
+    `maker_by: "session"`), `task` / `task_title` / `issue_id` / `wid` (the workspace whose directory is in it),
+    `state`, `reason`, `dirty` (uncommitted paths), `unpushed` (commits), `size_kb`.
+  - `state`, first match wins: `in_use` (reason `session`: a live session or an active hub run; `process`: a process
+    cwd inside it; `locked`: locked by git; `hub`: it holds the running hub's code, data dir or working directory),
+    `keep` / `unchecked` (git could not tell, or the process list could not be read), `dirty` (`git status --porcelain` not empty), `unpushed` (HEAD has
+    commits reachable from no remote-tracking ref and not from the default branch; other local branches do not
+    count), `cleanable` (every task working in it is Done or archived, or it has no task and nothing touched it for
+    7 days), else `keep` (`task_open` / `recent`).
+  - `POST /api/v2/worktrees/open` `{path, app}` opens a listed worktree in the editor / terminal / Finder.
+  - `POST /api/v2/worktrees/cleanup` `{paths, dry_run: true}` → `{would_remove, skipped, freed_kb}`; a row in `would_remove` also has `local` (up to 8 ignored files or folders that would be deleted with it, without what a build puts back; null when git could not tell) and `local_count`; nothing is
+    touched. `{paths, dry_run: false, confirm: true}` checks every path again and runs `git worktree remove <path>`
+    (never `--force`, never `rm`) for the cleanable ones, then `git worktree prune`; → `{removed, skipped, freed_kb}`.
+    `skipped[].why`: `gone` | `in_use` | `dirty` | `unpushed` | `keep` | `failed` (`note` = git's message). `paths`
+    must be `path` values of the current list: anything else is a 400, a request before the first list a 409.
+    Branches are never deleted, and nothing is cleaned up without a request.
 - Sessions in a workspace: `POST /api/v2/runs/<id>/new-session` `{text}` — fresh agent session in the same worktree;
   run carries `sessions: [{session_id, started_at, turns}]`.
 - Multi-repo: `dispatch.start(..., repos=[...])` makes one worktree per repo under

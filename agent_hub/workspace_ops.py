@@ -1,6 +1,6 @@
 """Workspace operations (docs/api-v3.md § I): tracked processes (setup / cleanup / dev; the agent's own row is
 written by agent_hub.dispatch), copy_files, the dev server with its live.json, open in editor / terminal / Finder,
-workspace rename / pin / archive, duplicate, delete, the hub worktree list and orphan clean-up.
+workspace rename / pin / archive, duplicate, delete. The worktree list and clean-up are in agent_hub.worktrees.
 
 A workspace id `<wid>` is a board workspace id. Hub runs are `w_hub-run_<run id>`; any other workspace resolves
 through the board to its worktree directory (open and the dev server work there too; delete and duplicate are for
@@ -843,94 +843,3 @@ def delete_workspace(wid, confirm=False, force=False, cfg=None, board=None):
         except OSError:
             pass
     return {'deleted': gone, 'repos': results}
-
-
-# ---------------------------------------------------------------- hub worktrees, orphans
-
-def _du_kb(path):
-    try:
-        r = subprocess.run(['du', '-sk', path], capture_output=True, text=True, timeout=60)
-        return int(r.stdout.split()[0]) if r.returncode == 0 and r.stdout.split() else None
-    except Exception:
-        return None
-
-
-def _git_worktrees(repo):
-    r = _git(['worktree', 'list', '--porcelain'], repo, timeout=20)
-    out, cur = [], {}
-    for line in (r.stdout or '').splitlines() + ['']:
-        if not line.strip():
-            if cur.get('worktree'):
-                out.append(cur)
-            cur = {}
-            continue
-        k, _, v = line.partition(' ')
-        cur[k] = v or True
-    return out
-
-
-def _is_hub_path(cfg, repo, path):
-    p = os.path.realpath(path)
-    hub_local = os.path.realpath(os.path.join(repo, '.claude', 'worktrees'))
-    if p.startswith(hub_local + os.sep) and os.path.basename(p).startswith('hub-'):
-        return True
-    return p.startswith(os.path.realpath(workspaces_dir(cfg)) + os.sep)
-
-
-def _preparing_owner(cfg, preparing, path):
-    base = os.path.basename(path.rstrip('/'))
-    if base.startswith('hub-') and base[4:] in preparing:
-        return preparing[base[4:]]
-    parent = os.path.dirname(os.path.realpath(path))
-    if os.path.dirname(parent) == os.path.realpath(workspaces_dir(cfg)):
-        return preparing.get(os.path.basename(parent))
-    return None
-
-
-def list_worktrees(cfg=None, sizes=True):
-    """Hub worktrees in every known repo: {path, repo, branch, size_kb, run_id, issue_id, run_state, orphaned}.
-    orphaned = no run uses it, or its run was deleted."""
-    cfg = cfg or _cfg()
-    store = _store(cfg)
-    from .dispatch import repo_paths
-    by_path, preparing = {}, {}
-    for run in R.all_runs(store):
-        for e in run_repos(run):
-            if e.get('worktree'):
-                by_path[os.path.realpath(e['worktree'])] = run
-        if run['state'] in ('queued', 'starting') and run.get('slug'):
-            preparing[run['slug']] = run         # may be between `git worktree add` and recording it
-    out = []
-    for key, repo in sorted(repo_paths(cfg, store).items()):
-        if not repo or not os.path.isdir(repo):
-            continue
-        for w in _git_worktrees(repo):
-            path = w['worktree']
-            if not _is_hub_path(cfg, repo, path):
-                continue
-            run = by_path.get(os.path.realpath(path)) or _preparing_owner(cfg, preparing, path)
-            branch = (w.get('branch') or '').replace('refs/heads/', '') if isinstance(w.get('branch'), str) else ''
-            out.append({'path': path, 'repo': key, 'repo_path': repo, 'branch': branch,
-                        'exists': os.path.isdir(path), 'size_kb': _du_kb(path) if sizes and os.path.isdir(path) else None,
-                        'run_id': run['id'] if run else None, 'issue_id': run.get('issue_id') if run else None,
-                        'run_state': run.get('state') if run else None,
-                        'orphaned': not run or bool(run.get('deleted_at'))})
-    return {'worktrees': out}
-
-
-def cleanup_worktrees(dry_run=True, cfg=None):
-    """Removes orphaned hub worktrees (`git worktree remove`, no --force: one with uncommitted changes is kept and
-    reported). Branches are kept. dry_run (the default) only lists what would go."""
-    cfg = cfg or _cfg()
-    rows = [w for w in list_worktrees(cfg, sizes=True)['worktrees'] if w['orphaned']]
-    if dry_run:
-        return {'dry_run': True, 'would_remove': rows, 'removed': [], 'kept': []}
-    removed, kept = [], []
-    fresh = {os.path.realpath(w['path']): w for w in list_worktrees(cfg, sizes=False)['worktrees']}
-    for w in rows:
-        now = fresh.get(os.path.realpath(w['path']))
-        if not now or not now['orphaned']:
-            continue                     # a run claimed it since the list was made
-        rm = remove_worktree(w['repo_path'], w['path'])
-        (removed if rm['ok'] else kept).append(dict(w, note=rm['note']))
-    return {'dry_run': False, 'would_remove': [], 'removed': removed, 'kept': kept}
