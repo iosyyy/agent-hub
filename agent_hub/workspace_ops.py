@@ -785,6 +785,9 @@ def delete_workspace(wid, confirm=False, force=False, cfg=None, board=None):
     from . import dispatch as D
     if run['state'] in R.ACTIVE:
         D.stop(run['id'], cfg=cfg)          # stops the agent first; its cleanup script then starts
+    # a run that ended this instant (on its own, or stopped by another request) is marked ended a moment before its
+    # cleanup script is started: wait for that script to exist, or the loop below has nothing to wait for
+    D.wait_closed(run['id'])
     reap(store, cfg)
     for p in R.processes(store, wid=wid, kind='dev', states=('running',)):
         stop_process(store, p)

@@ -284,6 +284,34 @@ class ProcessSafetyTest(Base):
         cl = [p for p in R.processes(self.env.store, run_id=run['id']) if p['kind'] == 'cleanup'][0]
         self.assertEqual((cl['state'], cl['exit']), ('exited', 0))
 
+    def test_delete_just_after_done_waits_for_cleanup_to_start(self):
+        """The scheduler marks a run done a moment before it starts the repo's cleanup script. A delete that reads
+        "done" in that moment must still let the cleanup run before the worktree goes."""
+        mark = os.path.join(self.tmp.name, 'cleanup-ran')
+        self.repo_conf(cleanup_script=f'echo ok > {mark}')
+        real = D._after_agent
+        entered = []
+
+        def slow(store, cfg, run):
+            entered.append(run['id'])
+            time.sleep(0.8)                              # the moment, held open
+            return real(store, cfg, run)
+        D._after_agent = slow
+        try:
+            run = D.start('i_hand_1', 'opus', budget_usd=1)
+            # no tick from this thread: the scheduler thread closes the run, this one only watches
+            done = X.wait_for(lambda: D.get(run['id'])['run'] if D.get(run['id'])['run']['state'] == 'done' else None,
+                              tick=False)
+            self.assertEqual(R.processes(self.env.store, run_id=run['id'], kind='cleanup'), [])   # not started yet
+            out = W.delete_workspace(R.workspace_id(done['id']), confirm=True)
+        finally:
+            D._after_agent = real
+        self.assertEqual(entered, [run['id']])
+        self.assertTrue(out['deleted'])
+        self.assertEqual(X.read(mark).strip(), 'ok')
+        cl = [p for p in R.processes(self.env.store, run_id=run['id']) if p['kind'] == 'cleanup']
+        self.assertEqual([(p['state'], p['exit']) for p in cl], [('exited', 0)])
+
     def test_meta_writes_do_not_lose_updates(self):
         import threading
         board = {'issues': [{'workspaces': [{'id': f'w_local_{i}', 'worktree': None} for i in range(20)]}]}
