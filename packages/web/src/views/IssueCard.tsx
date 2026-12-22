@@ -227,7 +227,7 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, 
             title={t('Subtasks: {done}/{total} done', { done: sub.done, total: sub.total })}
             aria-label={t('Subtasks: {done}/{total} done', { done: sub.done, total: sub.total })}
           >
-            <span className="subsin">
+            <span className="metain">
               ☰ {sub.done}/{sub.total}
             </span>
           </span>
@@ -239,12 +239,14 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, 
         ) : null}
         {pr ? (
           <span className="mt" title={`${prLabel(pr)} · ${ciOf(pr).text}`}>
-            #{pr.number}
-            <span
-              className="dot"
-              style={{ background: tone(ciOf(pr).tone) }}
-              title={ciOf(pr).text}
-            />
+            <span className="metain">
+              #{pr.number}
+              <span
+                className="dot"
+                style={{ background: tone(ciOf(pr).tone) }}
+                title={ciOf(pr).text}
+              />
+            </span>
           </span>
         ) : null}
         <span className="sp" />
@@ -404,7 +406,7 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false,
             title={t('Subtasks: {done}/{total} done', { done: sub.done, total: sub.total })}
             aria-label={t('Subtasks: {done}/{total} done', { done: sub.done, total: sub.total })}
           >
-            <span className="subsin">
+            <span className="metain">
               <Sym name="checklist" />
               {sub.done}/{sub.total}
             </span>
@@ -417,12 +419,14 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false,
         ) : null}
         {pr ? (
           <span className="mt" title={`${prLabel(pr)} · ${ciOf(pr).text}`}>
-            #{pr.number}
-            <span
-              className="dot"
-              style={{ background: tone(ciOf(pr).tone) }}
-              title={ciOf(pr).text}
-            />
+            <span className="metain">
+              #{pr.number}
+              <span
+                className="dot"
+                style={{ background: tone(ciOf(pr).tone) }}
+                title={ciOf(pr).text}
+              />
+            </span>
           </span>
         ) : null}
         <span className="sp" />

@@ -373,33 +373,36 @@
   .board {
     isolation: isolate;
   }
-  /* the percentage and the subtask count show whole or not at all: when one does not fit it wraps to a second line that
-     is cut off. The PR number always shows. */
+  /* badges next to the task ID show whole or not at all: one that does not fit wraps to a second line that is cut off.
+     The percentage and the subtask count give way before the PR number; the ID and the avatar never do. */
   .card .meta {
     gap: 5px;
   }
-  .card .meta .mt {
+  .card .meta .k {
     flex: none;
-    overflow: visible;
   }
-  .card .meta :is(.prog, .subs) {
+  .card .meta :is(.prog, .subs, .mt) {
     display: flex;
-    flex: 0 1 auto;
+    flex: 0 1000 auto;
     flex-wrap: wrap;
+    gap: 0;
     min-width: 0;
     height: 16px;
     line-height: 16px;
     overflow: hidden;
     white-space: nowrap;
   }
-  .card .meta .subsin {
+  .card .meta .mt {
+    flex-shrink: 1;
+  }
+  .card .meta .metain {
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: 2px;
+    gap: 3px;
     height: 16px;
   }
-  .card .meta :is(.prog, .subs)::before {
+  .card .meta :is(.prog, .subs, .mt)::before {
     content: '';
     width: 0;
     height: 16px;
