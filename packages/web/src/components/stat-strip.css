@@ -1,0 +1,97 @@
+/* One card of figures (Spend, Worktrees). The --sf-* surface values are shared by both pages' cards. */
+:root[data-skin] :is(.stats, .spd, .wt) {
+  --sf-line: var(--line);
+  --sf-card: var(--card);
+  --sf-soft: var(--col);
+  --sf-ink: var(--ink);
+  --sf-sub: var(--sec);
+  --sf-ter: var(--ter);
+  --sf-hover: var(--cardh);
+  --sf-accent: var(--blue);
+  --sf-track: light-dark(#e4e6ea, #3d3f43);
+  --sf-radius: 10px;
+  /* data colours: eight models in a fixed order, then Other; checked for colour-blind safety on both surfaces */
+  --viz-0: light-dark(#257de0, #338ced);
+  --viz-1: light-dark(#f47230, #e76624);
+  --viz-2: light-dark(#00b894, #00a888);
+  --viz-3: light-dark(#f2a600, #d28e05);
+  --viz-4: light-dark(#ee7fac, #e24d8b);
+  --viz-5: light-dark(#008a17, #0aac23);
+  --viz-6: light-dark(#6a4ce2, #9887ef);
+  --viz-7: light-dark(#ec4647, #eb6263);
+  --viz-other: light-dark(#a3a7ae, #7d8188);
+}
+:root[data-skin='material3'] :is(.stats, .spd, .wt) {
+  --sf-line: var(--md-sys-color-outline-variant);
+  --sf-card: var(--md-sys-color-surface-container-lowest);
+  --sf-soft: var(--md-sys-color-surface-container);
+  --sf-ink: var(--md-sys-color-on-surface);
+  --sf-sub: var(--md-sys-color-on-surface-variant);
+  --sf-ter: var(--md-sys-color-on-surface-variant);
+  --sf-hover: var(--md-sys-color-surface-container-low);
+  --sf-accent: var(--md-sys-color-primary);
+  --sf-track: var(--md-sys-color-surface-container-highest);
+  --sf-radius: var(--md-sys-shape-corner-medium, 12px);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 16px;
+  border: 1px solid var(--sf-line);
+  border-radius: var(--sf-radius);
+  background: var(--sf-card);
+  color: var(--sf-ink);
+}
+.stats-c {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 14px 20px;
+  color: inherit;
+  text-decoration: none;
+}
+.stats-c + .stats-c {
+  border-left: 1px solid var(--sf-line);
+}
+a.stats-c:hover {
+  background: var(--sf-hover);
+}
+.stats-l,
+.stats-s {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--sf-sub);
+}
+.stats-c b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 26px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.stats-c b.good {
+  color: var(--green);
+}
+@media (max-width: 760px) {
+  .stats {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .stats-c {
+    padding: 10px 14px;
+  }
+  .stats-c b {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .stats-c:nth-child(odd) {
+    border-left: 0;
+  }
+  .stats-c:nth-child(n + 3) {
+    border-top: 1px solid var(--sf-line);
+  }
+}

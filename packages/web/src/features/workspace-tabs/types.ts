@@ -180,28 +180,6 @@ export type SlashCommand = {
   scope: 'user' | 'project' | 'skill' | string;
 };
 
-export type WorktreeRow = {
-  path: string;
-  repo: string;
-  repo_path?: string;
-  branch: string;
-  exists?: boolean;
-  size_kb: number | null;
-  run_id: string | null;
-  issue_id: string | null;
-  run_state: string | null;
-  orphaned: boolean;
-  note?: string;
-};
-
-export type CleanupReply = {
-  ok: true;
-  dry_run: boolean;
-  would_remove: WorktreeRow[];
-  removed: WorktreeRow[];
-  kept: WorktreeRow[];
-};
-
 export type ApprovalRow = {
   id: string;
   run_id: string;

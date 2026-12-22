@@ -99,7 +99,7 @@ USER_FILE_DOC = ('Your overrides only: anything not written here comes from conf
 # Fingerprints of every defaults.json Agent Hub has shipped: an unedited full copy of one of them (older versions
 # copied the whole file on first run, which froze every default) is replaced by a minimal override file (a backup is
 # kept). Changing config/defaults.json? Add its fingerprint here.
-SHIPPED_DEFAULTS = {'fcb05965c907a381', '05adb75eae140de3', 'b5e05e13c56853b8', 'd7e7d3838bc8344a', 'd47718059c3c2b7a'}
+SHIPPED_DEFAULTS = {'0b2b659035716774', 'fcb05965c907a381', '05adb75eae140de3', 'b5e05e13c56853b8', 'd7e7d3838bc8344a', 'd47718059c3c2b7a'}
 
 
 def _fingerprint(obj):

@@ -1,29 +1,21 @@
-// Pure helpers of the Spend page (design T3): money and token text, day labels, bar sizes, row names and links.
+// Pure helpers of the Usage page: money and token text, bar sizes, row names and links (the chart's: chart.ts).
 import type {
   AgentVendorName,
-  SpendDay,
   SpendNotCounted,
   SpendRange,
   SpendReport,
   SpendRequirement,
+  SpendSession,
   SpendTier,
 } from '@shared/types';
 
 import { t, tn } from '@/i18n';
 
-export type { SpendDay, SpendNotCounted, SpendRange, SpendReport, SpendRequirement, SpendTier };
+export type { SpendNotCounted, SpendRange, SpendReport, SpendRequirement, SpendTier };
 
 const DOT = ' · ';
 
 export const RANGES: readonly SpendRange[] = ['today', '7d', '30d'];
-/** Stack order in a day's bar, top to bottom (design T3), and the legend's order, left to right. */
-export const STACK: readonly AgentVendorName[] = ['gemini', 'openai', 'claude'];
-export const LEGEND: readonly { vendor: AgentVendorName; label: string }[] = [
-  { vendor: 'claude', label: 'Claude' },
-  { vendor: 'openai', label: 'Codex' },
-  { vendor: 'gemini', label: 'Gemini' },
-];
-
 export const rangeLabel = (r: SpendRange): string =>
   r === 'today' ? t('Today') : r === '7d' ? t('7 days') : t('30 days');
 
@@ -46,26 +38,6 @@ export function tokensText(n: number): string {
   if (v >= 1e3) return `${(v / 1e3).toFixed(1)}K`;
   return String(Math.round(v));
 }
-
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-
-/** Under a bar: the weekday for a week, the day of the month for 30 days, "Today" for one day. */
-export function dayLabel(day: string, range: SpendRange): string {
-  const [y, m, d] = day.split('-').map(Number);
-  if (range === 'today') return t('Today');
-  if (range === '30d') return String(d ?? '');
-  return t(WEEKDAYS[new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1).getDay()]!);
-}
-
-/** Heights (percent of the chart) of a day's stack, in STACK order; the tallest day fills the chart. */
-export function stack(day: SpendDay, max: number): { vendor: AgentVendorName; pct: number }[] {
-  return STACK.map((vendor) => ({
-    vendor,
-    pct: max > 0 ? Math.max(0, ((day.vendors[vendor] ?? 0) / max) * 100) : 0,
-  }));
-}
-
-export const maxDay = (days: SpendDay[]): number => Math.max(0, ...days.map((d) => d.cost));
 
 /** A row's bar: its share of the most expensive row, in percent (a row with any cost shows at least a sliver). */
 export function share(cost: number, max: number): number {
@@ -93,7 +65,31 @@ export function notCountedText(n: SpendNotCounted): string {
     : `${t('no usage data')}${DOT}${tn(n.count, '{n} conversation', '{n} conversations')}`;
 }
 
-/** The chart for screen readers: "Mon $5.20, Tue $0.00, …". */
-export function chartSummary(r: Pick<SpendReport, 'by_day' | 'range'>): string {
-  return r.by_day.map((d) => `${dayLabel(d.day, r.range)} ${money(d.cost)}`).join(t(', '));
+export const MEASURES = ['plan', 'cost', 'tokens'] as const;
+export const measureLabel = (m: (typeof MEASURES)[number]): string =>
+  m === 'cost' ? t('API billing') : m === 'plan' ? t('Plan quota') : t('Tokens');
+
+const VENDOR: Record<AgentVendorName, string> = { claude: 'Claude', openai: 'Codex', gemini: 'Gemini' };
+export const vendorLabel = (v: AgentVendorName): string => VENDOR[v];
+
+/** Plan money as a share of what the plans cost a month: $81 of two $100 plans is "41%". */
+export function planPercent(usd: number, month: number): string {
+  const p = month > 0 ? (usd / month) * 100 : 0;
+  return p > 0 && p < 1 ? '<1%' : `${Math.round(p).toLocaleString('en-US')}%`;
 }
+
+/** The meter's colour: nearly full is a warning, full is an error. */
+export const quotaTone = (used: number | null): 'ok' | 'warn' | 'bad' =>
+  (used ?? 0) >= 95 ? 'bad' : (used ?? 0) >= 80 ? 'warn' : 'ok';
+
+const two = (n: number): string => String(n).padStart(2, '0');
+/** "12-27 09:58", local time. */
+export function whenText(ts: number): string {
+  const d = new Date(ts * 1000);
+  return `${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
+export const sessionName = (s: Pick<SpendSession, 'title'>): string =>
+  s.title.trim() || t('Untitled conversation');
+export const sessionHref = (s: Pick<SpendSession, 'issue_id'>): string | undefined =>
+  s.issue_id ? taskHref(s.issue_id) : undefined;

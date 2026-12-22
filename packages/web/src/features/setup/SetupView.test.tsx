@@ -1,7 +1,7 @@
 import type { SetupRow, SetupStatus } from '@shared/types';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
-import { SETUP_NAV, SPEND_NAV } from '@/lib/pages-nav';
+import { SETUP_NAV, USAGE_NAV } from '@/lib/pages-nav';
 
 import { renderUi, stubApi } from '../workspace-tabs/test-utils';
 import { bytesText, howSteps, rowDetail, rowLabel, shortVersion, stateText, summaryText } from './setup';
@@ -135,9 +135,9 @@ describe('setup wording', () => {
   });
 
   it('exports the navigation entries for the sidebar', () => {
-    expect([SPEND_NAV.href, SPEND_NAV.label, SPEND_NAV.icon.symbol]).toEqual(['/spend', 'Spend', 'payments']);
+    expect([USAGE_NAV.href, USAGE_NAV.label, USAGE_NAV.icon.symbol]).toEqual(['/usage', 'Usage', 'bar_chart']);
     expect([SETUP_NAV.href, SETUP_NAV.label, SETUP_NAV.icon.symbol]).toEqual(['/setup', 'Setup check', 'fact_check']);
-    expect(SETUP_NAV.active('/setup') && !SETUP_NAV.active('/spend') && SPEND_NAV.active('/spend')).toBe(true);
+    expect(SETUP_NAV.active('/setup') && !SETUP_NAV.active('/spend') && USAGE_NAV.active('/spend')).toBe(true);
   });
 });
 

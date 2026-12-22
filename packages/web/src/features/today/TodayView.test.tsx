@@ -150,7 +150,7 @@ describe('Today', () => {
       expect(bars).toHaveLength(24);
       expect(bars.filter((b) => b.classList.contains('ahead'))).toHaveLength(14); // 10:00 and later
       expect(spend.querySelector('.td-by')).toHaveTextContent('Opus $4.10 · Codex $1.70 · Gemini $0.60');
-      expect(within(spend).getByRole('link', { name: /See details/ })).toHaveAttribute('href', '/spend');
+      expect(within(spend).getByRole('link', { name: /See details/ })).toHaveAttribute('href', '/usage');
 
       // opening the page reads; it never moves the time it counts from
       expect(api.calls.filter((c) => c.method !== 'GET')).toEqual([]);

@@ -1,4 +1,4 @@
-// Track J2: workspace tabs (changes, git, processes, preview, chat), settings and worktrees, against the static export
+// Track J2: workspace tabs (changes, git, processes, preview, chat) and settings (worktrees: u3-worktrees.spec.ts), against the static export
 // behind the dev fixture server (scripts/dev/mock_api.py + mock_j2.py). Both skins; 1440 and 390; no console errors;
 // no horizontal overflow at 390. Every test starts from the mock's seed data (e2e/fixtures.ts).
 import { expect, type Page, test } from './fixtures';
@@ -227,34 +227,8 @@ for (const skin of SKINS) {
     await expect(page.locator('.settings section').nth(2)).toBeVisible();
     await noOverflow(page);
     await page.goto(`/worktrees?skin=${skin}`);
-    await expect(page.locator('.wtr').nth(1)).toBeVisible();
+    await expect(page.locator('.wt-row').nth(1)).toBeVisible();
     await noOverflow(page);
     expect(errors).toEqual([]);
   });
 }
-
-test('worktrees: clean-up shows a dry run first; cancel keeps everything, confirm removes the orphans', async ({
-  page,
-}) => {
-  for (const skin of SKINS) {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    const errors = await open(page, skin, '/worktrees');
-    await expect(page.locator('.wtr.orph')).toHaveCount(2);
-    await btn(page, skin, 'Clean up orphans…').first().click();
-    const dlg =
-      skin === 'material3'
-        ? page.locator('md-dialog[open]')
-        : page.getByRole('dialog', { name: 'Clean up orphan worktrees · dry run' });
-    await expect(dlg.locator('.dry .it')).toHaveCount(2);
-    await expect(dlg).toContainText('Dry run: 2 will be deleted');
-    if (skin === 'board-v2') {
-      await btn(page, skin, 'Cancel').last().click();
-      await expect(page.locator('.wtr.orph')).toHaveCount(2);
-    } else {
-      await btn(page, skin, 'Delete 2').first().click();
-      await expect(page.locator('.toast').last()).toContainText('Deleted 2 orphan worktrees');
-      await expect(page.locator('.wtr.orph')).toHaveCount(0);
-    }
-    expect(errors).toEqual([]);
-  }
-});
