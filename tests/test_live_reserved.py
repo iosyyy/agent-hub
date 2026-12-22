@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from agent_hub import live
+from agent_hub.server.run import Server
 
 
 class Reserved(unittest.TestCase):
@@ -59,7 +60,7 @@ class ProxyRefusesHubPorts(unittest.TestCase):
 
             def log_message(self, *a):
                 pass
-        srv = http.server.ThreadingHTTPServer(('127.0.0.1', up_port), H)
+        srv = Server(('127.0.0.1', up_port), H)   # binds without the slow host-name lookup
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         tmp = tempfile.mkdtemp()
         d = os.path.join(tmp, 'page')

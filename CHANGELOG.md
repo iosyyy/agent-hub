@@ -21,7 +21,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   minutes (or once the conversation ended) it applies a high-confidence inbox AI suggestion, marks it "Filed by AI"
   and offers Undo in the panel; a requirement the user or the agent chose always wins.
 
-- GitHub project setup: `CI` workflow (Python 3.11–3.13 on Linux and macOS, ruff, generated types, web typecheck /
+- GitHub project setup: `CI` workflow (Python 3.11–3.13 on Linux, ruff, generated types, web typecheck /
   lint / unit tests, build artifact, Playwright e2e, one `CI OK` gate), CodeQL for Python and JavaScript/TypeScript,
   a tag-driven `Release` workflow (source and web tarballs, notes from this file, dry run by hand), Dependabot for npm
   and GitHub Actions, issue forms, a pull request template, a Code of Conduct, a security policy with private

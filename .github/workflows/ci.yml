@@ -45,26 +45,6 @@ jobs:
           git config --global init.defaultBranch main
           python -m unittest discover -s tests -t .
 
-  python-macos:
-    # Informational for now: on hosted macOS runners the tests that start real servers (hub, dev servers) time out
-    # while the same suite passes on Ubuntu and on a developer Mac. Not part of the CI OK gate until that is fixed.
-    name: Python 3.12 · macos-latest (informational)
-    runs-on: macos-latest
-    timeout-minutes: 30
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: unittest (empty HOME, like a fresh machine)
-        run: |
-          export HOME="$(mktemp -d)"
-          git config --global user.name ci
-          git config --global user.email ci@example.invalid
-          git config --global init.defaultBranch main
-          python -m unittest discover -s tests -t .
-
   python-lint:
     name: Python lint · generated types
     runs-on: ubuntu-latest

@@ -203,7 +203,7 @@ cd packages/web && ./node_modules/.bin/playwright test   # 对着导出和模拟
 ## 参与贡献
 
 欢迎提 issue 和 PR。请先读[贡献指南](CONTRIBUTING.md)：改动保持聚焦，新逻辑配测试，提交前跑一遍上面的检查（CI 在
-Linux 和 macOS 上跑同样的检查）。参与者都要遵守[行为准则](CODE_OF_CONDUCT.md)。安全问题请按 [SECURITY.md](SECURITY.md)
+Linux 上跑同样的检查）。参与者都要遵守[行为准则](CODE_OF_CONDUCT.md)。安全问题请按 [SECURITY.md](SECURITY.md)
 私下报告；发版见 [RELEASING.md](RELEASING.md) 和 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 许可证

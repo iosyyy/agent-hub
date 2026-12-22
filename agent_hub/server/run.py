@@ -1,6 +1,7 @@
 """One process, two listeners: app (board + API) and content (progress pages + docs), plus the idle watch."""
 from __future__ import annotations
 
+import socketserver
 import threading
 from http.server import ThreadingHTTPServer
 
@@ -12,6 +13,12 @@ class Server(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
     request_queue_size = 128          # browsers fetch many Next.js chunks at once; the default 5 resets connections
+
+    def server_bind(self):
+        # HTTPServer.server_bind looks up the host's DNS name between bind and listen. Where reverse DNS is slow
+        # (macOS CI runners) the port is taken but nothing answers. The name is never used here.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 def make_servers(cfg=None):
