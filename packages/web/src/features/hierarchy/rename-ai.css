@@ -65,12 +65,9 @@
   }
 }
 /* requirement page: the hint next to a name that is still a conversation's first sentence */
-.rmain .rtitle .renai-hint {
+.rtitle .renai-hint {
   flex: none;
   white-space: nowrap;
-}
-.rmain .rtitle .grow {
-  flex: 1;
 }
 .renai .renai-row {
   display: grid;
@@ -98,10 +95,10 @@
 :root[data-skin='material3'] .reqmenu {
   border-radius: 50%;
 }
-.rmain .rtitle .renai-hint {
+.rtitle .renai-hint {
   font-size: 13px;
   color: var(--bluet);
 }
-.rmain .rtitle .renai-hint:hover {
+.rtitle .renai-hint:hover {
   text-decoration: underline;
 }

@@ -449,7 +449,8 @@ Read only: no limits and no alerts (the budget cap stays in dispatch).
   by_day: [{day, cost, tokens, vendors: {claude, openai, gemini}}], by_requirement: [{id | null, title, key, tasks,
   tokens, cost, estimated}], by_tier: [{tier, label, vendor, conversations, tokens, cost, estimated}],
   not_counted: [{source, label, reason: no_price | no_usage, count, tokens}], scanning, scanned_at}`. Days are local
-  calendar days, oldest first, every day of the range present. `by_requirement` ends with `id: null` (Unsorted).
+  calendar days, oldest first, every day of the range present. `by_requirement` ends with `id: null` (Unsorted). The
+  requirement page reads its own row of it (`range=7d`); a requirement without a row cost nothing in the range.
 - Source: the token usage the agents' own transcripts hold (numbers and model names only): Claude Code
   `message.usage` per assistant line (a response counts once, by message id and request id, also across a resumed
   or forked session's file), Codex `token_count` events (`last_token_usage` whenever the running total moved),

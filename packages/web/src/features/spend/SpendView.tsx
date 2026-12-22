@@ -5,7 +5,7 @@ import './spend.css';
 import { Button, useSkin } from '@agent-hub/ui';
 import { Segmented } from '@agent-hub/ui/components/Segmented';
 import type { SpendHours } from '@shared/types';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { AgentLogo } from '@/components/AgentLogo';
@@ -31,6 +31,7 @@ import {
 } from './chart';
 import { QuotaCard } from './QuotaCard';
 import {
+  MEASURE_KEY,
   measureLabel,
   MEASURES,
   money,
@@ -44,13 +45,13 @@ import {
   sessionName,
   share,
   type SpendRange,
-  type SpendReport,
   taskHref,
   tierHref,
   tokensText,
   totalLabel,
 } from './spend';
 import { UsageChart } from './UsageChart';
+import { useSpend } from './use-spend';
 
 const FIRST = 10; // conversations listed before "N more"
 const EST_TIP = (): string => t("Estimated from list prices; a subscription isn't billed per token");
@@ -121,17 +122,11 @@ function Head({ cells }: { cells: string[] }) {
  *  agent; in list-price dollars, in plan quota or in tokens. Read only. */
 export function SpendView() {
   const [range, setRange] = useKept<SpendRange>('ah.usage.range', RANGES, '7d');
-  const [wanted, setMeasure] = useKept<Measure>('ah.usage.measure', MEASURES, 'plan');
+  const [wanted, setMeasure] = useKept<Measure>(MEASURE_KEY, MEASURES, 'plan');
   const [picked, setPicked] = useState<string | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
   const [more, setMore] = useState(false);
-  const q = useQuery({
-    queryKey: ['spend', range],
-    queryFn: () => getJson<SpendReport>(`/api/v2/spend?range=${range}`),
-    retry: false,
-    placeholderData: keepPreviousData,
-    refetchInterval: (query) => (query.state.data?.scanning ? 2000 : 60_000),
-  });
+  const q = useSpend(range);
   const r = q.data;
   // one day has no days to compare: it opens on its hours
   const day = range === 'today' ? (r?.range === 'today' ? r.to : null) : picked;

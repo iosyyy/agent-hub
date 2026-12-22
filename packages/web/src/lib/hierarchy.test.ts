@@ -1,4 +1,4 @@
-import type { Board, Issue, Project } from '@shared/types';
+import type { Board, Issue, Pr, Project } from '@shared/types';
 
 import { ZH_CATEGORY_PREFIX, ZH_THEME_NAMES } from '@/i18n/zh-data';
 
@@ -10,11 +10,13 @@ import {
   estimateSum,
   isOverdue,
   linkedOutside,
+  planDay,
+  plannedFinish,
   progressOf,
   reqDescription,
   reqId,
+  requirementPrs,
   themeColor,
-  themeTree,
   today,
 } from './hierarchy';
 
@@ -93,28 +95,38 @@ describe('design H1 helpers', () => {
     expect(estimateSum([iss({})])).toBeNull();
   });
 
-  it('theme tree: one space, themes in the board order, No theme last, archived left out', () => {
-    const p = (id: string, theme: string | null, space = 'HUB', archived = false) =>
-      ({ id, title: id, theme, space, archived }) as unknown as Project;
-    const b = {
-      projects: [
-        p('a', 'Collaboration'),
-        p('b', null),
-        p('c', 'Frontend'),
-        p('d', 'Collaboration'),
-        p('e', 'Frontend', 'SHOP'),
-        p('f', 'Data', 'HUB', true),
-      ],
-    } as unknown as Board;
-    const t = themeTree(b, 'HUB');
-    expect(t.map((g) => [g.theme, g.items.map((x) => x.id)])).toEqual([
-      ['Collaboration', ['a', 'd']],
-      ['Frontend', ['c']],
-      ['', ['b']],
-    ]);
+  it('theme colours: known names (in both languages), a stable pick for the rest', () => {
     expect(themeColor('Frontend')).toBe('#85b8ff');
     expect(themeColor(zhTheme('Frontend'))).toBe('#85b8ff'); // the Chinese name shares the colour
     expect(themeColor('Some theme')).toBe(themeColor('Some theme'));
+  });
+
+  it("a requirement's PRs: from its conversations and the board's lists, each once, merged wins", () => {
+    const pr = (n: number, state: string) => ({ url: `https://x/pull/${n}`, number: n, state }) as unknown as Pr;
+    const a = iss({ id: 'a', workspaces: [{ prs: [pr(1, 'OPEN'), pr(2, 'MERGED')] }] as never });
+    const z = iss({ id: 'z', workspaces: [{ prs: [pr(1, 'MERGED'), pr(3, 'CLOSED')] }] as never });
+    const b = {
+      prs: [{ ...pr(2, 'OPEN'), issue_id: 'a' }, { ...pr(4, 'OPEN'), issue_id: 'z' }],
+      merged_prs: [{ ...pr(5, 'MERGED'), issue_id: 'a' }, { ...pr(6, 'MERGED'), issue_id: 'other' }],
+    } as unknown as Board;
+    const got = requirementPrs(b, [a, z]).map((x) => [x.pr.number, x.pr.state, x.issue.id]);
+    expect(got).toEqual([
+      [1, 'MERGED', 'a'],
+      [2, 'MERGED', 'a'],
+      [3, 'CLOSED', 'z'],
+      [4, 'OPEN', 'z'],
+      [5, 'MERGED', 'a'],
+    ]);
+    expect(requirementPrs(undefined, [])).toEqual([]);
+  });
+
+  it('planned finish: the latest type, short this year', () => {
+    expect(plannedFinish({ qa: '2026-12-15', frontend: '2026-12-24' })).toBe('2026-12-24');
+    expect(plannedFinish({})).toBe('');
+    expect(plannedFinish(undefined)).toBe('');
+    const now = new Date(2026, 11, 20).getTime();
+    expect(planDay('2026-12-24', now)).toBe('12-24');
+    expect(planDay('2027-01-08', now)).toBe('2027-01-08');
   });
 
   it('requirement ID, description fallback, overdue dates', () => {
