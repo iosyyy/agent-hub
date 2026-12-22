@@ -1,24 +1,35 @@
 'use client';
 
+import '@/features/notifications/bell.css';
+
 import { useSkin } from '@agent-hub/ui';
 import type { Board, BoardEvent } from '@shared/types';
 import { useRouter } from 'next/navigation';
 
-import { foldChurn } from '@/features/timeline/Timeline';
 import { t } from '@/i18n';
-import { ago, keyOfRef } from '@/lib/board';
+import { ago, taskId } from '@/lib/board';
+import {
+  groupIds,
+  type NoticeKind,
+  type NoticeRow,
+  notices,
+  rowIds,
+} from '@/lib/notifications';
+import { titleText } from '@/views/bits';
 
-const TONE: Record<string, [string, string]> = {
-  // event kind -> [board-v2 colour, material3 colour]
-  attention: ['var(--yellow)', 'var(--md-sys-color-warning)'],
-  needs_attention: ['var(--yellow)', 'var(--md-sys-color-warning)'],
-  ci_red: ['var(--red)', 'var(--md-sys-color-error)'],
-  run_failed: ['var(--red)', 'var(--md-sys-color-error)'],
-  major: ['var(--green)', 'var(--md-sys-color-primary)'],
-  run_done: ['var(--green)', 'var(--md-sys-color-primary)'],
+const TONE: Record<NoticeKind, [string, string]> = {
+  // what the event is -> [board-v2 colour, material3 colour]
+  needs: ['var(--yellow)', 'var(--md-sys-color-warning)'],
+  ci: ['var(--red)', 'var(--md-sys-color-error)'],
+  run: ['var(--green)', 'var(--md-sys-color-primary)'],
+  other: ['var(--line2)', 'var(--md-sys-color-outline)'],
 };
 
-/** The draft's notification popover (screen 7). Read marks stay in this browser until the write API lands. */
+/**
+ * The notification popover, grouped by task ("KEY · title" with its events under it), then Other. Only three kinds
+ * count as unread (lib/notifications.ts). Read marks are kept by the server (POST /api/v2/events/seen) through
+ * `onRead`: opening a row or a task marks it, "Mark all as read" marks everything listed.
+ */
 export function Bell({
   board,
   open,
@@ -34,11 +45,39 @@ export function Bell({
 }) {
   const skin = useSkin();
   const router = useRouter();
-  const evs = (board?.events ?? []).slice().sort((a, b) => b.ts - a.ts || b.id - a.id);
-  const rows = foldChurn(evs);
+  const { groups, other, unread } = notices(board, isUnread);
+  const all = (board?.events ?? []).map((e) => e.id);
+  const anyUnread = unread > 0 || (board?.events ?? []).some(isUnread);
   const now = board?.now ?? 0;
-  const col = (e: BoardEvent) =>
-    (TONE[e.kind] ?? ['var(--blue)', 'var(--md-sys-color-tertiary)'])[skin === 'material3' ? 1 : 0];
+  const col = (r: NoticeRow) =>
+    (r.e.kind === 'run_failed' ? TONE.ci : TONE[r.kind])[skin === 'material3' ? 1 : 0];
+  const go = (ids: number[], iid: string | undefined) => {
+    onRead(ids);
+    onClose();
+    if (iid) router.push(`/?issue=${encodeURIComponent(iid)}`);
+  };
+  const row = (r: NoticeRow, withTask: boolean) => {
+    const i = r.issue;
+    const where = withTask && i ? [taskId(i), titleText(i.title)] : [];
+    return (
+      <button
+        key={r.e.id}
+        type="button"
+        className={r.unread ? 'ev unread' : 'ev'}
+        data-kind={r.kind}
+        onClick={() => go(rowIds(r), i?.id)}
+      >
+        <span className="dot" style={{ background: col(r), marginTop: 6 }} />
+        <div>
+          {r.text}
+          <div className="m">
+            {[...where.filter(Boolean), ago(r.e.ts, now)].join(' · ')}
+            {r.folded.length ? t(' · {n} earlier', { n: r.folded.length }) : ''}
+          </div>
+        </div>
+      </button>
+    );
+  };
   return (
     <div
       className={open ? 'bell on' : 'bell'}
@@ -49,42 +88,50 @@ export function Bell({
     >
       <div className="h">
         {t('Notifications')}
-        <button className="link linkbtn" type="button" onClick={() => onRead(evs.map((e) => e.id))}>
+        <button
+          className="link linkbtn"
+          type="button"
+          disabled={!anyUnread}
+          onClick={() => onRead(all)}
+        >
           {t('Mark all as read')}
         </button>
       </div>
       <div className="bell-list">
-        {rows.length ? (
-          rows.map(({ e, folded }) => {
-            const key = keyOfRef(board, e.ref);
-            const iid = e.ref.startsWith('issue:') ? e.ref.slice(6) : '';
-            const unread = isUnread(e) || folded.some(isUnread);
-            return (
+        {groups.map((g) => {
+          const title = titleText(g.issue.title);
+          return (
+            <section
+              className="evg"
+              key={g.issue.id}
+              aria-label={g.id ? `${g.id} · ${title}` : title}
+              data-task={g.issue.id}
+            >
               <button
-                key={e.id}
                 type="button"
-                className={unread ? 'ev unread' : 'ev'}
-                onClick={() => {
-                  onRead([e.id, ...folded.map((x) => x.id)]);
-                  onClose();
-                  if (iid) router.push(`/?issue=${encodeURIComponent(iid)}`);
-                }}
+                className="evh"
+                title={t('Open task and mark as read')}
+                onClick={() => go(groupIds(g), g.issue.id)}
               >
-                <span className="dot" style={{ background: col(e), marginTop: 6 }} />
-                <div>
-                  {e.text}
-                  <div className="m">
-                    {key ? `${key} · ` : ''}
-                    {ago(e.ts, now)}
-                    {folded.length ? t(' · {n} earlier', { n: folded.length }) : ''}
-                  </div>
-                </div>
+                {g.id ? <span className="evk">{g.id}</span> : null}
+                <span className="evt">{title}</span>
+                {g.unread ? (
+                  <span className="evn" aria-label={t('{n} unread', { n: g.unread })}>
+                    {g.unread}
+                  </span>
+                ) : null}
               </button>
-            );
-          })
-        ) : (
-          <div className="ev">{t('No notifications')}</div>
-        )}
+              {g.rows.map((r) => row(r, false))}
+            </section>
+          );
+        })}
+        {other.length ? (
+          <section className="evg other" aria-label={t('Other')}>
+            <div className="evo">{t('Other')}</div>
+            {other.map((r) => row(r, true))}
+          </section>
+        ) : null}
+        {!groups.length && !other.length ? <div className="ev">{t('No notifications')}</div> : null}
       </div>
       <div className="hint" style={{ margin: '10px 14px' }}>
         {t('Notifications and sound: ')}

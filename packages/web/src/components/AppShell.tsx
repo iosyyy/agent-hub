@@ -22,7 +22,6 @@ import { DispatchDialog, DocDialog, ProjectDialog } from '@/features/issues/dial
 import { HelpOverlay } from '@/features/keyboard/HelpOverlay';
 import { focusables, useShortcuts } from '@/features/keyboard/useShortcuts';
 import { CommandPalette } from '@/features/search/CommandPalette';
-import { foldChurn } from '@/features/timeline/Timeline';
 import { t } from '@/i18n';
 import { eventsSeen, patchIssue } from '@/lib/api';
 import { issueById, shiftColumn, withColumn } from '@/lib/board';
@@ -30,6 +29,7 @@ import { inAppHref } from '@/lib/client-links';
 import type { KeyAction } from '@/lib/keyboard';
 import { stepFocus } from '@/lib/keyboard';
 import { useAction } from '@/lib/mutations';
+import { notices } from '@/lib/notifications';
 import { useBoard } from '@/lib/queries';
 import { carryQuery, useUrlState } from '@/lib/url-state';
 import { markUserMove } from '@/lib/user-moves';
@@ -164,10 +164,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     },
     [fixture],
   );
-  // one per bell row: back-to-back turns of one task count once, as the bell folds them
-  const unread = foldChurn(
-    (board?.events ?? []).slice().sort((a, b) => b.ts - a.ts || b.id - a.id),
-  ).filter(({ e, folded }) => isUnread(e) || folded.some(isUnread)).length;
+  // the badge: unread rows of the three kinds that count (lib/notifications.ts), as the bell lists them
+  const unread = notices(board, isUnread).unread;
 
   const [newKey, setNewKey] = useState(0);
   const openNew = useCallback((p?: NewPrefill) => {

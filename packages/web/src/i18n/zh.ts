@@ -6,6 +6,8 @@ export const zh = {
   'Mark all as read': '全部标为已读',
   ' · {n} earlier': ' · 之前还有 {n} 条',
   'No notifications': '没有通知',
+  'Open task and mark as read': '打开任务并标为已读',
+  '{n} unread': '{n} 条未读',
   'Notifications and sound: ': '通知和提示音：',
   'Off': '未开启',
   'Images still uploading': '图片还在上传',

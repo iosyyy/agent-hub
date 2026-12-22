@@ -17,7 +17,7 @@ export function eventTone(kind: string): '' | 'ok' | 'warn' {
     kind === 'run_failed'
   )
     return 'warn';
-  if (kind === 'merged' || kind === 'major' || kind === 'run_done') return 'ok';
+  if (kind === 'merged' || kind === 'major' || kind === 'run_done' || kind === 'turn_done') return 'ok';
   return '';
 }
 
@@ -52,8 +52,9 @@ const clock = (ts: number, now: number) => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
-/** Turn-by-turn churn: a session going Needs you -> Finished -> Needs you … */
-const CHURN = new Set(['needs_attention', 'run_done']);
+/** Turn-by-turn churn: a session going Needs you -> Finished -> Needs you … (a turn ending reads `turn_done`;
+ *  `run_done` is a hub run that finished, and older payloads used it for both). */
+const CHURN = new Set(['needs_attention', 'run_done', 'turn_done']);
 
 /** Fold runs of one task's events (newest first) into one row that keeps them: three or more back-to-back turn
  *  events (Needs you / Finished), or two or more identical ones (the same text again, e.g. a repeated Waiting for your approval). */
