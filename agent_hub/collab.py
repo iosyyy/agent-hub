@@ -508,7 +508,8 @@ def apply_beats(records, st, now=None):
             r.model = U.model_name(b['model'])
         if r.extra.get('title_placeholder') and b.get('first_excerpt'):
             # a conversation its app has not named yet ("Antigravity · folder"): the first thing the user asked
-            r.title = ' '.join(b['first_excerpt'].split())[:80]
+            from .discover import _util as U
+            r.title = U.excerpt(b['first_excerpt'])
             r.extra['title_placeholder'] = False
         ts = float(b['ts'] or 0)
         fresh = now - ts < LIVE_S

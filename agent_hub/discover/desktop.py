@@ -2,7 +2,8 @@
 
 Ported from src/hub.py session_list / turn_open / session_title. Only metadata is read: the record's own fields
 (title, model, cwd, branch, worktree, PRs, spawn links, the app's post-turn summary) and, from the transcript tail,
-whether a turn is open and the last request's token usage.
+whether a turn is open and the last request's token usage. A session the app has not named, with no turn summary
+either, is called by a short excerpt of its first user prompt (_util.first_prompt) instead of its folder.
 """
 from __future__ import annotations
 
@@ -16,14 +17,33 @@ from . import _util as U
 DEFAULT_ROOT = '~/Library/Application Support/Claude/claude-code-sessions'
 
 
-def session_title(d: dict) -> str:
+def own_title(d: dict) -> str:
+    """The app's title, else its summary of the last turn; '' when the session has neither."""
     t = (d.get('title') or '').strip()
     if t.startswith('/'):                      # an auto title that is only the slash command typed first
         t = t.split(' ', 1)[1].strip() if ' ' in t else ''
     if not t:
         w = (d.get('turnWrapUp') or {}).get('description') or ''
         t = (w[:48] + '…') if len(w) > 48 else w
-    return t or d.get('worktreeName') or os.path.basename(d.get('cwd') or '') or d.get('sessionId', '')
+    return t
+
+
+def placeholder_title(d: dict) -> str:
+    return d.get('worktreeName') or os.path.basename(d.get('cwd') or '') or d.get('sessionId', '')
+
+
+def session_title(d: dict) -> str:
+    return own_title(d) or placeholder_title(d)
+
+
+def asked_first(d: dict, cfg) -> str:
+    """The first user prompt of the session's oldest transcript that has one."""
+    idx = U.transcript_index(cfg)
+    for cid in list(d.get('priorCliSessionIds') or []) + [d.get('cliSessionId'), d.get('lastAssistantCliSessionId')]:
+        p = U.first_prompt(idx.get(cid)) if isinstance(cid, str) and cid else ''
+        if p:
+            return p
+    return ''
 
 
 def _prs(d: dict):
@@ -74,10 +94,11 @@ def to_record(d: dict, cfg) -> SessionRecord | None:
     prs, seen_only = _prs(d)
     model = d.get('model') or tail.get('model') or ''
     used = int(tail.get('used') or 0)
+    own = own_title(d) or asked_first(d, cfg)
     cli_ids = [x for x in [d.get('cliSessionId'), d.get('lastAssistantCliSessionId')] + list(d.get('priorCliSessionIds') or [])
                if isinstance(x, str) and x]
     return SessionRecord(
-        source='desktop', native_id=sid, title=session_title(d), model=U.model_name(model),
+        source='desktop', native_id=sid, title=own or placeholder_title(d), model=U.model_name(model),
         cwd=d.get('cwd') or '', branch=d.get('branch') or tail.get('branch') or '',
         worktree=d.get('worktreePath') or '', state=state, state_guessed=False,
         needs=(pts.get('needs_action') or pts.get('status_detail') or '') if state == 'waiting' else '',
@@ -89,7 +110,7 @@ def to_record(d: dict, cfg) -> SessionRecord | None:
         extra={'cli_ids': sorted(set(cli_ids)), 'archived': archived, 'effort': d.get('effort') or '',
                'status_category': cat, 'worktree_name': d.get('worktreeName') or '', 'seen_only_prs': seen_only,
                'starred': bool(d.get('isStarred')), 'created_at': (d.get('createdAt') or 0) / 1000,
-               'forked_from': d.get('forkedFromSessionId') or ''})
+               'forked_from': d.get('forkedFromSessionId') or '', 'title_placeholder': not own})
 
 
 # Every top-level key to_record() and its helpers read. read_json_cached keeps only these.
