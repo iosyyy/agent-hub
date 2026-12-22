@@ -422,8 +422,7 @@ html[data-skin='board-v2'] .ipbody > .chat > .composer .sendrow .ibtn.send {
   align-items: center;
   gap: 8px;
 }
-:root .ipage .ipstat,
-:root .ipage .ipsrc {
+:root .ipage .ipstat {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -458,10 +457,6 @@ html[data-skin='board-v2'] .ipbody > .chat > .composer .sendrow .ibtn.send {
 }
 .ipstat:hover {
   filter: brightness(1.15);
-}
-.ipsrc {
-  background: var(--cardh);
-  color: var(--sec);
 }
 .ipbox {
   border: 1px solid var(--line);

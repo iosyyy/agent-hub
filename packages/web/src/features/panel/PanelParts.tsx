@@ -5,46 +5,55 @@ import type { Board, Issue, Workspace } from '@shared/types';
 import Link from 'next/link';
 import { type MouseEvent, type ReactNode, useState } from 'react';
 
+import { AgentLogo, hasAgentLogo } from '@/components/AgentLogo';
 import { useShell } from '@/components/shell-context';
 import { useIssuePickers } from '@/features/issues/pickers';
-import { workspaceTabs } from '@/features/workspace-tabs';
 import { t } from '@/i18n';
 import { deleteRelation, stopRun, undoAutofile } from '@/lib/api';
 import {
+  agentProgress,
+  ago,
   claimText,
   colLabel,
+  handlingWorkspace,
   hhmm,
   isAutoMember,
   issueById,
+  issuePrs,
   issueTags,
+  prLabel,
   projectById,
   projectName,
+  prStatusText,
   RELATION_LABEL,
-  SOURCE_LABEL,
-  STATE_SOURCE_LABEL,
   withIssue,
+  WS_KIND,
+  wsMark,
 } from '@/lib/board';
 import { CAT_SOURCE_LABEL, categoryOf } from '@/lib/hierarchy';
 import { useAction } from '@/lib/mutations';
 import { useRunLog } from '@/lib/queries';
-import { IssueTitle, PrioChip, TagChip, useToneColor } from '@/views/bits';
+import { safeUrl } from '@/lib/urls';
+import {
+  AgentAvatar,
+  AgentSet,
+  IssueTitle,
+  PrioChip,
+  StateSource,
+  TagChip,
+  useToneColor,
+} from '@/views/bits';
 
 import { CategoryChip } from '../hierarchy/bits';
 import { EstimateEdit } from '../hierarchy/EstimateEdit';
 
-/** "chosen by the agent" after a value the task's agent picked itself (set_meta); other sources say where it came from. */
+/** After a value: ✦ when the task's agent set it (set_meta); other sources say where it came from. */
 function BySource({ src }: { src: string | null | undefined }) {
   if (!src || src === 'user') return null;
+  if (src === 'agent') return <AgentSet src={src} />;
   const tv = CAT_SOURCE_LABEL[src as keyof typeof CAT_SOURCE_LABEL] ?? src;
   return (
-    <span
-      className="bytag"
-      title={
-        src === 'agent'
-          ? t("Set by the agent; your change locks it")
-          : t('Source: {t}', { t: tv })
-      }
-    >
+    <span className="bytag" title={t('Source: {t}', { t: tv })}>
       {tv}
     </span>
   );
@@ -93,9 +102,73 @@ export function LinkAction({
 
 const el = (e: MouseEvent<HTMLElement>) => e.currentTarget as HTMLElement;
 
-/** Status (column control), Priority, Tags, Requirement, Parent task rows of the panel, plus Latest step. Board design B moved the card's
- *  auto-filed / pinned by hand / status inferred tags and the running card's last step here. */
-export function PanelRows({ board, issue: i }: { board: Board | undefined; issue: Issue }) {
+/** One row under the title (design R4): the status pill (the column picker), where the state comes from, and on the
+ *  right the agent's own progress with a thin bar. */
+export function PanelStatus({ board, issue: i }: { board: Board | undefined; issue: Issue }) {
+  const pk = useIssuePickers(board);
+  const prog = agentProgress(i);
+  return (
+    <div className="pstat">
+      <button
+        type="button"
+        className="stpill"
+        data-col={i.column}
+        onClick={(e) => pk.column(el(e), i)}
+        aria-haspopup="dialog"
+        aria-label={t('Status: {v0}', { v0: colLabel(i.column) })}
+        title={i.column_source === 'manual' ? t('Column: locked') : t('Column: auto')}
+      >
+        {colLabel(i.column)}
+        {i.archived ? t(' · archived') : ''} ▾
+      </button>
+      <StateSource source={i.state_source} guessed={i.state_guessed} />
+      {prog ? (
+        <span className="pprog" title={prog.title}>
+          {prog.label}
+          <span
+            className="pbar"
+            role="progressbar"
+            aria-valuenow={prog.pct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={t('Agent progress')}
+          >
+            <span style={{ width: `${prog.pct}%` }} />
+          </span>
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+const CLAIM_AGENT: Record<string, string> = { codex: 'Codex', claude: 'Claude', gemini: 'Gemini' };
+
+/** The agent's last status sentence, with when and who (design R4): its newest claim with text, else the task's
+ *  latest step. The whole claim line is the tooltip; every earlier one is in the Activity tab. */
+export function LatestProgress({ board, issue: i }: { board: Board | undefined; issue: Issue }) {
+  const c = [...(i.claims ?? [])]
+    .sort((a, z) => (z.updated_at ?? 0) - (a.updated_at ?? 0))
+    .find((x) => x.text);
+  const text = c?.text || i.last_step || '';
+  if (!text) return null;
+  const now = board?.now ?? c?.updated_at ?? 0;
+  const head = [
+    t('Latest progress'),
+    c?.updated_at ? ago(c.updated_at, now) : '',
+    c ? (CLAIM_AGENT[c.agent] ?? 'agent') : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <div className="plast" title={c ? claimText(c, now) : undefined}>
+      <div className="plast-h">{head}</div>
+      <div className="plast-t">{text}</div>
+    </div>
+  );
+}
+
+/** Details as a compact two-column grid (design R4): Owner, Type, Priority, Tags, Requirement, PR. */
+export function PanelDetails({ board, issue: i }: { board: Board | undefined; issue: Issue }) {
   const pk = useIssuePickers(board);
   const { fixture } = useShell();
   const act = useAction(fixture);
@@ -111,55 +184,42 @@ export function PanelRows({ board, issue: i }: { board: Board | undefined; issue
           membership: { source: 'inbox', evidence: '', locked: false },
         }),
     });
-  const ws = i.workspaces[0];
-  const src = ws ? (SOURCE_LABEL[ws.source] ?? ws.source) : '';
-  const parent = issueById(board, i.parent_id);
+  const ws = handlingWorkspace(i);
+  const mark = wsMark(ws);
   const tags = issueTags(board, i);
   const cat = categoryOf(i);
+  const prs = issuePrs(i);
   return (
-    <>
+    <div className="pgrid">
       <div className="row">
-        <span>{t('Status')}</span>
-        <span>
-          {colLabel(i.column)}
-          {i.archived ? t(' · archived') : ''}{' '}
-          {i.state_source === 'hook' || i.state_source === 'agent' ? (
+        <span>{t('Owner')}</span>
+        <span className="vals powner">
+          {ws ? (
             <>
-              <span
-                className="tag"
-                title={t(
-                  'Reported by the conversation',
-                )}
-              >
-                {STATE_SOURCE_LABEL[i.state_source]}
-              </span>{' '}
+              {mark && hasAgentLogo(mark.vendor) ? (
+                <AgentLogo vendor={mark.vendor} size={22} />
+              ) : (
+                <AgentAvatar ws={ws} />
+              )}
+              <span className="pown-t">
+                {ws.model || ws.run?.model || t('Unknown model')} · {WS_KIND[ws.source] ?? ws.source}
+              </span>
             </>
-          ) : i.state_guessed ? (
-            <>
-              <span className="tag guess">
-                {src || t('Source')} {t('· status inferred')}
-              </span>{' '}
-            </>
-          ) : null}
-          <LinkAction
-            onClick={(e) => pk.column(el(e), i)}
-            trailingIcon="arrow_drop_down"
-            title={t('Column')}
-          >
-            {i.column_source === 'manual' ? t('Manual') : t('Auto')}
-          </LinkAction>
+          ) : (
+            <span className="pnone">{t('Not dispatched')}</span>
+          )}
         </span>
       </div>
       <div className="row">
         <span>{t('Type')}</span>
-        <span>
+        <span className="vals">
           <CategoryChip cat={cat.cat} onClick={(e) => pk.category(el(e), i)} />
           <BySource src={cat.src === 'default' ? null : cat.src} />
         </span>
       </div>
       <div className="row">
         <span>{t('Priority')}</span>
-        <span>
+        <span className="vals">
           <PrioChip p={i.priority} onClick={(e) => pk.priority(el(e), i)} />
           <BySource src={i.priority_source} />
         </span>
@@ -170,25 +230,15 @@ export function PanelRows({ board, issue: i }: { board: Board | undefined; issue
           {tags.map((tv) => (
             <TagChip key={tv.id} name={tv.name} color={tv.color} />
           ))}
-          <LinkAction onClick={(e) => pk.tags(el(e), i)}>{t('+ Tag')}</LinkAction>
           <BySource src={i.tags_source} />
-        </span>
-      </div>
-      <div className="row">
-        <span>{t('Estimate')}</span>
-        <span>
-          <EstimateEdit issue={i} />
-          {typeof i.estimate === 'number' ? null : (
-            <span className="hint-inline">
-              {' '}
-              {t('Story points, summed per requirement')}
-            </span>
-          )}
+          <span className={tags.length ? 'pedit' : undefined}>
+            <LinkAction onClick={(e) => pk.tags(el(e), i)}>{t('+ Tag')}</LinkAction>
+          </span>
         </span>
       </div>
       <div className="row">
         <span>{t('Requirement')}</span>
-        <span>
+        <span className="vals">
           {p ? (
             <Link
               className="plain"
@@ -199,71 +249,177 @@ export function PanelRows({ board, issue: i }: { board: Board | undefined; issue
             </Link>
           ) : (
             t('Unsorted')
-          )}{' '}
-          <LinkAction onClick={(e) => pk.project(el(e), i)} title={t('Change requirement')}>
-            {t('Change')}
-          </LinkAction>
+          )}
+          <span className="pedit">
+            <LinkAction onClick={(e) => pk.project(el(e), i)} title={t('Change requirement')}>
+              {t('Change')}
+            </LinkAction>
+          </span>
           {aiFiled ? (
             <>
-              {' '}
               <span className="tag ai" title={i.membership.evidence}>
                 {t('Filed by AI')}
-              </span>{' '}
+              </span>
               <LinkAction onClick={undoAi} title={t("Back to Unsorted; AI won't file it again")}>
                 {t('Undo')}
               </LinkAction>
             </>
           ) : auto ? (
-            <>
-              {' '}
-              <span className="tag">
-                {t('Auto-filed ·')} {i.membership.evidence || t('rule')}
-              </span>
-            </>
+            <span className="tag">
+              {t('Auto-filed ·')} {i.membership.evidence || t('rule')}
+            </span>
           ) : null}
-          {i.membership?.locked ? (
-            <>
-              {' '}
-              <span className="tag lock">{t('Locked')}</span>
-            </>
-          ) : null}
+          {i.membership?.locked ? <span className="tag lock">{t('Locked')}</span> : null}
         </span>
       </div>
-      {i.claims?.length ? (
-        <div className="row">
-          <span>{t('Claim')}</span>
-          <span>
-            {i.claims.map((c) => (
-              <div key={c.session} title={c.session}>
-                <span className="tag">{t('Declared by the agent')}</span>{' '}
-                {claimText(c, board?.now ?? c.updated_at ?? 0)}
-              </div>
-            ))}
-          </span>
-        </div>
-      ) : null}
       <div className="row">
-        <span>{t('Parent task')}</span>
-        <span>
-          {parent ? (
-            <Link className="plain" href={issueHref(parent.id)}>
-              {parent.key ? `${parent.key} ` : ''}
-              <IssueTitle title={parent.title} />
-            </Link>
+        <span>PR</span>
+        <span className="vals">
+          {prs.length ? (
+            prs.map((x) => (
+              <span key={x.url} className="ppr">
+                <a
+                  className="plain"
+                  href={safeUrl(x.url)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={prLabel(x)}
+                >
+                  #{x.number}
+                </a>{' '}
+                {x.state === 'MERGED'
+                  ? t('Merged')
+                  : x.state === 'CLOSED'
+                    ? t('Closed')
+                    : prStatusText(x)}
+              </span>
+            ))
           ) : (
-            t('None')
-          )}{' '}
-          <LinkAction onClick={(e) => pk.parent(el(e), i)}>
-            {parent ? t('Change') : t('Set')}
-          </LinkAction>
+            <span className="pnone">{t('No PR yet')}</span>
+          )}
         </span>
       </div>
-      {i.last_step ? (
-        <div className="row">
-          <span>{t('Latest step')}</span>
-          <span className="last-step">{i.last_step}</span>
+    </div>
+  );
+}
+
+const MORE_KEY = 'agent-hub.panel-more';
+function readMore(): boolean {
+  try {
+    return localStorage.getItem(MORE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** "More" (design R4): the fields used less often (repo, parent task, estimate, relations, docs), closed until
+ *  opened; the choice is remembered in this browser. */
+export function PanelMore({ board, issue: i }: { board: Board | undefined; issue: Issue }) {
+  const m3 = useSkin() === 'material3';
+  const pk = useIssuePickers(board);
+  const { openDoc } = useShell();
+  // read on the client only: the panel is never part of the static export's first paint
+  const [open, setOpen] = useState(() => typeof window !== 'undefined' && readMore());
+  const parent = issueById(board, i.parent_id);
+  const muted = { color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' };
+  const toggle = () =>
+    setOpen((o) => {
+      try {
+        localStorage.setItem(MORE_KEY, o ? '0' : '1');
+      } catch {
+        /* private mode */
+      }
+      return !o;
+    });
+  return (
+    <div className="pmore">
+      <button type="button" className="pmore-b" aria-expanded={open} onClick={toggle}>
+        <span aria-hidden="true">{open ? '⌃' : '⌄'}</span>{' '}
+        {t('More (repo, parent task, estimate, relations)')}
+      </button>
+      {open ? (
+        <div className="pgrid pmore-c">
+          <div className="row">
+            <span>{t('Repo')}</span>
+            <span>{i.repo || '—'}</span>
+          </div>
+          <div className="row">
+            <span>{t('Parent task')}</span>
+            <span className="vals">
+              {parent ? (
+                <Link className="plain" href={issueHref(parent.id)}>
+                  {parent.key ? `${parent.key} ` : ''}
+                  <IssueTitle title={parent.title} />
+                </Link>
+              ) : (
+                t('None')
+              )}
+              <LinkAction onClick={(e) => pk.parent(el(e), i)}>
+                {parent ? t('Change') : t('Set')}
+              </LinkAction>
+            </span>
+          </div>
+          <div className="row">
+            <span>{t('Estimate')}</span>
+            <span>
+              <EstimateEdit issue={i} />
+              {typeof i.estimate === 'number' ? null : (
+                <span className="hint-inline"> {t('Story points, summed per requirement')}</span>
+              )}
+            </span>
+          </div>
+          {i.derived_from ? (
+            <div className="row">
+              <span>{t('Spawned from')}</span>
+              <span>
+                {i.derived_from}
+                {t(' (no shared branch, PR or ticket)')}
+              </span>
+            </div>
+          ) : null}
+          {i.collapsed ? (
+            <div className="row">
+              <span>{t('Folded')}</span>
+              <span>
+                {i.collapsed.count} {t(' one-off Codex runs without a branch; the latest')}{' '}
+                {i.workspaces.length} {t('are listed below')}
+              </span>
+            </div>
+          ) : null}
+          <TreeAndRelations board={board} issue={i} />
+          <div className="box">
+            <h3>
+              {t('Docs and designs')}
+              <LinkAction onClick={() => openDoc({ issue_id: i.id })}>{t('+ Link')}</LinkAction>
+            </h3>
+            {i.docs.length ? (
+              i.docs.map((d) => (
+                <div className="step" key={d.id}>
+                  <Link className="plain" href={`/doc?id=${encodeURIComponent(d.id)}`}>
+                    {d.title}
+                  </Link>
+                </div>
+              ))
+            ) : (
+              <div className="step" style={muted}>
+                {t('No docs yet')}
+              </div>
+            )}
+          </div>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Everything between the title and the tabs: status row, latest progress, details, More. */
+export function PanelRows({ board, issue }: { board: Board | undefined; issue: Issue }) {
+  return (
+    <>
+      <PanelStatus board={board} issue={issue} />
+      <LatestProgress board={board} issue={issue} />
+      <PanelDetails board={board} issue={issue} />
+      <PanelMore board={board} issue={issue} />
     </>
   );
 }
@@ -423,8 +579,9 @@ function RunLog({ runId }: { runId: string }) {
 }
 
 /**
- * Under each workspace: tabs (Overview + whatever the workspace UI registers), the run line, and the actions
- * (Stop / Message / Run log for hub runs, Move to… for every conversation).
+ * Under each workspace of the Conversation tab: the run line, what it last did, and the actions (Stop / Message /
+ * Run log for hub runs, Move to… for every conversation). The tabs are the panel's own now (design R4); with several
+ * workspaces "Chat on the board" picks the one the panel's tabs follow.
  */
 export function WorkspaceExtras({
   board,
@@ -432,28 +589,25 @@ export function WorkspaceExtras({
   w,
   overview,
   onMessage,
+  onChat,
+  current,
 }: {
   board: Board | undefined;
   issue: Issue;
   w: Workspace;
   overview: ReactNode;
   onMessage: (w: Workspace) => void;
+  /** Shows this workspace's conversation (only offered when the task has several). */
+  onChat?: () => void;
+  /** The panel's tabs follow this workspace. */
+  current?: boolean;
 }) {
   const m3 = useSkin() === 'material3';
   const { fixture } = useShell();
   const act = useAction(fixture);
   const pk = useIssuePickers(board);
-  const [tab, setTab] = useState('overview');
   const [log, setLog] = useState(false);
   const run = w.run;
-  const tabs = workspaceTabs.filter((tv) => {
-    try {
-      return tv.when(w as unknown as Record<string, unknown>);
-    } catch {
-      return false;
-    }
-  });
-  const active = tabs.find((tv) => tv.id === tab);
   const live = run && (run.state === 'running' || run.state === 'queued');
   const stop = () => run && act(() => stopRun(run.id), { ok: t('Stopped') });
   const btn = (
@@ -482,77 +636,44 @@ export function WorkspaceExtras({
     );
   return (
     <>
-      {tabs.length || run ? (
-        <div className="wtabs" role="tablist" aria-label={t('this run')}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!active}
-            className={!active ? 'on' : undefined}
-            onClick={() => setTab('overview')}
-          >
-            {t('Overview')}
-          </button>
-          {tabs.map((tv) => (
-            <button
-              key={tv.id}
-              type="button"
-              role="tab"
-              aria-selected={active?.id === tv.id}
-              className={active?.id === tv.id ? 'on' : undefined}
-              onClick={() => setTab(tv.id)}
-            >
-              {tv.label}
-            </button>
-          ))}
+      {run ? (
+        <div className="runline">
+          <b>{RUN_STATE[run.state] ?? run.state}</b>·{' '}
+          {run.budget_usd != null
+            ? run.cost_usd != null
+              ? `$${run.cost_usd.toFixed(2)} / $${run.budget_usd}`
+              : t('Budget ${budget_usd}', { budget_usd: run.budget_usd })
+            : run.cost_usd != null
+              ? t('${v0} / no cap', { v0: run.cost_usd.toFixed(2) })
+              : t('No budget cap')}
+          {run.permission_mode
+            ? ` · ${run.permission_mode === 'approve' ? t('approve (one by one)') : run.permission_mode}`
+            : ''}
+          {run.started_at ? t(' · started {v0}', { v0: hhmm(run.started_at) }) : ''}
+          {run.error ? (
+            <span style={{ color: m3 ? 'var(--md-sys-color-error)' : 'var(--red)' }}>
+              {' '}
+              · {run.error}
+            </span>
+          ) : null}
         </div>
       ) : null}
-      {active ? (
-        <active.Component issueId={issue.id} workspaceId={w.id} />
-      ) : (
-        <>
-          {run ? (
-            <div className="runline">
-              <b>{RUN_STATE[run.state] ?? run.state}</b>·{' '}
-              {run.budget_usd != null
-                ? run.cost_usd != null
-                  ? `$${run.cost_usd.toFixed(2)} / $${run.budget_usd}`
-                  : t('Budget ${budget_usd}', { budget_usd: run.budget_usd })
-                : run.cost_usd != null
-                  ? t('${v0} / no cap', { v0: run.cost_usd.toFixed(2) })
-                  : t('No budget cap')}
-              {run.permission_mode
-                ? ` · ${run.permission_mode === 'approve' ? t('approve (one by one)') : run.permission_mode}`
-                : ''}
-              {run.started_at ? t(' · started {v0}', { v0: hhmm(run.started_at) }) : ''}
-              {run.error ? (
-                <span style={{ color: m3 ? 'var(--md-sys-color-error)' : 'var(--red)' }}>
-                  {' '}
-                  · {run.error}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-          {overview}
-          <div className="wsact">
-            {live ? btn(t('Stop'), stop, true) : null}
-            {run ? btn(t('Send a message'), () => onMessage(w)) : null}
-            {run
-              ? btn(
-                  m3 ? t('Run log') : log ? t('Run log ▴') : t('Run log ▾'),
-                  () => setLog((x) => !x),
-                  false,
-                  log,
-                )
-              : null}
-            {tabs.some((tv) => tv.id === 'chat')
-              ? btn(t('Chat on the board'), () => setTab('chat'))
-              : null}
-            {btn(t('Move to…'), (e) => pk.move(el(e), issue, w))}
-          </div>
-          {run && log ? <RunLog runId={run.id} /> : null}
-        </>
-      )}
+      {overview}
+      <div className="wsact">
+        {live ? btn(t('Stop'), stop, true) : null}
+        {run ? btn(t('Send a message'), () => onMessage(w)) : null}
+        {run
+          ? btn(
+              m3 ? t('Run log') : log ? t('Run log ▴') : t('Run log ▾'),
+              () => setLog((x) => !x),
+              false,
+              log,
+            )
+          : null}
+        {onChat ? btn(t('Chat on the board'), onChat, false, !!current) : null}
+        {btn(t('Move to…'), (e) => pk.move(el(e), issue, w))}
+      </div>
+      {run && log ? <RunLog runId={run.id} /> : null}
     </>
   );
 }

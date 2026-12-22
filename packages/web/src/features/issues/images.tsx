@@ -146,26 +146,54 @@ export function Thumbs({ images }: { images: ReturnType<typeof useImages> }) {
   );
 }
 
-/** "Attach images" (a hidden file input) with a hint next to it. */
+/** "Attach images" (a hidden file input) with a hint next to it. `plain`: an icon and the label as quiet text (a
+ *  dialog footer); the label gives way to the icon alone on a phone. */
 export function AttachButton({
   images,
   hint,
   compact,
+  plain,
 }: {
   images: ReturnType<typeof useImages>;
   hint: string;
   compact?: boolean;
+  plain?: boolean;
 }) {
   const m3 = useSkin() === 'material3';
   const file = useRef<HTMLInputElement>(null);
+  const label = <span className="att-t">{t('Attached images')}</span>;
   return (
-    <span className="imgbtn">
+    <span className={plain ? 'imgbtn att-plain' : 'imgbtn'}>
       {m3 && compact ? (
         <IconButton icon="image" label={t('Add an image')} onClick={() => file.current?.click()} />
       ) : m3 ? (
         <Button variant="text" icon="image" onClick={() => file.current?.click()}>
-          {t('Attached images')}
+          {plain ? label : t('Attached images')}
         </Button>
+      ) : plain ? (
+        <button type="button" className="linkbtn" onClick={() => file.current?.click()}>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <rect
+              x="1.75"
+              y="2.75"
+              width="12.5"
+              height="10.5"
+              rx="2"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            />
+            <circle cx="5.5" cy="6.2" r="1.2" fill="currentColor" />
+            <path
+              d="M2.5 11.5 6 8.5l2.5 2 2.2-2.6 2.8 3.1"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+          </svg>
+          {label}
+        </button>
       ) : (
         <Button className="sm" onClick={() => file.current?.click()}>
           {t('Attached images')}

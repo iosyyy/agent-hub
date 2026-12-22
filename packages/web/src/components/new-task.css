@@ -1,0 +1,217 @@
+/* New task (design R3): a breadcrumb line, a large borderless title, the description, one row of property chips and
+   a footer. Both skins carry the board-v2 tokens (--bg, --line, --ink, --sec, --ter, --cardh, --blue), so one sheet
+   serves both; sizes are the design's. */
+
+:root[data-skin='board-v2'] .dlg.newtask {
+  width: min(640px, 94vw);
+  border-radius: 14px;
+  padding: 18px 22px 0;
+  max-height: 88vh;
+}
+:root[data-skin='board-v2'] .dlg.newtask > .btnrow:last-child {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -22px;
+  padding: 12px 22px;
+  border-top: 1px solid var(--line);
+  align-items: center;
+  flex-wrap: nowrap;
+}
+/* the dialog's surface is a step lighter than the page in material3: borders and fills follow it */
+[data-skin='material3'] md-dialog.newtask {
+  --line: var(--md-sys-color-outline-variant);
+  --cardh: var(--md-sys-color-surface-container-highest);
+}
+[data-skin='material3'] md-dialog.newtask .dlgform {
+  gap: 0;
+  padding-top: 0;
+}
+[data-skin='material3'] md-dialog.newtask [slot='actions'] {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+[data-skin='material3'] md-dialog.newtask .dlghead {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.nt-crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding-bottom: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 400;
+  color: var(--sec);
+}
+:root[data-skin] .newtask .nt-crumb h2 {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+}
+.nt-space {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--cardh);
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nt-main {
+  display: grid;
+  padding: 4px 0 0;
+}
+:root .nt-main .nt-title,
+:root .nt-main .nt-body {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  outline: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  padding: 6px 0;
+  margin: 0;
+}
+:root .nt-main .nt-title {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+:root .nt-main .nt-body {
+  font-size: 14px;
+  line-height: 1.45;
+  min-height: 78px;
+  max-height: 30vh;
+  resize: none;
+}
+.nt-main .nt-title::placeholder,
+.nt-main .nt-body::placeholder {
+  color: var(--ter);
+  opacity: 1;
+}
+.nt-main .thumbs {
+  padding-bottom: 8px;
+}
+.nt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 0 14px;
+}
+:root .nt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1;
+  cursor: pointer;
+}
+.nt-chip .nt-k {
+  color: var(--sec);
+  white-space: nowrap;
+}
+.nt-chip b {
+  font-weight: 700;
+  min-width: 0;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.45;
+}
+.nt-chip:hover,
+.nt-chip[aria-expanded='true'] {
+  background: var(--cardh);
+}
+.nt-chip:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+:root[data-skin] .newtask .nt-kbd {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  opacity: 0.85;
+}
+.newtask .imgbtn {
+  display: inline-flex;
+  align-items: center;
+}
+:root[data-skin='board-v2'] .newtask .att-plain .linkbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--sec);
+}
+:root[data-skin='board-v2'] .newtask .att-plain .linkbtn:hover {
+  color: var(--ink);
+}
+:root .pal.pop.nt-inpop input.pop-q {
+  width: 100%;
+  box-sizing: border-box;
+}
+.nt-inpop {
+  padding-bottom: 8px;
+}
+@media (max-width: 480px) {
+  :root[data-skin='board-v2'] .dlg.newtask {
+    padding: 14px 16px 0;
+  }
+  :root[data-skin='board-v2'] .dlg.newtask > .btnrow:last-child {
+    margin: 0 -16px;
+    padding: 10px 16px;
+  }
+  .nt-chip b {
+    max-width: 140px;
+  }
+  /* a phone has no ⌘↵; the attach button keeps its icon and its name */
+  .newtask .nt-kbd {
+    display: none;
+  }
+  .newtask .att-plain .att-t {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  [data-skin='material3'] md-dialog.newtask [slot='actions'] {
+    --md-text-button-leading-space: 8px;
+    --md-text-button-trailing-space: 8px;
+    --md-text-button-with-leading-icon-leading-space: 8px;
+    --md-text-button-with-leading-icon-trailing-space: 8px;
+    --md-outlined-button-leading-space: 14px;
+    --md-outlined-button-trailing-space: 14px;
+    --md-filled-button-leading-space: 14px;
+    --md-filled-button-trailing-space: 14px;
+  }
+}

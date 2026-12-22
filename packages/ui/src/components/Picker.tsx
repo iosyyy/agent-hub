@@ -18,6 +18,8 @@ export type PickerItem = {
   disabled?: boolean;
   /** Extra words the filter matches besides the label. */
   keywords?: string;
+  /** Tooltip of the row (a longer note that does not fit `sub`). */
+  title?: string;
 };
 export type PickerGroup = { label?: string; items: PickerItem[] };
 
@@ -174,6 +176,7 @@ export function Picker({ open, anchor, title, note, groups, onPick, onClose, sea
                     role="option"
                     aria-selected={it.checked ?? on}
                     disabled={it.disabled}
+                    title={it.title}
                     onMouseEnter={() => setSel(n)}
                     onClick={() => pick(it)}
                   >

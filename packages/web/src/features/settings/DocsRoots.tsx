@@ -54,7 +54,7 @@ export function DocsRoots() {
     if (p) add.mutate(p);
   };
   return (
-    <section className="docroots">
+    <section id="set-docs" className="docroots">
       <h2>{t('Doc directories')}</h2>
       <Note>
         {t(

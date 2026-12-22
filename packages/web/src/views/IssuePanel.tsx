@@ -1,5 +1,7 @@
 'use client';
 
+import '@/features/workspace-tabs/styles';
+
 import { Button, IconButton, useSkin } from '@agent-hub/ui';
 import type { Board, Issue, Workspace } from '@shared/types';
 import Link from 'next/link';
@@ -9,26 +11,20 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { useShell } from '@/components/shell-context';
 import { ApprovalBox, RunRequestBox } from '@/features/approvals/Approvals';
+import { useDiffFiles } from '@/features/changes/queries';
 import { ActivityList } from '@/features/hierarchy/Activity';
 import { Composer } from '@/features/panel/Composer';
-import {
-  LinkAction,
-  PanelRows,
-  TreeAndRelations,
-  WorkspaceExtras,
-} from '@/features/panel/PanelParts';
+import { LinkAction, PanelRows, WorkspaceExtras } from '@/features/panel/PanelParts';
+import { type WorkspaceTab, workspaceTabs } from '@/features/workspace-tabs/registry';
+import { WorkspaceTabBody } from '@/features/workspace-tabs/WorkspaceTabsHost';
 import { t } from '@/i18n';
 import { patchIssue, stopRun } from '@/lib/api';
 import {
   ago,
-  ciOf,
+  handlingWorkspace,
   issueById,
-  issuePrs,
-  prLabel,
   projectById,
   projectName,
-  prStatusText,
-  STATE_SOURCE_LABEL,
   stepTone,
   taskId,
   withIssue,
@@ -38,7 +34,16 @@ import { useAction } from '@/lib/mutations';
 import { issuePageHref, useUrlState } from '@/lib/url-state';
 import { safeUrl } from '@/lib/urls';
 
-import { Avatar, CtxBar, ctxSuffix, IssueTitle, titleText, TypeIcon, useToneColor } from './bits';
+import {
+  Avatar,
+  CtxBar,
+  ctxSuffix,
+  IssueTitle,
+  StateSource,
+  titleText,
+  TypeIcon,
+  useToneColor,
+} from './bits';
 
 export { safeUrl } from '@/lib/urls';
 
@@ -51,12 +56,16 @@ function WorkspaceBlock({
   issue,
   first,
   onMessage,
+  onChat,
+  current,
 }: {
   board: Board | undefined;
   w: Workspace;
   issue: Issue;
   first: boolean;
   onMessage: (w: Workspace) => void;
+  onChat?: () => void;
+  current: boolean;
 }) {
   const m3 = useSkin() === 'material3';
   const tone = useToneColor();
@@ -95,7 +104,7 @@ function WorkspaceBlock({
     </>
   );
   return (
-    <div className="ws">
+    <div className={current && onChat ? 'ws on' : 'ws'} aria-current={current && onChat ? 'true' : undefined}>
       <div className="h">
         <Avatar model={w.model} vendor={w.vendor} />
         <b>
@@ -108,11 +117,7 @@ function WorkspaceBlock({
             {t('running')}
           </span>
         ) : null}
-        {w.state_source === 'hook' || w.state_source === 'agent' ? (
-          <span className="tag">{STATE_SOURCE_LABEL[w.state_source]}</span>
-        ) : issue.state_guessed && !w.run ? (
-          <span className="tag guess">{t('status inferred')}</span>
-        ) : null}
+        <StateSource source={w.state_source} guessed={issue.state_guessed && !w.run} />
       </div>
       {w.parent_title ? (
         <div className="sub-of" style={{ fontSize: 12, ...muted }}>
@@ -137,13 +142,40 @@ function WorkspaceBlock({
         w={w}
         overview={overview}
         onMessage={onMessage}
+        onChat={onChat}
+        current={current}
       />
     </div>
   );
 }
 
-/** The issue panel: the draft's `.panel` with every action of design/*-board-actions.html screens 4–6. */
-export function IssuePanel({
+const tabsOf = (w: Workspace | undefined): WorkspaceTab[] =>
+  w
+    ? workspaceTabs.filter((tv) => {
+        try {
+          return tv.when(w as unknown as Record<string, unknown>);
+        } catch {
+          return false;
+        }
+      })
+    : [];
+
+/** The workspace tabs the panel shows after Conversation and Activity, in this order (the others as before). */
+const WS_TABS = ['changes', 'git', 'processes', 'preview'];
+
+/** The task panel (design R4): crumb, title, one status row, the latest progress, a compact details grid, "More",
+ *  then the tabs: Conversation first (the task's conversations, the one the tabs follow, and its chat), Activity,
+ *  and the workspace's Changes / Git / Processes / Preview. */
+export function IssuePanel(props: {
+  board: Board | undefined;
+  issue: Issue;
+  onClose: () => void;
+}) {
+  // a fresh panel per task: the picked workspace and the open tab belong to one task
+  return <Panel key={props.issue.id} {...props} />;
+}
+
+function Panel({
   board,
   issue: i,
   onClose,
@@ -153,15 +185,38 @@ export function IssuePanel({
   onClose: () => void;
 }) {
   const m3 = useSkin() === 'material3';
-  const tone = useToneColor();
-  const { openDispatch, openDoc, fixture } = useShell();
+  const { openDispatch, fixture } = useShell();
   const act = useAction(fixture);
   const router = useRouter();
   const urlKeep = useUrlState(useShallow((s) => ({ skin: s.skin, fixture: s.fixture })));
   const [composeFor, setComposeFor] = useState<string | null>(null);
-  const prs = issuePrs(i);
+  // The workspace the tabs follow: the one handling the task, until another is picked in Conversation.
+  const [wid, setWid] = useState<string | null>(null);
+  const [tab, setTab] = useState('chat');
+  const ws = i.workspaces.find((w) => w.id === wid) ?? handlingWorkspace(i);
+  const avail = tabsOf(ws);
+  const hasChanges = avail.some((tv) => tv.id === 'changes');
+  // The count on Changes: asked for up front only where a worktree is on record (a bare working directory may not be
+  // a checkout, and that request would fail); elsewhere it shows once the tab has loaded the changes.
+  const diff = useDiffFiles(ws?.id ?? '', hasChanges && !!(ws?.worktree || ws?.run?.worktree));
+  const nChanged = hasChanges ? diff.data?.files.length : undefined;
+  const tabs: { id: string; label: string }[] = [
+    { id: 'chat', label: t('Conversation') },
+    { id: 'activity', label: t('Activity') },
+    ...WS_TABS.flatMap((id) => {
+      const tv = avail.find((x) => x.id === id);
+      if (!tv) return [];
+      return [
+        {
+          id,
+          label: id === 'changes' && nChanged !== undefined ? `${tv.label} ${nChanged}` : tv.label,
+        },
+      ];
+    }),
+  ];
+  const cur = tabs.find((x) => x.id === tab) ?? tabs[0]!;
+  const wsTab = avail.find((tv) => tv.id === cur.id);
   const openUrl = safeUrl(i.workspaces.find((w) => safeUrl(w.open_url))?.open_url);
-  const muted = { color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' };
   const runs = i.workspaces.filter((w) => w.run);
   const liveRuns = runs.filter(isLiveRun);
   // "Message the agent" goes to the newest hub run, else (Desktop / CLI / Codex) to the clipboard.
@@ -174,6 +229,10 @@ export function IssuePanel({
     runs.at(-1) ??
     i.workspaces[0] ??
     null;
+  const compose = (id: string | null) => {
+    setComposeFor(id);
+    if (id !== null) setTab('chat'); // the message box is part of Conversation
+  };
   const stopAll = () => {
     if (!liveRuns.length) return;
     void act(() => Promise.all(liveRuns.map((w) => stopRun(w.run!.id))), {
@@ -186,6 +245,8 @@ export function IssuePanel({
       optimistic: (b) => withIssue(b, i.id, { archived: !i.archived }),
       then: () => (i.archived ? undefined : onClose()),
     });
+  const chatTab = avail.find((tv) => tv.id === 'chat');
+  const several = i.workspaces.length > 1;
   return (
     <aside className="panel" aria-label={t('Task details')}>
       <div className="k">
@@ -206,113 +267,84 @@ export function IssuePanel({
       <ApprovalBox board={board} issue={i} />
       <RunRequestBox board={board} issue={i} />
       <PanelRows board={board} issue={i} />
-      <div className="row">
-        <span>{t('Repo')}</span>
-        <span>{i.repo || '—'}</span>
-      </div>
-      {i.derived_from ? (
-        <div className="row">
-          <span>{t('Spawned from')}</span>
-          <span>
-            {i.derived_from}
-            {t(' (no shared branch, PR or ticket)')}
-          </span>
-        </div>
-      ) : null}
-      {i.collapsed ? (
-        <div className="row">
-          <span>{t('Folded')}</span>
-          <span>
-            {i.collapsed.count} {t(' one-off Codex runs without a branch; the latest')}{' '}
-            {i.workspaces.length} {t('are listed below')}
-          </span>
-        </div>
-      ) : null}
-      <TreeAndRelations board={board} issue={i} />
-      <div className="box">
-        <h3>
-          {t('Runs')}
-          <LinkAction
-            onClick={() => openDispatch(i.id)}
-            disabled={!board?.capabilities?.dispatch}
-            title={
-              board?.capabilities?.dispatch
-                ? undefined
-                : t('No repo or agent found; can\'t dispatch')
-            }
+      <div className="ptabs" role="tablist" aria-label={t('Task')}>
+        {tabs.map((tv) => (
+          <button
+            key={tv.id}
+            type="button"
+            role="tab"
+            id={`ptab-${tv.id}`}
+            aria-selected={tv.id === cur.id}
+            onClick={() => setTab(tv.id)}
           >
-            {t('+ Dispatch another')}
-          </LinkAction>
-        </h3>
-        {i.workspaces.length ? (
-          i.workspaces.map((w, n) => (
-            <WorkspaceBlock
-              key={w.id}
-              board={board}
-              w={w}
-              issue={i}
-              first={n === 0}
-              onMessage={(x) => setComposeFor(x.id)}
-            />
-          ))
-        ) : (
-          <div className="ws">
-            <div className="h">
-              <Avatar model="" />
-              <b>{t('Not dispatched')}</b>
-            </div>
-          </div>
-        )}
+            {tv.label}
+          </button>
+        ))}
       </div>
-      {composeFor !== null ? (
-        <Composer key={composeFor} target={target} onClose={() => setComposeFor(null)} />
-      ) : null}
-      <div className="box">
-        <h3>PR</h3>
-        {prs.length ? (
-          prs.map((x) => (
-            <div className="step" key={x.url}>
-              <span
-                className="dot"
-                style={{ background: x.state === 'MERGED' ? tone('purple') : tone(ciOf(x).tone) }}
+      <div className="pbody" role="tabpanel" aria-labelledby={`ptab-${cur.id}`}>
+        {cur.id === 'chat' ? (
+          <>
+            <div className="box">
+              <h3>
+                {t('Runs')}
+                <LinkAction
+                  onClick={() => openDispatch(i.id)}
+                  disabled={!board?.capabilities?.dispatch}
+                  title={
+                    board?.capabilities?.dispatch
+                      ? undefined
+                      : t("No repo or agent found; can't dispatch")
+                  }
+                >
+                  {t('+ Dispatch another')}
+                </LinkAction>
+              </h3>
+              {i.workspaces.length ? (
+                i.workspaces.map((w, n) => (
+                  <WorkspaceBlock
+                    key={w.id}
+                    board={board}
+                    w={w}
+                    issue={i}
+                    first={n === 0}
+                    onMessage={(x) => compose(x.id)}
+                    onChat={several ? () => setWid(w.id) : undefined}
+                    current={w.id === ws?.id}
+                  />
+                ))
+              ) : (
+                <div className="ws">
+                  <div className="h">
+                    <Avatar model="" />
+                    <b>{t('Not dispatched')}</b>
+                  </div>
+                </div>
+              )}
+            </div>
+            {composeFor !== null ? (
+              <Composer key={composeFor} target={target} onClose={() => setComposeFor(null)} />
+            ) : null}
+            {ws && chatTab ? (
+              <WorkspaceTabBody
+                key={`${ws.id}-chat`}
+                tab={chatTab}
+                issueId={i.id}
+                workspaceId={ws.id}
               />
-              <a className="plain" href={safeUrl(x.url)} target="_blank" rel="noopener noreferrer">
-                {prLabel(x)}
-              </a>
-              {' · '}
-              {prStatusText(x)}
-            </div>
-          ))
-        ) : (
-          <div className="step" style={muted}>
-            {t('No PR yet')}
+            ) : null}
+          </>
+        ) : cur.id === 'activity' ? (
+          <div className="rlist plainlist">
+            <ActivityList board={board} list={[i]} limit={30} />
           </div>
-        )}
-      </div>
-      <div className="box">
-        <h3>
-          {t('Docs and designs')}
-          <LinkAction onClick={() => openDoc({ issue_id: i.id })}>{t('+ Link')}</LinkAction>
-        </h3>
-        {i.docs.length ? (
-          i.docs.map((d) => (
-            <div className="step" key={d.id}>
-              <Link className="plain" href={`/doc?id=${encodeURIComponent(d.id)}`}>
-                {d.title}
-              </Link>
-            </div>
-          ))
-        ) : (
-          <div className="step" style={muted}>
-            {t('No docs yet')}
-          </div>
-        )}
-      </div>
-      <div className="box">
-        <h3>{t('Activity')}</h3>
-        <div className="rlist plainlist">
-          <ActivityList board={board} list={[i]} limit={12} />
-        </div>
+        ) : ws && wsTab ? (
+          <WorkspaceTabBody
+            key={`${ws.id}-${wsTab.id}`}
+            tab={wsTab}
+            issueId={i.id}
+            workspaceId={ws.id}
+          />
+        ) : null}
       </div>
       <div className="btnrow">
         <Button
@@ -324,7 +356,7 @@ export function IssuePanel({
           {t('Open in Claude')}
         </Button>
         <Button
-          onClick={() => setComposeFor(composeFor === null ? (msgDefault?.id ?? '') : null)}
+          onClick={() => compose(composeFor === null ? (msgDefault?.id ?? '') : null)}
           disabled={!i.workspaces.length}
           title={i.workspaces.length ? undefined : t('Not dispatched')}
         >
@@ -340,9 +372,7 @@ export function IssuePanel({
         <Button onClick={() => void archive()}>{i.archived ? t('Unarchive') : t('Archive')}</Button>
       </div>
       <div className="hint" style={{ marginTop: m3 ? 12 : 10 }}>
-        {t(
-          'Only Agent Hub runs take messages; others are copied',
-        )}
+        {t('Only Agent Hub runs take messages; others are copied')}
       </div>
     </aside>
   );
