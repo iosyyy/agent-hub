@@ -203,6 +203,12 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, 
           <i style={{ width: `${prog.pct}%` }} />
         </div>
       ) : null}
+      {/* 100% reported while still In progress: said in words at the end of the bar (the bar's label says it too) */}
+      {prog?.wrapping ? (
+        <span className="cprog-l" aria-hidden="true">
+          {t('Wrapping up')}
+        </span>
+      ) : null}
       <StuckMark issue={i} />
       <div className="meta">
         <CardCategory issue={i} />
@@ -231,8 +237,8 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, 
           </span>
         ) : null}
         {prog ? (
-          <span className={prog.wrapping ? 'prog wrapping' : 'prog'} title={prog.title}>
-            {prog.wrapping ? t('Wrapping up') : prog.label}
+          <span className="prog" title={prog.title}>
+            {prog.label}
           </span>
         ) : null}
         {pr ? (
@@ -378,6 +384,12 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false,
           <i style={{ width: `${prog.pct}%` }} />
         </div>
       ) : null}
+      {/* 100% reported while still In progress: said in words at the end of the bar (the bar's label says it too) */}
+      {prog?.wrapping ? (
+        <span className="cprog-l" aria-hidden="true">
+          {t('Wrapping up')}
+        </span>
+      ) : null}
       <StuckMark issue={i} />
       <div className="meta">
         <CardCategory issue={i} />
@@ -407,8 +419,8 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false,
           </span>
         ) : null}
         {prog ? (
-          <span className={prog.wrapping ? 'prog wrapping' : 'prog'} title={prog.title}>
-            {prog.wrapping ? t('Wrapping up') : prog.label}
+          <span className="prog" title={prog.title}>
+            {prog.label}
           </span>
         ) : null}
         {pr ? (

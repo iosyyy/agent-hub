@@ -2,7 +2,8 @@ import { expect, type Page, test } from './fixtures';
 
 // Timeline: a conversation ending a turn reads "Turn finished", a task's back-to-back repeats are one row with × N at
 // the latest one's time, and turn rows are quieter than the rows that change a task's state.
-// Progress: 100% reported while the task is still In progress reads "Wrapping up" next to the bar.
+// Progress: 100% reported while the task is still In progress reads "Wrapping up" next to the bar (the card: at the
+// end of its bottom bar; the task page: under the bar).
 const SKINS = ['material3', 'board-v2'] as const;
 
 type Ev = { id: number; ts: number; kind: string; ref: string; text: string; major: boolean; seen: boolean };
@@ -23,6 +24,12 @@ async function patchBoard(page: Page, change: (b: BoardJson) => void) {
     await route.fulfill({ response: res, json: board });
   });
 }
+
+// The board is polled: a request can be in flight when a test ends. Routes are dropped first, so a handler that was
+// still waiting for the mock does not fail the finished test ("Response has been disposed").
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
 
 function watch(page: Page) {
   const errors: string[] = [];
@@ -109,20 +116,30 @@ for (const skin of SKINS) {
     await expect(page.locator('html')).toHaveAttribute('data-skin', skin);
     await expect.poll(() => id).not.toBe('');
     const card = page.locator(`.card[data-issue="${id}"]`);
-    await expect(card.locator('.meta .prog')).toHaveText('Wrapping up');
+    await expect(card.locator('.meta .prog')).toHaveText('100%'); // the number stays where it was
+    const words = card.locator('.cprog-l');
+    await expect(words).toHaveText('Wrapping up');
     await expect(card.locator('.cprog')).toHaveAttribute('aria-label', 'Progress 100% · Wrapping up');
     await expect(card.locator('.cprog')).toHaveAttribute('aria-valuenow', '100');
-    // the words fit the meta row: nothing is pushed out of the card
-    const out = await card.evaluate((c) => {
-      const r = c.getBoundingClientRect();
-      return [...c.querySelectorAll('.meta > *')]
-        .map((x) => x.getBoundingClientRect())
-        .filter((x) => x.width && x.right > r.right - 4).length;
+    // the words are whole, on the bar's line at its right end, under the meta row and inside the card
+    const box = await card.evaluate((c) => {
+      const r = (sel: string) => c.querySelector(sel)!.getBoundingClientRect();
+      const [me, w, bar, meta] = [c.getBoundingClientRect(), r('.cprog-l'), r('.cprog'), r('.meta')];
+      const l = c.querySelector<HTMLElement>('.cprog-l')!;
+      return {
+        whole: l.scrollWidth <= l.clientWidth,
+        inside: w.right <= me.right && w.bottom <= me.bottom + 0.5 && w.left > me.left,
+        onTheBarLine: w.bottom >= bar.bottom - 0.5 && w.top < bar.top,
+        underMeta: w.top >= meta.bottom - 0.5,
+        atTheEnd: Math.abs(w.right - bar.right) <= 1,
+      };
     });
-    expect(out).toBe(0);
+    expect(box).toEqual({ whole: true, inside: true, onTheBarLine: true, underMeta: true, atTheEnd: true });
     await page.goto(`/issue?id=${encodeURIComponent(id)}&skin=${skin}`);
     const row = page.locator('.ipside .ipf', { hasText: 'Progress' });
-    await expect(row).toContainText('100% · Wrapping up');
+    await expect(row).toContainText('100%');
+    await expect(row.locator('.ipwrap')).toHaveText('Wrapping up');
+    await expect(row.locator('.ipv')).toHaveAttribute('title', 'Progress 100% · Wrapping up');
     await expect(row.locator('[role="progressbar"]')).toHaveAttribute('aria-valuenow', '100');
     expect(errors).toEqual([]);
   });
@@ -139,6 +156,7 @@ for (const skin of SKINS) {
     await page.goto(`/?skin=${skin}&lanes=none`);
     await expect.poll(() => id).not.toBe('');
     await expect(page.locator(`.card[data-issue="${id}"] .meta .prog`)).toHaveText('100%');
+    await expect(page.locator(`.card[data-issue="${id}"] .cprog-l`)).toHaveCount(0);
     await page.goto(`/issue?id=${encodeURIComponent(id)}&skin=${skin}`);
     const row = page.locator('.ipside .ipf', { hasText: 'Progress' });
     await expect(row).toContainText('100%');

@@ -179,7 +179,7 @@ describe('task page (design/issue-page.html)', () => {
   );
 
   it.each(['board-v2', 'material3'] as const)(
-    '100% while still In progress reads "Wrapping up" next to the bar; not once the task has moved on (%s)',
+    '100% while still In progress reads "Wrapping up" under the bar; not once the task has moved on (%s)',
     async (skin) => {
       const { i } = sample();
       i.claims![0]!.progress = '100';
@@ -192,7 +192,8 @@ describe('task page (design/issue-page.html)', () => {
           (r) => r.firstElementChild?.textContent === 'Progress',
         )!;
       };
-      expect(await row()).toHaveTextContent('100% · Wrapping up');
+      expect(await row()).toHaveTextContent('100%Wrapping up');
+      expect((await row()).querySelector('.ipwrap')).toHaveTextContent('Wrapping up');
       expect((await row()).querySelector('.ipv')).toHaveAttribute(
         'title',
         'Progress 100% · Wrapping up',

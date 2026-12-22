@@ -334,7 +334,7 @@ describe('agent progress on the card', () => {
     }
   });
 
-  it('100% on a card that is still In progress says "Wrapping up"; in another column it stays a number', async () => {
+  it('100% on a card that is still In progress says "Wrapping up" at the end of the bar; not in another column', async () => {
     const { fixtureBoard } = await import('@/lib/api');
     const b = fixtureBoard();
     type I = (typeof b.issues)[number];
@@ -344,9 +344,9 @@ describe('agent progress on the card', () => {
       claims: [{ ...({} as NonNullable<I['claims']>[number]), progress, updated_at: 2 }],
     });
     for (const skin of ['board-v2', 'material3'] as const) {
-      for (const [column, progress, text, wrapping] of [
-        ['running', '100', 'Wrapping up', true],
-        ['running', '4/4', 'Wrapping up', true],
+      for (const [column, progress, number, wrapping] of [
+        ['running', '100', '100%', true],
+        ['running', '4/4', '4/4', true],
         ['running', '90', '90%', false],
         ['review', '100', '100%', false],
         ['done', '100', '100%', false],
@@ -362,11 +362,14 @@ describe('agent progress on the card', () => {
             />
           </Wrap>,
         );
-        const label = container.querySelector('.meta .prog')!;
-        expect(label).toHaveTextContent(text);
-        expect(label.classList.contains('wrapping')).toBe(wrapping);
-        const bar = container.querySelector('.cprog')!;
-        expect(bar.getAttribute('aria-label')).toBe(
+        expect(container.querySelector('.meta .prog')).toHaveTextContent(number); // the number stays
+        const words = container.querySelector('.cprog-l');
+        if (wrapping) {
+          expect(words).toHaveTextContent('Wrapping up');
+          expect(words).toHaveAttribute('aria-hidden', 'true'); // the bar's own label already says it
+          expect(words!.previousElementSibling).toBe(container.querySelector('.cprog'));
+        } else expect(words).toBeNull();
+        expect(container.querySelector('.cprog')!.getAttribute('aria-label')).toBe(
           wrapping
             ? `${progress === '4/4' ? 'Step 4 of 4 (100%)' : 'Progress 100%'} · Wrapping up`
             : `Progress ${progress}%`,

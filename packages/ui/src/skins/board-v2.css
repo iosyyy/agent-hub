@@ -637,8 +637,9 @@ html.lane-dragging,html.lane-dragging *{cursor:grabbing!important;user-select:no
 :root[data-skin='board-v2'] .card .meta .k{flex:0 0 auto;overflow:visible}
 :root[data-skin='board-v2'] .card .meta .subs{flex:0 100 auto;min-width:0;overflow:hidden}
 :root[data-skin='board-v2'] .card .meta .prog{flex:0 10 auto;min-width:0;overflow:hidden;white-space:nowrap}
-/* 100% reported while the task is still In progress: the number gives way to "Wrapping up" (shortens with …) */
-:root[data-skin='board-v2'] .card .meta .prog.wrapping{text-overflow:ellipsis}
+/* 100% reported while the task is still In progress: "Wrapping up" at the end of the bottom bar, inside the card's
+   bottom padding (its background is the card's, so the bar ends where the words begin) */
+:root[data-skin='board-v2'] .card .cprog-l{position:absolute;right:12px;bottom:0;padding-left:6px;font-size:10px;line-height:12px;font-weight:500;color:var(--ter,#999);background:inherit;white-space:nowrap;pointer-events:none}
 :root[data-skin='board-v2'] .card .meta .mt{flex:0 5 auto;min-width:0;overflow:hidden}
 :root[data-skin='board-v2'] .ic.ic-svg{display:inline-flex;align-items:center;justify-content:center;background:transparent;font-size:22px}
 /* Settings › Executors: the last try is one line; the raw output sits behind "Details" */
