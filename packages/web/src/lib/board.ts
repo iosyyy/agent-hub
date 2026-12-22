@@ -600,7 +600,10 @@ export function sortIssues(
   const name = (i: Issue) => projectName(projectById(b, i.project_id));
   const cmp: Record<string, (x: Issue, y: Issue) => number> = {
     // the ID the row shows (HUB-12, a ticket key, #7); rows without one last
-    key: (x, y) => (taskId(x) || '~').localeCompare(taskId(y) || '~', 'zh-CN', { numeric: true }),
+    key: (x, y) => {
+      const [a, c] = [taskId(x), taskId(y)];
+      return Number(!a) - Number(!c) || a.localeCompare(c, 'zh-CN', { numeric: true });
+    },
     title: (x, y) => x.title.localeCompare(y.title, 'zh-CN'),
     priority: (x, y) => prioRank(x.priority) - prioRank(y.priority),
     project: (x, y) => name(x).localeCompare(name(y), 'zh-CN'),
