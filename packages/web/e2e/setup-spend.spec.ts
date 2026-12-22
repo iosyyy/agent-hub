@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 
 // Setup check (/setup, design T2) and Spend (/spend, design T3) against the mock (scripts/dev/mock_setup_spend.py).
 const SKINS = ['board-v2', 'material3'] as const;

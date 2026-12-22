@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 
 // The 2026-12-22 batch on the dev fixture server (scripts/dev/mock_api.py): Unsorted by tab and destination with bulk
 // actions (design R2), task keys in the list view, the bell's count and grouping, and Rename with AI. The seeded sample

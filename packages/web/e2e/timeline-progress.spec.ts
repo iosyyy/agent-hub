@@ -55,12 +55,12 @@ for (const skin of SKINS) {
           seen: true,
         });
         b.events = [
-          e(1, 'run_done', 'Turn finished · Cart page'),
-          e(2, 'run_done', 'Turn finished · Search box', two.id),
-          e(3, 'run_done', 'Turn finished · Cart page'),
-          e(4, 'run_done', 'Turn finished · Cart page'),
+          e(1, 'turn_done', 'Turn finished · Cart page'),
+          e(2, 'turn_done', 'Turn finished · Search box', two.id),
+          e(3, 'turn_done', 'Turn finished · Cart page'),
+          e(4, 'turn_done', 'Turn finished · Cart page'),
           e(5, 'needs_attention', 'Needs you · Cart page'),
-          e(6, 'run_done', 'Turn finished · Cart page'),
+          e(6, 'turn_done', 'Turn finished · Cart page'),
           e(7, 'ci_red', 'CI failed · shop#12'),
           e(8, 'pr_ready', 'Ready to merge · shop#12'),
         ];
@@ -74,10 +74,10 @@ for (const skin of SKINS) {
       await expect(rows.nth(0)).toContainText('2 min ago'); // the latest of the three
       await expect(rows.nth(1).locator('.tl-n')).toHaveCount(0);
       expect(await rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-kind')))).toEqual([
-        'run_done',
-        'run_done',
+        'turn_done',
+        'turn_done',
         'needs_attention',
-        'run_done',
+        'turn_done',
         'ci_red',
         'pr_ready',
       ]);
