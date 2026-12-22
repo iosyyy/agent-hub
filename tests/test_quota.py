@@ -103,6 +103,17 @@ class Quota(Base):
         self.assertEqual([(q['vendor'], q['month_usd'], q['used'], q['rated']) for q in r['quota']], [('claude', 100, 20.0, True)])
         self.assertAlmostEqual(sum(h['plan'] for h in SP.hours_of(self.cfg, self.store, SP.day_of(start), NOW)['hours']), want, places=3)
 
+    def test_a_claude_model_used_in_antigravity_is_not_on_the_claude_plan(self):
+        start = NOW - 2 * DAY
+        self.history((start, 0), (start + DAY, 20))
+        self.usage('claude', start + 3600, 100)
+        self.store.db.execute(SP.UPSERT, ('antigravity:c1', SP.day_of(start), 'claude-opus-5-5', 1_000_000, 0, 0, 0, 0, 1))
+        Q.scan(self.cfg, self.store)
+        r = SP.report(self.cfg, self.store, '7d', NOW)
+        by = {s['key']: (s['cost'], s['plan']) for s in r['by_session']}
+        self.assertEqual(by['antigravity:c1'], (10.0, 0.0))
+        self.assertGreater(by['claude-cli:s1'][1], 4)
+
     def test_an_unknown_tier_an_old_week_and_too_little_usage(self):
         t = NOW - 9 * DAY
         self.history((t, 0), (t + DAY, 30), tier='some_new_tier')

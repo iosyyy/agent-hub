@@ -124,23 +124,22 @@ for (const skin of SKINS) {
     expect(errors).toEqual([]);
   });
 
-  test(`usage · figures, plan meters, chart by model, hours, measures · ${skin} · 1440`, async ({ page }, info) => {
+  test(`usage · figures, chart by model, hours, measures · ${skin} · 1440`, async ({ page }, info) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const errors = await open(page, '/usage', skin, 'light');
     await expect(page.locator('.spd h1')).toHaveText('Usage');
     await expect(page.locator('.stats-c b')).toHaveText(['$2.23', '$41.80', '38.2M', '$0.19']);
-    await expect(page.locator('.spd-qn b')).toHaveText(['62%', '88%']);
     const measure = page.getByRole('group', { name: 'Measure' });
     await measure.getByText('API billing', { exact: true }).click();
     await expect(page.locator('.uc-legend button')).toHaveText([/^claude-opus-5-5/, /^gpt-6.3-astra/, /^claude-fable-5-2/, /^gemini-4-neon/, /^claude-sonnet-5-5/, /^Other/]);
-    // a column is no wider than 24 px and its stack is as tall as its share of the axis
-    const bar = await page.locator('.uc-bar').last().evaluate((el) => {
-      const seg = [...el.querySelectorAll('i')].map((x) => x.getBoundingClientRect());
-      return { w: el.getBoundingClientRect().width, h: seg.reduce((n, r) => n + r.height, 0), all: el.getBoundingClientRect().height };
-    });
-    expect(bar.w).toBeLessThanOrEqual(24);
-    expect(bar.h).toBeGreaterThan(20);
-    expect(bar.h).toBeLessThanOrEqual(bar.all + 1);
+    // the drawing is there, and its columns sit under the ones that take the pointer
+    const paths = page.locator('.uc-draw svg path[fill^="var(--viz-0)"]');
+    await expect(paths.first()).toBeVisible();
+    await page.waitForTimeout(700); // the bars have grown
+    const [bar, hit] = [(await paths.last().boundingBox())!, (await page.locator('.uc-col').last().boundingBox())!];
+    expect(bar.width).toBeLessThanOrEqual(26);
+    expect(Math.abs(bar.x + bar.width / 2 - (hit.x + hit.width / 2))).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(bar.y + bar.height - (hit.y + hit.height))).toBeLessThanOrEqual(1.5);
     // hover names the models; the card stays inside the chart
     await page.locator('.uc-col').last().hover();
     const tip = page.locator('.uc-tip');

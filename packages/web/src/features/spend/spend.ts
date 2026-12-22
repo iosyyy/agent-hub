@@ -1,6 +1,5 @@
 // Pure helpers of the Usage page: money and token text, bar sizes, row names and links (the chart's: chart.ts).
 import type {
-  AgentVendorName,
   SpendNotCounted,
   SpendRange,
   SpendReport,
@@ -71,24 +70,10 @@ export const MEASURES = ['plan', 'cost', 'tokens'] as const;
 export const measureLabel = (m: (typeof MEASURES)[number]): string =>
   m === 'cost' ? t('API billing') : m === 'plan' ? t('Plan quota') : t('Tokens');
 
-const VENDOR: Record<AgentVendorName, string> = { claude: 'Claude', openai: 'Codex', gemini: 'Gemini' };
-export const vendorLabel = (v: AgentVendorName): string => VENDOR[v];
-
 /** Plan money as a share of what the plans cost a month: $81 of two $100 plans is "41%". */
 export function planPercent(usd: number, month: number): string {
   const p = month > 0 ? (usd / month) * 100 : 0;
   return p > 0 && p < 1 ? '<1%' : `${Math.round(p).toLocaleString('en-US')}%`;
-}
-
-/** The meter's colour: nearly full is a warning, full is an error. */
-export const quotaTone = (used: number | null): 'ok' | 'warn' | 'bad' =>
-  (used ?? 0) >= 95 ? 'bad' : (used ?? 0) >= 80 ? 'warn' : 'ok';
-
-const two = (n: number): string => String(n).padStart(2, '0');
-/** "12-27 09:58", local time. */
-export function whenText(ts: number): string {
-  const d = new Date(ts * 1000);
-  return `${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
 export const sessionName = (s: Pick<SpendSession, 'title'>): string =>

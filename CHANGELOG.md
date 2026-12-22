@@ -77,7 +77,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   day's hours, the legend hides a model; tables by model (input, output, cache read, cache write), conversation,
   requirement and agent. One switch for the whole page: plan quota, API billing or tokens; the last choice is kept.
   Plan quota is what the usage took of the weekly limits, read from what the tools leave on disk, at what the plan costs a
-  month (config `pricing.plans`); two meters show how full this week's limits are.
+  month (config `pricing.plans`). The chart is drawn with ECharts (Apache-2.0), loaded with the page: bars, figures and
+  rows move to their new place when the measure, the range or the day changes.
 - Worktrees: disk use by last use, with a clean-up button per band; a Last used column; sort by size or last use. A
   worktree nothing touched for 30 days can be cleaned up even when its task is open or it has unpushed commits: those stay
   on its local branch, which a clean-up never deletes. Uncommitted changes still always keep it.

@@ -81,110 +81,30 @@
   background: var(--sf-hover);
 }
 
-/* ---- how full the plans are ---- */
-.spd-q {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-}
-.spd-qv {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 12px 20px;
-}
-.spd-qv + .spd-qv {
-  border-left: 1px solid var(--sf-line);
-}
-.spd-qv > svg {
-  flex: none;
-}
-.spd-qt,
-.spd-qn {
-  display: grid;
-  flex: none;
-  font-size: 12px;
-  line-height: 17px;
-}
-.spd-qt b,
-.spd-qn b {
-  font-size: 13px;
-  line-height: 19px;
-}
-.spd-qt span,
-.spd-qn span {
-  color: var(--sf-sub);
-  white-space: nowrap;
-}
-.spd-qn {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.spd-meter {
-  flex: 1;
-  min-width: 40px;
-  height: 8px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--sf-track);
-}
-.spd-meter i {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: var(--sf-accent);
-}
-.spd-meter.warn i {
-  background: var(--yellow);
-}
-.spd-meter.bad i {
-  background: var(--red);
-}
-
-/* ---- the chart ---- */
+/* ---- the chart: ECharts draws, the columns over it take the pointer and the keyboard ---- */
 .uc {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  grid-template-rows: 260px auto;
-  padding: 10px 20px 0;
-}
-.uc-y,
-.uc-plot {
   position: relative;
+  margin: 6px 20px 0;
 }
-.uc-y span {
+.uc-draw {
   position: absolute;
-  right: 10px;
-  transform: translateY(50%);
-  font-size: 11px;
-  line-height: 14px;
-  font-variant-numeric: tabular-nums;
-  color: var(--sf-ter);
+  inset: 0;
 }
+/* the plot's place inside the drawing: PLOT in bars.ts */
 .uc-plot {
-  display: flex;
-}
-.uc-grid {
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--sf-line);
-  opacity: 0.6;
-  pointer-events: none;
+  inset: 10px 4px 38px 56px;
+  display: flex;
 }
 .uc-col {
-  position: relative;
   flex: 1 1 0;
   min-width: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
   height: 100%;
   padding: 0;
   border: 0;
   border-radius: 4px 4px 0 0;
   background: none;
+  transition: background 0.15s;
 }
 button.uc-col {
   cursor: pointer;
@@ -193,46 +113,6 @@ button.uc-col {
 .uc-col:focus-visible {
   background: color-mix(in srgb, var(--sf-ink) 6%, transparent);
   outline: none;
-}
-.uc-bar {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  width: min(24px, 72%);
-  height: 100%;
-}
-.uc-bar i {
-  flex: none;
-  box-sizing: border-box;
-  /* the gap between two models is the card's own colour, inside the segment so the heights stay exact */
-  border-top: 2px solid var(--sf-card);
-  background-clip: padding-box !important;
-  transition: opacity 0.12s;
-}
-.uc-bar i:first-child {
-  border-top: 0;
-  border-radius: 4px 4px 0 0;
-}
-.uc-bar i.dim {
-  opacity: 0.22;
-}
-.uc-x {
-  grid-column: 2;
-  display: flex;
-  padding-top: 6px;
-}
-.uc-x span {
-  flex: 1 1 0;
-  width: 0;
-  display: flex;
-  justify-content: center;
-  min-height: 16px;
-  font-size: 11px;
-  line-height: 16px;
-  text-align: center;
-  white-space: pre;
-  font-variant-numeric: tabular-nums;
-  color: var(--sf-ter);
 }
 .uc-tip {
   position: absolute;
@@ -323,6 +203,21 @@ button.uc-col {
   color: var(--sf-accent);
 }
 
+.spd-left {
+  padding: 0 20px 14px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--sf-sub);
+}
+.spd-left button {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--sf-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
 /* ---- tables ---- */
 .spd-tr {
   display: grid;
@@ -395,6 +290,7 @@ a.spd-tr:hover,
 .spd-bar i {
   display: block;
   height: 100%;
+  transition: width 0.5s cubic-bezier(0.2, 0, 0, 1);
   border-radius: 3px;
   background: var(--sf-accent);
 }
@@ -440,23 +336,11 @@ a.spd-tr:hover,
   }
 }
 @media (max-width: 760px) {
-  .spd-q {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .spd-qv {
-    padding: 10px 14px;
-  }
-  .spd-qv + .spd-qv {
-    border-left: 0;
-    border-top: 1px solid var(--sf-line);
-  }
   .spd {
     padding: 16px 14px 24px;
   }
   .uc {
-    grid-template-columns: 44px minmax(0, 1fr);
-    grid-template-rows: 200px auto;
-    padding: 10px 12px 0;
+    margin: 6px 12px 0;
   }
   .uc-tip {
     min-width: 170px;
@@ -501,4 +385,16 @@ a.spd-tr:hover,
 }
 [data-skin='material3'] .spd-est {
   color: var(--md-sys-color-on-surface-variant);
+}
+/* a narrow drawing has a narrower axis (bars.ts) */
+@media (max-width: 580px) {
+  .uc-plot {
+    left: 46px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spd-bar i,
+  .uc-col {
+    transition: none;
+  }
 }
