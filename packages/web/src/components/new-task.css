@@ -90,6 +90,7 @@
   font-size: 20px;
   font-weight: 600;
   line-height: 1.45;
+  text-overflow: ellipsis;
 }
 :root .nt-main .nt-body {
   font-size: 14px;
@@ -102,6 +103,9 @@
 .nt-main .nt-body::placeholder {
   color: var(--ter);
   opacity: 1;
+}
+.nt-main .nt-title::placeholder {
+  text-overflow: ellipsis;
 }
 .nt-main .thumbs {
   padding-bottom: 8px;
@@ -164,6 +168,9 @@
   display: inline-flex;
   align-items: center;
 }
+.newtask .att-plain .att-narrow {
+  display: none;
+}
 :root[data-skin='board-v2'] .newtask .att-plain .linkbtn {
   display: inline-flex;
   align-items: center;
@@ -204,14 +211,26 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  /* the buttons keep their whole label; if a language needs more room they wrap to a second line */
   [data-skin='material3'] md-dialog.newtask [slot='actions'] {
-    --md-text-button-leading-space: 8px;
-    --md-text-button-trailing-space: 8px;
-    --md-text-button-with-leading-icon-leading-space: 8px;
-    --md-text-button-with-leading-icon-trailing-space: 8px;
-    --md-outlined-button-leading-space: 14px;
-    --md-outlined-button-trailing-space: 14px;
-    --md-filled-button-leading-space: 14px;
-    --md-filled-button-trailing-space: 14px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  [data-skin='material3'] md-dialog.newtask [slot='actions'] > :is(md-outlined-button, md-filled-button) {
+    flex: none;
+  }
+  .newtask .att-plain .att-wide {
+    display: none;
+  }
+  .newtask .att-plain .att-narrow {
+    display: inline-flex;
+    margin-left: -8px;
+  }
+  [data-skin='material3'] md-dialog.newtask [slot='actions'] {
+    --md-outlined-button-leading-space: 10px;
+    --md-outlined-button-trailing-space: 10px;
+    --md-filled-button-leading-space: 10px;
+    --md-filled-button-trailing-space: 10px;
   }
 }

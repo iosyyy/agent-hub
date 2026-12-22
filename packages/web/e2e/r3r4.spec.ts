@@ -106,6 +106,15 @@ for (const skin of SKINS) {
         .locator('.imgbtn, button.btn, md-outlined-button, md-filled-button')
         .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
       expect(xs).toEqual([...xs].sort((a, z) => a - z));
+      // no label is cut short (Material buttons clip their label inside)
+      const cut = await foot.locator('button.btn, md-outlined-button, md-filled-button').evaluateAll(
+        (els) =>
+          els.filter((e) => {
+            const label = e.shadowRoot?.querySelector('.label') ?? e;
+            return label.scrollWidth > label.clientWidth + 1;
+          }).length,
+      );
+      expect(cut, 'footer labels shown in full').toBe(0);
       await expect(foot).toContainText('Create only');
       await expect(foot).toContainText('Create and dispatch');
       if (width === 1440) await expect(foot.locator('.nt-kbd')).toHaveText(/^(⌘|Ctrl )↵$/);

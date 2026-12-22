@@ -135,6 +135,10 @@
   align-items: start;
   min-height: 0;
 }
+/* English labels are longer than the design's Chinese ones ("Requirement") */
+:root[lang='en'] .panel .pgrid .row {
+  grid-template-columns: 88px minmax(0, 1fr);
+}
 :root .panel .pgrid .row > span {
   padding: 7px 0;
   min-width: 0;

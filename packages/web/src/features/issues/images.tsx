@@ -147,7 +147,7 @@ export function Thumbs({ images }: { images: ReturnType<typeof useImages> }) {
 }
 
 /** "Attach images" (a hidden file input) with a hint next to it. `plain`: an icon and the label as quiet text (a
- *  dialog footer); the label gives way to the icon alone on a phone. */
+ *  dialog footer); on a phone the icon alone (material3 swaps to its icon button, board-v2 hides the label's text). */
 export function AttachButton({
   images,
   hint,
@@ -166,9 +166,26 @@ export function AttachButton({
     <span className={plain ? 'imgbtn att-plain' : 'imgbtn'}>
       {m3 && compact ? (
         <IconButton icon="image" label={t('Add an image')} onClick={() => file.current?.click()} />
+      ) : m3 && plain ? (
+        <>
+          <Button
+            variant="text"
+            icon="image"
+            className="att-wide"
+            onClick={() => file.current?.click()}
+          >
+            {t('Attached images')}
+          </Button>
+          <IconButton
+            icon="image"
+            className="att-narrow"
+            label={t('Attached images')}
+            onClick={() => file.current?.click()}
+          />
+        </>
       ) : m3 ? (
         <Button variant="text" icon="image" onClick={() => file.current?.click()}>
-          {plain ? label : t('Attached images')}
+          {t('Attached images')}
         </Button>
       ) : plain ? (
         <button type="button" className="linkbtn" onClick={() => file.current?.click()}>
