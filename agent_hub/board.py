@@ -56,7 +56,7 @@ def gh_fetch_pr(url):
     """One `gh pr view` call. Returns the PrRef-shaped dict or None."""
     try:
         r = subprocess.run(['/bin/sh', '-lc', 'gh pr view "$0" --json number,title,state,isDraft,reviewDecision,'
-                            'mergeStateStatus,statusCheckRollup,headRefName,updatedAt', url],
+                            'mergeStateStatus,statusCheckRollup,headRefName,updatedAt,mergedAt,additions,deletions', url],
                            capture_output=True, text=True, timeout=25)
         j = json.loads(r.stdout) if r.returncode == 0 else None
     except Exception:
@@ -65,16 +65,32 @@ def gh_fetch_pr(url):
         return None
     checks = j.get('statusCheckRollup') or []
 
-    def res(c):
-        return (c.get('conclusion') or c.get('state') or c.get('status') or '').upper()
     return {'url': url, 'number': j.get('number') or 0, 'title': j.get('title') or '', 'state': j.get('state') or '',
             'draft': bool(j.get('isDraft')), 'review': j.get('reviewDecision') or '',
             'merge_state': j.get('mergeStateStatus') or '', 'branch': j.get('headRefName') or '',
-            'updated_at': j.get('updatedAt') or '',
-            'ci': {'pass': sum(res(c) in ('SUCCESS', 'NEUTRAL') for c in checks),
-                   'fail': sum(res(c) in ('FAILURE', 'ERROR', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED') for c in checks),
-                   'pending': sum(res(c) in ('PENDING', 'QUEUED', 'IN_PROGRESS', 'EXPECTED', 'WAITING', '') for c in checks),
-                   'skipped': sum(res(c) == 'SKIPPED' for c in checks)}}
+            'updated_at': j.get('updatedAt') or '', 'merged_at': j.get('mergedAt') or '',
+            'additions': int(j.get('additions') or 0), 'deletions': int(j.get('deletions') or 0),
+            'ci': ci_counts(checks)}
+
+
+CI_FAIL = ('FAILURE', 'ERROR', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED')
+
+
+def ci_counts(checks):
+    """gh's statusCheckRollup -> {pass, fail, pending, skipped}; with failures also `failed` (the failed checks'
+    names, at most 5) and `log_url` (the first failed check's page)."""
+    def res(c):
+        return (c.get('conclusion') or c.get('state') or c.get('status') or '').upper()
+    bad = [c for c in checks if res(c) in CI_FAIL]
+    out = {'pass': sum(res(c) in ('SUCCESS', 'NEUTRAL') for c in checks), 'fail': len(bad),
+           'pending': sum(res(c) in ('PENDING', 'QUEUED', 'IN_PROGRESS', 'EXPECTED', 'WAITING', '') for c in checks),
+           'skipped': sum(res(c) == 'SKIPPED' for c in checks)}
+    if bad:
+        names = list(dict.fromkeys(str(c.get('name') or c.get('context') or '').strip() for c in bad))
+        out['failed'] = [n for n in names if n][:5]
+        out['log_url'] = next((u for u in (c.get('detailsUrl') or c.get('targetUrl') or '' for c in bad)
+                               if isinstance(u, str) and u.startswith('https://')), '')
+    return out
 
 
 try:   # track A's fetcher, once it exists
@@ -158,7 +174,8 @@ def _pr_json(p, info):
             'title': info.get('title') or p.title, 'state': info.get('state') or p.state or '',
             'draft': bool(info.get('draft', p.draft)), 'ci': info.get('ci') or p.ci or {},
             'review': info.get('review') or p.review or '', 'merge_state': info.get('merge_state') or p.merge_state or '',
-            'branch': info.get('branch') or p.branch or '', 'updated_at': info.get('updated_at') or p.updated_at or ''}
+            'branch': info.get('branch') or p.branch or '', 'updated_at': info.get('updated_at') or p.updated_at or '',
+            **{k: info[k] for k in ('merged_at', 'additions', 'deletions') if info.get(k)}}
 
 
 def _progress_json(s, infos):
@@ -420,6 +437,8 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
     CL.attach(issues, records, store, now)
     attach_runs(issues, disp, cfg)
     extras = attach_meta(issues, store, cfg, spawn_parents(issues, records, issue_of))
+    from . import today as TD
+    TD.mark_stuck(issues, now, cfg)                   # In progress, a session running, quiet for board.stuck_minutes
     issues.sort(key=lambda i: (i['archived'], -i['last_at']))
     shown = collapse_codex_oneoffs(issues)
     for i in shown:
@@ -488,9 +507,9 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
             for p in w['prs']:
                 if p['state'] == 'OPEN' and p['url'] not in seen:
                     seen.add(p['url'])
-                    prs.append({**p, 'issue_id': i['id'],
-                                'owner': {'title': w['title'], 'model': w['model'], 'native_id': w['native_id']}})
+                    prs.append({**p, 'issue_id': i['id'], 'owner': _pr_owner(w)})
     prs.sort(key=lambda p: p.get('updated_at') or '', reverse=True)
+    merged_prs = recently_merged(issues, now)
 
     # agents: running counts per runner profile, caps from config
     dcfg = cfg.get('dispatch') or {}
@@ -517,6 +536,10 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
         diff_events(store, prev, cur, by_key, issue_of, now)
     except Exception:
         pass
+    try:
+        TD.observe(store, prev, cur, issues, issue_of, now)     # what the Today page lists as done
+    except Exception as e:                      # a board without the Today log rather than no board
+        print(f'agent-hub today: {type(e).__name__}: {e}', file=sys.stderr)
     store.save_snapshot(
         [{'id': p['id'], 'key': p['key'], 'title': p['title'], 'source': p['source'], 'evidence': p['evidence'],
           'root': (g['projects'].get(p['id']) or {}).get('root')} for p in projects if p['id'] in g['projects']],
@@ -541,7 +564,7 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
     return {
         'now': now, 'version': __version__,
         'health': [{'source': h.source, 'ok': h.ok, 'count': h.count, 'note': h.note} for h in health],
-        'agents': agents, 'projects': projects, 'issues': shown, 'prs': prs, 'events': events,
+        'agents': agents, 'projects': projects, 'issues': shown, 'prs': prs, 'merged_prs': merged_prs, 'events': events,
         'inbox_suggestions': sugg,
         'capabilities': capabilities(cfg, records, agents, disp),
         'docs_count': _docs_count(store),
@@ -551,6 +574,28 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
         'lang': _lang(cfg),
         **extras,
     }
+
+
+def _pr_owner(w):
+    return {'title': w['title'], 'model': w['model'], 'native_id': w['native_id'], 'vendor': w.get('vendor') or ''}
+
+
+def recently_merged(issues, now):
+    """PRs merged in the last 7 days, newest first, with their task and owner (the PRs page's last section). A merged
+    PR whose merge time is not known is left out: gh reads a PR while it is open and once more when it merges, so
+    that is one the hub never saw open."""
+    from . import today as TD
+    out, seen = [], set()
+    for i in issues:
+        for w in i['workspaces']:
+            for p in w['prs']:
+                at = TD.merged_at(p) if p['state'] == 'MERGED' and p['url'] not in seen else 0
+                if at and now - at < TD.MERGED_WINDOW_S:
+                    seen.add(p['url'])
+                    out.append({**p, 'merged_at': p.get('merged_at') or p.get('updated_at') or '', 'issue_id': i['id'],
+                                'owner': _pr_owner(w)})
+    out.sort(key=TD.merged_at, reverse=True)
+    return out
 
 
 def _lang(cfg):

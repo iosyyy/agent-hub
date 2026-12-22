@@ -1597,6 +1597,8 @@ ZH: dict[str, str] = {
         '需要 issue_id 和 project_id',
     'ids must be a list of numbers (at most 1000)':
         'ids 必须是数字列表（最多 1000 个）',
+    'since must be a time in seconds':
+        'since 必须是秒级时间戳',
     ' (choose from ':
         '（可选 ',
     'images must be the absolute paths of at most 10 uploaded images':

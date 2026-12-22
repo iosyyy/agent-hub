@@ -39,6 +39,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import mock_docs  # docs space (design D1)
 import mock_j2  # J2: workspace UI routes (git / review / chats / settings / worktrees), kept in their own module
 import mock_live  # live conversations of dispatched runs and sessions started elsewhere
+import mock_today  # the Today page and the PRs page's extra data
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
@@ -353,6 +354,7 @@ class Mock:
                 'html': f'<h1>{html.escape(d["title"])}</h1><p>Sample doc (mock).</p>',
             }
         self.dm = mock_docs.DocsMock(self)  # docs space (design D1)
+        self.td = mock_today.TodayMock(self, lambda: self.handle('GET', '/api/v2/board', {}, {}))
 
     # ---- helpers ------------------------------------------------------------------------------
     def nid(self, prefix):
@@ -600,6 +602,7 @@ class Mock:
                 for r in i.get('runs', []):
                     r.pop('_until', None)
             self.j2.decorate_board(out)  # J2
+            self.td.decorate_board(out)  # Maybe stuck, PR details, merged PRs
             out['docs_count'] = len(self.dm.items) + len(self.all_docs())
             mock_spaces(out)
             project_rids(out)  # design H1
@@ -649,6 +652,9 @@ class Mock:
             return {'results': res[:30]}
         out = self.dm.handle(method, seg, q, body)  # docs space (design D1)
         if out is not mock_docs.UNHANDLED:
+            return out
+        out = self.td.handle(method, seg, q, body)  # Today
+        if out is not mock_today.UNHANDLED:
             return out
         if method == 'GET' and len(seg) == 2 and seg[0] == 'runs':
             r = self.find_run(seg[1])

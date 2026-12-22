@@ -146,6 +146,10 @@ class CiCounts(TypedDict, total=False):
     fail: int
     pending: int
     skipped: int
+    failed: list[str]
+    """Names of the failed checks (at most 5), only when some failed."""
+    log_url: str
+    """The first failed check's page ('' when gh gave none)."""
 
 
 class Pr(TypedDict):
@@ -160,6 +164,10 @@ class Pr(TypedDict):
     merge_state: str
     branch: str
     updated_at: str
+    merged_at: NotRequired[str]
+    """ISO time of the merge (gh mergedAt), once gh has read the merged PR."""
+    additions: NotRequired[int]
+    deletions: NotRequired[int]
 
 
 class RunSession(TypedDict):
@@ -306,16 +314,22 @@ class Issue(TypedDict):
     """Estimate (Jira story points), summed per requirement."""
     created_at: NotRequired[float | None]
     """When the task was created (hand-made or first edited), else when the board first numbered it (epoch seconds)."""
+    stuck: NotRequired[bool]
+    """Maybe stuck: In progress, a session running, and no activity in any of its workspaces for
+    board.stuck_minutes (default 30). Only present (true) on such tasks."""
+    stuck_min: NotRequired[int]
+    """Whole minutes without activity, with `stuck`."""
 
 
 class PrOwner(TypedDict):
     title: str
     model: str
     native_id: str
+    vendor: NotRequired[str]
 
 
 class BoardPr(Pr):
-    """Every OPEN PR of any workspace."""
+    """A PR of any workspace with its task and owner: `prs` (every OPEN one) and `merged_prs`."""
 
     issue_id: str
     owner: PrOwner
@@ -436,6 +450,8 @@ class Board(TypedDict):
     projects: list[Project]
     issues: list[Issue]
     prs: list[BoardPr]
+    merged_prs: NotRequired[list[BoardPr]]
+    """PRs merged in the last 7 days, newest first (`merged_at` set; falls back to the time gh last read it)."""
     events: list[BoardEvent]
     inbox_suggestions: list[InboxSuggestion]
     inbox_ai: NotRequired[InboxAi]
@@ -898,6 +914,101 @@ class EventsSeenBody(TypedDict):
     ids: list[int]
 
 
+# ---- Today (agent_hub/today.py) ---------------------------------------------------------------------
+class TodayPr(TypedDict):
+    url: str
+    repo: str
+    number: int
+
+
+TodayNeedKind = Literal["approval", "dispatch", "question", "ci_failed", "stuck"]
+TodayDoneKind = Literal["merged", "done", "review"]
+
+
+class TodayNeed(TypedDict):
+    """One "Needs you" row. approval: tool + summary; dispatch: profile; question: text (the agent's words);
+    ci_failed: pr + fail + failed (check names); stuck: minutes."""
+
+    kind: TodayNeedKind
+    issue_id: str
+    key: str
+    title: str
+    tool: NotRequired[str]
+    summary: NotRequired[str]
+    profile: NotRequired[str]
+    text: NotRequired[str]
+    pr: NotRequired[TodayPr]
+    fail: NotRequired[int]
+    failed: NotRequired[list[str]]
+    minutes: NotRequired[int]
+
+
+class TodayDone(TypedDict):
+    """A PR merged, a task moved to Done, or a task that entered In review, since `since`. One row per task."""
+
+    kind: TodayDoneKind
+    issue_id: str
+    key: str
+    title: str
+    at: float
+    pr: NotRequired[TodayPr]
+
+
+class TodayRunning(TypedDict):
+    issue_id: str
+    key: str
+    title: str
+    vendor: str
+    model: str
+    progress: str | None
+    """The agent's own progress: "60" (percent) or "3/5" (steps)."""
+    status: str
+    last_at: float
+
+
+class TodaySpendPart(TypedDict):
+    vendor: str
+    label: str
+    usd: float
+
+
+class TodaySpend(TypedDict):
+    """Today's spend of the hub's own runs and chats."""
+
+    total_usd: float
+    by: list[TodaySpendPart]
+    hours: NotRequired[list[float]]
+    """Dollars per local hour (24 values). Left out while the source has no per-hour data."""
+
+
+class TodayCounts(TypedDict):
+    needs: int
+    """Needs-you rows without the stuck ones (those are `stuck`)."""
+    running: int
+    done: int
+    stuck: int
+    spend_usd: float
+
+
+class Today(TypedDict):
+    """GET /api/v2/today[?since=&space=]."""
+
+    now: float
+    seen_at: float | None
+    """When "Mark all as seen" was last pressed; null when never."""
+    since: float
+    counts: TodayCounts
+    needs: list[TodayNeed]
+    done: list[TodayDone]
+    running: list[TodayRunning]
+    spend: TodaySpend
+
+
+class TodaySeenReply(TypedDict):
+    ok: Literal[True]
+    seen_at: float
+
+
 class OkReply(TypedDict):
     ok: Literal[True]
 
@@ -1146,6 +1257,17 @@ EXPORTS = [
     "SpacesPutBody",
     "SpacesPutReply",
     "EventsSeenBody",
+    "TodayPr",
+    "TodayNeedKind",
+    "TodayDoneKind",
+    "TodayNeed",
+    "TodayDone",
+    "TodayRunning",
+    "TodaySpendPart",
+    "TodaySpend",
+    "TodayCounts",
+    "Today",
+    "TodaySeenReply",
     "CreateChatBody",
     "Chat",
     "ChatMessage",
