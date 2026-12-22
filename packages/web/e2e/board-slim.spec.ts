@@ -55,7 +55,9 @@ for (const skin of SKINS) {
         const tabs = (await head.locator(skin === 'material3' ? 'md-tabs' : '.tabs').boundingBox())!;
         if (path === '/prs') {
           await expect(head.locator('.fbar')).toHaveCount(0);
-          await expect(head.locator('.bhx .tag')).toContainText('open PRs');
+          // the PRs page has no tag after the tabs: its counts are in the section titles (design T4)
+          await expect(head.locator('.bhx .tag')).toHaveCount(0);
+          await expect(page.locator('.td-sect').first()).toContainText(/· \d+/);
           continue;
         }
         const ctl = (await head.locator('.fctl').boundingBox())!;
