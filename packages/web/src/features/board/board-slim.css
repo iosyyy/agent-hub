@@ -1,12 +1,12 @@
 /* Board R1, "the board, slimmer" (picked 2026-12-22): the four board views lose their breadcrumb and big title, the
    view tabs share a row with the filter controls (agent logo stack, Filter menu, Group, View menu), the filters that
-   are set show as removable chips, empty columns shrink to a strip, lanes lose their grey cells and get a one-line
+   are set show as removable chips, lanes lose their grey cells and get a one-line
    header with done/total and a bar, and the top bar's four option buttons live in the "⋯" menu.
    Same markup in both skins: the layout is written once against a few --r1-* values, each skin maps them to its own
    tokens below. Loaded after the skin files, so these rules win over the older bar / lane rules there. */
 
 :root[data-skin='board-v2'] {
-  --bcol: minmax(220px, 1fr);
+  --bcol: minmax(172px, 1fr);
   --r1-bg: var(--bg);
   --r1-pop: var(--bg);
   --r1-line: var(--line);
@@ -29,7 +29,7 @@
   --r1-btn-size: 13px;
 }
 :root[data-skin='material3'] {
-  --bcol: minmax(200px, 1fr);
+  --bcol: minmax(172px, 1fr);
   --r1-bg: var(--md-sys-color-surface);
   --r1-pop: var(--md-sys-color-surface-container);
   --r1-line: var(--md-sys-color-outline-variant);
@@ -149,11 +149,11 @@
     font-weight: 600;
     text-align: center;
   }
-  /* agent logos: overlapping round avatars, a ring on the selected one */
+  /* agent logos side by side (most have no background, so overlapping cut them), a ring on the selected one */
   .fbar .agents {
     display: flex;
     align-items: center;
-    gap: 0;
+    gap: 6px;
     padding: 2px;
   }
   .fbar .agav {
@@ -161,19 +161,13 @@
     display: block;
     width: 22px;
     height: 22px;
-    margin-left: -6px;
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: var(--r1-bg);
-    /* a hairline of the page colour keeps two overlapping logos apart */
-    box-shadow: 0 0 0 1.5px var(--r1-bg);
+    background: none;
     color: inherit;
     cursor: pointer;
     font: inherit;
-  }
-  .fbar .agav:first-child {
-    margin-left: 0;
   }
   .fbar .agav .agent-logo,
   .fbar .agav i {
@@ -329,10 +323,10 @@
     text-decoration: underline;
   }
 
-  /* ---- 5 · columns: the heads stay on screen; a column with no card is a 44 px strip ---- */
+  /* ---- 5 · columns: five equal columns, the heads stay on screen ---- */
   .board.lanes > .lheads,
   .board.lanes .lrow {
-    grid-template-columns: var(--bcols, repeat(5, var(--bcol)));
+    grid-template-columns: repeat(5, var(--bcol));
   }
   .board.lanes > .lheads {
     position: sticky;
@@ -347,40 +341,30 @@
       -6px 0 0 var(--r1-bg),
       6px 0 0 var(--r1-bg);
   }
-  .lh.thin,
-  .colh.thin {
-    justify-content: center;
-    align-items: flex-start;
-    min-height: 0;
-    margin: 0;
-    padding: 4px 0 0;
-  }
-  .lh.thin .vt,
-  .colh.thin .vt {
-    writing-mode: vertical-rl;
-    white-space: nowrap;
-    font-size: 12px;
-    line-height: 16px;
-    font-weight: 600;
+  /* a column without a card keeps its place, like Jira; only its name is quieter */
+  .lh.none,
+  .colh.none {
     color: var(--r1-ter);
   }
-  .lh.thin b,
-  .colh.thin b {
-    padding: 0;
-    background: none;
-    font: inherit;
-    color: inherit;
+  /* the banner band floats over the column heads instead of keeping an empty row for itself */
+  .dm {
+    position: relative;
+    z-index: 6;
+    margin-bottom: -30px;
+    pointer-events: none;
   }
-  .col.thin {
-    align-self: stretch;
-    min-height: 160px;
-    padding-left: 0;
-    padding-right: 0;
-    background: none;
+  [data-skin='material3'] .dm {
+    margin-bottom: -36px;
   }
-  .col.thin.drop,
-  .cell.thin.drop {
-    border-radius: 8px;
+  /* with a mouse plugged in macOS always draws scrollbars: thin, and only while the pointer is over the area */
+  .side,
+  .board {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .side:hover,
+  .board:hover {
+    scrollbar-color: var(--r1-line) transparent;
   }
   .col > .colh {
     position: sticky;
@@ -443,7 +427,7 @@
   /* The name gives way last: on a narrow board the theme label shortens before the requirement's name does. */
   .lane > .lhd .ln {
     flex: 0 1 auto;
-    min-width: 6em;
+    min-width: 3em;
   }
   .lane > .lhd .themelbl {
     flex: 0 10 auto;
@@ -630,7 +614,7 @@
     padding-top: 14px;
   }
   .board {
-    grid-template-columns: var(--bcols, repeat(5, var(--bcol)));
+    grid-template-columns: repeat(5, var(--bcol));
   }
   .bhrow > .tabs .tab {
     padding: 8px 0;

@@ -7,7 +7,7 @@ import { EMPTY_FILTERS, filterIssues } from '@/lib/board';
 import { buildLanes } from '@/lib/lanes';
 import { Wrap } from '@/test-utils';
 
-import { Columns, THIN_COL, thinColumns } from './BoardParts';
+import { Columns } from './BoardParts';
 
 vi.mock('@agent-hub/ui/lib/material', () => ({ useMaterial: (on: boolean) => on }));
 vi.mock('next/navigation', () => ({
@@ -185,69 +185,25 @@ describe('board lanes (design B)', () => {
   });
 });
 
-describe('empty columns shrink to a strip (board R1)', () => {
+describe('empty columns keep their place', () => {
   beforeEach(() => localStorage.removeItem(LANES_KEY));
   const busy = live.filter((i) => i.column !== 'todo' && i.column !== 'attention');
 
-  it('thinColumns: the columns without a card, unless the whole board is empty', () => {
-    expect([...thinColumns([['todo', 0], ['attention', 0], ['running', 3], ['review', 1], ['done', 2]])]).toEqual([
-      'todo',
-      'attention',
-    ]);
-    expect(thinColumns([['todo', 1], ['attention', 2], ['running', 3], ['review', 1], ['done', 2]]).size).toBe(0);
-    expect(thinColumns([['todo', 0], ['attention', 0], ['running', 0], ['review', 0], ['done', 0]]).size).toBe(0);
-  });
-
   for (const skin of ['board-v2', 'material3'] as const) {
-    it(`${skin} lanes: a 44 px track, the name written down the strip, cells that still take a drop`, () => {
+    it(`${skin} lanes: five heads with a plain name and count, the empty ones marked, cells that take a drop`, () => {
       const { container } = board(skin, busy);
-      const root = container.querySelector<HTMLElement>('.board.lanes')!;
-      expect(root.style.getPropertyValue('--bcols')).toBe(
-        `${THIN_COL}px ${THIN_COL}px var(--bcol) var(--bcol) var(--bcol)`,
-      );
       const heads = [...container.querySelectorAll('.lheads .lh')];
-      expect(heads).toHaveLength(5);
-      expect(heads.map((h) => h.classList.contains('thin'))).toEqual([true, true, false, false, false]);
-      expect(heads[0]).toHaveTextContent('To do · 0');
-      expect(heads[1]).toHaveTextContent('Needs you · 0');
-      expect(heads[0]!.querySelector('.vt')).not.toBeNull();
-      expect(heads[0]!.querySelector('.add')).toBeNull();
-      // every open lane keeps a cell for the column, so a card can be dropped there
+      expect(heads.map((h) => h.classList.contains('none'))).toEqual([true, true, false, false, false]);
+      expect(heads[1]).toHaveTextContent('Needs you 0');
+      expect(heads[0]!.querySelector('.add')).not.toBeNull();
       for (const row of container.querySelectorAll('.lrow')) {
         expect(row.querySelectorAll('.cell')).toHaveLength(5);
-        expect(row.querySelector('.cell.thin[data-col="todo"]')).not.toBeNull();
-        expect(cellOf(row.querySelector('.cell.thin[data-col="attention"]'))?.col).toBe('attention');
+        expect(cellOf(row.querySelector('.cell[data-col="attention"]'))?.col).toBe('attention');
       }
     });
   }
 
-  it('a card in the column brings it back to full width', () => {
-    const one = busy.concat(live.filter((i) => i.column === 'todo').slice(0, 1));
-    const { container } = board('board-v2', one);
-    expect(container.querySelector<HTMLElement>('.board')!.style.getPropertyValue('--bcols')).toBe(
-      `var(--bcol) ${THIN_COL}px var(--bcol) var(--bcol) var(--bcol)`,
-    );
-    expect(container.querySelector('.lheads .lh[data-col="todo"]')).not.toHaveClass('thin');
-    expect(container.querySelector('.lheads .lh[data-col="todo"] .add')).not.toBeNull();
-  });
-
-  it('Done with only older cards behind "Show older" keeps its width', () => {
-    const old = live
-      .filter((i) => i.column !== 'done')
-      .concat(live.filter((i) => i.column === 'done').map((i) => ({ ...i, last_at: b.now - 3 * 86400 })));
-    const { container } = board('board-v2', old);
-    expect(container.querySelector('.lheads .lh[data-col="done"]')).not.toHaveClass('thin');
-    expect(container.querySelector('.lheads .lh[data-col="done"]')).toHaveTextContent('Done 0');
-    expect(container.querySelector('.more-done')).not.toBeNull();
-  });
-
-  it('no matching task: the five columns stay as they are', () => {
-    const { container } = board('board-v2', []);
-    expect(container.querySelectorAll('.lheads .lh.thin')).toHaveLength(0);
-    expect(container.querySelector('.lnone')).toHaveTextContent('No matching tasks');
-  });
-
-  it('ungrouped: an empty column is a strip too', () => {
+  it('ungrouped: the same five columns', () => {
     const { container } = render(
       <Wrap skin="board-v2">
         <Columns
@@ -261,8 +217,13 @@ describe('empty columns shrink to a strip (board R1)', () => {
       </Wrap>,
     );
     const cols = [...container.querySelectorAll('.col')];
-    expect(cols.map((c) => c.classList.contains('thin'))).toEqual([true, true, false, false, false]);
-    expect(cols[0]!.querySelector('.colh.thin')).toHaveTextContent('To do · 0');
+    expect(cols).toHaveLength(5);
+    expect(cols[0]!.querySelector('.colh.none')).toHaveTextContent('To do 0');
     expect(cellOf(cols[0]!)?.col).toBe('todo');
+  });
+
+  it('no matching task says so', () => {
+    const { container } = board('board-v2', []);
+    expect(container.querySelector('.lnone')).toHaveTextContent('No matching tasks');
   });
 });

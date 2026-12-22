@@ -3,7 +3,7 @@
 import { IconButton, Tabs, useSkin } from '@agent-hub/ui';
 import type { Board, Column, Issue } from '@shared/types';
 import { useRouter } from 'next/navigation';
-import { type CSSProperties, type ReactNode, type RefObject, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useRef, useState } from 'react';
 
 import { useShell } from '@/components/shell-context';
 import { ActiveFilters, FilterBar } from '@/features/board/FilterBar';
@@ -281,20 +281,18 @@ export function Columns({
       id === 'done' ? splitDone(all, board.now, filters.older) : { shown: all, hidden: 0 };
     return { id, label, shown, hidden };
   });
-  const thin = thinColumns(cols.map((c) => [c.id, c.shown.length + c.hidden]));
   return (
-    <div className="board" data-scroll="board" ref={boardRef} style={gridOf(thin)}>
+    <div className="board" data-scroll="board" ref={boardRef}>
       {cols.map(({ id, label, shown: cards, hidden }) => {
         const drop = dnd.column(id);
-        const slim = thin.has(id);
         return (
           <section
-            className={`col${drop.over ? ' drop' : ''}${slim ? ' thin' : ''}`}
+            className={`col${drop.over ? ' drop' : ''}`}
             key={id}
             data-col={id}
             aria-label={label}
           >
-            <ColHead board={board} id={id} label={label} n={cards.length} thin={slim} cls="colh" />
+            <ColHead board={board} id={id} label={label} n={cards.length} cls="colh" />
             <div className="cards">
               {cards.map((i) => (
                 <IssueCard
@@ -322,55 +320,26 @@ export function Columns({
   );
 }
 
-/** Width of a column that has no card: a strip with the column's name written vertically. */
-export const THIN_COL = 44;
-
-/** The columns drawn as a strip: those with no card on the whole board (cards behind "Show older" count), so the
- *  columns that have cards get the width. A board with no card at all keeps its five columns. */
-export function thinColumns(counts: ReadonlyArray<readonly [Column, number]>): Set<Column> {
-  if (counts.every(([, n]) => !n)) return new Set();
-  return new Set(counts.filter(([, n]) => !n).map(([id]) => id));
-}
-
-/** The board's column tracks as a CSS variable (`--bcols`): a strip per empty column, the skin's `--bcol` otherwise. */
-function gridOf(thin: ReadonlySet<Column>): CSSProperties {
-  return {
-    '--bcols': COLS.map(([id]) => (thin.has(id) ? `${THIN_COL}px` : 'var(--bcol)')).join(' '),
-  } as CSSProperties;
-}
-
-/** A column's head: name, count, WIP limit and (To do) the + button. An empty column's head is the strip's vertical
- *  "Name · 0"; its limit moves to the tooltip. */
+/** A column's head: name, count, WIP limit and (To do) the + button. A column without a card keeps
+ *  its place and its width; only its name is quieter (`none`). */
 function ColHead({
   board,
   id,
   label,
   n,
-  thin,
   cls,
 }: {
   board: Board | undefined;
   id: Column;
   label: string;
   n: number;
-  thin: boolean;
   cls: 'colh' | 'lh';
 }) {
-  const max = board?.wip?.[id];
-  if (thin)
-    return (
-      <div
-        className={`${cls} thin`}
-        data-col={id}
-        title={max ? `${label} · ${t('Column limit {max}', { max })}` : label}
-      >
-        <span className="vt">
-          {label} · <b>{n}</b>
-        </span>
-      </div>
-    );
   return (
-    <div className={wipOver(board, id, n) ? `${cls} wipover` : cls} data-col={id}>
+    <div
+      className={`${cls}${wipOver(board, id, n) ? ' wipover' : ''}${n ? '' : ' none'}`}
+      data-col={id}
+    >
       {label} <b>{n}</b>
       <Wip board={board} col={id} n={n} />
       {id === 'todo' ? <AddButton /> : null}
@@ -448,15 +417,8 @@ function Lanes({
       else n.add(key);
       return n;
     });
-  const hiddenDone = lanes.reduce(
-    (n, l) => n + (cells.get(l.key)?.find((c) => c.id === 'done')?.hidden ?? 0),
-    0,
-  );
-  const thin = thinColumns(
-    COLS.map(([id]) => [id, count(id) + (id === 'done' ? hiddenDone : 0)] as const),
-  );
   return (
-    <div className="board lanes" data-scroll="board" ref={boardRef} style={gridOf(thin)}>
+    <div className="board lanes" data-scroll="board" ref={boardRef}>
       <div className="lheads">
         {COLS.map(([id, label]) => (
           <ColHead
@@ -465,7 +427,6 @@ function Lanes({
             id={id}
             label={label}
             n={count(id)}
-            thin={thin.has(id)}
             cls="lh"
           />
         ))}
@@ -531,7 +492,7 @@ function Lanes({
                   const bare = !c.shown.length && !c.hidden && !c.older;
                   return (
                     <div
-                      className={`cell${drop.over ? ' drop' : ''}${thin.has(c.id) ? ' thin' : ''}${bare ? ' bare' : ''}`}
+                      className={`cell${drop.over ? ' drop' : ''}${bare ? ' bare' : ''}`}
                       key={c.id}
                       data-col={c.id}
                       aria-label={label}

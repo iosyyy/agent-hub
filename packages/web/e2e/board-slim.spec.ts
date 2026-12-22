@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 // Board R1, "the board, slimmer": the bell and a "⋯" menu in the top bar; no breadcrumb or big title on the board
 // views; the tabs and the filter controls on one row (agent logos, Filter menu, Group, View menu); the filters that are
-// set as removable chips; empty columns as 44 px strips that still take a drop; lane headers with done/total and a bar;
+// set as removable chips; five equal columns, the empty ones take a drop too; lane headers with done/total and a bar;
 // cards without the requirement picker inside a requirement lane and with two tags then "+N"; one Filter button and a
 // sheet at phone width. Both skins, against the dev fixture server.
 const SKINS = ['board-v2', 'material3'] as const;
@@ -75,14 +75,14 @@ for (const skin of SKINS) {
       expect(errors).toEqual([]);
     });
 
-    test('agent logos: an overlapping stack; a click filters, the ring marks it, the tooltip names it', async ({ page }) => {
+    test('agent logos side by side; a click filters, the ring marks it, the tooltip names it', async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       const errors = await open(page, skin);
       const avs = page.locator('.fctl .agents .agav');
       await expect(avs.first()).toBeVisible();
       const boxes = await avs.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right, r.width, r.height]));
       expect(boxes.length).toBeGreaterThan(1);
-      for (let n = 1; n < boxes.length; n++) expect(boxes[n]![0], 'avatars overlap').toBeLessThan(boxes[n - 1]![1]!);
+      for (let n = 1; n < boxes.length; n++) expect(boxes[n]![0], 'no logo covers another').toBeGreaterThanOrEqual(boxes[n - 1]![1]!);
       for (const b of boxes) expect(Math.abs(b[2]! - b[3]!), 'round').toBeLessThanOrEqual(1);
       const gemini = page.locator('.fctl .agav[data-agent="gemini"]');
       await expect(gemini).toHaveAttribute('title', 'Gemini');
@@ -192,28 +192,22 @@ for (const skin of SKINS) {
       expect(errors).toEqual([]);
     });
 
-    test('a column with no card is a 44 px strip; a card dropped on it brings it back', async ({ page }) => {
+    test('five equal columns: one with no card keeps its place and takes a drop', async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
-      const title = `R1 strip ${skin} ${Date.now()}`;
+      const title = `R1 columns ${skin} ${Date.now()}`;
       const id = await newIssue(page, title);
       const errors = await open(page, skin, '/', `&q=${encodeURIComponent(title)}`);
       const card = page.locator(`.card[data-issue="${id}"]`);
       await expect(card).toBeVisible();
-      // only To do has a card: the other four are strips, named down their length, and To do takes the width
       const heads = page.locator('.lheads .lh');
       await expect(heads).toHaveCount(5);
-      await expect(page.locator('.lheads .lh.thin')).toHaveText(['Needs you · 0', 'In progress · 0', 'In review · 0', 'Done · 0']);
-      const widths = await heads.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
-      expect(widths.slice(1)).toEqual([44, 44, 44, 44]);
-      expect(widths[0]).toBeGreaterThan(600);
-      expect(await page.locator('.lheads .lh.thin .vt').first().evaluate((e) => getComputedStyle(e).writingMode)).toBe('vertical-rl');
-      // the lane keeps a cell under each strip, as wide as the strip
+      await expect(page.locator('.lheads .lh.none')).toHaveCount(4);
+      const boxes = await heads.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
+      expect(Math.max(...boxes.map((b) => b[0]!)) - Math.min(...boxes.map((b) => b[0]!))).toBeLessThanOrEqual(1);
+      expect(Math.max(...boxes.map((b) => b[1]!))).toBeLessThan(44); // one line of text
       const lane = page.locator('.lane', { has: card });
       const target = lane.locator('.cell[data-col="review"]');
-      await expect(target).toHaveClass(/thin/);
       const t = (await target.boundingBox())!;
-      expect(Math.round(t.width)).toBe(44);
-      // drag the card onto the In review strip
       const from = (await card.locator('.t').boundingBox())!;
       await page.mouse.move(from.x + 10, from.y + from.height / 2);
       await page.mouse.down();
@@ -222,19 +216,7 @@ for (const skin of SKINS) {
       await expect(target).toHaveClass(/drop/);
       await page.mouse.up();
       await expect(lane.locator(`.cell[data-col="review"] .card[data-issue="${id}"]`)).toBeVisible();
-      // In review has a card now and is a full column; To do is the strip
-      await expect(page.locator('.lheads .lh[data-col="review"]')).not.toHaveClass(/thin/);
-      await expect(page.locator('.lheads .lh[data-col="todo"]')).toHaveClass(/thin/);
-      await expect(page.locator('.lheads .lh[data-col="todo"]')).toHaveText('To do · 0');
-      const after = await heads.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
-      expect(after[0]).toBe(44);
-      expect(after[3]).toBeGreaterThan(600);
-      // the same with one set of columns (No grouping)
-      await page.goto(`/?skin=${skin}&lanes=none&q=${encodeURIComponent(title)}`);
-      await expect(page.locator(`.col[data-col="review"] .card[data-issue="${id}"]`)).toBeVisible();
-      await expect(page.locator('.col.thin')).toHaveCount(4);
-      expect(Math.round((await page.locator('.col[data-col="todo"]').boundingBox())!.width)).toBe(44);
-      await expect(page.locator('.col[data-col="todo"] .colh')).toHaveText('To do · 0');
+      await expect(page.locator('.lheads .lh[data-col="review"]')).not.toHaveClass(/none/);
       expect(errors).toEqual([]);
     });
 
