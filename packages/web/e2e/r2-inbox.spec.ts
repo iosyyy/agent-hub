@@ -2,8 +2,8 @@ import { expect, type Page, test } from '@playwright/test';
 
 // The 2026-12-22 batch on the dev fixture server (scripts/dev/mock_api.py): Unsorted by tab and destination with bulk
 // actions (design R2), task keys in the list view, the bell's count and grouping, and Rename with AI. The seeded sample
-// is only read; every test that changes something makes its own tasks / events first (POST /api/v2/_mock/…), because
-// the other specs share the mock.
+// is only read; every test that changes something makes its own tasks / events first (POST /api/v2/_mock/…, in a
+// space of their own), because the other specs share the mock and count what is in Shop, Agent Hub and Other.
 const SKINS = ['material3', 'board-v2'] as const;
 type Skin = (typeof SKINS)[number];
 const W = { 'X-Agent-Hub': '1', 'Content-Type': 'application/json' };
@@ -107,7 +107,8 @@ for (const skin of SKINS) {
     });
 
     test('Confirm one row, then tick the rest of the group and confirm them from the bulk bar', async ({ page }) => {
-      const target = skin === 'material3' ? 'p_hub-docs' : 'p_hub-side';
+      // requirements no other spec looks at (h1.spec counts the rows of Sidebar S3)
+      const target = skin === 'material3' ? 'p_hub-docs' : 'p_hub-collab';
       const stamp = `${skin} ${Date.now()}`;
       const ids: string[] = [];
       for (const n of [1, 2, 3])
@@ -154,10 +155,10 @@ for (const skin of SKINS) {
       await row(page, shown[1]!).locator('.ibx-ck').click();
       await expect(page.locator('.ibx-bulk .ibx-bn')).toHaveText('2 selected');
       await btn(page.locator('.ibx-bulk'), 'Move to requirement…').click();
-      await popItem(page, 'Sidebar S3').click();
+      await popItem(page, 'by project key').click();
       await expect(toast(page, 'Moved 2 tasks')).toBeVisible();
-      expect((await issue(page, shown[0]!)).project_id).toBe('p_hub-side');
-      expect((await issue(page, shown[2]!)).project_id).toBe('p_hub-side');
+      expect((await issue(page, shown[0]!)).project_id).toBe('p_hub-seq');
+      expect((await issue(page, shown[2]!)).project_id).toBe('p_hub-seq');
       // ⋯ on a row: Pick another requirement, New requirement, Archive
       await row(page, shown[1]!).locator('.ibx-more').click();
       for (const label of ['Pick another requirement', 'New requirement', 'Archive'])
@@ -226,7 +227,8 @@ for (const skin of SKINS) {
   test.describe(`Bell · ${skin}`, () => {
     test('counts what needs you and finished runs, groups by task, lists turn ends under Other, keeps read marks', async ({ page }) => {
       const title = `R2 bell ${skin} ${Date.now()}`;
-      const id = await inboxTask(page, { title });
+      // a task of this test's own (already in a requirement, so the Unsorted list other specs count is left alone)
+      const id = await inboxTask(page, { title, filed: 'p_orders' });
       await post(page, '_mock/move', { id, column: 'attention' }); // the task waits for the user
       const ev = (kind: string, text: string) => post<{ id: number }>(page, '_mock/event', { issue_id: id, kind, text });
       await ev('turn_done', `Finished · ${title}`);

@@ -25,6 +25,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Unsorted, design R2 (2026-12-22): three tabs (With suggestion / No suggestion / Filed by AI), tasks that share a
+  destination in one group with Confirm all, one primary button and a more menu per row, check boxes with a bulk bar
+  (shift extends, the group box takes all), the folded one-off Codex runs as one "archive" row, Undo for what the hub
+  filed itself. A conversation without a name (a Codex rollout, an unnamed CLI or Desktop session) is called by the
+  first thing the user asked (at most 60 characters) instead of its folder or "Codex · repo".
+- Rename with AI: a more menu on the requirement page and the sidebar requirement cards asks the inbox AI for a short
+  name from the requirement's task titles and summaries (`POST /api/v2/projects/<id>/suggest-name`, the same capped
+  `claude -p` call) and shows it for Accept / Edit / Cancel. Requirements still named after a conversation
+  (`title_source: "auto"`) are flagged.
+
 - Google Antigravity (Gemini) support: its conversations (`~/.gemini/antigravity/conversation_summaries.db`, read
   only) are workspaces on the board with task keys, spaces and spawn trees; the Chat tab follows their transcript
   read-only. `hub hook antigravity <event>` reads Antigravity's own payload and answers in its format;
@@ -101,6 +111,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   task ID (a link to the task) with the checks in words ("lint 1 failed · 8 passed", "7/9 passed, 2 running") and the
   agent, and one action: View log, Review or Merge…, each of which opens GitHub (the board never merges). The board
   carries `merged_prs`, the failed checks' names and a PR's diff size.
+- The bell counts only what needs you (an approval or a question that still waits, CI that is still red: the same
+  rule as the sidebar's Needs me) and runs that finished or failed. A conversation ending a turn (`turn_done`), a PR
+  ready to merge and the other kinds are listed under Other without counting. Rows are grouped by task
+  ("KEY · title") and no longer repeat the conversation's title.
+- List view: the first column shows the task ID (HUB-1) as a link with the type icon instead of a dash; tags stay on
+  one line (two chips, then "+N"); sorting by key follows that ID.
 - The whole project is in English: code, comments, docs, tests, fixtures and the mock servers' data. Chinese lives only
   in the locale files (`agent_hub/i18n_zh.py`, `agent_hub/locale_zh_matchers.py` for words matched in agent and user
   text, `config/runner-prompt.zh.md`, `README.zh-CN.md`, `packages/web/src/i18n/zh.ts`); `tests/test_no_chinese.py`

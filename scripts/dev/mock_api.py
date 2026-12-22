@@ -240,11 +240,12 @@ def mock_antigravity(b):
 ONEOFF_ID = 'i_codex_oneoff'
 INBOX_TASKS = [
     # id, seq, title, source, model, repo, hours ago, suggestion (action, target, confidence, reason) or None
-    ('i_in_check', 41, 'Add an Antigravity setup check to the board', 'codex', 'Codex gpt-test', 'agent-hub', 26,
+    # (the Agent Hub ones are less than a day old: the board's Done column shows a day, and spaces.spec counts its cards)
+    ('i_in_check', 41, 'Add an Antigravity setup check to the board', 'codex', 'Codex gpt-test', 'agent-hub', 20,
      ('project', 'p_agent-hub', 'high', 'same repo and the hub/ branch prefix')),
     ('i_in_ci', 42, 'Repair the macOS job in CI', 'desktop', 'Opus 5.5', 'agent-hub', 3,
      ('project', 'p_agent-hub', 'high', 'edits the hub workflow files')),
-    ('i_in_gif', 43, 'Add a screen recording to the README', 'codex', 'Codex gpt-test', 'agent-hub', 25,
+    ('i_in_gif', 43, 'Add a screen recording to the README', 'codex', 'Codex gpt-test', 'agent-hub', 22,
      ('project', 'p_agent-hub', 'high', 'same repo, docs for the hub')),
     ('i_in_de', None, 'Translate the checkout to German', 'antigravity', 'gemini-test-pro', '', 22,
      ('new', 'German checkout', '', 'no requirement covers translations')),
@@ -315,7 +316,7 @@ def mock_inbox(b):
     at = now - 5 * 3600
     b['issues'].append(task(INBOX_FILED, 'Count orders from the counter table', 'acme-data', at,
                             [ws('w_in_filed', 'codex', 'Codex gpt-test', 'Count orders from the counter table', at)],
-                            project_id='p_orders', space='SHOP', seq=21,
+                            project_id='p_orders',
                             membership={'source': 'ai', 'evidence': 'Filed by AI: same branch as the orders work',
                                         'locked': False, 'filed_at': at + 600}))
     b['inbox_ai'] = {'state': 'done', 'at': now - 2 * 86400 - 40, 'finished_at': now - 2 * 86400, 'cost': 0.23,
@@ -347,7 +348,7 @@ def mock_inbox(b):
         ('turn_done', AG_TASK, 'Finished · Cart totals in the checkout', 10),
         ('turn_done', 'i_in_ci', 'Finished · Repair the macOS job in CI', 180),
         ('pr_ready', 'i_shop033', 'Ready to merge · acme-h5#3140', 45),
-        ('ai_filed', INBOX_FILED, 'SHOP-21 filed by AI under "Orders total reads the counter table"', 290),
+        ('ai_filed', INBOX_FILED, 'Filed by AI under "Orders total reads the counter table"', 290),
     ]
     for n, (kind, iid, text, minutes) in enumerate(ev):
         b['events'].append({'id': 2001 + n, 'ts': now - minutes * 60, 'kind': kind, 'ref': f'issue:{iid}', 'text': text,
@@ -709,12 +710,14 @@ class Mock:
             it['last_at'] = time.time()
             return {'ok': True}
         if method == 'POST' and seg == ['_mock', 'inbox']:
-            # e2e only: one more Unsorted task of the test's own (space HUB), with an AI suggestion when `action` is
-            # given, or already filed by the hub when `filed` names a requirement
+            # e2e only: one more Unsorted task of the test's own, with an AI suggestion when `action` is given, or
+            # already filed by the hub when `filed` names a requirement. It lives in a space of its own (E2E, not in
+            # the switcher), so the per-space counts other specs read stay what they were
             iid = self.nid('i_e2e_in_')
             self.inbox_seq = getattr(self, 'inbox_seq', 500) + 1
             i = inbox_task(next(x for x in b['issues'] if x['id'] == 'i_codex_cli'), iid,
-                           str(body.get('title') or iid), 'agent-hub', time.time(), space='HUB', seq=self.inbox_seq)
+                           str(body.get('title') or iid), 'agent-hub', time.time(),
+                           space='E2E', seq=self.inbox_seq)
             if body.get('filed'):
                 i['project_id'] = body['filed']
                 i['membership'] = {'source': 'ai', 'evidence': 'Filed by AI: e2e', 'locked': False,
