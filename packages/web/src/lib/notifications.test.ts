@@ -123,6 +123,9 @@ describe('noticeText', () => {
     expect(noticeText({ text: 'Finished · Why the PR cannot merge ($0.20)' }, i)).toBe(
       'Finished ($0.20)',
     );
+    // the Chinese server text uses a full-width colon and bracket
+    expect(noticeText({ text: 'Needs you · Why the PR cannot merge\uFF1Apick a branch' }, i)).toBe('Needs you · pick a branch');
+    expect(noticeText({ text: 'Finished · Why the PR cannot merge\uFF08$0.20\uFF09' }, i)).toBe('Finished \uFF08$0.20\uFF09');
     expect(noticeText({ text: 'CI failed · acme-h5#12' }, i)).toBe('CI failed · acme-h5#12');
     expect(noticeText({ text: 'No separator here' }, i)).toBe('No separator here');
     expect(noticeText({ text: 'Finished · anything' }, undefined)).toBe('Finished · anything');

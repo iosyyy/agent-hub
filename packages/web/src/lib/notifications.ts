@@ -55,9 +55,10 @@ export function noticeText(e: Pick<BoardEvent, 'text'>, i: Issue | undefined): s
     }
   }
   if (tail === null) return e.text;
-  tail = tail.replace(/^\s*[:：]\s*/, '').trim();
+  // the server writes ":" and "(" full-width in Chinese (U+FF1A, U+FF08)
+  tail = tail.replace(/^\s*[:\uFF1A]\s*/, '').trim();
   if (!tail) return label;
-  return /^[(（]/.test(tail) ? `${label} ${tail}` : `${label}${SEP}${tail}`;
+  return /^[(\uFF08]/.test(tail) ? `${label} ${tail}` : `${label}${SEP}${tail}`;
 }
 
 export type NoticeRow = {
