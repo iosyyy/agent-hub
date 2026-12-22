@@ -475,10 +475,10 @@ def decide(f, now):
     idle = now - (f.get('touched_at') or now) >= IDLE_DAYS * 86400
     if f.get('unpushed'):
         return ('cleanable', 'idle') if idle and f.get('branch') else ('unpushed', '')
-    if idle:
-        return 'cleanable', 'idle'
     if f.get('issue_id'):
-        return ('cleanable', '') if f.get('task_done') else ('keep', 'task_open')
+        if f.get('task_done'):
+            return 'cleanable', ''
+        return ('cleanable', 'idle') if idle else ('keep', 'task_open')
     if now - (f.get('touched_at') or now) >= KEEP_DAYS * 86400:
         return 'cleanable', ''
     return 'keep', 'recent'
