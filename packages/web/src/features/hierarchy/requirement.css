@@ -308,7 +308,7 @@
   font: inherit;
   font-size: 12px;
   position: relative;
-  z-index: 1; /* over the agent's logo in the next cell */
+  z-index: 3; /* over the agent's logo in the next cell */
   color-scheme: inherit;
 }
 
