@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 
 // Board R1, "the board, slimmer": the bell and a "⋯" menu in the top bar; no breadcrumb or big title on the board
 // views; the tabs and the filter controls on one row (agent logos, Filter menu, Group, View menu); the filters that are
