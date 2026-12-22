@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { InboxView } from '@/views/PagesViews';
+import { InboxView } from '@/views/InboxView';
 
 export const metadata: Metadata = { title: 'Unsorted · Agent Hub' };
 

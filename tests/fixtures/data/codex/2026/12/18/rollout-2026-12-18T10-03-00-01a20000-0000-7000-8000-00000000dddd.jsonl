@@ -1,6 +1,6 @@
 {"timestamp": "2026-12-18T10:00:00Z", "type": "session_meta", "payload": {"id": "01a20000-0000-7000-8000-00000000dddd", "timestamp": "2026-12-18T10:00:00Z", "cwd": "{ROOT}/scratch/review", "originator": "codex_exec", "cli_version": "0.179.0", "source": "exec", "thread_source": "user", "model_provider": "openai", "base_instructions": {"text": "SECRET-INSTRUCTIONS"}, "creator_user_id": "user-secret-id", "creator_account_id": "acct-secret-id", "git": null}}
 {"timestamp": "t", "type": "turn_context", "payload": {"turn_id": "x", "cwd": "{ROOT}/repos/acme-backend", "model": "gpt-6.3-astra", "effort": "high", "approval_policy": "never"}}
 {"timestamp": "t", "type": "event_msg", "payload": {"type": "task_started"}}
-{"timestamp": "t", "type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "PRIVATE-MESSAGE-TEXT"}]}}
+{"timestamp": "t", "type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "<user_instructions>PRIVATE-MESSAGE-TEXT</user_instructions>"}]}}
 {"timestamp": "t", "type": "event_msg", "payload": {"type": "token_count", "info": {"total_token_usage": {"input_tokens": 90000, "cached_input_tokens": 80000, "output_tokens": 500, "total_tokens": 90500}, "last_token_usage": {"input_tokens": 61000, "cached_input_tokens": 60000, "output_tokens": 100, "total_tokens": 61100}, "model_context_window": 258400}, "rate_limits": {}}}
 {"timestamp": "t", "type": "event_msg", "payload": {"type": "task_complete"}}

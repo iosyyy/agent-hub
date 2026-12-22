@@ -288,7 +288,7 @@ for (const skin of SKINS) {
       await expect(page.locator('.panel .box', { hasText: 'Subtasks 2' })).toBeVisible();
       for (const [path, ready] of [
         ['/list', 'table.lt'],
-        ['/inbox', '.sug'],
+        ['/inbox', '.ibx-r'],
         ['/prs', '.td-row'],
         ['/doc?id=d_7', '.docbar'],
         ['/project?id=p_agent-hub', '.rtitle h1'],

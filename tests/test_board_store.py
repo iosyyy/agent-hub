@@ -70,6 +70,12 @@ class StoreTest(unittest.TestCase):
         self.s.mark_seen([ev[0]['id']])
         self.assertTrue(self.s.events()[0]['seen'])
 
+    def test_a_stored_turn_end_reads_back_as_turn_done(self):
+        self.s.add_event('run_done', 'issue:i_1', 'Finished · chat', dedupe='done|desktop:a|5')
+        self.s.add_event('run_done', 'issue:i_1', 'Finished · run', dedupe='run|r_1|1|run_done')
+        self.s.add_event('run_done', 'issue:i_1', 'Finished · no key')
+        self.assertEqual([e['kind'] for e in self.s.events()], ['run_done', 'run_done', 'turn_done'])
+
     def test_pr_cache_and_kv(self):
         self.s.pr_put('u', {'state': 'OPEN'}, 10)
         self.assertEqual(self.s.pr_get('u'), ({'state': 'OPEN'}, 10))

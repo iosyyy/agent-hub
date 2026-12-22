@@ -5,8 +5,9 @@ Whitelist only (r2-haiku §1 / §4.3):
   turn_context.payload: model, cwd
   event_msg: task_started / task_complete / turn_aborted (order only) and token_count (info.last_token_usage,
              info.total_token_usage, info.model_context_window)
-Never read: base_instructions, creator_* ids, git remotes, response items (message text). Lines of other types are
-skipped by a byte check before any JSON parsing.
+  response_item: only the first user message, cut to a short excerpt, as the title of a thread (_util.first_prompt)
+Never read: base_instructions, creator_* ids, git remotes, any other response item (message text). Lines of other
+types are skipped by a byte check before any JSON parsing.
 Running = the last task_started has no later task_complete / turn_aborted and the file changed within
 running_max_minutes. Subagent and guardian-review threads are folded into their parent thread.
 """
@@ -95,7 +96,7 @@ def parse(f):
         if not st['last_task']:
             st.update({k: head[k] for k in ('last_task', 'used', 'total', 'window') if head[k]})
         st['cwd'] = st['cwd'] or head['cwd']
-    out = {**m, **st, 'mtime': sig[0]}
+    out = {**m, **st, 'mtime': sig[0], 'path': f}
     out['cwd'] = m.get('cwd') or st['cwd'] or ''
     _cache[f] = (sig, out)
     return out
@@ -139,15 +140,17 @@ def discover(cfg):
         if tid in children:
             continue
         base = os.path.basename((t.get('cwd') or '').rstrip('/')) or 'Codex'
+        asked = U.first_prompt(t.get('path'), 'codex')      # a rollout has no title: what the user asked first
         recs[tid] = SessionRecord(
-            source='codex', native_id=tid, title=f'Codex · {base}', model=t.get('model') or '', cwd=t.get('cwd') or '',
+            source='codex', native_id=tid, title=asked or f'Codex · {base}', model=t.get('model') or '', cwd=t.get('cwd') or '',
             branch=t.get('branch') or '', state='running' if t['running'] else
             ('done' if t.get('last_task') == 'task_complete' and t.get('originator') == 'codex_exec' else 'idle'),
             state_guessed=True, last_at=t['mtime'], root_native_id=tid,
             context_used=t.get('used') or 0, context_window=t.get('window') or 0,
             extra={'originator': t.get('originator') or '', 'cli_version': t.get('cli_version') or '',
                    'codex_source': t.get('source') if isinstance(t.get('source'), str) else '',
-                   'subthreads': 0, 'guardian_reviews': 0, 'total_tokens': t.get('total') or 0})
+                   'subthreads': 0, 'guardian_reviews': 0, 'total_tokens': t.get('total') or 0,
+                   'title_placeholder': not asked})
     for tid in children:
         t = threads[tid]
         root_id = top(tid)

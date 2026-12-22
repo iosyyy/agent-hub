@@ -97,7 +97,7 @@ for (const skin of SKINS) {
   test(`inbox on a phone · ${skin}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/inbox?skin=${skin}`);
-    const title = page.locator('.sug b').first();
+    const title = page.locator('.ibx-r .ibx-t').first();
     await expect(title).toBeVisible();
     // the buttons go under the title instead of squeezing it to a couple of characters a line
     const w = await title.evaluate((e) => e.getBoundingClientRect().width);

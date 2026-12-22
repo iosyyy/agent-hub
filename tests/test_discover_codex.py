@@ -42,7 +42,16 @@ class CodexTest(unittest.TestCase):
         self.assertEqual(p.branch, 'feat/shared')
         self.assertEqual((p.context_used, p.context_window), (61000, 258400))
         self.assertEqual(self.by[X.CODEX_EXEC].state, 'done')
-        self.assertEqual(self.by[X.CODEX_EXEC].title, 'Codex · review')
+
+    def test_title_is_the_first_prompt_else_the_folder(self):
+        p = self.by[X.CODEX_PARENT]
+        # the CLI's own context block is skipped; the prompt is one line of at most 60 characters
+        self.assertEqual(p.title, 'Count the orders from the counter table and keep the nightl…')
+        self.assertLessEqual(len(p.title), 60)
+        self.assertFalse(p.extra['title_placeholder'])
+        x = self.by[X.CODEX_EXEC]                       # no prompt of the user's in the rollout: the folder, as before
+        self.assertEqual(x.title, 'Codex · review')
+        self.assertTrue(x.extra['title_placeholder'])
 
     def test_running_expires(self):
         self.cfg['_now'] = X.NOW + 46 * 60
@@ -51,8 +60,10 @@ class CodexTest(unittest.TestCase):
 
     def test_never_reads_private_fields(self):
         blob = json.dumps([asdict(r) for r in self.recs], ensure_ascii=False)
+        # the only message text read is the excerpt of the first prompt (the title): never its tail, a later message
+        # or a context block
         for secret in ('SECRET-INSTRUCTIONS', 'user-secret-id', 'acct-secret-id', 'secret-org', 'PRIVATE-MESSAGE-TEXT',
-                       'base_instructions', 'repository_url'):
+                       'PRIVATE-PROMPT-TAIL', 'base_instructions', 'repository_url'):
             self.assertNotIn(secret, blob)
         for cached in codex._cache.values():
             self.assertNotIn('SECRET', json.dumps(cached, ensure_ascii=False, default=str))

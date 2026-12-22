@@ -8,6 +8,9 @@ exception is agent_hub.autofile, which applies a high-confidence "put it in X" /
 whose agent was asked to file it and did not.
 
 State lives in config_kv `inbox.ai`: {state: running|done|failed, at, finished_at, cost, error, items: {issue_id: {...}}}.
+
+suggest_name() is the same kind of call for one requirement: a short name from the titles and one-line summaries of
+its tasks ("Rename with AI"). It only answers; the web shows the proposal and a person accepts, edits or drops it.
 """
 from __future__ import annotations
 
@@ -122,9 +125,9 @@ def clean(raw, items, projects):
     return out
 
 
-def argv(binary, model):
+def argv(binary, model, schema=SCHEMA):
     return [binary, '-p', '--model', model, '--output-format', 'json', '--tools', '', '--strict-mcp-config',
-            '--no-session-persistence', '--max-budget-usd', f'{BUDGET_USD:.2f}', '--json-schema', json.dumps(SCHEMA)]
+            '--no-session-persistence', '--max-budget-usd', f'{BUDGET_USD:.2f}', '--json-schema', json.dumps(schema)]
 
 
 def model_of(cfg):
@@ -225,3 +228,82 @@ def merge(board_suggestions, store, board_issues, projects=()):
     if summary:
         summary['suggested'] = n
     return out, (summary or None)
+
+
+# ---------------------------------------------------------------- "Rename with AI" for one requirement
+
+NAME_TIMEOUT_S = 90
+NAME_MAX_TASKS = 30
+MAX_NAME = 40
+NAME_SCHEMA = {'type': 'object', 'properties': {'name': {'type': 'string'}}, 'required': ['name']}
+NAME_PROMPT = N_('Give a requirement in a local agent workspace a short name. A requirement is a group of related tasks; each task is one or a few AI coding conversations.\nIts current name is often the first sentence of a conversation, not a name.\nJudge only from the task titles and summaries below; do not make anything up.\nname: what the work is about, at most 6 words, no quotes, no full stop, no ticket numbers.\n\nCurrent name: {current}\n\nTasks (JSON):\n{tasks}\n')
+_name_lock = threading.Lock()
+
+
+class NameFailed(Exception):
+    """suggest_name could not answer; `status` is the HTTP status the API replies with."""
+
+    def __init__(self, status, msg):
+        super().__init__(msg)
+        self.status = status
+
+
+def name_inputs(board, pid):
+    """(current name, tasks) for the prompt: titles and the one-line summaries the board already shows."""
+    p = next((x for x in board.get('projects') or [] if x['id'] == pid), None)
+    if p is None:
+        raise NameFailed(404, tr('No such requirement: {pid}', pid=pid))
+    its = sorted((i for i in board.get('issues') or [] if i.get('project_id') == pid),
+                 key=lambda i: (bool(i.get('archived')), -float(i.get('last_at') or 0)))
+    tasks = []
+    for i in its[:NAME_MAX_TASKS]:
+        ws = i.get('workspaces') or []
+        summary = i.get('last_step') or next((w.get('report') for w in ws if w.get('report')), '') or ''
+        tasks.append({'title': (i.get('title') or '')[:120], 'summary': ' '.join(str(summary).split())[:200],
+                      'repo': i.get('repo') or ''})
+    return (p.get('title') or '')[:120], tasks
+
+
+def clean_name(raw):
+    """One line, no wrapping quotes or closing full stop, at most MAX_NAME characters; '' when there is nothing."""
+    s = ' '.join(str((raw or {}).get('name') or '').split()).strip('"\'`').rstrip('.').strip()
+    return s[:MAX_NAME].rstrip()
+
+
+def suggest_name(board, pid, cfg, binary, run=subprocess.run, store=None):
+    """One capped `claude -p` call that proposes a name for the requirement. Returns {'name', 'cost'}; nothing is
+    saved. Raises NameFailed when there is nothing to name it from, no claude, another request in flight, or no
+    usable answer."""
+    current, tasks = name_inputs(board, pid)
+    if not tasks:
+        raise NameFailed(409, tr('No tasks to name it from'))
+    if not binary:
+        raise NameFailed(503, tr("claude not found; can't rename"))
+    if not _name_lock.acquire(blocking=False):
+        raise NameFailed(409, tr('The AI is naming another requirement; please wait'))
+    try:
+        prompt = tr(NAME_PROMPT).format(current=current or tr('Untitled requirement'),
+                                        tasks=json.dumps(tasks, ensure_ascii=False))
+        try:
+            r = run(argv(binary, model_of(cfg), NAME_SCHEMA), input=prompt, capture_output=True, text=True,
+                    timeout=NAME_TIMEOUT_S, cwd=os.path.expanduser('~'))
+        except subprocess.TimeoutExpired:
+            raise NameFailed(504, tr('No result after {TIMEOUT_S} seconds', TIMEOUT_S=NAME_TIMEOUT_S)) from None
+        except OSError as e:
+            raise NameFailed(503, str(e)[:200]) from None
+        d = json.loads(r.stdout or '{}') if (r.stdout or '').strip().startswith('{') else {}
+        cost = float(d.get('total_cost_usd') or 0)
+        name = clean_name(d.get('structured_output')) if isinstance(d.get('structured_output'), dict) else ''
+        if r.returncode != 0 or d.get('is_error') or not name:
+            msg = d.get('result') or (r.stderr or '').strip().splitlines()[-1:] or [tr('No result')]
+            err = (msg if isinstance(msg, str) else msg[0])[:200]
+            if store is not None and (r.returncode != 0 or d.get('is_error')):
+                try:
+                    from . import health
+                    health.note_failure(store, 'claude', err)
+                except Exception:
+                    pass
+            raise NameFailed(502, err)
+        return {'name': name, 'cost': cost}
+    finally:
+        _name_lock.release()

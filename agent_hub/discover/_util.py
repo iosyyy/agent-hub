@@ -127,6 +127,93 @@ def loads(line):
         return None
 
 
+EXCERPT_CHARS = 60
+# What the CLIs put in a user turn that the user did not type (agent_hub.chat.SKIP_USER, plus the IDE's context blocks).
+NOT_A_PROMPT = ('<command-', '<local-command', '<environment_context>', '<user_instructions>', '<permissions',
+                '# AGENTS.md', '<system-reminder>', '<ide_')
+COMMAND_ARGS = re.compile(r'<command-args>(.*?)</command-args>', re.S)
+IDE_REQUEST = '## My request for Codex:'
+_prompt_cache: dict = {}
+_prompt_lock = threading.Lock()
+
+
+def excerpt(text, n=EXCERPT_CHARS) -> str:
+    """One line of at most n characters (an ellipsis when cut): what a conversation without a name is called."""
+    s = ' '.join((text or '').split())
+    return s if len(s) <= n else s[:n - 1].rstrip() + '…'
+
+
+def _typed(text) -> str:
+    """The part of a user turn the user typed: '' for the CLI's own wrappers, a slash command's arguments."""
+    s = (text or '').strip()
+    if not s:
+        return ''
+    if s.startswith('<command-'):
+        m = COMMAND_ARGS.search(s)
+        return m.group(1).strip() if m else ''
+    if s.startswith(NOT_A_PROMPT):
+        return ''
+    if IDE_REQUEST in s:
+        s = s.split(IDE_REQUEST, 1)[1].strip()
+    return s
+
+
+def _claude_prompt(j) -> str:
+    if j.get('type') != 'user' or j.get('isMeta') or j.get('isSidechain') or j.get('isCompactSummary'):
+        return ''
+    c = (j.get('message') or {}).get('content') if isinstance(j.get('message'), dict) else None
+    if isinstance(c, str):
+        return _typed(c)
+    for b in c if isinstance(c, list) else []:
+        if isinstance(b, dict) and b.get('type') == 'text':
+            t = _typed(b.get('text'))
+            if t:
+                return t
+    return ''
+
+
+def _codex_prompt(j) -> str:
+    p = j.get('payload') if isinstance(j.get('payload'), dict) else {}
+    if j.get('type') != 'response_item' or p.get('type') != 'message' or p.get('role') != 'user':
+        return ''
+    for b in p.get('content') if isinstance(p.get('content'), list) else []:
+        if isinstance(b, dict) and b.get('type') in ('input_text', 'text'):
+            t = _typed(b.get('text'))
+            if t:
+                return t
+    return ''
+
+
+def first_prompt(f, kind='claude') -> str:
+    """The first thing the user asked in a Claude transcript or a Codex rollout (kind 'codex'), as an excerpt of at
+    most EXCERPT_CHARS characters; '' when there is none. It names a conversation that has no title of its own, and
+    is the only message text the discovery adapters read: the start of the file, lines that say "user" only. A
+    prompt that was found never changes, so it is kept for good; a miss is kept until the file changes."""
+    if not f:
+        return ''
+    try:
+        st = os.stat(f)
+    except OSError:
+        return ''
+    stamp = (st.st_mtime_ns, st.st_size)
+    with _prompt_lock:
+        hit = _prompt_cache.get(f)
+    if hit and (hit[1] or hit[0] == stamp):
+        return hit[1]
+    read = _codex_prompt if kind == 'codex' else _claude_prompt
+    out = ''
+    for line in head_lines(f, nbytes=1048576, max_lines=400):
+        if b'"user"' not in line:
+            continue
+        j = loads(line)
+        out = excerpt(read(j)) if j else ''
+        if out:
+            break
+    with _prompt_lock:
+        _prompt_cache[f] = (stamp, out)
+    return out
+
+
 def model_name(m: str) -> str:
     x = re.match(r'claude-([a-z]+)-(\d+)-(\d+)', m or '')
     return f"{x.group(1).capitalize()} {x.group(2)}.{x.group(3)}" if x else (m or '')

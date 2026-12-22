@@ -105,7 +105,7 @@ find it, attach a design or report page to it. Decided in the 2026-12-18 meeting
 | `POST /api/v2/projects` | `{title, key?}` | Creates a hand-made requirement (pinned by default). Reply `{ok, project_id}` |
 | `PATCH /api/v2/projects/<id>` | `{title?, pinned?, archived?}` | |
 | `POST /api/v2/inbox/accept` | `{issue_id, project_id}` | Accepts a suggestion: same as PATCH issue project_id |
-| `POST /api/v2/inbox/classify` | `{}` | One AI pass over Unsorted in the background (`agent_hub/inbox_ai.py`): one `claude -p` on the sonnet tier, no tools, no MCP, no saved session, $0.60 cap, JSON schema; sees only titles, sources, repo, branch, folder names and age. Answers become `inbox_suggestions` with `source: "ai"` and `action` project / new / archive (rule suggestions win); `board.inbox_ai` holds state, cost and error. Each answer has a `confidence` (high / medium / low). Nothing is applied until a person confirms, except the autofile fallback below. 409 while a pass runs |
+| `POST /api/v2/inbox/classify` | `{}` | One AI pass over Unsorted in the background (`agent_hub/inbox_ai.py`): one `claude -p` on the sonnet tier, no tools, no MCP, no saved session, $0.60 cap, JSON schema; sees only titles (for an unnamed conversation that is the 60-character excerpt of its first prompt), sources, repo, branch, folder names and age. Answers become `inbox_suggestions` with `source: "ai"` and `action` project / new / archive (rule suggestions win); `board.inbox_ai` holds state, cost and error. Each answer has a `confidence` (high / medium / low). Nothing is applied until a person confirms, except the autofile fallback below. 409 while a pass runs |
 | `POST /api/v2/inbox/autofile/undo` | `{issue_id}` | `agent_hub/autofile.py`: a task still Unsorted 10 minutes after its agent was asked at Stop to file it (or after the conversation ended) is filed by the hub from a high-confidence AI suggestion (existing requirement, or a new one with the suggested name; a due task without any suggestion starts one AI pass, at most hourly). It shows `membership: {source: "ai", evidence: "Filed by AI: …", filed_at}` and an `ai_filed` event; the user's or the agent's own placement always wins. This undoes it: back to Unsorted, never filed by the hub again. Reply `{ok, undone}` |
 | `POST /api/v2/issues/<id>/dispatch` | `{profile, budget_usd?, permission_mode?, repo?, note?}` | Starts (or queues) a run for the issue. Reply `{ok, run}` |
 | `POST /api/v2/runs/<id>/stop` | `{}` | Stops a queued or running run |
@@ -113,7 +113,8 @@ find it, attach a design or report page to it. Decided in the 2026-12-18 meeting
 | `GET /api/v2/runs/<id>?tail=200` | | `{run, log: [{ts, kind: "text"|"tool"|"result"|"error"|"system", text}]}` (summarised stream, no raw tool output beyond 400 chars) |
 | `POST /api/v2/docs` | `{title, kind: "design"|"spec"|"report"|"note", issue_id?, project_id?, path?, content?, format?: "html"|"md"}` | A file is not copied: `<data>/docs/<id>/` gets a link to the original — a hard link for `spec` / `design` and any title or file name that says PRD (survives the original being moved or deleted), else a symbolic link; a hard link that is impossible (another file system) falls back to a symbolic link and `note` says so. `with_dir` links every file the same way. Pages made here (md / txt / image wrapper, `content`) are written. Reply `{ok, doc_id, url, linked, storage?: "hardlink"\|"symlink"\|"mixed"\|"generated", note?}` (storage only for a path) |
 | `POST /api/v2/docs/<id>/link` | `{issue_id?|project_id?, unlink?: bool}` | |
-| `POST /api/v2/events/seen` | `{ids: [..]}` | Marks bell events read |
+| `POST /api/v2/events/seen` | `{ids: [..]}` | Marks bell events read (kept in the store's `event.seen`, so it holds across reloads and browsers). The bell counts three kinds while unread: `needs_attention` and `ci_red` (only while the task still waits for the user or its CI is still red, the same rule as the sidebar's Needs me), and `run_done` / `run_failed` (a hub run or a progress page finished / failed). `turn_done` (a conversation ended a turn; stored as `run_done` with a `done\|…` dedupe key and told apart on read), `pr_ready`, `major` and `ai_filed` are listed under Other and never counted |
+| `POST /api/v2/projects/<id>/suggest-name` | `{}` | "Rename with AI" (`agent_hub/inbox_ai.py` `suggest_name`): one `claude -p` call with the inbox AI's limits (sonnet tier, no tools, $0.60 cap, 90 s) proposes a short name from the requirement's task titles and one-line summaries. Reply `{ok, name, cost}`; nothing is saved until the user accepts (`PATCH /api/v2/projects/<id>` `{title}`). 404 unknown, 409 no tasks or another request in flight, 503 no `claude`, 502 / 504 no answer |
 
 `GET /api/v2/docs/<id>` → `{doc, links}`; the page itself is `http://127.0.0.1:18801/d/<id>/`.
 
@@ -126,6 +127,13 @@ find it, attach a design or report page to it. Decided in the 2026-12-18 meeting
 - workspace: optional `run` (when the workspace is a hub run): `{id, state: "queued"|"running"|"done"|"failed"|"stopped",
   profile, model, cost_usd, budget_usd, permission_mode, worktree, branch, started_at, ended_at, error, session_id}`.
 - projects: hand-made ones carry `source: "manual"`.
+- projects: `title_source: "user"|"agent"|"auto"` — who named the requirement; `auto` is a conversation's title, which
+  the web flags for "Rename with AI".
+- titles: a conversation without a name of its own (a Codex rollout, an unnamed CLI or Desktop session) is called by
+  an excerpt (≤ 60 characters) of the first thing the user asked, read once from the start of its transcript; the
+  folder name ("Codex · repo", a worktree name) is the fallback when nothing was asked yet.
+- `inbox_suggestions`: the folded one-off Codex runs get `{issue_id: "i_codex_oneoff", action: "archive",
+  confidence: "high"}`; `confidence` is present on AI answers too.
 
 ## Search
 `GET /api/v2/search?q=` — SQLite FTS5 (trigram tokenizer) over issue titles / keys / bodies, workspace titles /

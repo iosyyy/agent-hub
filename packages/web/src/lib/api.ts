@@ -27,6 +27,7 @@ import type {
   RunLogResponse,
   RunMessageBody,
   SearchResponse,
+  SuggestNameReply,
   Tag,
   WriteError,
 } from '@shared/types';
@@ -264,6 +265,9 @@ export const createProject = (body: CreateProjectBody, fetchImpl?: Fetch) =>
   write<CreateProjectReply>('POST', '/api/v2/projects', body, fetchImpl);
 export const patchProject = (id: string, body: PatchProjectBody, fetchImpl?: Fetch) =>
   write<OkReply>('PATCH', `/api/v2/projects/${enc(id)}`, body, fetchImpl);
+/** "Rename with AI": asks the inbox AI for a short requirement name. A proposal only; nothing is saved. */
+export const suggestProjectName = (id: string, fetchImpl?: Fetch) =>
+  write<SuggestNameReply>('POST', `/api/v2/projects/${enc(id)}/suggest-name`, {}, fetchImpl);
 export const inboxAccept = (body: InboxAcceptBody, fetchImpl?: Fetch) =>
   write<OkReply>('POST', '/api/v2/inbox/accept', body, fetchImpl);
 export const inboxClassify = (fetchImpl?: Fetch) =>

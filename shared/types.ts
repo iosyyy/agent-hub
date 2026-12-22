@@ -175,6 +175,7 @@ export type Project = {
   status_manual?: ReqStatus | null;
   priority?: Priority | null;
   eta?: Record<string, string>;
+  title_source?: "user" | "agent" | "auto";
 };
 
 export type ContextUse = {
@@ -389,6 +390,11 @@ export type BoardPr = Pr & {
   owner: PrOwner;
 };
 
+/**
+ * kind: needs_attention (an approval or a question waits), ci_red, run_done / run_failed (a hub run or a progress
+ * page finished / failed) — the three the bell counts while unread — and turn_done (a conversation ended a turn),
+ * pr_ready, major, ai_filed, which the bell lists under Other without counting.
+ */
 export type BoardEvent = {
   id: number;
   ts: number;
@@ -406,6 +412,7 @@ export type InboxSuggestion = {
   source?: "ai";
   action?: "project" | "new" | "archive";
   new_title?: string;
+  confidence?: "high" | "medium" | "low";
 };
 
 /** The last AI pass over Unsorted (POST /api/v2/inbox/classify). */
@@ -622,6 +629,13 @@ export type AgentMetaBody = {
 export type InboxAcceptBody = {
   issue_id: string;
   project_id: string;
+};
+
+/** POST /api/v2/projects/<id>/suggest-name ("Rename with AI"): a proposal only; nothing is saved. */
+export type SuggestNameReply = {
+  ok: true;
+  name: string;
+  cost: number;
 };
 
 export type DispatchBody = {

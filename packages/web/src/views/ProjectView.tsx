@@ -7,6 +7,7 @@ import { type MouseEvent, useState } from 'react';
 import { useShell } from '@/components/shell-context';
 import { ActivityList } from '@/features/hierarchy/Activity';
 import { CategoryChip, StatusChip } from '@/features/hierarchy/bits';
+import { renameFlagged, ReqMenuButton, useRenameAi } from '@/features/hierarchy/RenameAi';
 import { useIssuePickers } from '@/features/issues/pickers';
 import { t } from '@/i18n';
 import { patchProject } from '@/lib/api';
@@ -177,6 +178,7 @@ function ReqMain({ board, p, fixture }: { board: Board; p: Project; fixture: boo
   const pk = useIssuePickers(board);
   const [rename, setRename] = useState<string | null>(null);
   const [desc, setDesc] = useState<string | null>(null);
+  const ai = useRenameAi(p, fixture);
   const rows = childRows(board, p, s.archived);
   const prog = progressOf(rows);
   const est = estimateSum(rows);
@@ -242,6 +244,23 @@ function ReqMain({ board, p, fixture }: { board: Board; p: Project; fixture: boo
           </h1>
         )}
         <FixtureTag on={fixture} />
+        {rename === null ? (
+          <>
+            {renameFlagged(p) ? (
+              <button
+                type="button"
+                className="linkbtn renai-hint"
+                title={t('Named after a conversation. Rename with AI')}
+                onClick={ai.start}
+              >
+                {t('Rename with AI')}
+              </button>
+            ) : null}
+            <span className="grow" />
+            <ReqMenuButton p={p} onRename={ai.start} />
+          </>
+        ) : null}
+        {ai.dialog}
       </div>
       {desc !== null ? (
         <textarea

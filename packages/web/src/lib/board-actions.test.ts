@@ -41,6 +41,16 @@ describe('sort and group', () => {
     expect(s.at(-1)!.priority ?? null).toBeNull();
     expect(sortIssues(b, b.issues, 'priority', true)[0]!.priority ?? null).toBeNull();
   });
+  it('sorts by the ID a row shows (space-seq, else the ticket key), numbers in order, rows without one last', () => {
+    const x = structuredClone(b);
+    const [p, q, r, z] = x.issues;
+    Object.assign(p!, { key: '', space: 'HUB', seq: 12 });
+    Object.assign(q!, { key: '', space: 'HUB', seq: 2 });
+    Object.assign(r!, { key: 'ACME-7', space: undefined, seq: undefined });
+    Object.assign(z!, { key: '', space: undefined, seq: undefined, num: 0 });
+    const ids = sortIssues(x, [p!, q!, r!, z!], 'key', false).map((i) => i.id);
+    expect(ids).toEqual([r!.id, q!.id, p!.id, z!.id]);
+  });
   it('default order is column, then priority', () => {
     const s = sortIssues(b, b.issues, '', false);
     expect(s[0]!.column).toBe('todo');

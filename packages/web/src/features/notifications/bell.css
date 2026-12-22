@@ -1,0 +1,80 @@
+/* The bell grouped by task (2026-12-22). Both skins carry the board-v2 palette; the existing .bell / .ev rules of
+   each skin still draw the surface and the unread tint. */
+.bell .h .linkbtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.bell .evg {
+  border-bottom: 1px solid var(--line);
+}
+.bell .evg:last-child {
+  border-bottom: 0;
+}
+.bell .evh {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+}
+.bell .evh:hover .evt,
+.bell .evh:focus-visible .evt {
+  color: var(--bluet);
+}
+.bell .evk {
+  flex: none;
+  font-size: 12px;
+  color: var(--ter);
+}
+.bell .evt {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bell .evn {
+  flex: none;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--blue);
+  color: var(--onblue);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+.bell .evg .ev {
+  border-bottom: 0;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.bell .evg .ev .m {
+  overflow-wrap: anywhere;
+}
+.bell .evo {
+  padding: 10px 14px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ter);
+}
+.bell .evg.other .ev {
+  color: var(--sec);
+}
+:root[data-skin='material3'] .bell .evh,
+:root[data-skin='material3'] .bell .evo {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+:root[data-skin='material3'] .bell .evg {
+  border-bottom-color: var(--md-sys-color-outline-variant);
+}

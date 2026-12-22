@@ -74,10 +74,10 @@ for (const skin of SKINS) {
     await expect(page.locator('.td-sect').first()).toBeVisible();
     await expect(openRows).toHaveCount(now.prs.filter((p) => spaceOf(p.issue_id) === 'HUB').length);
     await page.goto(`/inbox?space=MISC&skin=${skin}`);
-    await expect(page.locator('.crumb').first()).toHaveText('Other / Unsorted');
     const misc = now.issues.filter((i) => !i.project_id && !i.archived && i.space === 'MISC').length;
     expect(misc).toBeLessThan(now.issues.filter((i) => !i.project_id && !i.archived).length); // the filter drops some
-    await expect(page.locator('.sug')).toHaveCount(misc);
+    // Unsorted (design R2) has no crumb: the count next to the title is the space's own
+    await expect(page.locator('[data-inbox-count]')).toHaveText(String(misc));
     await page.goto(`/docs?space=HUB&skin=${skin}`);
     await expect(page.locator('.crumb').first()).toHaveText('Agent Hub / Docs');
     await expect(page.locator('.dspace')).toHaveCount(1);

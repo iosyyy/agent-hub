@@ -37,7 +37,8 @@ All screenshots use the bundled fictional data (`scripts/dev/mock_api.py`).
 ## Features
 
 - **Finds your sessions by itself** — Claude Code (Desktop and CLI), Codex and Google Antigravity (Gemini)
-  conversations show up without any setup. Only whitelisted metadata fields are read from their records.
+  conversations show up without any setup. Only whitelisted metadata fields are read from their records; a
+  conversation that has no name is called by a short excerpt (60 characters) of the first thing you asked.
 - **Groups them** into tasks and requirements by ticket key, spawn tree, branch or PR; the rest lands in _Unsorted_,
   where an AI can suggest a home for each task (you confirm every suggestion).
 - **A Jira-style board** with five columns (To do · Needs you · In progress · In review · Done), requirement lanes,

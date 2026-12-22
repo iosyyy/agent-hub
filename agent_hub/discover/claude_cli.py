@@ -5,7 +5,8 @@ Two inputs:
     own sessions too; those are dropped by session id against every CLI id a Desktop record names.
   - transcripts ~/.claude/projects/*/<uuid>.jsonl whose lines say entrypoint == "cli", not referenced by any Desktop
     record and written within the window.
-Read: entrypoint, cwd, gitBranch, custom-title / agent-name, pr-link, and the tail's usage. Never message text.
+Read: entrypoint, cwd, gitBranch, custom-title / agent-name, pr-link, and the tail's usage. Never message text,
+except a short excerpt of the first user prompt as the title of a session that has no name (_util.first_prompt).
 CLI has no explicit waiting signal, so every record is state_guessed.
 Sessions that belong to a hub run (agent_hub.runs session ids) are skipped: the hub-run adapter shows those.
 """
@@ -88,7 +89,8 @@ def _record(sid, f, cfg, agent=None, meta=None) -> SessionRecord:
     meta = meta or (transcript_meta(f, cfg) if f else None) or {'cwd': '', 'branch': '', 'title': '', 'agent_name': '', 'prs': {}}
     tail = U.transcript_tail_info(f, cfg) if f else {'open': None, 'used': 0, 'model': '', 'branch': '', 'mtime': 0}
     cwd = (agent or {}).get('cwd') or meta.get('cwd') or ''
-    title = meta.get('title') or (agent or {}).get('name') or meta.get('agent_name') or os.path.basename(cwd) or sid[:8]
+    own = meta.get('title') or (agent or {}).get('name') or meta.get('agent_name') or U.first_prompt(f)
+    title = own or os.path.basename(cwd) or sid[:8]
     if agent is not None:
         running = (agent.get('status') == 'busy')
         started = (agent.get('startedAt') or 0) / 1000 if isinstance(agent.get('startedAt'), (int, float)) else 0
@@ -105,7 +107,7 @@ def _record(sid, f, cfg, agent=None, meta=None) -> SessionRecord:
         context_used=used, context_window=U.context_window_for(tail.get('model') or '', used, cfg) if used else 0,
         prs=list(meta['prs'].values()),
         extra={'agent_status': (agent or {}).get('status') or '', 'kind': (agent or {}).get('kind') or '',
-               'listed': agent is not None})
+               'listed': agent is not None, 'title_placeholder': not own})
 
 
 def discover(cfg, desktop_cli_ids=None, skip_ids=None):

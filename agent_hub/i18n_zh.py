@@ -149,6 +149,8 @@ ZH: dict[str, str] = {
         'Codex 一次性运行 · {n_fold} 个',
     'No branch, and its source conversation is unknown':
         '没有分支，也找不到发起它的对话',
+    'No branch, no follow-up · last {n} days':
+        '没有分支、没有后续 · 最近 {n} 天',
     'Unsorted':
         '未归类',
     'Design':
@@ -967,6 +969,14 @@ ZH: dict[str, str] = {
         '没有结果',
     'No result after {TIMEOUT_S} seconds':
         '超过 {TIMEOUT_S} 秒没有结果',
+    'Give a requirement in a local agent workspace a short name. A requirement is a group of related tasks; each task is one or a few AI coding conversations.\nIts current name is often the first sentence of a conversation, not a name.\nJudge only from the task titles and summaries below; do not make anything up.\nname: what the work is about, at most 6 words, no quotes, no full stop, no ticket numbers.\n\nCurrent name: {current}\n\nTasks (JSON):\n{tasks}\n':
+        '给一个本地 agent 工作台里的需求起一个简短的中文名称。需求是一组相关任务；每个任务是一个或几个 AI 编程对话。\n它现在的名字常常是某个对话的第一句话，不是名称。\n只根据下面给的任务标题和摘要判断，不要编造。\nname：说清这件事要做什么，不超过 12 个字，不加引号、句号和单号。\n\n现在的名字：{current}\n\n任务（JSON）：\n{tasks}\n',
+    'No tasks to name it from':
+        '这个需求下还没有任务，无法起名',
+    "claude not found; can't rename":
+        '找不到 claude 命令，无法起名',
+    'The AI is naming another requirement; please wait':
+        'AI 正在给另一个需求起名，请稍候',
     'Urgent':
         '紧急',
     'High':

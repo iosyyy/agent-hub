@@ -400,6 +400,14 @@ class Missing(LookupError):
 EVENT_KINDS = ('needs_attention', 'run_failed', 'run_done', 'ci_red', 'pr_ready', 'major', 'ai_filed')
 
 
+def shown_kind(kind, dedupe):
+    """The kind an event is read back with. The board's snapshot diff records a conversation ending a turn as
+    'run_done' (dedupe "done|<session>|<time>"), the same kind as a hub run that finished (dedupe "run|…"). They are
+    told apart here, for rows already stored too: a turn ending reads 'turn_done' (the bell lists it under Other and
+    does not count it); a finished run stays 'run_done'."""
+    return 'turn_done' if kind == 'run_done' and (dedupe or '').startswith('done|') else kind
+
+
 _instances: 'weakref.WeakSet[Store]' = weakref.WeakSet()
 
 
@@ -539,11 +547,11 @@ class Store:
                           'project': r['project_manual'], 'last_at': r['last_at'] or 0} for r in rows}
 
     def project_manual(self) -> dict:
-        rows = self.db.execute('SELECT id, key, title, source, pinned, archived, title_manual, key_manual, created_at, '
-                               'theme, theme_manual, body, status, priority, eta FROM project').fetchall()
+        rows = self.db.execute('SELECT id, key, title, source, pinned, archived, title_manual, title_by, key_manual, '
+                               'created_at, theme, theme_manual, body, status, priority, eta FROM project').fetchall()
         return {r['id']: {'pinned': bool(r['pinned']), 'archived': bool(r['archived']), 'title': r['title_manual'],
                           'created_at': r['created_at'], 'source': r['source'] or '', 'key': r['key_manual'] or r['key'] or '',
-                          'auto_title': r['title'] or '', 'theme': r['theme'] or None,
+                          'auto_title': r['title'] or '', 'title_by': r['title_by'] or None, 'theme': r['theme'] or None,
                           'theme_manual': bool(r['theme_manual']), 'body': r['body'] or '', 'status': r['status'] or None,
                           'priority': r['priority'] or None, 'eta': _json_dict(r['eta'])} for r in rows}
 
@@ -813,9 +821,9 @@ class Store:
         return cur.lastrowid if cur.rowcount else None
 
     def events(self, limit=50):
-        rows = self.db.execute('SELECT id, ts, kind, ref, text, major, seen FROM event ORDER BY id DESC LIMIT ?', (limit,)).fetchall()
-        return [{'id': r['id'], 'ts': r['ts'], 'kind': r['kind'], 'ref': r['ref'], 'text': r['text'],
-                 'major': bool(r['major']), 'seen': bool(r['seen'])} for r in rows]
+        rows = self.db.execute('SELECT id, ts, kind, ref, text, major, seen, dedupe FROM event ORDER BY id DESC LIMIT ?', (limit,)).fetchall()
+        return [{'id': r['id'], 'ts': r['ts'], 'kind': shown_kind(r['kind'], r['dedupe']), 'ref': r['ref'],
+                 'text': r['text'], 'major': bool(r['major']), 'seen': bool(r['seen'])} for r in rows]
 
     def activity_24h(self, now=None):
         """Events of the last 24 hours per local hour of day (index 0..23) and their total (sidebar design S3)."""

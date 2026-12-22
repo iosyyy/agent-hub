@@ -1,0 +1,28 @@
+/* List view additions (2026-12-22): the task key is a link like on the cards, tags stay on one line. Both skins. */
+.lt .c-key a.k {
+  color: inherit;
+  text-decoration: none;
+}
+.lt .c-key a.k:hover,
+.lt .c-key a.k:focus-visible {
+  color: var(--bluet);
+  text-decoration: underline;
+}
+.lt .c-tags .vals {
+  flex-wrap: nowrap;
+}
+.lt .c-tags .tag {
+  flex: none;
+  white-space: nowrap;
+}
+.lt .c-tags .tag.lbl {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lt .c-tags .tag.more {
+  color: var(--ter);
+  cursor: default;
+}

@@ -57,3 +57,32 @@ class FoldedWrites(unittest.TestCase):
             self.W.patch_issue(ONEOFF_ID, {'title': 'x'})
         self.assertIn('as a whole', str(e.exception.args[-1]) + str(getattr(e.exception, 'msg', '')))
         self.assertEqual(self.calls, [])
+
+
+class InboxSuggestsArchiving(unittest.TestCase):
+    """The folded card is one row of Unsorted with a ready "archive" suggestion (design R2)."""
+
+    def test_the_folded_card_gets_a_high_confidence_archive_suggestion(self):
+        import os
+        import tempfile
+
+        from agent_hub import board as B
+        from agent_hub.model import SessionRecord
+        from agent_hub.store import Store
+        now = 1_800_000_000.0
+        with tempfile.TemporaryDirectory() as d:
+            cfg = {'_now': now, 'data_dir': d, 'repos': {}, 'ticket_prefixes': []}
+            st = Store(os.path.join(d, 'hub.db'))
+            try:
+                recs = [SessionRecord(source='codex', native_id=f'c{n}', title=f'Review change {n}', state='done',
+                                      state_guessed=True, last_at=now - 3600 * n, root_native_id=f'c{n}')
+                        for n in (1, 2, 3)]
+                b = B.build(cfg, store=st, records=recs, health=[])
+                self.assertEqual([i['id'] for i in b['issues']], [ONEOFF_ID])
+                self.assertEqual(b['inbox_suggestions'], [
+                    {'issue_id': ONEOFF_ID, 'project_id': '', 'action': 'archive', 'confidence': 'high',
+                     'evidence': 'No branch, no follow-up · last 7 days'}])
+                one = B.build(cfg, store=st, records=recs[:1], health=[])     # nothing folded: nothing suggested
+                self.assertEqual(one['inbox_suggestions'], [])
+            finally:
+                st.close()
