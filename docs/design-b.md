@@ -91,9 +91,10 @@ Eight changes on top of design B, both skins, same markup with per-skin CSS (`pa
    Only in progress and Show archived. Needs me stays a sidebar page.
 4. Active filters: a second row, only when something is set. One removable chip per filter ("Gemini ×",
    "Priority: High ×", "Only in progress ×") and "Clear". The project, the Needs me page and the grouping are not chips.
-5. A column with no card on the whole board (cards behind "Show older" count) is a 44 px strip: the name and the count
-   written down it, a cell under it in every lane, so a card can still be dropped there; the drop brings the column
-   back. A board with no card keeps its five columns. Column heads are sticky.
+5. Five equal columns; the heads stay on screen and a column without a card only has a quieter name. (The first version
+   shrank empty columns to 44 px strips with vertical names; on real boards that made the head row 90 px tall and the
+   remaining cards very wide, so it was dropped on 2026-12-22. The agent logos sit side by side for the same reason:
+   most have no background, and overlapping cut them.)
 6. Lanes: cells draw nothing of their own (no grey placeholder). Lane header: fold chevron, one mark (the project's
    logo, else the requirement's colour square; the inbox sign for Unsorted), title, theme chip (outlined, muted),
    "done/total", a 72 px bar. Whole-row drag, folding of finished lanes and the saved order are as before.
