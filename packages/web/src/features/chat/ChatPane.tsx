@@ -85,7 +85,7 @@ export function resumable(
     return w.native_id
       ? { session: w.native_id, executor: 'codex', label: t('Codex conversation') }
       : null;
-  if (w.source === 'hub-run' && w.run?.session_id && !/^gpt|codex/i.test(w.run.model || '')) {
+  if (w.source === 'hub-run' && w.run?.session_id && !/(?:^gpt|codex)/i.test(w.run.model || '')) {
     return {
       session: w.run.session_id,
       executor: 'claude',

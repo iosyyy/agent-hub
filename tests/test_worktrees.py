@@ -626,7 +626,7 @@ class RoutesTest(Base):
         # open: a listed path only
         rec = os.path.join(self.root, 'open.argv')
         X.write(os.path.join(self.bin, 'open'), '#!/bin/sh\nfor a in "$@"; do printf "%s\\n" "$a"; done > "' + rec + '"\n')
-        os.chmod(os.path.join(self.bin, 'open'), 0o755)
+        os.chmod(os.path.join(self.bin, 'open'), 0o700)
         st, b = self.req('POST', '/api/v2/worktrees/open', {'path': old, 'app': 'terminal'})
         self.assertEqual((st, b['dir']), (200, old))
         self.assertEqual(X.read(rec).splitlines(), ['-a', 'Terminal', old])
