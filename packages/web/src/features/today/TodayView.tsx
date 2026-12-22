@@ -167,7 +167,7 @@ export function TodayView() {
         <div
           className="td-tile"
           data-count="spend"
-          title={t('Runs and chats started from the hub')}
+          title={t('All agents on this machine, at list prices')}
         >
           <b>{c ? usd(c.spend_usd) : '–'}</b>
           <span>{t("Today's spend")}</span>
@@ -214,10 +214,12 @@ export function TodayView() {
             </div>
           ) : null}
           {d ? (
-            <div className="td-by" title={t('Runs and chats started from the hub')}>
+            <div className="td-by" title={t('All agents on this machine, at list prices')}>
               {d.spend.by.length
                 ? d.spend.by.map((p) => `${p.label} ${usd(p.usd)}`).join(' · ')
-                : t('Nothing spent today')}
+                : d.spend.scanning
+                  ? t('Counting usage for the first time…')
+                  : t('Nothing spent today')}
               <a href={COST_HREF}>{t('See details')} →</a>
             </div>
           ) : null}

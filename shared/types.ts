@@ -948,6 +948,163 @@ export type SpacesPutReply = {
   spaces: SpaceConfig[];
 };
 
+/** A setup row: works / works after something only the user can do (or half set up) / not installed. */
+export type SetupState = "ok" | "attention" | "missing";
+
+export type SetupAction = "install" | "test" | "how";
+
+export type SetupAgent = "claude" | "codex" | "antigravity" | "gemini";
+
+export type AgentVendorName = "claude" | "openai" | "gemini";
+
+export type SpendRange = "today" | "7d" | "30d";
+
+/** One line of the setup check. `kind` says which facts it carries; the page words the line from them. */
+export type SetupRow = {
+  id: string;
+  kind: "hooks" | "mcp" | "runs" | "gemini" | "data" | "proxy" | "github";
+  state: SetupState;
+  reason?: string;
+  action?: SetupAction;
+  agent?: SetupAgent;
+  executor?: string;
+  events?: number;
+  file?: string;
+  name?: string;
+  tools?: number;
+  pre_approved?: boolean;
+  shared?: boolean;
+  mcp?: boolean;
+  binary?: string;
+  version?: string;
+  tested_at?: number;
+  test_ok?: boolean;
+  note?: string;
+  path?: string;
+  db_version?: number;
+  size_bytes?: number;
+  ports?: number[];
+  cli?: boolean;
+  signed_in?: boolean | null;
+  refreshed_at?: number;
+};
+
+export type SetupGroup = {
+  id: "claude" | "codex" | "antigravity" | "hub";
+  label: string;
+  vendor: AgentVendorName | null;
+  rows: SetupRow[];
+};
+
+export type SetupCounts = {
+  ok: number;
+  attention: number;
+  missing: number;
+};
+
+/** GET /api/v2/setup. */
+export type SetupStatus = {
+  checked_at: number;
+  now: number;
+  counts: SetupCounts;
+  hooks_installed: boolean;
+  groups: SetupGroup[];
+};
+
+export type SetupFileChange = {
+  path: string;
+  change: "create" | "update" | "none";
+  backup: boolean;
+};
+
+export type SetupInstallBody = {
+  agent: SetupAgent;
+  dry_run?: boolean;
+};
+
+export type SetupInstallReply = {
+  ok: true;
+  agent: SetupAgent;
+  dry_run: boolean;
+  files: SetupFileChange[];
+  commands: string[];
+  notes: string[];
+  done?: string[];
+  failed?: string[];
+};
+
+export type SpendTopTask = {
+  id: string;
+  key: string;
+  title: string;
+  cost: number;
+  estimated: boolean;
+};
+
+export type SpendTotals = {
+  cost: number;
+  daily_average: number;
+  tokens: number;
+  estimated: boolean;
+  top_task: SpendTopTask | null;
+};
+
+export type SpendVendors = {
+  claude: number;
+  openai: number;
+  gemini: number;
+};
+
+export type SpendDay = {
+  day: string;
+  cost: number;
+  tokens: number;
+  vendors: SpendVendors;
+};
+
+export type SpendRequirement = {
+  id: string | null;
+  title: string;
+  key: string;
+  tasks: number;
+  tokens: number;
+  cost: number;
+  estimated: boolean;
+};
+
+export type SpendTier = {
+  tier: string;
+  label: string;
+  vendor: AgentVendorName | null;
+  conversations: number;
+  tokens: number;
+  cost: number;
+  estimated: boolean;
+};
+
+export type SpendNotCounted = {
+  source: string;
+  label: string;
+  reason: "no_price" | "no_usage";
+  count: number;
+  tokens: number;
+};
+
+/** GET /api/v2/spend?range=today|7d|30d. */
+export type SpendReport = {
+  range: SpendRange;
+  days: number;
+  from: string;
+  to: string;
+  totals: SpendTotals;
+  by_day: SpendDay[];
+  by_requirement: SpendRequirement[];
+  by_tier: SpendTier[];
+  not_counted: SpendNotCounted[];
+  scanning: boolean;
+  scanned_at: number | null;
+};
+
 export type EventsSeenBody = {
   ids: number[];
 };
@@ -1008,11 +1165,13 @@ export type TodaySpendPart = {
   usd: number;
 };
 
-/** Today's spend of the hub's own runs and chats. */
+/** Today's figures of the Spend page: every agent's transcripts, not only what the hub started. */
 export type TodaySpend = {
   total_usd: number;
   by: TodaySpendPart[];
   hours?: number[];
+  estimated?: boolean;
+  scanning?: boolean;
 };
 
 export type TodayCounts = {

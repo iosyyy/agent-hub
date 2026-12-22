@@ -8,12 +8,13 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures'))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import datafix as X  # noqa: E402
 
-from agent_hub import board, chat, config, runs  # noqa: E402
+from agent_hub import board, config  # noqa: E402
 from agent_hub import today as T  # noqa: E402
 from agent_hub.store import Store  # noqa: E402
 
@@ -280,54 +281,47 @@ class AggregateTest(Env):
 
 
 class SpendTest(Env):
-    def setUp(self):
-        super().setUp()
-        runs.ensure(self.store)
-        chat.ensure(self.store)
-        self.day = T.day_start(NOW)
+    """Today's spend is the Spend page's local day (agent_hub.spend.today; its counting is tested in test_spend)."""
 
-    def run_row(self, rid, cost, created, model='claude-opus-5-5', executor='claude'):
-        self.store.db.execute('INSERT INTO run (id, cost_usd, state, executor, model, created_at) VALUES (?,?,?,?,?,?)',
-                              (rid, cost, 'running', executor, model, created))
+    def day(self, **kw):
+        d = {'day': '2026-12-22', 'cost': 3.954, 'tokens': 10, 'estimated': True, 'vendors': {}, 'scanning': False,
+             'hours': [0.0] * 23 + [3.954], 'hour_tokens': [0] * 24,
+             'tiers': [{'vendor': 'openai', 'label': 'Codex', 'cost': 1.2}, {'vendor': 'claude', 'label': 'Opus', 'cost': 2.75},
+                       {'vendor': None, 'label': 'Other', 'cost': 0.004}]}
+        return mock.patch.object(T.S, 'today', return_value={**d, **kw})
 
-    def chat_row(self, cid, cost, created, model='gpt-6.3-astra', executor='codex'):
-        self.store.db.execute('INSERT INTO chat (id, executor, model, cost_usd, state, created_at) VALUES (?,?,?,?,?,?)',
-                              (cid, executor, model, cost, 'idle', created))
+    def test_total_a_line_per_agent_and_the_hours(self):
+        with self.day():
+            sp = T.spend(None, self.store, NOW)
+        self.assertEqual(sp['total_usd'], 3.95)
+        self.assertEqual(sp['by'], [{'vendor': 'claude', 'label': 'Opus', 'usd': 2.75},
+                                    {'vendor': 'openai', 'label': 'Codex', 'usd': 1.2}])      # under a cent is no line
+        self.assertEqual((len(sp['hours']), sp['estimated'], sp['scanning']), (24, True, False))
 
-    def test_today_is_what_was_spent_since_the_local_day_began(self):
-        self.run_row('r_old', 1.0, self.day - 3600)                 # started yesterday, $1.00 by midnight
-        self.chat_row('c_old', 0.5, self.day - 7200)
-        T.observe(self.store, {}, {}, [], {}, self.day + 5)        # the first board build of the day
-        self.assertEqual(T.spend(self.store, self.day + 10), {'total_usd': 0.0, 'by': []})
-        self.store.db.execute("UPDATE run SET cost_usd=1.5 WHERE id='r_old'")
-        self.run_row('r_new', 2.0, self.day + 60)                   # started today
-        self.run_row('r_sonnet', 0.25, self.day + 90, model='claude-sonnet-5-5')
-        self.chat_row('c_new', 1.2, self.day + 120)
-        self.chat_row('c_free', 0, self.day + 130)
-        self.assertEqual(T.spend(self.store, self.day + 3600),
-                         {'total_usd': 3.95, 'by': [{'vendor': 'claude', 'label': 'Opus', 'usd': 2.5},
-                                                    {'vendor': 'openai', 'label': 'Codex', 'usd': 1.2},
-                                                    {'vendor': 'claude', 'label': 'Sonnet', 'usd': 0.25}]})
-        self.assertNotIn('hours', T.spend(self.store, self.day + 3600))      # no per-hour split in this build
+    def test_says_when_the_first_count_is_not_through(self):
+        with self.day(cost=0.0, tiers=[], scanning=True):
+            sp = T.spend(None, self.store, NOW)
+        self.assertEqual((sp['total_usd'], sp['by'], sp['scanning']), (0.0, [], True))
 
-    def test_a_new_day_starts_from_zero(self):
-        self.run_row('r_1', 2.0, self.day + 60)
-        self.assertEqual(T.spend(self.store, self.day + 3600)['total_usd'], 2.0)
-        self.assertEqual(T.spend(self.store, self.day + 86400 + 3600)['total_usd'], 0.0)
 
-    def test_no_run_or_chat_table_is_no_spend(self):
-        st = Store(os.path.join(self.tmp.name, 'empty.db'))
-        try:
-            self.assertEqual(T.spend(st, NOW), {'total_usd': 0.0, 'by': []})
-        finally:
-            st.close()
+class MergesTest(unittest.TestCase):
+    """A merge counts as done from GitHub's merge time, also when no board build saw the PR go from open to merged."""
 
-    def test_agent_label(self):
-        self.assertEqual(T.agent_label('claude', 'claude-opus-5-5'), ('claude', 'Opus'))
-        self.assertEqual(T.agent_label('claude', ''), ('claude', 'Claude'))
-        self.assertEqual(T.agent_label('codex', 'gpt-6.3-astra'), ('openai', 'Codex'))
-        self.assertEqual(T.agent_label('gemini', 'gemini-3'), ('gemini', 'Gemini'))
-        self.assertEqual(T.agent_label('', 'claude-haiku-5-5'), ('claude', 'Haiku'))
+    PR = {'url': 'https://github.com/ExampleOrg/acme-h5/pull/7', 'issue_id': 'i_1', 'merged_at': '2026-12-22T07:00:00Z'}
+
+    def test_a_merge_the_log_missed_is_added(self):
+        log = T.with_merges([], [self.PR])
+        self.assertEqual([(e['kind'], e['issue_id'], e['url'], e['ts']) for e in log],
+                         [('merged', 'i_1', self.PR['url'], T.iso_ts(self.PR['merged_at']))])
+
+    def test_a_merge_the_log_has_is_not_doubled_and_takes_the_real_time(self):
+        late = {'ts': T.iso_ts(self.PR['merged_at']) + 900, 'kind': 'merged', 'issue_id': 'i_1', 'url': self.PR['url']}
+        other = {'ts': 5.0, 'kind': 'done', 'issue_id': 'i_2'}
+        log = T.with_merges([late, other], [self.PR])
+        self.assertEqual(sorted(e['ts'] for e in log), [5.0, T.iso_ts(self.PR['merged_at'])])
+
+    def test_a_pr_without_a_task_or_a_time_is_left_out(self):
+        self.assertEqual(T.with_merges([], [{**self.PR, 'issue_id': None}, {**self.PR, 'merged_at': None}]), [])
 
 
 class PrPayloadTest(Env):
@@ -413,7 +407,7 @@ class HttpTest(unittest.TestCase):
         self.assertEqual(set(t), {'now', 'seen_at', 'since', 'counts', 'needs', 'done', 'running', 'spend'})
         self.assertEqual(set(t['counts']), {'needs', 'running', 'done', 'stuck', 'spend_usd'})
         self.assertIsNone(t['seen_at'])
-        self.assertEqual(set(t['spend']), {'total_usd', 'by'})
+        self.assertEqual(set(t['spend']), {'total_usd', 'by', 'hours', 'estimated', 'scanning'})
         for n in t['needs']:
             self.assertIn(n['kind'], ('approval', 'dispatch', 'question', 'ci_failed', 'stuck'))
             self.assertTrue(n['issue_id'])

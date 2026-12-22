@@ -1557,6 +1557,14 @@ ZH: dict[str, str] = {
         'app 只能是 editor / terminal / finder',
     'dry_run can only be true / false':
         'dry_run 只能是 true / false',
+    'agent can only be claude / codex / antigravity / gemini':
+        'agent 只能是 claude / codex / antigravity / gemini',
+    "Couldn't read the agent's settings: {v0}":
+        '读不了 agent 的配置：{v0}',
+    "Couldn't write the agent's settings: {v0}":
+        '写不了 agent 的配置：{v0}',
+    'range can only be today / 7d / 30d':
+        'range 只能是 today / 7d / 30d',
     'images must be a list of image paths':
         'images 要是图片路径列表',
     '{v0} is missing':

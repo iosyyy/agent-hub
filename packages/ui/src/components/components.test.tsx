@@ -31,6 +31,29 @@ describe('board-v2 skin renders the draft markup', () => {
     expect(container.querySelector('md-filled-button')).toBeNull();
   });
 
+  it('a Button says when it is pressed (board-v2) and when its popover is open (both skins)', () => {
+    const v2 = inSkin(
+      'board-v2',
+      <>
+        <Button variant="primary" pressed>
+          7 days
+        </Button>
+        <Button pressed={false}>30 days</Button>
+        <Button expanded>How</Button>
+        <Button>Plain</Button>
+      </>,
+    );
+    const [on, off, open, plain] = Array.from(v2.container.querySelectorAll('button'));
+    expect(on).toHaveAttribute('aria-pressed', 'true');
+    expect(off).toHaveAttribute('aria-pressed', 'false');
+    expect(open).toHaveAttribute('aria-expanded', 'true');
+    expect(plain).not.toHaveAttribute('aria-pressed');
+    expect(plain).not.toHaveAttribute('aria-expanded');
+    v2.unmount();
+    const m3 = inSkin('material3', <Button expanded={false}>How</Button>);
+    expect(m3.container.querySelector('md-outlined-button')).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('a Button with href is a link', () => {
     const { container } = inSkin('board-v2', <Button href="claude://x">Open in Claude</Button>);
     expect(container.querySelector('a.btn')).toHaveAttribute('href', 'claude://x');

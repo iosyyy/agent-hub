@@ -33,6 +33,15 @@ versions follow [Semantic Versioning](https://semver.org/).
   name from the requirement's task titles and summaries (`POST /api/v2/projects/<id>/suggest-name`, the same capped
   `claude -p` call) and shows it for Accept / Edit / Cancel. Requirements still named after a conversation
   (`title_source: "auto"`) are flagged.
+- Setup check page (`/setup`, `GET /api/v2/setup`): `hub agents check` and `hub doctor` as rows per agent (hooks, MCP,
+  CLI) and for the hub (data dir, live proxy, GitHub), each OK / needs attention / not installed with one action:
+  Install (the installer's dry run in a confirm dialog first, `POST /api/v2/setup/install`), Test (the executor
+  check) or How (steps for what only you can do: trusting hooks in Codex, restarting Antigravity, signing in).
+  The board shows a one-line banner linking there while no agent has the hub's hooks.
+- Spend page (`/spend`, `GET /api/v2/spend?range=today|7d|30d`): cost and tokens per day by vendor, by requirement
+  and by agent tier, from the usage the Claude Code, Codex and Antigravity transcripts already hold (scanned
+  incrementally into `spend_day`). Prices come from config `pricing.models`; every figure the CLI did not report itself
+  is marked "est.", and models without a price or sources without usage are listed as "Not counted". Read only.
 
 - Google Antigravity (Gemini) support: its conversations (`~/.gemini/antigravity/conversation_summaries.db`, read
   only) are workspaces on the board with task keys, spaces and spawn trees; the Chat tab follows their transcript
@@ -97,7 +106,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Today page (`/today`, `GET /api/v2/today`): what changed since you last looked — five numbers, then Needs you
   (approvals and questions waiting, failed CI, maybe stuck), Got done (a PR merged, a task moved to Done or into In
   review; a conversation turn ending does not count), Running now (agent, its own progress and status line) and
-  today's spend of the hub's own runs and chats. "Mark all as seen" moves the time the page counts from and reads
+  today's spend of every agent on the machine (the Spend page's figures, by hour). "Mark all as seen" moves the time the page counts from and reads
   every notification; opening the page does not. The sidebar entry is not wired yet.
 - Maybe stuck: a task in In progress whose running session had no activity for `board.stuck_minutes` (config,
   default 30) says "Maybe stuck · 42 min" in red above its card's footer row (`stuck` / `stuck_min` on the board's issue).
