@@ -8,13 +8,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { t } from '@/i18n';
+import { StatStrip } from '@/components/StatStrip';
+import { t, tn } from '@/i18n';
 
 import { Note } from '../workspace-tabs/bits';
 import { enc, errMsg, getJson, post } from '../workspace-tabs/http';
 import { CleanupDialog } from './CleanupDialog';
+import { IdleCard } from './IdleCard';
 import type { CleanupReply, WorktreeList, WorktreeRow } from './types';
 import {
+  type Age,
+  byAge,
   cleanupResult,
   type Filter,
   filterLabel,
@@ -23,12 +27,14 @@ import {
   OPEN_APPS,
   rowSize,
   shown,
+  type Sort,
   splitPath,
   STATE_TONE,
   stateHint,
   stateLabel,
   summary,
   totalSize,
+  usedText,
   whoText,
 } from './worktrees';
 
@@ -54,6 +60,8 @@ export function WorktreesView() {
   const rows = q.data?.worktrees ?? [];
   const sum = summary(rows);
   const [filter, setFilter] = useState<Filter>('all');
+  const [age, setAge] = useState<Age | null>(null);
+  const [sort, setSort] = useState<Sort>('state');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [dry, setDry] = useState<CleanupReply | null>(null);
@@ -110,7 +118,7 @@ export function WorktreesView() {
       return next;
     });
   const scanning = !!q.data?.scanning || refresh.isPending;
-  const list = shown(rows, filter);
+  const list = shown(rows, filter, age, sort);
   const able = list.filter((w) => w.state === 'cleanable').map((w) => w.path);
   const all = able.length > 0 && able.every((p) => picked.has(p));
   const some = able.some((p) => picked.has(p));
@@ -119,11 +127,6 @@ export function WorktreesView() {
     <div className="wt">
       <div className="wt-head">
         <h1>Worktree</h1>
-        {q.data ? (
-          <span className="wt-sum">
-            {t('{n} · {size} total', { n: sum.count, size: totalSize(sum.kb, sum.partial) })}
-          </span>
-        ) : null}
         {scanning ? (
           <span className="wt-sum" role="status">
             {t('Scanning…')}
@@ -147,24 +150,43 @@ export function WorktreesView() {
           {t('Clean up selected…')}
         </Button>
       </div>
-      <div className="wt-tiles">
-        <div className="wt-tile ok">
-          <b>{totalSize(sum.cleanableKb, sum.partial)}</b>
-          <span>{t('Can clean up (task done)')}</span>
-        </div>
-        <div className="wt-tile">
-          <b>{sum.makers.claude}</b>
-          <span>{t('Made by Claude')}</span>
-        </div>
-        <div className="wt-tile">
-          <b>{sum.makers.antigravity}</b>
-          <span>{t('Made by Antigravity')}</span>
-        </div>
-        <div className="wt-tile">
-          <b>{sum.makers.hub}</b>
-          <span>{t('Made by Agent Hub dispatch')}</span>
-        </div>
-      </div>
+      {q.data ? (
+        <StatStrip
+          items={[
+            {
+              label: t('Can clean up'),
+              value: totalSize(sum.cleanableKb, sum.partial),
+              tone: 'good',
+              sub: tn(sum.filters.cleanable, '{n} worktree', '{n} worktrees'),
+            },
+            {
+              label: t('Unused for 30 days'),
+              value: totalSize(sum.idleKb, sum.partial),
+              sub: tn(sum.filters.idle, '{n} worktree', '{n} worktrees'),
+            },
+            {
+              label: t('Total'),
+              value: totalSize(sum.kb, sum.partial),
+              sub: tn(sum.count, '{n} worktree', '{n} worktrees'),
+            },
+            {
+              label: t('Has uncommitted changes'),
+              value: String(sum.filters.dirty),
+              sub: t('Never cleaned up'),
+            },
+          ]}
+        />
+      ) : null}
+      {rows.length ? (
+        <IdleCard
+          rows={byAge(rows)}
+          age={age}
+          busy={preview.isPending}
+          partial={sum.partial}
+          onAge={setAge}
+          onClean={(paths) => preview.mutate(paths)}
+        />
+      ) : null}
       <div className="wt-chips" role="group" aria-label={t('Filter')}>
         <ChipSet label={t('Filter')}>
           {FILTERS.map((f) => (
@@ -217,7 +239,17 @@ export function WorktreesView() {
             </span>
             <span role="columnheader">{t('Path')}</span>
             <span role="columnheader">{t('Made by · Task')}</span>
-            <span role="columnheader">{t('Size')}</span>
+            {(['used', 'size'] as const).map((k) => (
+              <span role="columnheader" aria-sort={sort === k ? 'descending' : 'none'} key={k}>
+                <button
+                  type="button"
+                  className={sort === k ? 'wt-sort on' : 'wt-sort'}
+                  onClick={() => setSort(sort === k ? 'state' : k)}
+                >
+                  {k === 'used' ? t('Last used') : t('Size')} {sort === k ? '↓' : ''}
+                </button>
+              </span>
+            ))}
             <span role="columnheader">{t('Status')}</span>
             <span role="columnheader" />
           </div>
@@ -304,6 +336,9 @@ function Row({
       </span>
       <span className="wt-who" role="cell" title={w.task_title || undefined}>
         {whoText(w)}
+      </span>
+      <span className="wt-used" role="cell">
+        {usedText(w)}
       </span>
       <b className="wt-size" role="cell">
         {rowSize(w)}

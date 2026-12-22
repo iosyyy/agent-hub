@@ -4,44 +4,58 @@ import './spend.css';
 
 import { Button, useSkin } from '@agent-hub/ui';
 import { Segmented } from '@agent-hub/ui/components/Segmented';
+import type { SpendHours } from '@shared/types';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { AgentLogo } from '@/components/AgentLogo';
+import { StatStrip } from '@/components/StatStrip';
 import { t } from '@/i18n';
+import { useKept } from '@/lib/kept';
 
 import { errMsg, getJson } from '../workspace-tabs/http';
 import {
-  chartSummary,
-  dayLabel,
-  LEGEND,
-  maxDay,
+  cacheHit,
+  color,
+  dayCols,
+  fmt,
+  hourCols,
+  longDay,
+  type Measure,
+  modelValue,
+  OTHER,
+  peak,
+  percent,
+  series,
+  shortDay,
+} from './chart';
+import { QuotaCard } from './QuotaCard';
+import {
+  measureLabel,
+  MEASURES,
   money,
   notCountedText,
+  planPercent,
   rangeLabel,
   RANGES,
   requirementHref,
   requirementName,
+  sessionHref,
+  sessionName,
   share,
   type SpendRange,
   type SpendReport,
-  stack,
   taskHref,
   tierHref,
   tokensText,
   totalLabel,
 } from './spend';
+import { UsageChart } from './UsageChart';
 
-const EST_TIP = (): string => t('Estimated from list prices; a subscription isn\'t billed per token');
-
-/** The small "est." beside a figure the tool did not report itself. */
-function Est({ on }: { on: boolean }) {
-  return on ? (
-    <span className="spd-est" title={EST_TIP()}>
-      {t('est.')}
-    </span>
-  ) : null;
-}
+const FIRST = 10; // conversations listed before "N more"
+const EST_TIP = (): string => t("Estimated from list prices; a subscription isn't billed per token");
+const PLAN_TIP = (): string =>
+  t('The share of your plans’ weekly limits it took, at what the plans cost a month');
 
 function Bar({ pct }: { pct: number }) {
   return (
@@ -51,10 +65,66 @@ function Bar({ pct }: { pct: number }) {
   );
 }
 
-/** /spend (design T3): what the agents' conversations cost, read only. */
-export function SpendView() {
+/** A few choices: the skin's segmented control, or pressed buttons in Classic. */
+function Choice<T extends string>({
+  label,
+  value,
+  items,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  items: { id: T; label: string }[];
+  onChange: (id: T) => void;
+}) {
   const m3 = useSkin() === 'material3';
-  const [range, setRange] = useState<SpendRange>('7d');
+  // Material Web buttons do not carry aria-pressed: the skin's segmented control does
+  if (m3)
+    return (
+      <Segmented
+        small
+        label={label}
+        value={value}
+        onChange={(id) => onChange(id as T)}
+        items={items}
+      />
+    );
+  return (
+    <div className="spd-ranges" role="group" aria-label={label}>
+      {items.map((x) => (
+        <Button
+          key={x.id}
+          variant={x.id === value ? 'primary' : 'secondary'}
+          pressed={x.id === value}
+          onClick={() => onChange(x.id)}
+        >
+          {x.label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+function Head({ cells }: { cells: string[] }) {
+  return (
+    <div className="spd-tr hd" role="row">
+      {cells.map((x, n) => (
+        <span role="columnheader" key={x || n}>
+          {x}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** /usage: what the agents' conversations used, by day or hour and model, then by model, conversation, requirement and
+ *  agent; in list-price dollars, in plan quota or in tokens. Read only. */
+export function SpendView() {
+  const [range, setRange] = useKept<SpendRange>('ah.usage.range', RANGES, '7d');
+  const [wanted, setMeasure] = useKept<Measure>('ah.usage.measure', MEASURES, 'plan');
+  const [picked, setPicked] = useState<string | null>(null);
+  const [focus, setFocus] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
   const q = useQuery({
     queryKey: ['spend', range],
     queryFn: () => getJson<SpendReport>(`/api/v2/spend?range=${range}`),
@@ -63,45 +133,63 @@ export function SpendView() {
     refetchInterval: (query) => (query.state.data?.scanning ? 2000 : 60_000),
   });
   const r = q.data;
+  // one day has no days to compare: it opens on its hours
+  const day = range === 'today' ? (r?.range === 'today' ? r.to : null) : picked;
+  const h = useQuery({
+    queryKey: ['spend', 'day', day],
+    queryFn: () => getJson<SpendHours>(`/api/v2/spend?day=${day}`),
+    enabled: !!day && !r?.scanning,
+    retry: false,
+    refetchInterval: 60_000,
+  });
+  const quota = r?.quota ?? [];
+  const rated = quota.some((v) => v.rated);
+  // no quota reading on this machine: list prices are all there is
+  const measure: Measure = wanted === 'plan' && r && !rated ? 'cost' : wanted;
+  const month = quota.filter((v) => v.rated).reduce((n, v) => n + v.month_usd, 0);
+  const byModel = r?.by_model ?? [];
+  const models = [...byModel].sort((a, b) => modelValue(b, measure) - modelValue(a, measure));
+  const all = series(byModel, measure);
+  const total = models.reduce((n, x) => n + modelValue(x, measure), 0);
+  type Row = { cost: number; plan: number; tokens: number };
+  const val = (x: Row) => x[measure];
+  const most = (rows: Row[]) => Math.max(0, ...rows.map(val));
+  const ranked = <T extends Row>(rows: T[]) => [...rows].sort((a, b) => val(b) - val(a));
+  const convs = ranked(r?.by_session ?? []);
+  const shown = more ? convs : convs.slice(0, FIRST);
   const top = r?.totals.top_task ?? null;
-  const dayMax = maxDay(r?.by_day ?? []);
-  const reqMax = Math.max(0, ...(r?.by_requirement ?? []).map((x) => x.cost));
-  const tierMax = Math.max(0, ...(r?.by_tier ?? []).map((x) => x.cost));
+  const hit = cacheHit(byModel);
+  const best = r ? peak(r.by_day, measure) : null;
   const empty = !!r && !r.scanning && !r.totals.tokens && !r.not_counted.length;
 
   return (
     <div className="spd">
       <div className="spd-head">
-        <h1>{t('Spend')}</h1>
+        <h1>{t('Usage')}</h1>
         <span className="spd-grow" />
-        {m3 ? (
-          // Material Web buttons do not carry aria-pressed: the skin's segmented control does
-          <Segmented
-            small
-            label={t('Range')}
-            value={range}
-            onChange={(id) => setRange(id as SpendRange)}
-            items={RANGES.map((x) => ({ id: x, label: rangeLabel(x) }))}
-          />
-        ) : (
-          <div className="spd-ranges" role="group" aria-label={t('Range')}>
-            {RANGES.map((x) => (
-              <Button
-                key={x}
-                variant={x === range ? 'primary' : 'secondary'}
-                pressed={x === range}
-                onClick={() => setRange(x)}
-              >
-                {rangeLabel(x)}
-              </Button>
-            ))}
-          </div>
-        )}
+        <Choice
+          label={t('Measure')}
+          value={measure}
+          onChange={setMeasure}
+          items={MEASURES.filter((x) => x !== 'plan' || !r || rated).map((x) => ({
+            id: x,
+            label: measureLabel(x),
+          }))}
+        />
+        <Choice
+          label={t('Range')}
+          value={range}
+          onChange={(id) => {
+            setRange(id);
+            setPicked(null);
+          }}
+          items={RANGES.map((x) => ({ id: x, label: rangeLabel(x) }))}
+        />
       </div>
-      {q.isLoading ? <div className="spd-note">{t('Loading spend…')}</div> : null}
+      {q.isLoading ? <div className="spd-note">{t('Loading usage…')}</div> : null}
       {q.error ? (
         <div className="spd-note" role="alert">
-          {t('Couldn\'t load spend: ')}
+          {t("Couldn't load usage: ")}
           {errMsg(q.error)}
         </div>
       ) : null}
@@ -112,118 +200,225 @@ export function SpendView() {
       ) : null}
       {r ? (
         <>
-          <div className="spd-stats">
-            <div className="spd-stat">
-              <div className="v">
-                {money(r.totals.cost)}
-                <Est on={r.totals.estimated} />
-              </div>
-              <div className="l">{totalLabel(r.range)}</div>
+          <StatStrip
+            items={[
+              {
+                label: `${t('Plan quota')} · ${totalLabel(r.range)}`,
+                value: rated ? money(r.totals.plan) : '—',
+                sub: rated
+                  ? t('{pct} of ${usd} a month', { pct: planPercent(r.totals.plan, month), usd: month })
+                  : t('No quota readings yet'),
+                title: PLAN_TIP(),
+              },
+              {
+                label: `${t('API billing')} · ${totalLabel(r.range)}`,
+                value: money(r.totals.cost),
+                sub:
+                  r.days > 1 && best
+                    ? t('{avg} a day · peak {day}', {
+                        avg: money(r.totals.daily_average),
+                        day: shortDay(best.day),
+                      })
+                    : t('Estimated'),
+                title: EST_TIP(),
+              },
+              {
+                label: t('Tokens'),
+                value: tokensText(r.totals.tokens),
+                sub:
+                  hit === null
+                    ? undefined
+                    : t('{n}% of input from cache', { n: hit.toFixed(1) }),
+              },
+              {
+                label: t('Most expensive task'),
+                value: top ? money(measure === 'plan' ? top.plan : top.cost) : '—',
+                sub: top ? top.title || top.key : undefined,
+                href: top ? taskHref(top.id) : undefined,
+                title: top ? top.title || top.key : undefined,
+              },
+            ]}
+          />
+          <QuotaCard vendors={quota} />
+          <section className="spd-card" aria-label={day ? t('Per hour') : t('Per day')}>
+            <div className="spd-ch">
+              <h2>{day ? t('Per hour') : t('Per day')}</h2>
+              {picked && range !== 'today' ? (
+                <button type="button" className="spd-back" onClick={() => setPicked(null)}>
+                  ← {longDay(picked)}
+                </button>
+              ) : (
+                <span className="spd-hint">{day ? longDay(day) : t('Click a day for its hours')}</span>
+              )}
             </div>
-            <div className="spd-stat">
-              <div className="v">
-                {money(r.totals.daily_average)}
-                <Est on={r.totals.estimated} />
-              </div>
-              <div className="l">{t('Daily average')}</div>
-            </div>
-            <div className="spd-stat">
-              <div className="v">{tokensText(r.totals.tokens)}</div>
-              <div className="l">{t('Tokens')}</div>
-            </div>
-            {top ? (
-              <a className="spd-stat" href={taskHref(top.id)} title={top.title || top.key}>
-                <div className="v">
-                  {money(top.cost)}
-                  <Est on={top.estimated} />
-                </div>
-                <div className="l">{t('Most expensive task')}</div>
-              </a>
+            {day && h.data && !h.data.kept ? (
+              <div className="spd-note in">{t('No hourly figures for this day')}</div>
             ) : (
-              <div className="spd-stat">
-                <div className="v">—</div>
-                <div className="l">{t('Most expensive task')}</div>
-              </div>
+              <UsageChart
+                key={day ?? 'days'}
+                cols={day ? hourCols(h.data?.hours ?? []) : dayCols(r.by_day)}
+                all={all}
+                measure={measure}
+                focus={focus}
+                onFocus={setFocus}
+                onOpen={day ? undefined : setPicked}
+              />
             )}
-          </div>
-          <section className="spd-card" aria-label={t('Per day')}>
-            <h2>{t('Per day')}</h2>
-            <div className="spd-chart" role="img" aria-label={chartSummary(r)}>
-              {r.by_day.map((d) => (
-                <div className="spd-col" key={d.day} title={`${d.day} · ${money(d.cost)}`}>
-                  <div className="spd-stack">
-                    {stack(d, dayMax).map((s) => (
-                      <i key={s.vendor} data-vendor={s.vendor} style={{ height: `${s.pct}%` }} />
-                    ))}
-                  </div>
-                  <span>{dayLabel(d.day, r.range)}</span>
-                </div>
-              ))}
-            </div>
-            <div className="spd-legend">
-              {LEGEND.map((l) => (
-                <span key={l.vendor}>
-                  <i data-vendor={l.vendor} aria-hidden="true" />
-                  {l.label}
-                </span>
-              ))}
-            </div>
           </section>
           {empty ? <div className="spd-note">{t('No usage in this range')}</div> : null}
+          <section className="spd-card" aria-label={t('By model')}>
+            <div className="spd-ch">
+              <h2>{t('By model')}</h2>
+            </div>
+            <div className="spd-t models" role="table" aria-label={t('By model')}>
+              <Head
+                cells={[
+                  t('Model'),
+                  t('Input'),
+                  t('Output'),
+                  t('Cache read'),
+                  t('Cache write'),
+                  t('Tokens'),
+                  t('API billing'),
+                  t('Plan quota'),
+                  t('Share'),
+                ]}
+              />
+              {models.map((x) => {
+                const id = x.slot === null ? OTHER : x.model;
+                return (
+                  <div
+                    className={focus === id ? 'spd-tr on' : 'spd-tr'}
+                    role="row"
+                    key={x.model}
+                    onMouseEnter={() => setFocus(id)}
+                    onMouseLeave={() => setFocus(null)}
+                  >
+                    <span className="n" role="cell" title={x.model}>
+                      <i className="sw" style={{ background: color(x.slot) }} />
+                      <span className="t">{x.model}</span>
+                    </span>
+                    <span role="cell">{tokensText(x.input)}</span>
+                    <span role="cell">{tokensText(x.output)}</span>
+                    <span role="cell">{tokensText(x.cache_read)}</span>
+                    <span role="cell">{tokensText(x.cache_write)}</span>
+                    <span role="cell">{tokensText(x.tokens)}</span>
+                    <b role="cell" title={x.cost === null ? t('no price') : undefined}>
+                      {x.cost === null ? '—' : money(x.cost)}
+                    </b>
+                    <b
+                      role="cell"
+                      title={
+                        x.plan === null
+                          ? t('no quota data')
+                          : t('{pct} of ${usd} a month', { pct: planPercent(x.plan, month), usd: month })
+                      }
+                    >
+                      {x.plan === null ? '—' : money(x.plan)}
+                    </b>
+                    <span role="cell">{percent(modelValue(x, measure), total)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+          <section className="spd-card" aria-label={t('By conversation')}>
+            <div className="spd-ch">
+              <h2>{t('By conversation')}</h2>
+              <span className="spd-hint">{r.sessions}</span>
+            </div>
+            <div className="spd-t convs" role="table" aria-label={t('By conversation')}>
+              <Head
+                cells={[
+                  t('Conversation'),
+                  t('Model'),
+                  t('Last used'),
+                  t('Tokens'),
+                  t('API billing'),
+                  t('Plan quota'),
+                  '',
+                ]}
+              />
+              {shown.map((x) => {
+                const cells = (
+                  <>
+                    <span className="n" role="cell" title={sessionName(x)}>
+                      {x.vendor ? <AgentLogo vendor={x.vendor} size={18} /> : null}
+                      <span className="t">{sessionName(x)}</span>
+                    </span>
+                    <span className="m" role="cell" title={x.models.join('\n')}>
+                      {x.models[0]}
+                      {x.models.length > 1 ? ` +${x.models.length - 1}` : ''}
+                    </span>
+                    <span role="cell">{shortDay(x.last_day)}</span>
+                    <span role="cell">{tokensText(x.tokens)}</span>
+                    <b role="cell">{money(x.cost)}</b>
+                    <b role="cell">{x.plan > 0 ? money(x.plan) : '—'}</b>
+                    <Bar pct={share(val(x), most(convs))} />
+                  </>
+                );
+                const href = sessionHref(x);
+                return href ? (
+                  <a className="spd-tr" role="row" key={x.key} href={href}>
+                    {cells}
+                  </a>
+                ) : (
+                  <div className="spd-tr" role="row" key={x.key}>
+                    {cells}
+                  </div>
+                );
+              })}
+            </div>
+            {convs.length > FIRST ? (
+              <button type="button" className="spd-more" onClick={() => setMore(!more)}>
+                {more ? t('Show less') : t('{n} more', { n: convs.length - FIRST })}
+              </button>
+            ) : null}
+          </section>
           <div className="spd-two">
             <section className="spd-card" aria-label={t('By requirement')}>
-              <h2>{t('By requirement')}</h2>
-              <div className="spd-row hd">
-                <span>{t('Requirement')}</span>
-                <span>{t('Tasks')}</span>
-                <span>{t('Tokens')}</span>
-                <span>{t('Cost')}</span>
-                <span />
+              <div className="spd-ch">
+                <h2>{t('By requirement')}</h2>
               </div>
-              {r.by_requirement.map((x) => (
-                <a className="spd-row" key={x.id ?? 'unsorted'} href={requirementHref(x)}>
-                  <span className="n" title={requirementName(x)}>
-                    <span className="t">{requirementName(x)}</span>
-                  </span>
-                  <span className="m">{x.tasks}</span>
-                  <span className="m">{tokensText(x.tokens)}</span>
-                  <span className="c">
-                    <b>{money(x.cost)}</b>
-                    <Est on={x.estimated} />
-                  </span>
-                  <Bar pct={share(x.cost, reqMax)} />
-                </a>
-              ))}
+              <div className="spd-t pair">
+                <Head cells={[t('Requirement'), t('Tasks'), measureLabel(measure), '']} />
+                {ranked(r.by_requirement).map((x) => (
+                  <a className="spd-tr" key={x.id ?? 'unsorted'} href={requirementHref(x)}>
+                    <span className="n" title={requirementName(x)}>
+                      <span className="t">{requirementName(x)}</span>
+                    </span>
+                    <span>{x.tasks}</span>
+                    <b>{fmt(val(x), measure)}</b>
+                    <Bar pct={share(val(x), most(r.by_requirement))} />
+                  </a>
+                ))}
+              </div>
             </section>
             <section className="spd-card" aria-label={t('By agent')}>
-              <h2>{t('By agent')}</h2>
-              <div className="spd-row hd">
-                <span>{t('Profile')}</span>
-                <span>{t('Conversations')}</span>
-                <span>{t('Tokens')}</span>
-                <span>{t('Cost')}</span>
-                <span />
+              <div className="spd-ch">
+                <h2>{t('By agent')}</h2>
               </div>
-              {r.by_tier.map((x) => (
-                <a className="spd-row" key={x.tier} href={tierHref(x)}>
-                  <span className="n" title={x.label}>
-                    {x.vendor ? <AgentLogo vendor={x.vendor} size={22} /> : null}
-                    <span className="t">{x.label}</span>
-                  </span>
-                  <span className="m">{x.conversations}</span>
-                  <span className="m">{tokensText(x.tokens)}</span>
-                  <span className="c">
-                    <b>{money(x.cost)}</b>
-                    <Est on={x.estimated} />
-                  </span>
-                  <Bar pct={share(x.cost, tierMax)} />
-                </a>
-              ))}
+              <div className="spd-t pair">
+                <Head cells={[t('Profile'), t('Conversations'), measureLabel(measure), '']} />
+                {ranked(r.by_tier).map((x) => (
+                  <a className="spd-tr" key={x.tier} href={tierHref(x)}>
+                    <span className="n" title={x.label}>
+                      {x.vendor ? <AgentLogo vendor={x.vendor} size={18} /> : null}
+                      <span className="t">{x.label}</span>
+                    </span>
+                    <span>{x.conversations}</span>
+                    <b>{fmt(val(x), measure)}</b>
+                    <Bar pct={share(val(x), most(r.by_tier))} />
+                  </a>
+                ))}
+              </div>
             </section>
           </div>
           {r.not_counted.length ? (
             <section className="spd-card spd-nc" aria-label={t('Not counted')}>
-              <h2>{t('Not counted')}</h2>
+              <div className="spd-ch">
+                <h2>{t('Not counted')}</h2>
+              </div>
               {r.not_counted.map((n) => (
                 <div className="spd-ncrow" key={`${n.source}:${n.label}`}>
                   <span>{n.label}</span>

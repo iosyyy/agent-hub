@@ -449,6 +449,29 @@ class CleanupTest(Base):
             self.assertTrue(os.path.isdir(p))
         self.assertEqual(len(self.registered()), 6)
 
+    def test_unused_for_30_days_can_go_even_with_an_open_task_or_unpushed_commits(self):
+        now = 1_800_000_000
+        f = {'checked': True, 'dirty': 0, 'unpushed': 0, 'issue_id': 'i', 'task_done': False, 'branch': 'b',
+             'touched_at': now - 31 * 86400}
+        self.assertEqual(WT.decide(f, now), ('cleanable', 'idle'))
+        self.assertEqual(WT.decide(dict(f, unpushed=2), now), ('cleanable', 'idle'))          # they stay on branch b
+        self.assertEqual(WT.decide(dict(f, unpushed=2, branch=''), now), ('unpushed', ''))    # nothing would hold them
+        self.assertEqual(WT.decide(dict(f, dirty=1), now), ('dirty', ''))
+        self.assertEqual(WT.decide(dict(f, live=True), now), ('in_use', 'session'))
+        self.assertEqual(WT.decide(dict(f, touched_at=now - 29 * 86400), now), ('keep', 'task_open'))
+        self.assertEqual(WT.decide(dict(f, unpushed=2, touched_at=now - 29 * 86400), now), ('unpushed', ''))
+
+    def test_a_long_unused_worktree_goes_and_its_unpushed_commits_stay_on_the_branch(self):
+        head = X.git('rev-parse', 'HEAD', cwd=self.ahead).stdout.strip()
+        branch = X.git('branch', '--show-current', cwd=self.ahead).stdout.strip()
+        with mock.patch.object(WT, 'last_touched', return_value=time.time() - 40 * 86400):
+            self.listed(self.board)
+            row = self.run_cleanup([self.ahead])['would_remove'][0]
+            self.assertEqual((row['reason'], row['unpushed'], row['branch']), ('idle', 1, branch))
+            self.assertEqual([r['path'] for r in self.run_cleanup([self.ahead], dry_run=False, confirm=True)['removed']], [self.ahead])
+        self.assertFalse(os.path.isdir(self.ahead))
+        self.assertEqual(X.git('rev-parse', branch, cwd=self.repo).stdout.strip(), head)
+
     def test_the_dry_run_names_ignored_files_that_would_go_too(self):
         for name in ('.env', 'node_modules/x/.env', 'notes/plan.md', 'web/.next/a.js'):
             p = os.path.join(self.clean, name)

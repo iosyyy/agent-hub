@@ -261,6 +261,7 @@ class Report(Base):
         self.assertEqual(r['totals']['tokens'], 1_600_000 + 1_000_000 + 1_010_000 + 2_000_000 + 500_000)
         self.assertTrue(r['totals']['estimated'])
         self.assertEqual(r['totals']['top_task'], {'id': 'i_1', 'key': '', 'title': 'Fix the cart total', 'cost': 8.0,
+                                                   'plan': 0.0,
                                                    'estimated': True})
         self.assertEqual([d['day'] for d in r['by_day']], [day(i) for i in range(6, -1, -1)])
         today = r['by_day'][-1]
@@ -281,6 +282,41 @@ class Report(Base):
         # a model with no price is listed with its tokens, never priced at 0
         self.assertEqual(r['not_counted'], [{'source': 'no-price', 'label': 'codex-auto-review', 'reason': 'no_price',
                                              'count': 1, 'tokens': 2_000_000}])
+
+    def test_by_model_and_by_session(self):
+        self.seed()
+        self.claude_file('s3', [assistant('msg_9', model='claude-opus-5-5-high', ts=iso(3), input_tokens=0, output_tokens=0,
+                                          cache_read_input_tokens=1_000_000)])
+        self.scan()
+        r = self.report('7d')
+        m = {x['model']: x for x in r['by_model']}
+        # the effort some CLIs append is dropped: one row per model
+        self.assertEqual(sorted(m), ['claude-opus-5-5', 'claude-sonnet-5-5', 'codex-auto-review', 'gemini-4-neon', 'gpt-6.3-astra'])
+        opus = m['claude-opus-5-5']
+        self.assertEqual((opus['input'], opus['output'], opus['cache_read'], opus['tokens'], opus['cost'], opus['conversations']),
+                         (1_500_000, 100_000, 1_000_000, 2_600_000, 8.2, 2))
+        self.assertIsNone(m['codex-auto-review']['cost'])                # no price: never $0
+        self.assertEqual(sum(x['tokens'] for x in r['by_model']), r['totals']['tokens'])
+        self.assertEqual(r['by_day'][-1]['models']['claude-opus-5-5'], {'cost': 6.0, 'plan': 0.0, 'tokens': 1_100_000})
+        self.assertEqual({k: v['slot'] for k, v in m.items()},
+                         {x['model']: x['slot'] for x in self.report('30d')['by_model']})   # a colour does not move with the range
+        s = {x['key']: x for x in r['by_session']}
+        self.assertEqual((r['sessions'], r['by_session'][0]['key']), (5, 'claude-cli:s1'))
+        self.assertEqual((s['claude-cli:s1']['title'], s['claude-cli:s1']['issue_id'], s['claude-cli:s1']['cost'],
+                          s['claude-cli:s1']['first_day'], s['claude-cli:s1']['last_day']),
+                         ('Fix the cart total', 'i_1', 8.0, day(2), day(0)))
+        self.assertEqual(s['codex:t1']['models'], ['codex-auto-review', 'gpt-6.3-astra'])   # its sub-thread is folded in
+
+    def test_one_day_by_hour(self):
+        self.claude_file('s1', [assistant('msg_1', ts=iso(1, hour=9), input_tokens=1_000_000),
+                                assistant('msg_2', model='claude-sonnet-5-5', ts=iso(1, hour=9), input_tokens=1_000_000),
+                                assistant('msg_3', ts=iso(1, hour=14), input_tokens=500_000)])
+        self.scan()
+        d = SP.hours_of(self.cfg, self.store, day(1), NOW)
+        self.assertEqual((d['day'], d['cost'], d['tokens'], d['kept'], len(d['hours'])), (day(1), 9.0, 2_500_000, True, 24))
+        self.assertEqual(d['hours'][9]['models'], {'claude-opus-5-5': {'cost': 4.0, 'plan': 0.0, 'tokens': 1_000_000},
+                                                   'claude-sonnet-5-5': {'cost': 3.0, 'plan': 0.0, 'tokens': 1_000_000}})
+        self.assertFalse(SP.hours_of(self.cfg, self.store, day(6), NOW)['kept'])
 
     def test_ranges(self):
         self.seed()

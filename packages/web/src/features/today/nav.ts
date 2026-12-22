@@ -13,4 +13,4 @@ export const TODAY_NAV = {
 };
 
 /** "See details" under today's spend: the Spend page. */
-export const COST_HREF = '/spend';
+export const COST_HREF = '/usage';

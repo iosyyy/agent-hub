@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderUi, stubApi } from '../workspace-tabs/test-utils';
 import type { CleanupReply, WorktreeList, WorktreeRow } from './types';
 import {
+  byAge,
   cleanupResult,
   rowSize,
   shown,
@@ -12,6 +13,7 @@ import {
   stateLabel,
   summary,
   totalSize,
+  usedText,
   whoText,
 } from './worktrees';
 import { WorktreesView } from './WorktreesView';
@@ -105,13 +107,38 @@ describe('worktrees helpers', () => {
     const s = summary(ALL);
     expect(s.count).toBe(7);
     expect(s.makers).toEqual({ hub: 1, claude: 3, antigravity: 1, codex: 1, other: 1 });
-    expect(s.filters).toEqual({ all: 7, cleanable: 3, dirty: 1, in_use: 1 });
+    expect(s.filters).toEqual({ all: 7, cleanable: 3, idle: 0, dirty: 1, in_use: 1 });
     expect(s.cleanableKb).toBe(1992295 + 1153434 + 43008);
     expect(s.partial).toBe(true); // one size is still being measured
     expect(totalSize(s.cleanableKb, false)).toBe('3.0 GB');
     expect(totalSize(1024, true)).toBe('1 MB+');
     expect(shown(ALL, 'dirty')).toEqual([dirty]);
     expect(shown(ALL, 'all')).toHaveLength(7);
+  });
+
+  it('bands by last use, the 30-day filter, sorting, and what a long unused one says', () => {
+    const now = 1_800_000_000;
+    const at = (days: number, over: Partial<WorktreeRow> = {}) =>
+      ({ ...clean, path: `/w/d${days}`, touched_at: now - days * 86400, size_kb: 1000 + days, size_pending: false, ...over }) as WorktreeRow;
+    const old = at(45, { reason: 'idle', unpushed: 3, branch: 'feat/coupon' });
+    const rows = [at(1, { state: 'keep', reason: 'recent' }), at(12), old, at(120, { state: 'dirty', dirty: 2 })];
+    expect(byAge(rows, now).map((r) => [r.age, r.count, r.kb, r.canKb, r.can])).toEqual([
+      ['90', 1, 1120, 0, []],
+      ['30', 1, 1045, 1045, ['/w/d45']],
+      ['7', 1, 1012, 1012, ['/w/d12']],
+      ['0', 1, 1001, 0, []],
+    ]);
+    const names = (list: WorktreeRow[]) => list.map((w) => w.path);
+    expect(names(shown(rows, 'idle', null, 'state', now))).toEqual(['/w/d45', '/w/d120']);
+    expect(names(shown(rows, 'all', '90', 'state', now))).toEqual(['/w/d120']);
+    expect(names(shown(rows, 'all', null, 'used', now))).toEqual(['/w/d120', '/w/d45', '/w/d12', '/w/d1']);
+    expect(names(shown(rows, 'all', null, 'size', now))[0]).toBe('/w/d120');
+    expect([usedText(at(0.2), now), usedText(at(1), now), usedText(old, now), usedText({ touched_at: 0 }, now)]).toEqual([
+      'today', '1 day ago', '45 days ago', '—',
+    ]);
+    // the clean-up keeps the branch, and the unpushed commits on it
+    expect(stateHint(old)).toBe('3 unpushed commits stay on the local branch feat/coupon');
+    expect(stateHint(at(45, { reason: 'idle', unpushed: 0 }))).toBe('Unused for 30 days, nothing uncommitted. Its branch stays');
   });
 
   it('labels, hints, sizes and the split path', () => {
@@ -177,21 +204,20 @@ describe.each(['board-v2', 'material3'] as const)('WorktreesView · %s', (skin) 
     stubApi({ 'GET /api/v2/worktrees': list(ALL) });
     const { container } = renderUi(<WorktreesView />, skin);
     await screen.findByTitle(/quiet-fox-91/);
-    expect(container.querySelector('.wt-head')).toHaveTextContent('Worktree7 · 5.7 GB+ total');
-    expect([...container.querySelectorAll('.wt-tile')].map((x) => x.textContent)).toEqual([
-      '3.0 GB+Can clean up (task done)',
-      '3Made by Claude',
-      '1Made by Antigravity',
-      '1Made by Agent Hub dispatch',
+    expect([...container.querySelectorAll('.stats-c')].map((x) => [...x.children].map((c) => c.textContent))).toEqual([
+      ['Can clean up', '3.0 GB+', '3 worktrees'],
+      ['Unused for 30 days', '0 KB+', '0 worktrees'],
+      ['Total', '5.7 GB+', '7 worktrees'],
+      ['Has uncommitted changes', '1', 'Never cleaned up'],
     ]);
     const rows = [...container.querySelectorAll('.wt-row:not(.hd)')];
     expect(rows).toHaveLength(7);
     expect(rows[0]).toHaveTextContent(
-      'acme-backend/.claude/worktrees/quiet-fox-91Claude · ACME-481.9 GBCan clean up',
+      'acme-backend/.claude/worktrees/quiet-fox-91Claude · ACME-48—1.9 GBCan clean up',
     );
-    expect(rows[3]).toHaveTextContent('Claude · ACME-472.4 GBHas uncommitted changes');
-    expect(rows[4]).toHaveTextContent('Claude · HUB-1310 MBIn use');
-    expect(rows[5]).toHaveTextContent('Codex…Has unpushed commits');
+    expect(rows[3]).toHaveTextContent('Claude · ACME-47—2.4 GBHas uncommitted changes');
+    expect(rows[4]).toHaveTextContent('Claude · HUB-1—310 MBIn use');
+    expect(rows[5]).toHaveTextContent('Codex—…Has unpushed commits');
     // "Clean up" only on rows that can be cleaned up
     expect(rows.map((r) => within(r as HTMLElement).queryAllByText('Clean up').length)).toEqual([
       1, 1, 1, 0, 0, 0, 0, // and those rows are on top
@@ -212,7 +238,9 @@ describe.each(['board-v2', 'material3'] as const)('WorktreesView · %s', (skin) 
     } else {
       expect(
         [...container.querySelectorAll('md-filter-chip')].map((c) => c.getAttribute('label')),
-      ).toEqual(['All 7', 'Can clean up 3', 'Has uncommitted changes 1', 'In use 1']);
+      ).toEqual([
+        'All 7', 'Can clean up 3', 'Unused for 30 days 0', 'Has uncommitted changes 1', 'In use 1',
+      ]);
     }
   });
 

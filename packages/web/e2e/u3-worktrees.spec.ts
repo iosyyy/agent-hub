@@ -51,9 +51,15 @@ for (const skin of SKINS) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       const errors = await open(page, skin);
       await expect(page.locator('.wt-head h1')).toHaveText('Worktree');
-      await expect(page.locator('.wt-sum').first()).toContainText(/^\d+ · [\d.]+ GB total$/);
-      await expect(page.locator('.wt-tile')).toHaveCount(4);
-      await expect(page.locator('.wt-tile').first()).toContainText('Can clean up (task done)');
+      await expect(page.locator('.stats-c')).toHaveCount(4);
+      await expect(page.locator('.stats-c').first()).toContainText(/^Can clean up[\d.]+ GB\d+ worktrees$/);
+      // disk use by last use: a band filters the list, a second click clears it
+      await expect(page.locator('.wt-age')).toHaveCount(4);
+      const rows = await page.locator('.wt-row:not(.hd)').count();
+      await page.locator('.wt-agel').last().click();
+      expect(await page.locator('.wt-row:not(.hd)').count()).toBeLessThan(rows);
+      await page.locator('.wt-agel').last().click();
+      await expect(page.locator('.wt-row:not(.hd)')).toHaveCount(rows);
       // who made it · task, size and state, for every maker
       await expect(row(page, 'welcome-fix')).toContainText('Claude · ACME-47');
       await expect(row(page, 'welcome-fix')).toContainText('2.4 GB');

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from './fixtures';
 
-// Setup check (/setup, design T2) and Spend (/spend, design T3) against the mock (scripts/dev/mock_setup_spend.py).
+// Setup check (/setup, design T2) and Usage (/usage) against the mock (scripts/dev/mock_setup_spend.py).
 const SKINS = ['board-v2', 'material3'] as const;
 type Skin = (typeof SKINS)[number];
 
@@ -116,68 +116,57 @@ for (const skin of SKINS) {
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(390);
     await page.screenshot({ path: info.outputPath(`setup-${skin}-390.png`) });
-    await page.goto(`/spend?skin=${skin}`);
-    await expect(page.locator('.spd-col')).toHaveCount(7);
-    await expect(page.locator('.spd-stat')).toHaveCount(4);
+    await page.goto(`/usage?skin=${skin}`);
+    await expect(page.locator('.uc-col')).toHaveCount(7);
+    await expect(page.locator('.stats-c')).toHaveCount(4);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
-    await page.screenshot({ path: info.outputPath(`spend-${skin}-390.png`) });
+    await page.screenshot({ path: info.outputPath(`usage-${skin}-390.png`) });
     expect(errors).toEqual([]);
   });
 
-  test(`spend · totals, chart, tables, range · ${skin} · 1440`, async ({ page }, info) => {
+  test(`usage · figures, plan meters, chart by model, hours, measures · ${skin} · 1440`, async ({ page }, info) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const errors = await open(page, '/spend', skin, 'light');
-    await expect(page.locator('.spd h1')).toHaveText('Spend');
-    await expect(page.locator('.spd-stat .l')).toHaveText(['Total, 7 days', 'Daily average', 'Tokens', 'Most expensive task']);
-    await expect(page.locator('.spd-stat .v')).toHaveText(['$41.80est.', '$5.97est.', '38.2M', '$3.10est.']);
-    await expect(page.locator('.spd-col')).toHaveCount(7);
-    await expect(page.locator('.spd-legend span')).toHaveText(['Claude', 'Codex', 'Gemini']);
-    // the tallest day fills the chart; a day's stack is Gemini over Codex over Claude
-    const heights = await page.locator('.spd-col').evaluateAll((cols) =>
-      cols.map((c) => Array.from(c.querySelectorAll<HTMLElement>('.spd-stack i')).reduce((n, i) => n + i.offsetHeight, 0)),
-    );
-    const stackH = await page.locator('.spd-stack').first().evaluate((el) => (el as HTMLElement).offsetHeight);
-    expect(Math.max(...heights)).toBeGreaterThanOrEqual(stackH - 2);
-    expect(await page.locator('.spd-col').last().locator('.spd-stack i').evaluateAll((els) => els.map((e) => e.getAttribute('data-vendor')))).toEqual([
-      'gemini', 'openai', 'claude',
-    ]);
-    // the design's table columns
-    const req = page.getByRole('region', { name: 'By requirement' });
-    const cols = await req.locator('a.spd-row').first().evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').slice(1));
-    expect(cols).toEqual(['44px', '60px', '64px', '90px']);
-    await expect(req.locator('.spd-row.hd span')).toHaveText(['Requirement', 'Tasks', 'Tokens', 'Cost', '']);
-    await expect(req.locator('a.spd-row .n')).toHaveText([
-      'Agent Hub local workspace', 'ACME-1949 V3 release', 'DATA-688 Orders total reads the counter table', 'Unsorted',
-    ]);
-    await expect(req.locator('a.spd-row').first()).toContainText('14.1M');
-    await expect(req.locator('a.spd-row').first().locator('.c')).toHaveText('$15.20est.');
-    const tiers = page.getByRole('region', { name: 'By agent' });
-    await expect(tiers.locator('.spd-row.hd span')).toHaveText(['Profile', 'Conversations', 'Tokens', 'Cost', '']);
-    await expect(tiers.locator('a.spd-row .n')).toHaveText(['Opus', 'Sonnet', 'Codex', 'Gemini']);
-    await expect(tiers.locator('svg.agent-logo')).toHaveCount(4);
-    // sources without usage are listed, not counted as 0
-    await expect(page.getByRole('region', { name: 'Not counted' }).locator('.spd-ncrow')).toHaveText([
-      'Antigravityno usage data · 2 conversations', 'codex-auto-reviewno price · 1.2M tokens',
-    ]);
+    const errors = await open(page, '/usage', skin, 'light');
+    await expect(page.locator('.spd h1')).toHaveText('Usage');
+    await expect(page.locator('.stats-c b')).toHaveText(['$2.23', '$41.80', '38.2M', '$0.19']);
+    await expect(page.locator('.spd-qn b')).toHaveText(['62%', '88%']);
+    const measure = page.getByRole('group', { name: 'Measure' });
+    await measure.getByText('API billing', { exact: true }).click();
+    await expect(page.locator('.uc-legend button')).toHaveText([/^claude-opus-5-5/, /^gpt-6.3-astra/, /^claude-fable-5-2/, /^gemini-4-neon/, /^claude-sonnet-5-5/, /^Other/]);
+    // a column is no wider than 24 px and its stack is as tall as its share of the axis
+    const bar = await page.locator('.uc-bar').last().evaluate((el) => {
+      const seg = [...el.querySelectorAll('i')].map((x) => x.getBoundingClientRect());
+      return { w: el.getBoundingClientRect().width, h: seg.reduce((n, r) => n + r.height, 0), all: el.getBoundingClientRect().height };
+    });
+    expect(bar.w).toBeLessThanOrEqual(24);
+    expect(bar.h).toBeGreaterThan(20);
+    expect(bar.h).toBeLessThanOrEqual(bar.all + 1);
+    // hover names the models; the card stays inside the chart
+    await page.locator('.uc-col').last().hover();
+    const tip = page.locator('.uc-tip');
+    await expect(tip).toContainText('claude-opus-5-5');
+    const [t, c] = [(await tip.boundingBox())!, (await page.locator('.uc-plot').boundingBox())!];
+    expect(t.x).toBeGreaterThanOrEqual(c.x - 1);
+    expect(t.x + t.width).toBeLessThanOrEqual(c.x + c.width + 1);
+    // a day opens on its hours, and back
+    await page.locator('.uc-col').last().click();
+    await expect(page.locator('.uc-col')).toHaveCount(24);
+    await page.locator('.spd-back').click();
+    await expect(page.locator('.uc-col')).toHaveCount(7);
+    // measure
+    await measure.getByText('Plan quota', { exact: true }).click();
+    // Gemini has no quota data: it is not in the plan view
+    await expect(page.locator('.uc-legend')).not.toContainText('gemini-4-neon');
+    await expect(page.getByRole('table', { name: 'By model' }).locator('.spd-tr', { hasText: 'gemini-4-neon' })).toContainText('—');
     expect(await overflow(page)).toBeLessThanOrEqual(0);
-    await page.screenshot({ path: info.outputPath(`spend-${skin}-1440.png`) });
-    // range switch
+    await page.screenshot({ path: info.outputPath(`usage-${skin}-1440.png`), fullPage: true });
+    // range; the old address still works
     const ranges = page.getByRole('group', { name: 'Range' });
-    // by role: Material Web hands aria-pressed to the button inside its shadow root
     await expect(ranges.getByRole('button', { pressed: true })).toHaveText('7 days');
     await ranges.getByText('30 days', { exact: true }).click();
-    await expect(page.locator('.spd-stat .l').first()).toHaveText('Total, 30 days');
-    await expect(ranges.getByRole('button', { pressed: true })).toHaveText('30 days');
-    await expect(page.locator('.spd-col')).toHaveCount(30);
-    await ranges.getByText('Today', { exact: true }).click();
-    await expect(page.locator('.spd-stat .l').first()).toHaveText('Total today');
-    await expect(page.locator('.spd-col')).toHaveCount(1);
-    await expect(page.locator('.spd-col > span')).toHaveText('Today');
-    // a requirement row opens the requirement, without a reload
-    await page.evaluate(() => ((window as unknown as { __stay: number }).__stay = 1));
-    await req.locator('a.spd-row').first().click();
-    await expect(page).toHaveURL(/\/project\?id=p_agent-hub/);
-    expect(await page.evaluate(() => (window as unknown as { __stay?: number }).__stay)).toBe(1);
+    await expect(page.locator('.uc-col')).toHaveCount(30);
+    await page.goto(`/spend?skin=${skin}`);
+    await expect(page.locator('.spd h1')).toHaveText('Usage');
     expect(errors).toEqual([]);
   });
 }

@@ -6,7 +6,7 @@ import { t } from '@/i18n';
 
 import { sizeText } from '../workspace-tabs/workspace';
 import type { CleanupReply, WorktreeRow } from './types';
-import { makerLabel, rowSize, skipReason } from './worktrees';
+import { makerLabel, rowSize, skipReason, unpushedText } from './worktrees';
 
 function Items({ title, rows, maker }: { title: string; rows: WorktreeRow[]; maker?: boolean }) {
   if (!rows.length) return null;
@@ -22,6 +22,7 @@ function Items({ title, rows, maker }: { title: string; rows: WorktreeRow[]; mak
           </span>
           {maker ? <span className="wt-who">{makerLabel(w.maker)}</span> : null}
           <b>{rowSize(w)}</b>
+          {w.unpushed ? <span className="wt-kept">{unpushedText(w)}</span> : null}
           {w.local === null ? (
             <span className="wt-local">{t('Could not check for ignored files')}</span>
           ) : w.local?.length ? (

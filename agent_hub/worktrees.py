@@ -44,6 +44,7 @@ MAKERS = ('hub', 'claude', 'antigravity', 'codex', 'other')
 STATES = ('cleanable', 'dirty', 'unpushed', 'in_use', 'keep')
 SOURCE_MAKER = {'desktop': 'claude', 'claude-cli': 'claude', 'codex': 'codex', 'antigravity': 'antigravity'}
 KEEP_DAYS = 7
+IDLE_DAYS = 30           # untouched this long and nothing uncommitted: can be cleaned up whatever its task says
 SCAN_TTL = 60.0          # a listing older than this starts a new scan
 SIZE_TTL = 900.0
 WAIT_S = 1.5             # the longest a request waits for a scan
@@ -469,8 +470,13 @@ def decide(f, now):
         return 'keep', 'unchecked'
     if f.get('dirty'):
         return 'dirty', ''
+    # Long unused: nothing is lost with the folder. Commits that were never pushed stay on the local branch, which a
+    # clean-up keeps; without a branch (detached HEAD) nothing would hold them, so those stay.
+    idle = now - (f.get('touched_at') or now) >= IDLE_DAYS * 86400
     if f.get('unpushed'):
-        return 'unpushed', ''
+        return ('cleanable', 'idle') if idle and f.get('branch') else ('unpushed', '')
+    if idle:
+        return 'cleanable', 'idle'
     if f.get('issue_id'):
         return ('cleanable', '') if f.get('task_done') else ('keep', 'task_open')
     if now - (f.get('touched_at') or now) >= KEEP_DAYS * 86400:
@@ -505,7 +511,7 @@ def _row(ctx, repo, name, e, now):
         'issue_id': lead['id'] if lead else None,
         'task_done': bool(ids) and all(ctx['issues'][i].get('column') == 'done' or ctx['issues'][i].get('archived')
                                        for i in ids),
-        'touched_at': last_touched(path),
+        'branch': e.get('branch') or '', 'touched_at': last_touched(path),
     }
     state, reason = decide(facts, now)
     return {'path': path, 'short': short_path(path, repo), 'repo': name, 'repo_path': repo,

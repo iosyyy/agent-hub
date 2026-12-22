@@ -1038,11 +1038,13 @@ export type SpendTopTask = {
   key: string;
   title: string;
   cost: number;
+  plan: number;
   estimated: boolean;
 };
 
 export type SpendTotals = {
   cost: number;
+  plan: number;
   daily_average: number;
   tokens: number;
   estimated: boolean;
@@ -1058,8 +1060,10 @@ export type SpendVendors = {
 export type SpendDay = {
   day: string;
   cost: number;
+  plan: number;
   tokens: number;
   vendors: SpendVendors;
+  models: Record<string, SpendPart>;
 };
 
 export type SpendRequirement = {
@@ -1069,6 +1073,7 @@ export type SpendRequirement = {
   tasks: number;
   tokens: number;
   cost: number;
+  plan: number;
   estimated: boolean;
 };
 
@@ -1079,7 +1084,72 @@ export type SpendTier = {
   conversations: number;
   tokens: number;
   cost: number;
+  plan: number;
   estimated: boolean;
+};
+
+export type SpendPart = {
+  cost: number;
+  plan: number;
+  tokens: number;
+};
+
+export type SpendQuotaVendor = {
+  vendor: AgentVendorName;
+  tier: string;
+  month_usd: number;
+  known: boolean;
+  used: number | null;
+  at: number;
+  resets_at: number | null;
+  rated: boolean;
+};
+
+export type SpendModel = {
+  model: string;
+  vendor: AgentVendorName | null;
+  slot: number | null;
+  conversations: number;
+  input: number;
+  output: number;
+  cache_read: number;
+  cache_write: number;
+  tokens: number;
+  cost: number | null;
+  plan: number | null;
+  estimated: boolean;
+};
+
+export type SpendSession = {
+  key: string;
+  title: string;
+  source: string;
+  vendor: AgentVendorName | null;
+  issue_id: string | null;
+  models: string[];
+  first_day: string;
+  last_day: string;
+  tokens: number;
+  cost: number;
+  plan: number;
+  estimated: boolean;
+};
+
+export type SpendHour = {
+  hour: number;
+  cost: number;
+  plan: number;
+  tokens: number;
+  models: Record<string, SpendPart>;
+};
+
+/** GET /api/v2/spend?day=YYYY-MM-DD. */
+export type SpendHours = {
+  day: string;
+  cost: number;
+  tokens: number;
+  hours: SpendHour[];
+  kept: boolean;
 };
 
 export type SpendNotCounted = {
@@ -1098,6 +1168,10 @@ export type SpendReport = {
   to: string;
   totals: SpendTotals;
   by_day: SpendDay[];
+  quota: SpendQuotaVendor[];
+  by_model: SpendModel[];
+  by_session: SpendSession[];
+  sessions: number;
   by_requirement: SpendRequirement[];
   by_tier: SpendTier[];
   not_counted: SpendNotCounted[];

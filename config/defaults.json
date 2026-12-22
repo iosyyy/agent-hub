@@ -58,6 +58,21 @@
   "danmaku": {"enabled": true, "only_major": true, "min_interval_seconds": 3},
   "pricing": {
     "_doc": "Spend page (agent_hub/spend.py). USD per million tokens: input, output, cache_read, cache_write (Claude: the 5-minute cache write), cache_write_1h. The longest key a model id starts with wins, so a family key (claude-opus) covers versions that have no line of their own; a missing cache price falls back to the input price. List prices checked 2026-12-22 (platform.claude.com, developers.openai.com/api/docs/pricing, the Gemini API pricing page; gemini- is the Gemini 3.1 Pro rate, used for Antigravity's own model names). A cost computed from this table is an estimate: a subscription is not billed per token. A model with no matching key is listed as not counted.",
+    "plans": {
+      "_doc": "Plan view of the Usage page (agent_hub/quota.py): what each tier costs a month, in USD, by the tier name the tool reports. Claude: Pro 20, Max 5x 100, the ten-times-a-week plan 200 (support.claude.com, 2026-12). ChatGPT: Plus and Business 20, the five-times plans (prolite, premium seats) 100, Pro 200. A tier that is not listed counts as default_usd.",
+      "default_usd": 20,
+      "usd": {
+        "default_claude_pro": 20,
+        "default_claude_max_5x": 100,
+        "default_claude_max_20x": 200,
+        "plus": 20,
+        "business": 20,
+        "team": 20,
+        "prolite": 100,
+        "self_serve_business_prolite": 100,
+        "pro": 200
+      }
+    },
     "models": {
       "claude-fable-5-2": {"input": 8, "output": 40, "cache_read": 0.2, "cache_write": 10, "cache_write_1h": 16},
       "claude-mythos-5-2": {"input": 8, "output": 40, "cache_read": 0.2, "cache_write": 10, "cache_write_1h": 16},

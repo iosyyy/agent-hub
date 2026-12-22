@@ -27,9 +27,11 @@ import glob
 import hashlib
 import json
 import os
+import re
 import threading
 import time
 
+from . import quota as Q
 from .discover import _util as U
 from .i18n import tr
 
@@ -39,6 +41,7 @@ FIELDS = ('input', 'output', 'cache_read', 'cache_write', 'cache_write_1h')
 SCAN_EVERY_S = 60.0
 RETRY_S = 5.0
 HOUR_KEEP_DAYS = 35
+SESSIONS_SHOWN = 100       # conversations listed under by_session, the most expensive first
 _ready = set()
 _scan_lock = threading.Lock()
 _scan_state = {}          # db path -> {'running': bool, 'at': last finished, 'stats': {...}}
@@ -94,6 +97,31 @@ def tier_of(model, source=''):
     if v == 'gemini':
         return 'gemini', 'Gemini', v
     return (m or 'other'), (model or tr('Other')), ''
+
+
+EFFORT = re.compile(r'-(?:tiered-)?(?:minimal|low|medium|high|xhigh|max)$')
+SLOTS = 8                 # models with a colour of their own on the page; the rest share "Other"
+
+
+def model_name(model):
+    """The model without the reasoning effort some CLIs append to its id: one row and one colour per model."""
+    return EFFORT.sub('', model or '')
+
+
+def model_slots(store, table, last_day):
+    """{model: 0..SLOTS-1}: colour slots by cost, then tokens, over the 30 days up to last_day, whatever range the page
+    shows, so a model keeps its colour when the range changes."""
+    lo = time.strftime('%Y-%m-%d', time.localtime(time.mktime(time.strptime(last_day + ' 12', '%Y-%m-%d %H')) - 29 * 86400))
+    rank = {}
+    for r in store.db.execute('SELECT model, SUM(input) input, SUM(output) output, SUM(cache_read) cache_read, '
+                              'SUM(cache_write) cache_write, SUM(cache_write_1h) cache_write_1h FROM spend_day '
+                              'WHERE day>=? AND day<=? GROUP BY model', (lo, last_day)):
+        p = price_for(table, r['model'])
+        c = rank.setdefault(model_name(r['model']), [0.0, 0])
+        c[0] += cost_of(p, dict(r)) if p else 0.0
+        c[1] += sum(r[k] for k in FIELDS)
+    order = sorted((m for m, c in rank.items() if m and c[1]), key=lambda m: (-rank[m][0], -rank[m][1], m))
+    return {m: n for n, m in enumerate(order[:SLOTS])}
 
 
 def price_table(cfg):
@@ -366,6 +394,10 @@ def scan(cfg, store):
             db.execute('DELETE FROM spend_hour WHERE day < ?', (keep_from,))
         except Exception:
             pass
+    try:
+        Q.scan(cfg, store)
+    except Exception as e:                         # the token counts are in: the quota catches up with the next pass
+        stats['quota_error'] = f'{type(e).__name__}: {e}'
     stats['seconds'] = round(time.time() - t0, 2)
     return stats
 
@@ -525,12 +557,13 @@ def days_of(range_, now=None):
 
 
 def _blank():
-    return {'tokens': 0, 'cost': 0.0, 'estimated': False}
+    return {'tokens': 0, 'cost': 0.0, 'plan': 0.0, 'estimated': False}
 
 
-def _bump(d, tokens, cost, est):
+def _bump(d, tokens, cost, est, plan=0.0):
     d['tokens'] += tokens
     d['cost'] += cost
+    d['plan'] += plan
     d['estimated'] = d['estimated'] or est
 
 
@@ -573,6 +606,13 @@ def not_counted_sources(cfg, store, days):
     return out
 
 
+def _quota_rows(quota):
+    order = {v: n for n, v in enumerate(VENDORS)}
+    return [{'vendor': v, 'tier': q['tier'], 'month_usd': q['month_usd'], 'known': q['known'], 'used': q['used'], 'at': q['at'],
+             'resets_at': q['resets_at'], 'rated': q['rate'] is not None}
+            for v, q in sorted(quota.items(), key=lambda kv: order.get(kv[0], 9))]
+
+
 def report(cfg, store, range_='7d', now=None):
     """The payload of GET /api/v2/spend (docs/api-v3.md § Spend)."""
     ensure(store)
@@ -610,7 +650,10 @@ def report(cfg, store, range_='7d', now=None):
                         total[k] = total.get(k, 0.0) + cost_of(p, dict(r))
             scale = {k: reported[k] / v for k, v in total.items() if v > 0}
 
-    by_day = {d: {'day': d, 'cost': 0.0, 'tokens': 0, 'vendors': {v: 0.0 for v in VENDORS}} for d in days}
+    by_day = {d: {'day': d, 'cost': 0.0, 'plan': 0.0, 'tokens': 0, 'vendors': {v: 0.0 for v in VENDORS}, 'models': {}} for d in days}
+    quota = Q.plans(cfg, store, table, now)
+    noons = {d: time.mktime(time.strptime(d + ' 12', '%Y-%m-%d %H')) for d in days}
+    slots, models, convs = model_slots(store, table, days[-1]), {}, {}
     totals = _blank()
     reqs, tiers, tasks, unpriced = {}, {}, {}, {}
     for r in rows:
@@ -625,26 +668,46 @@ def report(cfg, store, range_='7d', now=None):
             cost, est = r['est'] * scale[r['key']], False
         else:
             cost, est = r['est'], True
-        _bump(totals, r['tokens'], cost, est)
+        # the share of the plan's quota it took, in plan money: from the list price, whatever the CLI reported
+        plan = (r['est'] or 0.0) * Q.plan_rate(quota.get(vendor), noons[r['day']])
+        _bump(totals, r['tokens'], cost, est, plan)
         d = by_day[r['day']]
+        d['plan'] += plan
         d['cost'] += cost
         d['tokens'] += r['tokens']
         if vendor in d['vendors']:
             d['vendors'][vendor] += cost
+        name = model_name(r['model']) or source
+        dm = d['models'].setdefault(name, {'cost': 0.0, 'plan': 0.0, 'tokens': 0})
+        dm['cost'] += cost
+        dm['plan'] += plan
+        dm['tokens'] += r['tokens']
+        mm = models.setdefault(name, {**_blank(), **{k: 0 for k in FIELDS}, 'vendor': vendor, 'priced': False,
+                                      'sessions': set()})
+        _bump(mm, r['tokens'], cost, est, plan)
+        for k in FIELDS:
+            mm[k] += r[k]
+        mm['priced'] = mm['priced'] or r['est'] is not None
+        mm['sessions'].add(r['key'])
         iid = ws_issue.get(r['key']) or ''
         issue = issues.get(iid) or {}
+        cv = convs.setdefault(r['key'], {**_blank(), 'vendor': vendor, 'issue': iid, 'models': {}, 'first': r['day'],
+                                         'last': r['day']})
+        _bump(cv, r['tokens'], cost, est, plan)
+        cv['models'][name] = cv['models'].get(name, 0) + r['tokens']
+        cv['first'], cv['last'] = min(cv['first'], r['day']), max(cv['last'], r['day'])
         pid = issue.get('project') or ''
         if pid not in projects:
             pid = ''
         q = reqs.setdefault(pid, {**_blank(), 'tasks': set(), 'sessions': set()})
-        _bump(q, r['tokens'], cost, est)
+        _bump(q, r['tokens'], cost, est, plan)
         q['sessions'].add(r['key'])
         if iid:
             q['tasks'].add(iid)
             tk = tasks.setdefault(iid, _blank())
-            _bump(tk, r['tokens'], cost, est)
+            _bump(tk, r['tokens'], cost, est, plan)
         t = tiers.setdefault(tid, {**_blank(), 'label': tlabel, 'vendor': vendor, 'sessions': set()})
-        _bump(t, r['tokens'], cost, est)
+        _bump(t, r['tokens'], cost, est, plan)
         t['sessions'].add(r['key'])
 
     def money(v):
@@ -655,30 +718,88 @@ def report(cfg, store, range_='7d', now=None):
     if top and top[1]['cost'] > 0:
         i = issues.get(top[0]) or {}
         top_task = {'id': top[0], 'key': i.get('key') or '', 'title': i.get('title') or '', 'cost': money(top[1]['cost']),
-                    'estimated': top[1]['estimated']}
+                    'plan': money(top[1]['plan']), 'estimated': top[1]['estimated']}
     req_rows = []
     for pid, q in reqs.items():
         p = projects.get(pid) or {}
         req_rows.append({'id': pid or None, 'title': p.get('title') or '', 'key': p.get('key') or '',
                          # tasks of the requirement; conversations when it is Unsorted and they have no task yet
                          'tasks': len(q['tasks']) if pid else max(len(q['tasks']), len(q['sessions'])),
-                         'tokens': q['tokens'], 'cost': money(q['cost']), 'estimated': q['estimated']})
+                         'tokens': q['tokens'], 'cost': money(q['cost']), 'plan': money(q['plan']), 'estimated': q['estimated']})
     req_rows.sort(key=lambda x: (x['id'] is None, -x['cost'], -x['tokens']))
     tier_rows = [{'tier': tid, 'label': t['label'], 'vendor': t['vendor'] or None, 'conversations': len(t['sessions']),
-                  'tokens': t['tokens'], 'cost': money(t['cost']), 'estimated': t['estimated']}
+                  'tokens': t['tokens'], 'cost': money(t['cost']), 'plan': money(t['plan']), 'estimated': t['estimated']}
                  for tid, t in tiers.items()]
     tier_rows.sort(key=lambda x: (-x['cost'], -x['tokens']))
+    names = {}
+    for key, w in (store.workspaces() if convs else {}).items():
+        if key in convs:
+            names[key] = w['snapshot'].get('title') or ''
+    conv_rows = [{'key': k, 'title': names.get(k) or (issues.get(v['issue']) or {}).get('title') or '',
+                  'source': k.partition(':')[0], 'vendor': v['vendor'] or None, 'issue_id': v['issue'] or None,
+                  'models': [m for m, _ in sorted(v['models'].items(), key=lambda kv: -kv[1])],
+                  'first_day': v['first'], 'last_day': v['last'], 'tokens': v['tokens'], 'cost': money(v['cost']), 'plan': money(v['plan']),
+                  'estimated': v['estimated']} for k, v in convs.items() if v['tokens']]
+    conv_rows.sort(key=lambda x: (-x['cost'], -x['tokens']))
+    model_rows = [{'model': m, 'vendor': v['vendor'] or None, 'slot': slots.get(m), 'conversations': len(v['sessions']),
+                   'input': v['input'], 'output': v['output'], 'cache_read': v['cache_read'],
+                   'cache_write': v['cache_write'] + v['cache_write_1h'], 'tokens': v['tokens'],
+                   'cost': money(v['cost']) if v['priced'] else None,
+                   'plan': money(v['plan']) if v['priced'] and (quota.get(v['vendor']) or {}).get('rate') else None, 'estimated': v['estimated']}
+                  for m, v in models.items() if v['tokens']]
+    model_rows.sort(key=lambda x: (-(x['cost'] or 0), -x['tokens']))
     not_counted = [{'source': 'no-price', 'label': m, 'reason': 'no_price', 'count': len(u['sessions']),
                     'tokens': u['tokens']} for m, u in sorted(unpriced.items(), key=lambda kv: -kv[1]['tokens'])]
     not_counted += not_counted_sources(cfg, store, days)
     return {
         'range': range_, 'days': len(days), 'from': days[0], 'to': days[-1],
-        'totals': {'cost': money(totals['cost']), 'daily_average': money(totals['cost'] / len(days)),
+        'totals': {'cost': money(totals['cost']), 'plan': money(totals['plan']), 'daily_average': money(totals['cost'] / len(days)),
                    'tokens': totals['tokens'], 'estimated': totals['estimated'], 'top_task': top_task},
-        'by_day': [{'day': d['day'], 'cost': money(d['cost']), 'tokens': d['tokens'],
-                    'vendors': {v: money(c) for v, c in d['vendors'].items()}} for d in by_day.values()],
+        'by_day': [{'day': d['day'], 'cost': money(d['cost']), 'plan': money(d['plan']), 'tokens': d['tokens'],
+                    'vendors': {v: money(c) for v, c in d['vendors'].items()},
+                    'models': {m: {'cost': money(c['cost']), 'plan': money(c['plan']), 'tokens': c['tokens']} for m, c in d['models'].items() if c['tokens']}}
+                   for d in by_day.values()],
+        'quota': _quota_rows(quota),
+        'by_model': model_rows, 'by_session': conv_rows[:SESSIONS_SHOWN], 'sessions': len(conv_rows),
         'by_requirement': req_rows, 'by_tier': tier_rows, 'not_counted': not_counted,
     }
+
+
+def hours_of(cfg, store, day, now=None):
+    """The payload of GET /api/v2/spend?day=YYYY-MM-DD: one local day by hour and model. {'day', 'cost', 'tokens',
+    'hours': [{'hour', 'cost', 'tokens', 'models': {model: {cost, tokens}}}] (24), 'kept': bool}. The hours are priced
+    from the table and scaled to the day's cost; kept False when the hourly counts of that day are gone."""
+    ensure(store)
+    table = price_table(cfg)
+    quota = Q.plans(cfg, store, table, now)
+    noon = time.mktime(time.strptime(day + ' 12', '%Y-%m-%d %H'))
+    hours = [{'hour': h, 'cost': 0.0, 'plan': 0.0, 'tokens': 0, 'models': {}} for h in range(24)]
+    for r in store.db.execute('SELECT hour, model, input, output, cache_read, cache_write, cache_write_1h '
+                              'FROM spend_hour WHERE day=?', (day,)):
+        h = int(r['hour'])
+        if not 0 <= h < 24:
+            continue
+        row = dict(r)
+        n = sum(row[k] for k in FIELDS)
+        p = price_for(table, r['model'])
+        c = cost_of(p, row) if p else 0.0
+        pl = c * Q.plan_rate(quota.get(vendor_of(r['model'])), noon)
+        m = hours[h]['models'].setdefault(model_name(r['model']) or 'other', {'cost': 0.0, 'plan': 0.0, 'tokens': 0})
+        for d in (hours[h], m):
+            d['cost'] += c
+            d['plan'] += pl
+            d['tokens'] += n
+    est, tokens = sum(h['cost'] for h in hours), sum(h['tokens'] for h in hours)
+    cost = est
+    in_reach = next((d for d in report(cfg, store, '30d', now)['by_day'] if d['day'] == day), None)
+    if in_reach:                                   # a cost the CLI reported replaces the estimate there
+        cost = in_reach['cost']
+    k = cost / est if est > 0 else 0.0
+    for h in hours:
+        for d in (h, *h['models'].values()):
+            d['cost'] = round(d['cost'] * k, 4)
+            d['plan'] = round(d['plan'], 4)
+    return {'day': day, 'cost': round(cost, 4), 'tokens': tokens, 'hours': hours, 'kept': tokens > 0}
 
 
 def today(cfg, store, now=None):

@@ -1566,6 +1566,7 @@ ZH: dict[str, str] = {
         '读不了 agent 的配置：{v0}',
     "Couldn't write the agent's settings: {v0}":
         '写不了 agent 的配置：{v0}',
+    'day must look like 2026-01-31': '日期格式应为 2026-01-31',
     'range can only be today / 7d / 30d':
         'range 只能是 today / 7d / 30d',
     'dry_run and confirm can only be true / false':
