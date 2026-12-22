@@ -209,7 +209,9 @@ describe('project switcher (P2)', () => {
       fireEvent.click(items[2]!);
       expect(window.location.search).toBe('?space=HUB');
       expect(container.querySelector('#spacebtn')).toHaveTextContent('Agent Hub');
-      const [today, board] = [...container.querySelectorAll('.s3-nav .nav')];
+      const navs = [...container.querySelectorAll('.s3-nav .nav')];
+      const today = navs[0]!;
+      const board = navs[1]!;
       expect(today).toHaveAttribute('href', '/today?space=HUB');
       expect(board).toHaveAttribute('href', '/?space=HUB');
       expect(board.querySelector('.c')).toHaveTextContent(
