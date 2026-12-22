@@ -60,7 +60,7 @@ describe('board design B chrome', () => {
         'Needs me',
         'Unsorted',
         'Docs',
-        'Spend',
+        'Usage',
         'Worktree',
       ]);
       expect(navs[0]).toHaveAttribute('href', '/today');

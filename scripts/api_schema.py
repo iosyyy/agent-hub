@@ -1023,11 +1023,13 @@ class SpendTopTask(TypedDict):
     key: str
     title: str
     cost: float
+    plan: float
     estimated: bool
 
 
 class SpendTotals(TypedDict):
     cost: float
+    plan: float
     daily_average: float
     tokens: int
     estimated: bool
@@ -1041,11 +1043,74 @@ class SpendVendors(TypedDict):
     gemini: float
 
 
+class SpendPart(TypedDict):
+    cost: float
+    plan: float
+    """In plan money (agent_hub/quota.py); 0 for a vendor whose quota is unknown."""
+    tokens: int
+
+
 class SpendDay(TypedDict):
     day: str
     cost: float
+    plan: float
     tokens: int
     vendors: SpendVendors
+    models: dict[str, SpendPart]
+
+
+class SpendModel(TypedDict):
+    model: str
+    """Without the reasoning effort some CLIs append."""
+    vendor: AgentVendorName | None
+    slot: int | None
+    """Colour slot 0..7 by cost over the last 30 days, the same for every range; null = shown as Other."""
+    conversations: int
+    input: int
+    output: int
+    cache_read: int
+    cache_write: int
+    tokens: int
+    cost: float | None
+    """null = the model has no price."""
+    plan: float | None
+    """null = no price, or its vendor's quota is unknown."""
+    estimated: bool
+
+
+class SpendSession(TypedDict):
+    key: str
+    title: str
+    source: str
+    vendor: AgentVendorName | None
+    issue_id: str | None
+    models: list[str]
+    """The most used first."""
+    first_day: str
+    last_day: str
+    tokens: int
+    cost: float
+    plan: float
+    estimated: bool
+
+
+class SpendHour(TypedDict):
+    hour: int
+    cost: float
+    plan: float
+    tokens: int
+    models: dict[str, SpendPart]
+
+
+class SpendHours(TypedDict):
+    """GET /api/v2/spend?day=YYYY-MM-DD."""
+
+    day: str
+    cost: float
+    tokens: int
+    hours: list[SpendHour]
+    kept: bool
+    """False when the hourly counts of that day are gone (kept for 35 days)."""
 
 
 class SpendRequirement(TypedDict):
@@ -1056,6 +1121,7 @@ class SpendRequirement(TypedDict):
     tasks: int
     tokens: int
     cost: float
+    plan: float
     estimated: bool
 
 
@@ -1066,6 +1132,7 @@ class SpendTier(TypedDict):
     conversations: int
     tokens: int
     cost: float
+    plan: float
     estimated: bool
 
 
@@ -1077,6 +1144,21 @@ class SpendNotCounted(TypedDict):
     tokens: int
 
 
+class SpendQuotaVendor(TypedDict):
+    vendor: AgentVendorName
+    tier: str
+    month_usd: float
+    """What the plan costs a month (config pricing.plans)."""
+    known: bool
+    """False = the tier is not in config pricing.plans.usd and counts as default_usd."""
+    used: float | None
+    """Percent of the weekly limit at `at`; null once that window is over."""
+    at: float
+    resets_at: float | None
+    rated: bool
+    """False = too few samples to turn usage into quota."""
+
+
 class SpendReport(TypedDict):
     """GET /api/v2/spend?range=today|7d|30d."""
 
@@ -1086,6 +1168,11 @@ class SpendReport(TypedDict):
     to: str
     totals: SpendTotals
     by_day: list[SpendDay]
+    quota: list[SpendQuotaVendor]
+    by_model: list[SpendModel]
+    by_session: list[SpendSession]
+    """The 100 most expensive conversations; `sessions` counts all of them."""
+    sessions: int
     by_requirement: list[SpendRequirement]
     by_tier: list[SpendTier]
     not_counted: list[SpendNotCounted]
@@ -1463,6 +1550,12 @@ EXPORTS = [
     "SpendDay",
     "SpendRequirement",
     "SpendTier",
+    "SpendPart",
+    "SpendQuotaVendor",
+    "SpendModel",
+    "SpendSession",
+    "SpendHour",
+    "SpendHours",
     "SpendNotCounted",
     "SpendReport",
     "EventsSeenBody",

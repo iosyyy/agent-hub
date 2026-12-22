@@ -56,6 +56,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The hub files a task itself when its agent was asked at the end of its turn to file it and did not: after 10
   minutes (or once the conversation ended) it applies a high-confidence inbox AI suggestion, marks it "Filed by AI"
   and offers Undo in the panel; a requirement the user or the agent chose always wins.
+- Usage page (`/usage`; it was Spend, and `/spend` still opens it): stacked columns by model per day, a click opens the
+  day's hours, the legend hides a model; tables by model (input, output, cache read, cache write), conversation,
+  requirement and agent. One switch for the whole page: plan quota, API billing or tokens; the last choice is kept.
+  Plan quota is what the usage took of the weekly limits, read from what the tools leave on disk, at what the plan costs a
+  month (config `pricing.plans`); two meters show how full this week's limits are.
+- Worktrees: disk use by last use, with a clean-up button per band; a Last used column; sort by size or last use. A
+  worktree nothing touched for 30 days can be cleaned up even when its task is open or it has unpushed commits: those stay
+  on its local branch, which a clean-up never deletes. Uncommitted changes still always keep it.
 - Worktrees page: lists every linked git worktree of the known repos, whoever made it (Agent Hub, Claude,
   Antigravity, Codex, other), with its task, size and state (can clean up, uncommitted changes, unpushed commits, in
   use). Tiles and filter chips count them. "Clean up selected…" shows a dry run first (what goes, how much it frees,

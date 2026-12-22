@@ -4,11 +4,12 @@ import { t, tn } from '@/i18n';
 import { sizeText } from '../workspace-tabs/workspace';
 import type { CleanupReply, Maker, SkippedRow, WorktreeRow, WorktreeState } from './types';
 
-export type Filter = 'all' | 'cleanable' | 'dirty' | 'in_use';
-export const FILTERS: readonly Filter[] = ['all', 'cleanable', 'dirty', 'in_use'];
+export type Filter = 'all' | 'cleanable' | 'idle' | 'dirty' | 'in_use';
+export const FILTERS: readonly Filter[] = ['all', 'cleanable', 'idle', 'dirty', 'in_use'];
 
 export function filterLabel(f: Filter): string {
   if (f === 'all') return t('All');
+  if (f === 'idle') return t('Unused for 30 days');
   return stateLabel({ state: f, reason: '' });
 }
 
@@ -38,12 +39,25 @@ export function stateLabel(w: Pick<WorktreeRow, 'state' | 'reason'>): string {
   }
 }
 
+/** Commits that are on no remote survive a clean-up: it keeps the local branch they are on. */
+export const unpushedText = (w: Pick<WorktreeRow, 'unpushed' | 'branch'>): string =>
+  tn(
+    w.unpushed ?? 0,
+    '{n} unpushed commit stays on the local branch {branch}',
+    '{n} unpushed commits stay on the local branch {branch}',
+    { branch: w.branch },
+  );
+
 /** The longer sentence behind a state (tooltip, and the reason in the clean-up dialog). */
 export function stateHint(
-  w: Pick<WorktreeRow, 'state' | 'reason' | 'dirty' | 'unpushed' | 'note'>,
+  w: Pick<WorktreeRow, 'state' | 'reason' | 'dirty' | 'unpushed' | 'note' | 'branch'>,
 ): string {
   switch (w.state) {
     case 'cleanable':
+      if (w.reason === 'idle')
+        return w.unpushed
+          ? unpushedText(w)
+          : t('Unused for 30 days, nothing uncommitted. Its branch stays');
       return t('Nothing uncommitted or unpushed. Its branch stays');
     case 'dirty':
       return tn(w.dirty ?? 0, '{n} file not committed', '{n} files not committed');
@@ -83,20 +97,72 @@ export const STATE_TONE: Record<WorktreeState, 'green' | 'yellow' | 'blue' | 'gr
   keep: 'grey',
 };
 
+export const idleDays = (w: Pick<WorktreeRow, 'touched_at'>, now = Date.now() / 1000): number =>
+  w.touched_at ? Math.max(0, (now - w.touched_at) / 86400) : 0;
+
+/** "today", "3 days ago". */
+export function usedText(w: Pick<WorktreeRow, 'touched_at'>, now?: number): string {
+  if (!w.touched_at) return '—';
+  const d = Math.floor(idleDays(w, now));
+  return d < 1 ? t('today') : tn(d, '{n} day ago', '{n} days ago');
+}
+
+export const AGES = ['90', '30', '7', '0'] as const;
+/** A band of idle time, named by where it starts (days). */
+export type Age = (typeof AGES)[number];
+export const ageOf = (w: Pick<WorktreeRow, 'touched_at'>, now?: number): Age => {
+  const d = idleDays(w, now);
+  return d >= 90 ? '90' : d >= 30 ? '30' : d >= 7 ? '7' : '0';
+};
+export const ageLabel = (a: Age): string =>
+  a === '90'
+    ? t('Over 90 days')
+    : a === '30'
+      ? t('30 to 90 days')
+      : a === '7'
+        ? t('7 to 30 days')
+        : t('Last 7 days');
+
+export type AgeRow = { age: Age; count: number; kb: number; canKb: number; can: string[] };
+/** Disk use per band, the longest unused first. */
+export function byAge(rows: WorktreeRow[], now?: number): AgeRow[] {
+  const out = AGES.map((age): AgeRow => ({ age, count: 0, kb: 0, canKb: 0, can: [] }));
+  for (const w of rows) {
+    const r = out.find((x) => x.age === ageOf(w, now))!;
+    r.count += 1;
+    r.kb += w.size_kb ?? 0;
+    if (w.state === 'cleanable') {
+      r.canKb += w.size_kb ?? 0;
+      r.can.push(w.path);
+    }
+  }
+  return out;
+}
+
+export type Sort = 'state' | 'used' | 'size';
+
 export type Summary = {
   count: number;
   kb: number;
   /** Some sizes are still being measured: totals are a lower bound. */
   partial: boolean;
   cleanableKb: number;
+  idleKb: number;
   makers: Record<Maker, number>;
   filters: Record<Filter, number>;
 };
 
-export function summary(rows: WorktreeRow[]): Summary {
+export function summary(rows: WorktreeRow[], now = Date.now() / 1000): Summary {
   const makers: Record<Maker, number> = { hub: 0, claude: 0, antigravity: 0, codex: 0, other: 0 };
-  const filters: Record<Filter, number> = { all: rows.length, cleanable: 0, dirty: 0, in_use: 0 };
+  const filters: Record<Filter, number> = {
+    all: rows.length,
+    cleanable: 0,
+    idle: 0,
+    dirty: 0,
+    in_use: 0,
+  };
   let kb = 0;
+  let idleKb = 0;
   let cleanableKb = 0;
   let partial = false;
   for (const w of rows) {
@@ -105,16 +171,34 @@ export function summary(rows: WorktreeRow[]): Summary {
       filters[w.state] += 1;
     kb += w.size_kb ?? 0;
     if (w.state === 'cleanable') cleanableKb += w.size_kb ?? 0;
+    if (idleDays(w, now) >= 30) {
+      filters.idle += 1;
+      idleKb += w.size_kb ?? 0;
+    }
     if (w.size_pending) partial = true;
   }
-  return { count: rows.length, kb, partial, cleanableKb, makers, filters };
+  return { count: rows.length, kb, partial, cleanableKb, idleKb, makers, filters };
 }
 
-/** The rows of a filter, the ones that can be cleaned up first (the server's order otherwise). */
-export function shown(rows: WorktreeRow[], f: Filter): WorktreeRow[] {
-  if (f !== 'all') return rows.filter((w) => w.state === f);
-  const can = (w: WorktreeRow) => w.state === 'cleanable';
-  return [...rows.filter(can), ...rows.filter((w) => !can(w))];
+/** The rows of a filter and a band, the ones that can be cleaned up first; or the longest unused / largest first. */
+export function shown(
+  rows: WorktreeRow[],
+  f: Filter,
+  age: Age | null = null,
+  sort: Sort = 'state',
+  now?: number,
+): WorktreeRow[] {
+  const list = rows.filter(
+    (w) =>
+      (f === 'all' || (f === 'idle' ? idleDays(w, now) >= 30 : w.state === f)) &&
+      (!age || ageOf(w, now) === age),
+  );
+  if (sort === 'size') return list.sort((a, b) => (b.size_kb ?? -1) - (a.size_kb ?? -1));
+  if (sort === 'used') return list.sort((a, b) => (a.touched_at || 9e12) - (b.touched_at || 9e12));
+  const can = list.filter((w) => w.state === 'cleanable');
+  // the largest first, once every size is known: rows do not move under the pointer while they are measured
+  if (!can.some((w) => w.size_pending)) can.sort((x, y) => (y.size_kb ?? -1) - (x.size_kb ?? -1));
+  return [...can, ...list.filter((w) => w.state !== 'cleanable')];
 }
 
 /** Clean-up requests go in batches: every path is checked again on the server, and a hundred of them in one request
