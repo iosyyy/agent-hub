@@ -163,6 +163,7 @@ export type Project = {
   repos: string[];
   last_at: number;
   archived: boolean;
+  archived_auto?: boolean;
   docs?: DocRef[];
   space?: string;
   theme?: string | null;
@@ -295,6 +296,7 @@ export type Workspace = {
   vendor?: "claude" | "openai" | "gemini" | "";
   agent_name?: string;
   parent_title?: string;
+  resume?: string;
   dirs?: string[];
 };
 

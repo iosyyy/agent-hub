@@ -78,6 +78,13 @@ def get_board(force=False):
         return data
 
 
+def board_basis(board):
+    """What of the board counts as a change: not its clock, and not the notes of the source checks that passed (one says how
+    many seconds ago the PRs were read, so it differs on every build). The ETag and the change stream use the same."""
+    return {**{k: v for k, v in board.items() if k != 'now'},
+            'health': [{k: v for k, v in h.items() if k != 'note' or not h.get('ok')} for h in board.get('health') or []]}
+
+
 def invalidate():
     with _build_lock:
         _cache.update(at=0.0, data=None)

@@ -5,6 +5,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The board shows a change when it happens: `GET /api/v2/board/stream` tells open pages, which then fetch the board; without
+  it they poll every 5 seconds as before.
+- A conversation that is not running has "Copy terminal command" (`claude --resume …` / `codex resume …` in its folder), for
+  Claude Code and Codex conversations and hub runs.
+- A requirement that is done with nothing new for 7 days is archived: it leaves the sidebar and the pickers. New work
+  brings it back; one you pin or unarchive yourself stays.
+
 ### Changed
 
 - Timeline, design U1: Important (merged, CI failed, needs you, moved to In review, done; the default), All, or By task;

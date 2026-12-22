@@ -90,7 +90,7 @@ class App(Base):
             return self.send_json([legacy.summary(i) for i in legacy.load()])
         if path == '/api/v2/board':
             events.touch()
-            return self.send_json(W.get_board(), etag=True, etag_ignore=('now',))
+            return self.send_json(W.get_board(), etag=True, etag_of=W.board_basis)
         lm = re.match(r'^/api/v2/spaces/([A-Z][A-Z0-9]{0,11})/logo$', path)
         if lm:
             from .. import board as B

@@ -82,6 +82,8 @@ class Project(TypedDict):
     repos: list[str]
     last_at: float
     archived: bool
+    archived_auto: NotRequired[bool]
+    """Archived by the hub: done and nothing new for 7 days. Unarchiving or pinning it by hand keeps it; new work brings it back."""
     docs: NotRequired[list[DocRef]]
     space: NotRequired[str]
     """Space (Jira-style project) key most of its tasks have; MISC when none has one."""
@@ -229,6 +231,8 @@ class Workspace(TypedDict):
     vendor: NotRequired[Literal['claude', 'openai', 'gemini', '']]
     agent_name: NotRequired[str]
     parent_title: NotRequired[str]
+    resume: NotRequired[str]
+    """Terminal command that continues the conversation; empty when it has none."""
     dirs: NotRequired[list[str]]
 
 

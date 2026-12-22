@@ -1467,6 +1467,26 @@ def make_app(mock, port, static_dir=None, extra_origins=()):
                 return
             self.send(200, out)
 
+        def board_stream(self):
+            self.close_connection = True
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/event-stream; charset=utf-8')
+            self.send_header('Cache-Control', 'no-cache')
+            self.end_headers()
+            sent = None
+            try:
+                while True:
+                    with LOCK:
+                        out = mock.handle('GET', '/api/v2/board', {}, {})
+                        same = json.dumps({k: v for k, v in out.items() if k != 'now'}, ensure_ascii=False, sort_keys=True)
+                    tag = hashlib.sha1(same.encode('utf-8')).hexdigest()[:16]
+                    self.wfile.write(f'event: board\ndata: {json.dumps({"tag": tag})}\n\n'.encode() if tag != sent else b': still here\n\n')
+                    self.wfile.flush()
+                    sent = tag
+                    time.sleep(0.5)
+            except OSError:
+                pass  # the browser went away
+
         def do_GET(self):
             u = urllib.parse.urlsplit(self.path)
             # J2: SSE chat stream and uploaded images (outside the lock: the stream stays open)
@@ -1474,6 +1494,8 @@ def make_app(mock, port, static_dir=None, extra_origins=()):
                 return
             if mock_live.serve(self, mock, u.path, u.query):
                 return
+            if u.path == '/api/v2/board/stream':
+                return self.board_stream()
             if u.path.startswith('/api/v2/'):
                 return self.api('GET')
             if not static_dir:
