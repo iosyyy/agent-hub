@@ -195,10 +195,14 @@ def reap(store, cfg=None):
             rc = po.poll()
             if rc is None:
                 continue
+            # Record the exit before forgetting the Popen. reap() runs on the scheduler thread and on request
+            # threads; with the Popen dropped first, another pass looking at this row in between found no Popen
+            # and no live pid and wrote `lost` over a process that had exited normally (a setup script that
+            # succeeded then failed its run).
+            if R.proc_update(store, p['id'], only_state='running', state='exited', exit=rc, ended_at=time.time()):
+                _log(p, tr('exit code {rc}', rc=rc))
             with _plock:
                 _popen.pop(p['id'], None)
-            _log(p, tr('exit code {rc}', rc=rc))
-            R.proc_update(store, p['id'], only_state='running', state='exited', exit=rc, ended_at=time.time())
         elif not _same_process(p):
             R.proc_update(store, p['id'], only_state='running', state='lost', ended_at=time.time())
 
@@ -216,14 +220,17 @@ def stop_process(store, p, grace=3.0, final_state='stopped', note=None):
     The state is written before the signal so a concurrent reader never sees a stale reason."""
     pgid = p.get('pgid') or p.get('pid')
     with _plock:
-        po = _popen.pop(p['id'], None)
+        po = _popen.get(p['id'])
     if po is None and not _same_process(p):
         # recovered row whose pid is gone or now someone else's: never signal it
         R.proc_update(store, p['id'], only_state='running', state='lost', ended_at=time.time())
         return R.proc_get(store, p['id'])
-    # mark it first so a concurrent reap (scheduler thread) does not record the kill as a lost process
+    # mark it first so a concurrent reap (scheduler thread) does not record the kill as a lost process; the Popen
+    # is forgotten only after that, for the same reason as in reap()
     extra = {'note': note} if note is not None else {}
     R.proc_update(store, p['id'], only_state='running', state=final_state, ended_at=time.time(), **extra)
+    with _plock:
+        _popen.pop(p['id'], None)
     if pgid:
         try:
             os.killpg(pgid, signal.SIGTERM)

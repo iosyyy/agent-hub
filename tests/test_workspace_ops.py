@@ -312,6 +312,49 @@ class ProcessSafetyTest(Base):
         cl = [p for p in R.processes(self.env.store, run_id=run['id']) if p['kind'] == 'cleanup']
         self.assertEqual([(p['state'], p['exit']) for p in cl], [('exited', 0)])
 
+    def test_two_reaps_at_once_record_the_exit_not_a_loss(self):
+        """reap() runs on the scheduler thread and on request threads. When one pass has seen the process exit
+        and the other looks at the same row just then, the row must still end as exited with its code."""
+        p = W.spawn(self.env.store, 'cleanup', ['/bin/sh', '-c', 'exit 0'], self.tmp.name,
+                    os.path.join(self.tmp.name, 'p.log'))
+        X.wait_for(lambda: not X.pid_alive(p['pid']), tick=False)
+        real = R.proc_update
+        nested = []
+
+        def racing(store, pid, only_state=None, **fields):
+            if fields.get('state') == 'exited' and not nested:
+                nested.append(1)
+                W.reap(store)                           # the other pass, at the worst moment
+            return real(store, pid, only_state=only_state, **fields)
+        R.proc_update = racing
+        try:
+            W.reap(self.env.store)
+        finally:
+            R.proc_update = real
+        self.assertEqual(nested, [1])
+        row = R.proc_get(self.env.store, p['id'])
+        self.assertEqual((row['state'], row['exit']), ('exited', 0))
+
+    def test_stop_and_reap_at_once_record_the_stop(self):
+        p = W.spawn(self.env.store, 'dev', ['/bin/sh', '-c', 'sleep 30'], self.tmp.name,
+                    os.path.join(self.tmp.name, 'd.log'))
+        real = R.proc_update
+        nested = []
+
+        def racing(store, pid, only_state=None, **fields):
+            if fields.get('state') == 'stopped' and not nested:
+                nested.append(1)
+                W.reap(store)                           # a reap while the stop is being recorded
+            return real(store, pid, only_state=only_state, **fields)
+        R.proc_update = racing
+        try:
+            out = W.stop_process(self.env.store, R.proc_get(self.env.store, p['id']), grace=2)
+        finally:
+            R.proc_update = real
+        self.assertEqual(nested, [1])
+        self.assertEqual(out['state'], 'stopped')
+        self.assertFalse(X.pid_alive(p['pid']))
+
     def test_meta_writes_do_not_lose_updates(self):
         import threading
         board = {'issues': [{'workspaces': [{'id': f'w_local_{i}', 'worktree': None} for i in range(20)]}]}
