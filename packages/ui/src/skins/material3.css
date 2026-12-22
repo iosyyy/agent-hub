@@ -638,10 +638,6 @@ html.lane-dragging,html.lane-dragging *{cursor:grabbing!important;user-select:no
 [data-skin=material3] .card .meta .k{flex:0 0 auto;overflow:visible}
 [data-skin=material3] .card .meta .subs{flex:0 100 auto;min-width:0;overflow:hidden}
 [data-skin=material3] .card .meta .prog{flex:0 10 auto;min-width:0;overflow:hidden;white-space:nowrap}
-/* 100% reported while the task is still In progress: "Wrapping up" at the start of the bottom bar, inside the card's
-   bottom padding (its background is the card's, so the bar starts where the words end; the left end is clear of
-   the agent avatar) */
-[data-skin=material3] .card .cprog-l{position:absolute;left:12px;bottom:0;padding-right:6px;font-size:10px;line-height:12px;font-weight:500;color:var(--md-sys-color-on-surface-variant);background:inherit;white-space:nowrap;pointer-events:none}
 [data-skin=material3] .card .meta .mt{flex:0 5 auto;min-width:0;overflow:hidden}
 [data-skin=material3] .ic.ic-svg{display:inline-flex;align-items:center;justify-content:center;background:transparent;font-size:22px}
 /* Settings › Executors: the last try is one line; the raw output sits behind "Details" */

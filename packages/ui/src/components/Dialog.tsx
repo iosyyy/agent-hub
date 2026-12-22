@@ -12,6 +12,8 @@ export type DialogProps = {
   children: ReactNode;
   actions?: ReactNode;
   className?: string;
+  /** Replaces the title line (a breadcrumb, a close button); `title` stays the dialog's accessible name. */
+  header?: ReactNode;
 };
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -39,7 +41,7 @@ function inertOutside(box: HTMLElement): () => void {
  * page behind is inert, Esc closes it without reaching the page's own shortcuts, focus returns to where it was.
  * material3: md-dialog (a native modal <dialog>) with headline / content / actions slots.
  */
-export function Dialog({ open, onClose, title, children, actions, className }: DialogProps) {
+export function Dialog({ open, onClose, title, children, actions, className, header }: DialogProps) {
   const skin = useSkin();
   const mdRef = useRef<HTMLElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -78,8 +80,14 @@ export function Dialog({ open, onClose, title, children, actions, className }: D
   };
   if (skin === 'material3') {
     return (
-      <md-dialog ref={mdRef} class={className} open={open}>
-        <span slot="headline">{title}</span>
+      <md-dialog ref={mdRef} class={className} open={open} aria-label={header ? title : undefined}>
+        {header ? (
+          <div slot="headline" className="dlghead">
+            {header}
+          </div>
+        ) : (
+          <span slot="headline">{title}</span>
+        )}
         <div slot="content" className="dlgform">
           {children}
         </div>
@@ -91,7 +99,7 @@ export function Dialog({ open, onClose, title, children, actions, className }: D
   return (
     <div className="ov on" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={boxRef} className={className ? `dlg ${className}` : 'dlg'} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} onKeyDown={onKeyDown}>
-        <h2>{title}</h2>
+        {header ?? <h2>{title}</h2>}
         {children}
         {actions ? (
           <div className="btnrow" style={{ justifyContent: 'flex-end' }}>

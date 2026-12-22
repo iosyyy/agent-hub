@@ -2,9 +2,11 @@ import type { Board } from '@shared/types';
 import { render, screen } from '@testing-library/react';
 
 import fixture from '@/fixtures/board-v2.json';
+import { setLang } from '@/i18n';
+import { zh } from '@/i18n/zh';
 import { Wrap } from '@/test-utils';
 
-import { RunFields, useRunFields } from './run-fields';
+import { RunFields, tierNote, useRunFields } from './run-fields';
 
 vi.mock('@agent-hub/ui/lib/material', () => ({ useMaterial: (on: boolean) => on }));
 
@@ -94,5 +96,19 @@ describe('budget field', () => {
     const got = JSON.parse(screen.getByTestId('body').textContent ?? '{}') as { body: object };
     expect(got.body).not.toHaveProperty('budget_usd');
     expect(screen.getAllByText('Budget cap ($)').length).toBeGreaterThan(0);
+  });
+});
+
+describe('tierNote', () => {
+  afterEach(() => setLang('en', false));
+
+  it('translates the shipped notes and leaves the rest as written', () => {
+    expect(tierNote('small fixes, reviews')).toBe('small fixes, reviews');
+    expect(tierNote('  My own note ')).toBe('My own note');
+    expect(tierNote(null)).toBe('');
+    setLang('zh', false);
+    expect(tierNote('small fixes, reviews')).toBe(zh['small fixes, reviews']);
+    expect(tierNote('parallel slices, second checks')).toBe(zh['parallel slices, second checks']);
+    expect(tierNote('My own note')).toBe('My own note');
   });
 });

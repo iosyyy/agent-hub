@@ -353,18 +353,59 @@
     margin-bottom: -30px;
     pointer-events: none;
   }
-  [data-skin='material3'] .dm {
+  &[data-skin='material3'] .dm {
     margin-bottom: -36px;
   }
   /* with a mouse plugged in macOS always draws scrollbars: thin, and only while the pointer is over the area */
   .side,
-  .board {
+  .board,
+  .panel,
+  .page,
+  .ipmain,
+  .ipside {
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
   }
-  .side:hover,
-  .board:hover {
+  :is(.side, .board, .panel, .page, .ipmain, .ipside):hover {
     scrollbar-color: var(--r1-line) transparent;
+  }
+  /* the sticky column heads stay inside the board: a dialog's scrim covers them too */
+  .board {
+    isolation: isolate;
+  }
+  /* badges next to the task ID show whole or not at all: one that does not fit wraps to a second line that is cut off.
+     The percentage, the subtask count and the context ring give way before the PR number; the ID and the avatar never do. */
+  .card .meta {
+    gap: 5px;
+  }
+  .card .meta .k {
+    flex: none;
+  }
+  .card .meta :is(.prog, .subs, .mt, .cring) {
+    display: flex;
+    flex: 0 1000 auto;
+    flex-wrap: wrap;
+    gap: 0;
+    min-width: 0;
+    height: 16px;
+    line-height: 16px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .card .meta .mt {
+    flex-shrink: 1;
+  }
+  .card .meta .metain {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 3px;
+    height: 16px;
+  }
+  .card .meta :is(.prog, .subs, .mt, .cring)::before {
+    content: '';
+    width: 0;
+    height: 16px;
   }
   .col > .colh {
     position: sticky;

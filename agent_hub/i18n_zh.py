@@ -635,6 +635,7 @@ ZH: dict[str, str] = {
         '手动挂到对话',
     'ticket {k}':
         '单号 {k}',
+    "written by this requirement's conversation": '由本需求的对话写成',
     "written by this requirement's conversation, in a repo of its project":
         '这个需求的对话写的，文件在该项目的仓库里',
     'set to no requirement by hand':

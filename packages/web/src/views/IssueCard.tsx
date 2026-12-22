@@ -203,12 +203,6 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, 
           <i style={{ width: `${prog.pct}%` }} />
         </div>
       ) : null}
-      {/* 100% reported while still In progress: said in words at the start of the bar (the bar's label says it too) */}
-      {prog?.wrapping ? (
-        <span className="cprog-l" aria-hidden="true">
-          {t('Wrapping up')}
-        </span>
-      ) : null}
       <StuckMark issue={i} />
       <div className="meta">
         <CardCategory issue={i} />
@@ -233,22 +227,26 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, 
             title={t('Subtasks: {done}/{total} done', { done: sub.done, total: sub.total })}
             aria-label={t('Subtasks: {done}/{total} done', { done: sub.done, total: sub.total })}
           >
-            ☰ {sub.done}/{sub.total}
+            <span className="metain">
+              ☰ {sub.done}/{sub.total}
+            </span>
           </span>
         ) : null}
-        {prog ? (
+        {prog && (prog.wrapping || (!pr && !sub.total)) ? (
           <span className="prog" title={prog.title}>
-            {prog.label}
+            {prog.wrapping ? t('Wrapping up') : prog.label}
           </span>
         ) : null}
         {pr ? (
           <span className="mt" title={`${prLabel(pr)} · ${ciOf(pr).text}`}>
-            #{pr.number}
-            <span
-              className="dot"
-              style={{ background: tone(ciOf(pr).tone) }}
-              title={ciOf(pr).text}
-            />
+            <span className="metain">
+              #{pr.number}
+              <span
+                className="dot"
+                style={{ background: tone(ciOf(pr).tone) }}
+                title={ciOf(pr).text}
+              />
+            </span>
           </span>
         ) : null}
         <span className="sp" />
@@ -384,12 +382,6 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false,
           <i style={{ width: `${prog.pct}%` }} />
         </div>
       ) : null}
-      {/* 100% reported while still In progress: said in words at the start of the bar (the bar's label says it too) */}
-      {prog?.wrapping ? (
-        <span className="cprog-l" aria-hidden="true">
-          {t('Wrapping up')}
-        </span>
-      ) : null}
       <StuckMark issue={i} />
       <div className="meta">
         <CardCategory issue={i} />
@@ -414,23 +406,27 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false,
             title={t('Subtasks: {done}/{total} done', { done: sub.done, total: sub.total })}
             aria-label={t('Subtasks: {done}/{total} done', { done: sub.done, total: sub.total })}
           >
-            <Sym name="checklist" />
-            {sub.done}/{sub.total}
+            <span className="metain">
+              <Sym name="checklist" />
+              {sub.done}/{sub.total}
+            </span>
           </span>
         ) : null}
-        {prog ? (
+        {prog && (prog.wrapping || (!pr && !sub.total)) ? (
           <span className="prog" title={prog.title}>
-            {prog.label}
+            {prog.wrapping ? t('Wrapping up') : prog.label}
           </span>
         ) : null}
         {pr ? (
           <span className="mt" title={`${prLabel(pr)} · ${ciOf(pr).text}`}>
-            #{pr.number}
-            <span
-              className="dot"
-              style={{ background: tone(ciOf(pr).tone) }}
-              title={ciOf(pr).text}
-            />
+            <span className="metain">
+              #{pr.number}
+              <span
+                className="dot"
+                style={{ background: tone(ciOf(pr).tone) }}
+                title={ciOf(pr).text}
+              />
+            </span>
           </span>
         ) : null}
         <span className="sp" />

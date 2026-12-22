@@ -23,6 +23,20 @@ const USE: Record<string, string> = {
   },
 };
 
+/** What a tier is good for, by its name (the shipped tiers), else its model. */
+export const profileUse = (name: string, model: string): string => USE[name] ?? model;
+
+/** A tier's note from the config: the shipped English defaults are translated, anything the user wrote is shown as it is. */
+export function tierNote(text: string | null | undefined): string {
+  const v = (text ?? '').trim();
+  return Object.values(USE_BY_TEXT).find((x) => x.en === v)?.text() ?? v;
+}
+const USE_BY_TEXT = {
+  opus: { en: 'design, cross-repo work, hard problems', text: () => USE.opus! },
+  sonnet: { en: 'small fixes, reviews', text: () => USE.sonnet! },
+  codex: { en: 'parallel slices, second checks', text: () => USE.codex! },
+};
+
 export type RunBody = { profile: string; budget_usd?: number; permission_mode?: string };
 
 /** Short Chinese text for an account failure (spend cap, quota), the CLI's own words otherwise. */

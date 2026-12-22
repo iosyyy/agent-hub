@@ -236,6 +236,7 @@ export function CtxRing({ c }: { c: ContextUse | null | undefined }) {
       className="cring"
       title={t('Context used {v0} / {v1}', { v0: kfmt(c.used), v1: kfmt(c.window) })}
     >
+      <span className="metain">
       <svg width="14" height="14" viewBox="0 0 36 36" aria-hidden="true">
         <circle cx="18" cy="18" r="15" fill="none" stroke="var(--line2)" strokeWidth="5" />
         <circle
@@ -250,6 +251,7 @@ export function CtxRing({ c }: { c: ContextUse | null | undefined }) {
         />
       </svg>
       {p}%
+      </span>
     </span>
   );
 }
@@ -362,4 +364,43 @@ export const titleText = (tv: string | null | undefined) => (tv ?? '').trim() ||
 export function IssueTitle({ title }: { title: string | null | undefined }) {
   const tv = (title ?? '').trim();
   return tv ? <>{tv}</> : <span className="untitled">{UNTITLED()}</span>;
+}
+
+/** Where a task's (or a conversation's) state comes from, as a dot and a short phrase: green "Live from the agent"
+ *  when its hooks or the agent itself report it, grey "From records" when it is inferred; the detail is the tooltip. */
+export function StateSource({
+  source,
+  guessed,
+}: {
+  source: string | null | undefined;
+  guessed?: boolean;
+}) {
+  const live = source === 'hook' || source === 'agent';
+  if (!live && !guessed) return null;
+  return (
+    <span
+      className={live ? 'stsrc is-live' : 'stsrc'}
+      title={
+        source === 'hook'
+          ? t("Reported by the agent's hooks")
+          : source === 'agent'
+            ? t('Reported by the agent itself')
+            : t('Inferred from records')
+      }
+    >
+      <i aria-hidden="true" />
+      {live ? t('Live from the agent') : t('From records')}
+    </span>
+  );
+}
+
+/** One small ✦ after a value the task's agent set itself (set_meta); the tooltip says so. Nothing for other sources. */
+export function AgentSet({ src }: { src: string | null | undefined }) {
+  if (src !== 'agent') return null;
+  const tip = t('Set by the agent; your change locks it');
+  return (
+    <span className="byagent" role="img" aria-label={tip} title={tip}>
+      ✦
+    </span>
+  );
 }

@@ -1,0 +1,256 @@
+/* The task panel (design/r3r4-dialogs.html, R4): one status row, the Latest progress card, a compact details grid, "More" and the
+   panel's own tabs. Both skins carry the board-v2 tokens (--bg, --line, --ink, --sec, --ter, --cardh, --blue,
+   --blueb, --bluet, --green), so one sheet serves both; sizes are the design's. The state-source phrase (.stsrc) and
+   the agent marker (.byagent) are shared with the task page. */
+
+/* where the state comes from: a dot and a phrase */
+.stsrc {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 16.5px;
+  color: var(--ter);
+  white-space: nowrap;
+}
+.stsrc > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.stsrc.is-live {
+  color: light-dark(#22a06b, #4bce97);
+}
+/* a value the agent set itself */
+.byagent {
+  color: light-dark(#8270db, #b8acf6);
+  font-size: 12px;
+  line-height: 1;
+  cursor: help;
+}
+
+/* status row */
+.panel .pstat {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+:root .panel .stpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  background: light-dark(#f1f2f4, #2c2d31);
+  color: var(--sec);
+}
+:root .panel .stpill[data-col='running'] {
+  background: var(--blueb);
+  color: var(--bluet);
+}
+:root .panel .stpill[data-col='done'] {
+  background: light-dark(#dcfff1, #1c3329);
+  color: light-dark(#216e4e, #4bce97);
+}
+:root .panel .stpill[data-col='attention'] {
+  background: light-dark(#fff7d6, #3a2f12);
+  color: light-dark(#7f5f01, #f5cd47);
+}
+:root .panel .stpill[data-col='review'] {
+  background: light-dark(#f3f0ff, #2b273f);
+  color: light-dark(#5e4db2, #b8acf6);
+}
+.panel .stpill:hover {
+  filter: brightness(1.08);
+}
+.panel .stpill:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.panel .pprog {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--sec);
+}
+.panel .pbar {
+  display: block;
+  width: 90px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.panel .pbar > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--blue);
+}
+
+/* latest progress */
+.panel .plast {
+  background: var(--cardh);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+[data-skin='material3'] .panel .plast {
+  background: var(--md-sys-color-surface);
+}
+.panel .plast-h {
+  font-size: 12px;
+  color: var(--sec);
+  margin-bottom: 4px;
+}
+
+/* details: label 76 px, value */
+.panel .pgrid {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+:root .panel .pgrid .row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  column-gap: 10px;
+  padding: 0;
+  font-size: 14px;
+  align-items: start;
+  min-height: 0;
+}
+/* English labels are longer than the design's Chinese ones ("Requirement") */
+:root[lang='en'] .panel .pgrid .row {
+  grid-template-columns: 88px minmax(0, 1fr);
+}
+:root .panel .pgrid .row > span {
+  padding: 7px 0;
+  min-width: 0;
+}
+:root .panel .pgrid .row > span:first-child {
+  color: var(--sec);
+  font-size: 13px;
+}
+:root .panel .pgrid .row > .vals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.panel .powner .agent-logo,
+.panel .powner .av {
+  flex: none;
+}
+.panel .pown-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel .pnone {
+  color: var(--ter);
+}
+.panel .ppr {
+  white-space: nowrap;
+}
+:root .panel .ppr a.plain {
+  color: var(--blue);
+}
+/* the row's edit action shows with the pointer over the row or the focus in it (always on a touch screen) */
+@media (hover: hover) {
+  .panel .pgrid .row .pedit {
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+  .panel .pgrid .row:hover .pedit,
+  .panel .pgrid .row:focus-within .pedit {
+    opacity: 1;
+  }
+}
+
+[data-skin='material3'] .panel .pgrid .row md-text-button {
+  --md-text-button-container-height: 24px;
+}
+
+/* More */
+.panel .pmore {
+  margin-top: 8px;
+}
+:root .panel .pmore-b {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--blue);
+  cursor: pointer;
+  text-align: left;
+}
+.panel .pmore-b:focus-visible,
+.panel .ptabs button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+.panel .pmore-c {
+  margin-top: 8px;
+}
+
+/* tabs */
+.panel .ptabs {
+  display: flex;
+  gap: 20px;
+  margin-top: 14px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+:root .panel .ptabs button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  padding: 8px 2px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sec);
+  white-space: nowrap;
+  cursor: pointer;
+}
+:root .panel .ptabs button[aria-selected='true'] {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+.panel .ptabs button:hover {
+  color: var(--ink);
+}
+.panel .pbody {
+  padding-top: 4px;
+  min-height: 70px;
+}
+/* the conversation the tabs follow, when the task has several */
+.panel .ws.on {
+  box-shadow: inset 2px 0 0 var(--blue);
+  padding-left: 8px;
+}
+.panel .pbody .chat.inline {
+  height: min(calc(100vh - 220px), 640px);
+  min-height: 420px;
+}

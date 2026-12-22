@@ -24,6 +24,16 @@ for (const skin of ['material3', 'board-v2'] as const) {
           .map((k) => k.textContent),
       );
       expect(cut).toEqual([]);
+      // A badge (sub-task count, PR number) shows whole or not at all, and it shows on a card with room for it.
+      const badges = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.card .meta .metain')].map((x) => {
+          const i = x.getBoundingClientRect();
+          const o = x.parentElement!.getBoundingClientRect();
+          return i.top >= o.bottom - 1 ? 'hidden' : i.right <= o.right + 1 && i.top >= o.top - 1 ? 'whole' : `cut ${x.textContent}`;
+        }),
+      );
+      expect(badges.filter((x) => x.startsWith('cut'))).toEqual([]);
+      if (width === 1440) expect(badges).toContain('whole');
     });
   }
 }

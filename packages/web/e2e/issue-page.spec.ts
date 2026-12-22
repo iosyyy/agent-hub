@@ -48,15 +48,17 @@ for (const skin of SKINS) {
     await expect(subs.locator('.iprow .ipkey')).toHaveText(['HUB-5', 'HUB-8']);
     await expect(subs.locator('.iprow .stchip')).toHaveText(['Complete', 'Complete']);
     await expect(subs.locator('.iprow .agent-logo')).toHaveCount(2);
-    await expect(pg.getByRole('tab')).toHaveText(['Activity', 'Conversation', 'Changes', 'Git', 'Processes']);
+    await expect(pg.getByRole('tab')).toHaveText(['Conversation', 'Activity', 'Changes', 'Git', 'Processes']);
     await expect(pg.getByRole('tab', { name: 'Conversation' })).toHaveAttribute('aria-selected', 'true');
     // right: status + source chips, Details, footer
     const side = pg.getByRole('complementary', { name: 'Task details' });
     await expect(side.locator('.ipstat')).toHaveText(/^(In progress|Complete) ▾$/);
-    await expect(side.locator('.ipsrc')).toHaveText('reported by hook');
+    await expect(side.locator('.stsrc.is-live')).toHaveText('Live from the agent');
+    await expect(side.locator('.stsrc')).toHaveAttribute('title', "Reported by the agent's hooks");
     const row = (label: string) => side.locator('.ipf', { has: page.locator('span', { hasText: new RegExp(`^${label}$`) }) });
     await expect(row('Agent')).toContainText('Opus 5.5 · Agent Hub dispatch');
-    await expect(row('Type')).toContainText('Frontendchosen by the agent');
+    await expect(row('Type')).toContainText('Frontend✦');
+    await expect(row('Type').locator('.byagent')).toHaveAttribute('title', 'Set by the agent; your change locks it');
     await expect(row('Priority').locator('.prio')).toContainText('High');
     await expect(row('Progress')).toContainText('90%');
     await expect(row('Tags').locator('.tag.lbl')).toHaveText(['Agent Hub', 'Jira']);

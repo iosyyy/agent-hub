@@ -43,11 +43,11 @@ class DocRequirement(unittest.TestCase):
                      issues={'i1': {'project_id': 'p1'}, 'i2': {'project_id': 'p2'}, 'i3': {'project_id': None}},
                      session_issue={'s1': 'i1', 's2': 'i2', 's3': 'i3'}, repo_key='SHOP')
 
-    def test_writer_and_repo_must_both_fit(self):
+    def test_the_writer_and_the_repo_if_there_is_one_must_fit(self):
         c = self.c
         self.assertEqual(c.requirement('d', (), 's1', ['s1'], '/r')[:2], ('p1', 'author'))
         self.assertEqual(c.requirement('d', (), 's2', ['s2'], '/r')[:2], (None, None))     # p2 is a HUB requirement
-        self.assertEqual(c.requirement('d', (), 's1', ['s1'], '')[:2], (None, None))       # outside every repo
+        self.assertEqual(c.requirement('d', (), 's1', ['s1'], '')[:2], ('p1', 'author'))    # outside every repo: its writer's
         self.assertEqual(c.requirement('d', (), 's3', ['s3'], '/r')[:2], (None, None))     # its task has no requirement
         self.assertEqual(c.requirement('d', (), None, [], '/r')[:2], (None, None))         # nobody wrote it
 

@@ -131,6 +131,7 @@ EXCERPT_CHARS = 60
 # What the CLIs put in a user turn that the user did not type (agent_hub.chat.SKIP_USER, plus the IDE's context blocks).
 NOT_A_PROMPT = ('<command-', '<local-command', '<environment_context>', '<user_instructions>', '<permissions',
                 '# AGENTS.md', '<system-reminder>', '<ide_')
+MD_LEAD = re.compile(r'^(?:#{1,6}|[>*-])\s+')          # a prompt that opens with a Markdown heading, quote or bullet
 COMMAND_ARGS = re.compile(r'<command-args>(.*?)</command-args>', re.S)
 IDE_REQUEST = '## My request for Codex:'
 _prompt_cache: dict = {}
@@ -139,7 +140,7 @@ _prompt_lock = threading.Lock()
 
 def excerpt(text, n=EXCERPT_CHARS) -> str:
     """One line of at most n characters (an ellipsis when cut): what a conversation without a name is called."""
-    s = ' '.join((text or '').split())
+    s = MD_LEAD.sub('', ' '.join((text or '').split()))
     return s if len(s) <= n else s[:n - 1].rstrip() + '…'
 
 

@@ -292,13 +292,13 @@ class Linking(unittest.TestCase):
         it, tree = self.item(w.spec)                                   # ticket key in the path
         self.assertEqual((it['project_id'], it['requirement']['how']), ('p_ACME-7', 'ticket'))
         self.assertEqual(it['ref_count'], 1)                            # CLI2 read it -> i_a (its own writer: not counted)
-        it, _ = self.item(w.meeting)                # its author's task has a requirement, but the note is in no repo
-        self.assertEqual((it['project_id'], it['requirement']['how']), (None, None))
+        it, _ = self.item(w.meeting)                # in no repo: it goes with the task whose conversation wrote it
+        self.assertEqual((it['project_id'], it['requirement']['how']), ('p_other', 'author'))
         it, _ = self.item(w.design)                 # lying in the working folder of p_third's conversation is no evidence
         self.assertEqual((it['project_id'], it['requirement']['how']), (None, None))
         it, _ = self.item(w.prd)
         self.assertEqual((it['project_id'], it['author']['name']), (None, 'you'))
-        self.assertEqual([g['project_id'] for g in tree['groups'] if g['project_id']], ['p_ACME-7'])
+        self.assertEqual({g['project_id'] for g in tree['groups'] if g['project_id']}, {'p_ACME-7', 'p_other'})
         self.assertEqual({g['title'] for g in tree['groups'] if not g['project_id']}, {'No requirement'})
         # (written by a conversation of the requirement, in a repo of its project: tests/test_doc_attribution.py)
         # manual wins over the ticket, survives a rescan, and can pin to no requirement / be released

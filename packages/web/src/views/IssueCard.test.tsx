@@ -334,7 +334,7 @@ describe('agent progress on the card', () => {
     }
   });
 
-  it('100% on a card that is still In progress says "Wrapping up" beside the bar; not in another column', async () => {
+  it('100% on a card that is still In progress says "Wrapping up" instead of the number; not in another column', async () => {
     const { fixtureBoard } = await import('@/lib/api');
     const b = fixtureBoard();
     type I = (typeof b.issues)[number];
@@ -362,13 +362,7 @@ describe('agent progress on the card', () => {
             />
           </Wrap>,
         );
-        expect(container.querySelector('.meta .prog')).toHaveTextContent(number); // the number stays
-        const words = container.querySelector('.cprog-l');
-        if (wrapping) {
-          expect(words).toHaveTextContent('Wrapping up');
-          expect(words).toHaveAttribute('aria-hidden', 'true'); // the bar's own label already says it
-          expect(words!.previousElementSibling).toBe(container.querySelector('.cprog'));
-        } else expect(words).toBeNull();
+        expect(container.querySelector('.meta .prog')!.textContent).toBe(wrapping ? 'Wrapping up' : number);
         expect(container.querySelector('.cprog')!.getAttribute('aria-label')).toBe(
           wrapping
             ? `${progress === '4/4' ? 'Step 4 of 4 (100%)' : 'Progress 100%'} · Wrapping up`

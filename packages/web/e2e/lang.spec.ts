@@ -25,6 +25,12 @@ for (const skin of ['material3', 'board-v2'] as const) {
     await expect(page.locator('#side .s3-nav').getByText(zh['Board'], { exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
     expect(await page.evaluate(() => (window as unknown as { __stay?: number }).__stay)).toBe(1); // no reload
+    // the shipped tier note is translated; a note somebody wrote ("default profile" in the mock) is kept as written
+    const tiers = page.locator('#set-profiles');
+    await expect(tiers).toContainText(zh['design, cross-repo work, hard problems']);
+    await expect(tiers).not.toContainText('design, cross-repo work, hard problems');
+    await expect(tiers).toContainText('default profile');
+    await expect(page.locator('.skinpick')).toContainText(zh['Classic']);
 
     await page.reload();
     await expect(page.locator('#side .s3-nav').getByText(zh['Board'], { exact: true })).toBeVisible();

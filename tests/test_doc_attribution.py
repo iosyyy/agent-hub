@@ -109,9 +109,9 @@ class Attribution(unittest.TestCase):
         self.assertEqual(w.place(w.hub_old), (None, None, 'HUB'))          # "Look around" ran in hubtool/docs
         self.assertEqual(w.doc(w.shop_old)['ref_count'], 1)                # it was read: still counted as a reference
 
-    def test_outside_every_repo_no_requirement_and_the_writers_project(self):
+    def test_outside_every_repo_it_goes_with_the_conversation_that_wrote_it(self):
         w = self.w
-        self.assertEqual(w.place(w.minutes), (None, None, 'HUB'))          # the coordinator's task is a HUB task
+        self.assertEqual(w.place(w.minutes), (w.redesign, 'author', 'HUB'))
         self.assertEqual(w.place(w.loose), (None, None, 'MISC'))
 
     def test_a_repo_without_a_project_is_its_own_space(self):
@@ -155,12 +155,12 @@ class Attribution(unittest.TestCase):
         tree = w.tree()
         groups = {(g['project_id'], g['space']): g for g in tree['groups']}
         self.assertEqual({k: g['count'] for k, g in groups.items()},
-                         {(w.redesign, 'HUB'): 1, (w.release, 'HUB'): 2, (w.ticket, 'SHOP'): 1,
-                          (None, 'SHOP'): 2, (None, 'HUB'): 2, (None, 'GARDEN'): 1, (None, 'MISC'): 1})
+                         {(w.redesign, 'HUB'): 2, (w.release, 'HUB'): 2, (w.ticket, 'SHOP'): 1,
+                          (None, 'SHOP'): 2, (None, 'HUB'): 1, (None, 'GARDEN'): 1, (None, 'MISC'): 1})
         self.assertEqual({g['title'] for k, g in groups.items() if k[0] is None}, {'No requirement'})
         self.assertEqual({s['key']: s['count'] for s in tree['spaces']}, {'SHOP': 3, 'HUB': 5, 'GARDEN': 1, 'MISC': 1})
-        # the long-running conversation wrote or touched five docs; its requirement shows the one that is its own
-        self.assertEqual([d['title'] for d in groups[(w.redesign, 'HUB')]['docs']], ['board-design.md'])
+        # the long-running conversation wrote or touched five docs; its requirement shows its design and its minutes
+        self.assertEqual({d['path'] for d in groups[(w.redesign, 'HUB')]['docs']}, {w.hub_design, w.minutes})
 
     def test_detail_siblings_follow_the_same_rules(self):
         w = self.w

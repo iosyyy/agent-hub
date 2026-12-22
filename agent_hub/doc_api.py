@@ -5,10 +5,11 @@ Requirement of a doc, first match wins (docs/design-d1.md "Data"). Only strong e
   1. a link made by hand or by an agent's add_doc (doc_link: project:<id> | issue:<id> -> its project | 'inbox' ->
      no requirement). Always wins.
   2. a whitelisted ticket key in the path or title, when that requirement exists (p_<KEY>)
-  3. a conversation of the requirement wrote it AND the file lives in a repo of the requirement's project (space)
+  3. a conversation of the requirement wrote it AND the file lives in a repo of the requirement's project (space);
+     a file outside every repo (a report under ~/.claude/reports) goes with the conversation that wrote it first
   4. no requirement: listed under its space
 A requirement's conversations work for days and touch files everywhere; that a file sits in a folder they ran in, or
-that they wrote it somewhere else, says nothing about the requirement.
+that they wrote it in another project's repo, says nothing about the requirement.
 
 Space of a doc: its requirement's when it has one; else the project of the repo (or folder) it lives in; for a file
 outside every repo, the project of the task whose conversation wrote it; else Other.
@@ -117,6 +118,11 @@ class Ctx:
                 pid = (self.issues.get(iid) or {}).get('project_id') if iid else None
                 if pid and (self.projects.get(pid) or {}).get('space') == home:
                     return pid, 'author', tr("written by this requirement's conversation, in a repo of its project")
+        elif not repo and author:
+            iid = self.issue_of_session(author)
+            pid = (self.issues.get(iid) or {}).get('project_id') if iid else None
+            if pid:
+                return pid, 'author', tr("written by this requirement's conversation")
         return None, None, ''
 
     def space(self, pid, repo=None, author=None, path=None):

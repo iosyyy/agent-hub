@@ -145,18 +145,25 @@ for (const skin of SKINS) {
     const pane = page.locator('aside.chat.livechat');
     await expect(pane).toBeVisible();
     await expect(pane.locator('.msg.sys').first()).toContainText('Dispatch · Claude Opus 5.5');
-    await expect(pane.locator('details.tool summary', { hasText: 'IssueCard' }).first()).toBeVisible();
-    await expect(pane.locator('.msg.u').first()).toContainText('change the list page too while you are at it');
+    await expect(
+      pane.locator('details.tool summary', { hasText: 'IssueCard' }).first(),
+    ).toBeVisible();
+    await expect(pane.locator('.msg.u').first()).toContainText(
+      'change the list page too while you are at it',
+    );
     // events keep arriving while the run works (no reload)
-    await expect(pane.locator('details.tool summary', { hasText: 'vitest run src/views' }).first()).toBeVisible({ timeout: 15000 });
+    await expect(
+      pane.locator('details.tool summary', { hasText: 'vitest run src/views' }).first(),
+    ).toBeVisible({ timeout: 15000 });
     await expect(pane.locator('.livestat .doing')).toHaveText(/Running \S+|Thinking/);
     await expect(pane.locator('.livestat')).toContainText(/\d+ min \d+ s/);
     // an existing conversation has no model / permission / budget choice
     await expect(pane.locator('.cfg select, .cfg md-outlined-select, .cfg input')).toHaveCount(0);
     await fill(page, skin, 'aside.chat.livechat .composer', 'Add the tests while at it');
-    await (skin === 'material3'
-      ? pane.locator('.composer md-filled-icon-button')
-      : pane.getByRole('button', { name: 'Queue' })
+    await (
+      skin === 'material3'
+        ? pane.locator('.composer md-filled-icon-button')
+        : pane.getByRole('button', { name: 'Queue' })
     ).click();
     await expect(page.locator('.toast').last()).toContainText('Queued');
     expect(errors).toEqual([]);
@@ -175,7 +182,9 @@ for (const skin of SKINS) {
     else await page.getByRole('button', { name: 'Start chat' }).click();
     // a fork starts with the copied conversation (read back from the session file), then the new message
     await expect(page.locator('.msg.u')).toHaveCount(2);
-    await expect(page.locator('.msg.u').first()).not.toContainText('Split store into store/board.py');
+    await expect(page.locator('.msg.u').first()).not.toContainText(
+      'Split store into store/board.py',
+    );
     await expect(page.locator('.msg.u').last()).toContainText(
       'Split store into store/board.py and store/runs.py',
     );
@@ -197,7 +206,9 @@ for (const skin of SKINS) {
     await expect(page.locator('.settings h2').first()).toContainText('Appearance');
     await page.getByRole('switch', { name: 'Sound' }).click(); // md-switch moves aria-label inside; the role stays
     await expect(page.locator('.toast').last()).toContainText(/Sound: now (on|off)/);
-    await btn(page, skin, 'Edit').first().click();
+    await btn(page, skin, /^\s*Edit\s*$/) // not the section list's "Editor and terminal"
+      .first()
+      .click();
     const dlg =
       skin === 'material3'
         ? page.locator('md-dialog[open]')

@@ -1,5 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
+import { LANG_NAMES, setLang } from '@/i18n';
+import { zh } from '@/i18n/zh';
+
 import { apiError, renderUi, stubApi } from '../workspace-tabs/test-utils';
 import type { SettingsData } from '../workspace-tabs/types';
 import { SettingsView } from './SettingsView';
@@ -193,10 +196,12 @@ describe('SettingsView', () => {
   it('the skin is saved with PATCH {ui: {skin}} and the saved one is marked', async () => {
     const api = setup();
     renderUi(<SettingsView />);
-    const pick = await screen.findByRole('radio', { name: /Material 3/ });
-    expect(screen.getByRole('radio', { name: /board-v2/ })).toHaveAttribute('aria-checked', 'true');
+    // people see Classic / Material; the ids (board-v2 / material3) are what is saved
+    const pick = await screen.findByRole('radio', { name: /^Material/ });
+    expect(screen.getByRole('radio', { name: /^Classic/ })).toHaveAttribute('aria-checked', 'true');
+    expect(document.querySelector('.skinpick')).not.toHaveTextContent(/board-v2|Material 3 \(default\)/);
     fireEvent.click(pick);
-    await screen.findByText('Skin changed to Material 3');
+    await screen.findByText('Skin changed to Material');
     expect(api.calls.find((c) => c.method === 'PATCH')!.body).toEqual({
       ui: { skin: 'material3' },
     });
@@ -210,6 +215,111 @@ describe('SettingsView', () => {
     expect(container.querySelector('md-outlined-select[label="Default profile"]')).not.toBeNull();
     expect(container.querySelectorAll('.skinpick md-radio')).toHaveLength(2);
     expect(container.querySelector('.lockv .sym')).toHaveTextContent('lock');
+  });
+});
+
+describe('SettingsView · sections', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    setLang('en', false);
+  });
+
+  it.each(['board-v2', 'material3'] as const)(
+    'a section list names every section, scrolls to one on click and marks it (%s)',
+    async (skin) => {
+      setup();
+      const scrolled: string[] = [];
+      Element.prototype.scrollIntoView = function (this: Element) {
+        scrolled.push(this.id);
+      };
+      const { container } = renderUi(<SettingsView />, skin);
+      await screen.findByText('Browser notifications');
+      const nav = screen.getByRole('navigation', { name: 'Sections' });
+      const items = within(nav).getAllByRole('button');
+      expect(items.map((x) => x.textContent)).toEqual([
+        'Appearance',
+        'Language',
+        'Agent profiles',
+        'Executors',
+        'Repos and scripts',
+        'Switches',
+        'Column limits',
+        'Editor and terminal',
+        'Tags',
+        'Doc directories',
+        'Slash commands',
+      ]);
+      // one section per entry, in the same order, each with the entry's words as its heading
+      const sections = [...container.querySelectorAll('.settings > section')];
+      expect(sections.map((x) => x.querySelector('h2')!.firstChild!.textContent)).toEqual(
+        items.map((x) => x.textContent),
+      );
+      expect(sections.every((x) => x.id.startsWith('set-'))).toBe(true);
+      expect(items[0]).toHaveAttribute('aria-current', 'true');
+      fireEvent.click(within(nav).getByRole('button', { name: 'Column limits' }));
+      expect(scrolled).toEqual(['set-board']);
+      expect(within(nav).getByRole('button', { name: 'Column limits' })).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+      expect(items[0]).not.toHaveAttribute('aria-current');
+      // the phone's select offers the same sections and follows the current one
+      const sel = container.querySelector('.snav-sel select, .snav-sel md-outlined-select')!;
+      expect(
+        skin === 'material3' ? sel.getAttribute('value') : (sel as HTMLSelectElement).value,
+      ).toBe('set-board');
+      expect(sel.querySelectorAll('option, md-select-option')).toHaveLength(items.length);
+    },
+  );
+
+  it('the section in view is marked while the page scrolls', async () => {
+    setup();
+    renderUi(<SettingsView />);
+    await screen.findByText('Browser notifications');
+    const nav = screen.getByRole('navigation', { name: 'Sections' });
+    const tops: Record<string, number> = { 'set-appearance': -900, 'set-language': -300, 'set-profiles': 60 };
+    for (const el of document.querySelectorAll<HTMLElement>('.settings > section'))
+      el.getBoundingClientRect = () => ({ top: tops[el.id] ?? 900 }) as DOMRect;
+    fireEvent.scroll(document.querySelector('.page')!);
+    expect(within(nav).getByRole('button', { name: 'Agent profiles' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+  });
+
+  it('Language is a section of its own and still switches at once', async () => {
+    const api = setup();
+    renderUi(<SettingsView />);
+    await screen.findByText('Browser notifications');
+    const lang = document.getElementById('set-language')!;
+    expect(lang.querySelector('h2')).toHaveTextContent('Language');
+    expect(document.getElementById('set-appearance')).not.toHaveTextContent('UI, CLI and agent notes');
+    fireEvent.click(within(lang).getByText(LANG_NAMES.zh));
+    await waitFor(() =>
+      expect(api.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ ui: { lang: 'zh' } }),
+    );
+  });
+
+  it('a tier note equal to a shipped default is translated; a note the user wrote is kept', async () => {
+    stubApi({
+      'GET /api/v2/settings': {
+        ...settings,
+        profiles: {
+          opus: { ...settings.profiles.opus!, use_for: 'design, cross-repo work, hard problems' },
+          sonnet: { ...settings.profiles.sonnet!, use_for: 'My own note' },
+        },
+      },
+    });
+    setLang('zh', false);
+    renderUi(<SettingsView />);
+    const rows = await waitFor(() => {
+      const found = [...document.querySelectorAll('#set-profiles .srow .tx')];
+      expect(found.length).toBeGreaterThan(1);
+      return found;
+    });
+    expect(rows[0]).toHaveTextContent(zh['design, cross-repo work, hard problems']);
+    expect(rows[0]).not.toHaveTextContent('design, cross-repo work');
+    expect(rows[1]).toHaveTextContent('My own note');
   });
 });
 

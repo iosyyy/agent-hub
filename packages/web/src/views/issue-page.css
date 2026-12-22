@@ -245,12 +245,10 @@
   font-size: 12px;
   line-height: 16.5px;
 }
-/* the artboard's chips are the grid cells themselves: as wide as their column, text on the left */
 .ipsub .iprow .catchip.catchip,
 .ipsub .iprow .stchip.stchip {
-  display: flex;
-  width: 100%;
-  text-align: left;
+  justify-self: start;
+  max-width: 100%;
   box-sizing: border-box;
 }
 :root .ipage .av {
@@ -422,8 +420,7 @@ html[data-skin='board-v2'] .ipbody > .chat > .composer .sendrow .ibtn.send {
   align-items: center;
   gap: 8px;
 }
-:root .ipage .ipstat,
-:root .ipage .ipsrc {
+:root .ipage .ipstat {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -458,10 +455,6 @@ html[data-skin='board-v2'] .ipbody > .chat > .composer .sendrow .ibtn.send {
 }
 .ipstat:hover {
   filter: brightness(1.15);
-}
-.ipsrc {
-  background: var(--cardh);
-  color: var(--sec);
 }
 .ipbox {
   border: 1px solid var(--line);

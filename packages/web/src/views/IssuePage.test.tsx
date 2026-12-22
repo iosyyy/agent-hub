@@ -138,7 +138,7 @@ describe('task page (design/issue-page.html)', () => {
         within(tabs)
           .getAllByRole('tab')
           .map((t) => t.textContent),
-      ).toEqual(['Activity', 'Conversation', 'Changes', 'Git', 'Processes']);
+      ).toEqual(['Conversation', 'Activity', 'Changes', 'Git', 'Processes']);
       expect(within(tabs).getByRole('tab', { name: 'Conversation' })).toHaveAttribute(
         'aria-selected',
         'true',
@@ -151,7 +151,9 @@ describe('task page (design/issue-page.html)', () => {
       // right column: status chip + where the state came from, the Details rows, the footer
       const side = within(page).getByRole('complementary', { name: 'Task details' });
       expect(side.querySelector('.ipstat')).toHaveTextContent('In progress ▾');
-      expect(side.querySelector('.ipsrc')).toHaveTextContent('reported by hook');
+      // the same dot-and-phrase as the panel, the detail in its tooltip
+      expect(side.querySelector('.stsrc.is-live')).toHaveTextContent('Live from the agent');
+      expect(side.querySelector('.stsrc')).toHaveAttribute('title', "Reported by the agent's hooks");
       const row = (label: string) =>
         [...side.querySelectorAll('.ipf')].find((r) => r.firstElementChild?.textContent === label)!;
       expect(row('Agent')).toHaveTextContent('Opus 5.5 · Agent Hub dispatch');
@@ -160,9 +162,10 @@ describe('task page (design/issue-page.html)', () => {
         'claude',
       );
       expect(row('Type').querySelector('.catchip')).toHaveTextContent('Frontend');
-      expect(row('Type')).toHaveTextContent('chosen by the agent');
+      expect(row('Type').querySelector('.byagent')).toHaveTextContent('✦'); // the agent set it
+      expect(row('Type')).not.toHaveTextContent('chosen by the agent');
       expect(row('Priority').querySelector('.prio')).toHaveTextContent('High');
-      expect(row('Priority')).not.toHaveTextContent('chosen by the agent');
+      expect(row('Priority').querySelector('.byagent')).toBeNull();
       expect(row('Progress')).toHaveTextContent('90%');
       expect(row('Progress').querySelector('[role="progressbar"]')).toHaveAttribute(
         'aria-valuenow',

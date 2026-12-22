@@ -134,8 +134,9 @@ describe('design H1', () => {
   });
 
   it.each(['board-v2', 'material3'] as const)(
-    "task panel (%s): Type / Priority / Tags say chosen by the agent, the user's own pick says nothing",
+    "task panel (%s): Type / Priority set by the agent carry one ✦, the user's own pick carries nothing",
     (skin) => {
+      localStorage.setItem('agent-hub.panel-more', '1'); // Estimate sits under More
       const { b, mine } = h1Board();
       const i = mine[1]!;
       Object.assign(i, { priority: 'high', priority_source: 'agent', tags: [], tags_source: null });
@@ -145,15 +146,20 @@ describe('design H1', () => {
           (r) => r.firstElementChild?.textContent === label,
         )!;
       expect(row('Type').querySelector('.catchip')).toHaveTextContent('PM');
-      expect(row('Type').querySelector('.bytag')).toHaveTextContent('chosen by the agent');
-      expect(row('Priority').querySelector('.bytag')).toHaveTextContent('chosen by the agent');
-      expect(row('Tags').querySelector('.bytag')).toBeNull();
+      const mark = row('Type').querySelector('.byagent')!;
+      expect(mark).toHaveTextContent('✦');
+      expect(mark).toHaveAttribute('title', 'Set by the agent; your change locks it');
+      expect(row('Type')).not.toHaveTextContent('chosen by the agent');
+      expect(row('Priority').querySelectorAll('.byagent')).toHaveLength(1);
+      expect(row('Tags').querySelector('.byagent')).toBeNull();
       expect(row('Estimate')).toHaveTextContent('2 pts');
       const r2 = renderUi(<PanelRows board={b} issue={mine[0]!} />, skin);
       const typeRow = [...r2.container.querySelectorAll('.row')].find(
         (r) => r.firstElementChild?.textContent === 'Type',
       )!;
-      expect(typeRow.querySelector('.bytag')).toBeNull(); // category_source user
+      expect(typeRow.querySelector('.byagent')).toBeNull(); // category_source user
+      expect(typeRow.querySelector('.bytag')).toBeNull();
+      localStorage.removeItem('agent-hub.panel-more');
     },
   );
 
