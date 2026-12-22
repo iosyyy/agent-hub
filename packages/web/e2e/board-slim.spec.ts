@@ -274,7 +274,11 @@ for (const skin of SKINS) {
       expect(Math.round(bar.width)).toBe(72);
       const fill = (await head.locator('.lprog i').boundingBox())!;
       expect(Math.abs(fill.width - (72 * done) / mine.length)).toBeLessThanOrEqual(1.5);
-      await expect(page.locator('.lhd .w')).toHaveCount(0);
+      // "N waiting for you" stays on the lanes that have some, after the bar; this lane has none
+      await expect(head.locator('.w')).toHaveCount(0);
+      const waiting = page.locator('.lane', { hasText: 'ACME-1949 V3 release' }).first().locator('.lhd');
+      await expect(waiting.locator('.w')).toHaveText(/\d+ waiting for you/);
+      expect(await waiting.evaluate((h) => h.lastElementChild?.className)).toBe('w');
       // cells draw nothing of their own: no grey placeholder where a lane has no card in a column
       const cells = await lane.locator('.lrow .cell').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
       expect(new Set(cells)).toEqual(new Set(['rgba(0, 0, 0, 0)']));
