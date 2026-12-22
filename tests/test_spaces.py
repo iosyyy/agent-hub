@@ -142,6 +142,61 @@ class Mapping(unittest.TestCase):
         self.assertIsNone(SP.repo_of_file(os.path.join(self.m.plain, 'x.py'), cache, known))
 
 
+class FolderOfRepos(unittest.TestCase):
+    """A working directory that is no repo but holds a space's repos (glob <folder>/*) belongs to that space; a
+    conversation listing several folders lands where they agree."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = os.path.realpath(self.tmp.name)
+        self.acme = os.path.join(t, 'code', 'acme')
+        self.other = os.path.join(t, 'code', 'other')
+        for d in (os.path.join(self.acme, 'shop'), os.path.join(self.acme, 'admin'), os.path.join(self.other, 'tool')):
+            write(os.path.join(d, '.git', 'HEAD'), 'ref: refs/heads/main\n')
+        os.makedirs(os.path.join(t, 'code', 'loose'))
+        self.loose = os.path.join(t, 'code', 'loose')
+        self.cfg = {'spaces': [
+            {'key': 'ALL', 'name': 'Everything starting with z', 'repos': [os.path.join(t, 'code', '*', 'zed*')]},
+            {'key': 'ACME', 'name': 'Acme', 'repos': [self.acme + '/*']},
+            {'key': 'TOOL', 'name': 'Tools', 'repos': [os.path.join(self.other, 'tool')]},
+            {'key': 'PRE', 'name': 'Prefixed', 'repos': [os.path.join(t, 'code', 'lo*')]},
+        ]}
+        self.mp = SP.Mapper(self.cfg)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_folder_key(self):
+        self.assertEqual(self.mp.folder_key(self.acme), 'ACME')
+        self.assertEqual(self.mp.folder_key(self.acme + '/'), 'ACME')
+        self.assertIsNone(self.mp.folder_key(self.other))         # its glob names one repo, not every repo under it
+        self.assertEqual(self.mp.folder_key(self.loose), 'PRE')    # the folder itself matches a glob
+        self.assertIsNone(self.mp.folder_key(os.path.dirname(self.acme)))   # a parent glob with a wildcard: no
+        self.assertIsNone(self.mp.folder_key(''))
+        self.assertIsNone(self.mp.folder_key('relative/dir'))
+
+    def test_dir_space_prefers_the_repo(self):
+        self.assertEqual(SP.dir_space(os.path.join(self.acme, 'shop'), self.mp), 'ACME')
+        self.assertEqual(SP.dir_space(self.acme, self.mp), 'ACME')
+        self.assertEqual(SP.dir_space(os.path.join(self.other, 'tool'), self.mp), 'TOOL')
+        self.assertIsNone(SP.dir_space(os.path.join(os.path.dirname(self.acme), 'nowhere'), self.mp))
+        self.assertFalse(self.mp.dirty)                            # a plain folder never gets an auto space
+
+    def test_several_folders_vote(self):
+        shop, admin, tool = (os.path.join(self.acme, 'shop'), os.path.join(self.acme, 'admin'),
+                             os.path.join(self.other, 'tool'))
+        self.assertEqual(SP.workspace_space({'cwd': tool, 'dirs': [tool, shop, admin]}, self.mp), 'ACME')
+        self.assertEqual(SP.workspace_space({'cwd': tool, 'dirs': [tool, shop]}, self.mp), 'TOOL')   # a tie: first
+        self.assertEqual(SP.workspace_space({'cwd': self.acme}, self.mp), 'ACME')
+        self.assertIsNone(SP.workspace_space({'cwd': ''}, self.mp))
+
+    def test_issue_space_uses_the_folder(self):
+        k, ev = SP.issue_space({'workspaces': [{'source': 'antigravity', 'native_id': 'x', 'cwd': self.acme}]}, {},
+                               self.mp, ['ACME'])
+        self.assertEqual(k, 'ACME')
+        self.assertTrue(ev)
+
+
 class Detection(unittest.TestCase):
     def setUp(self):
         self.m = Machine()

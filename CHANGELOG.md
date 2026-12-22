@@ -13,6 +13,13 @@ versions follow [Semantic Versioning](https://semver.org/).
   `hub agents install --antigravity` writes an `agent-hub` plugin (hooks + MCP), and `--replace-migrated` removes the
   migrated `claude-agent-hub` hook group that reported Antigravity as Claude. `hub hook gemini` and
   `hub agents install --gemini` do the same for the Gemini CLI. Gemini logo on cards, chat and the new Gemini filter chip.
+- Antigravity sub-agents ("verifier", "monitor") are workspaces on their parent conversation's task, named after the
+  agent, with "Sub-agent of …" in the panel. Workspaces carry their vendor, so a Gemini workspace without a model
+  still draws the Gemini logo. A working folder that holds a space's repos (`~/code/acme` for the glob
+  `~/code/acme/*`) belongs to that space; a conversation with several folders lands where most agree.
+- The hub files a task itself when its agent was asked at the end of its turn to file it and did not: after 10
+  minutes (or once the conversation ended) it applies a high-confidence inbox AI suggestion, marks it "Filed by AI"
+  and offers Undo in the panel; a requirement the user or the agent chose always wins.
 
 - GitHub project setup: `CI` workflow (Python 3.11–3.13 on Linux and macOS, ruff, generated types, web typecheck /
   lint / unit tests, build artifact, Playwright e2e, one `CI OK` gate), CodeQL for Python and JavaScript/TypeScript,

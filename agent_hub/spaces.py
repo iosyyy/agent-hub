@@ -3,7 +3,8 @@
   space of a task   the space of the git repos its sessions EDIT (Write / Edit / MultiEdit / apply_patch paths, read
                     from the transcripts by agent_hub.doc_scan into edit_file / session_edit; a linked worktree, a
                     removed one included, counts as its main checkout), counted per space; else the space of its
-                    sessions' cwd / worktree repo; else (hand-made tasks) the repo named on the task, then the space
+                    sessions' cwd / worktree repo (a folder that is no repo but holds a space's repos, glob
+                    ~/code/acme/* for cwd ~/code/acme, counts as that space; several folders vote); else (hand-made tasks) the repo named on the task, then the space
                     most tasks of its requirement have; else MISC ("Other").
   space of a repo   config `spaces`: [{key, name, color, repos: [globs on the main checkout path]}], first match wins;
                     any other repo becomes its own space (key from its name, unique, remembered in config_kv
@@ -170,6 +171,22 @@ class Mapper:
                     return key
         return None
 
+    def folder_key(self, d):
+        """Space of a folder that is not a git repo: a configured space whose glob matches it, or whose glob is
+        "<d>/*" (every repo under this folder). None otherwise; such a folder never gets an auto space."""
+        if not d or not d.startswith('/'):
+            return None
+        d = os.path.normpath(d)
+        real = os.path.realpath(d)
+        for key, globs in self.globs:
+            for g in globs:
+                if fnmatch.fnmatchcase(d, g) or fnmatch.fnmatchcase(real, g):
+                    return key
+                parent, base = os.path.split(g)
+                if base in ('*', '**') and not any(c in parent for c in '*?[') and parent in (d, real):
+                    return key
+        return None
+
     def key(self, repo):
         """Space key of a repo, or None for no repo."""
         if not repo:
@@ -270,12 +287,9 @@ def issue_space(issue, edits, mapper, order):
     k = _pick(by_space, order)
     if k:
         return k, tr("changed files ({v0} times in this project's repos)", v0=by_space[k])
-    from .doc_scan import git_repo
     by_cwd = {}
     for w in issue.get('workspaces') or []:
-        d = w.get('worktree') or w.get('cwd')
-        repo = git_repo(d) if d else None
-        k = mapper.key(repo) if repo else None
+        k = workspace_space(w, mapper, order)
         if k:
             by_cwd[k] = by_cwd.get(k, 0) + 1
     k = _pick(by_cwd, order)
@@ -286,6 +300,36 @@ def issue_space(issue, edits, mapper, order):
         if k:
             return k, tr("the task's repo {v0}", v0=issue['repo'])
     return None, ''
+
+
+def dir_space(d, mapper):
+    """Space of a working directory: its git repo's space; else, for a folder that is no repo, a configured space
+    that names it or whose repo glob is "<this folder>/*" (a folder holding a space's repos, ~/code/acme for
+    ~/code/acme/*)."""
+    from .doc_scan import git_repo
+    if not d:
+        return None
+    repo = git_repo(d)
+    if repo:
+        return mapper.key(repo)
+    return mapper.folder_key(d)
+
+
+def workspace_space(w, mapper, order=()):
+    """Space of a workspace's directories: the one most of them agree on (an Antigravity conversation may list
+    several folders); ties go to the first directory's."""
+    dirs = [d for d in (w.get('dirs') or []) if d] or [w.get('worktree') or w.get('cwd') or '']
+    if w.get('worktree') and w['worktree'] not in dirs:
+        dirs = [w['worktree']] + dirs
+    cnt, first = {}, []
+    for d in dirs:
+        k = dir_space(d, mapper)
+        if k:
+            cnt[k] = cnt.get(k, 0) + 1
+            first.append(k)
+    if not cnt:
+        return None
+    return min(cnt, key=lambda k: (-cnt[k], first.index(k)))
 
 
 def assign(issues, projects, store, cfg, now=None):

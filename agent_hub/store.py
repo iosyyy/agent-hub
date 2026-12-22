@@ -107,6 +107,10 @@ SCHEMA = [
     lambda db: _add_col(db, 'issue', 'title_by', 'TEXT'),
     # v11: who named a requirement ('user' by hand, 'agent' for one the board grouped without a name of its own)
     lambda db: _add_col(db, 'project', 'title_by', 'TEXT'),
+    # v12: hook beats keep the last tool, the session's first prompt excerpt (a title for a conversation the app has
+    # not named yet) and when the end-of-turn nudge was sent (the hub files a task itself 10 minutes later)
+    lambda db: [_add_col(db, 'hook_beat', c, t) for c, t in (('tool', 'TEXT'), ('first_excerpt', 'TEXT'),
+                                                              ('nudged_at', 'REAL'))],
 ]
 
 
@@ -393,7 +397,7 @@ def new_id(prefix):
 class Missing(LookupError):
     """A write named an issue / project / doc / session the store does not know. str(e) is Chinese."""
 
-EVENT_KINDS = ('needs_attention', 'run_failed', 'run_done', 'ci_red', 'pr_ready', 'major')
+EVENT_KINDS = ('needs_attention', 'run_failed', 'run_done', 'ci_red', 'pr_ready', 'major', 'ai_filed')
 
 
 _instances: 'weakref.WeakSet[Store]' = weakref.WeakSet()

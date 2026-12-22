@@ -19,7 +19,6 @@ import { WorkspaceTabBody } from '@/features/workspace-tabs/WorkspaceTabsHost';
 import { t } from '@/i18n';
 import { patchIssue, stopRun } from '@/lib/api';
 import {
-  agentMark,
   agentProgress,
   ago,
   handlingWorkspace,
@@ -34,6 +33,7 @@ import {
   taskId,
   withIssue,
   WS_KIND,
+  wsMark,
 } from '@/lib/board';
 import { CAT_SOURCE_LABEL, categoryOf } from '@/lib/hierarchy';
 import { useAction } from '@/lib/mutations';
@@ -537,7 +537,7 @@ function Side({
       ? (CAT_SOURCE_LABEL[x as keyof typeof CAT_SOURCE_LABEL] ?? x)
       : '';
   const model = ws ? ws.model || ws.run?.model || '' : '';
-  const mark = agentMark(model);
+  const mark = wsMark(ws);
   const who =
     i.created_by === 'user'
       ? t('created by you')

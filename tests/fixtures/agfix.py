@@ -24,6 +24,9 @@ CHILD = 'cccccccc-3333-4333-8333-000000000003'    # a sub-agent of RUN
 KILLED = 'dddddddd-4444-4444-8444-000000000004'   # killed
 OLD = 'eeeeeeee-5555-4555-8555-000000000005'      # outside the window
 STALE = 'ffffffff-6666-4666-8666-000000000006'    # RUNNING but nothing changed for an hour
+LEAD = '12121212-7777-4777-8777-000000000007'     # a conversation in a folder holding repos (no git), with helpers
+HELPER_A = '34343434-8888-4888-8888-000000000008'  # its sub-agent "verifier" (no title, no transcript)
+HELPER_B = '56565656-9999-4999-8999-000000000009'  # its sub-agent "monitor" (no title)
 
 
 def iso(t):
@@ -45,6 +48,11 @@ def make(root, now, projects):
         f.write('ref: refs/heads/feat/cart-totals\n')
     plain = os.path.join(projects, 'notes-app')
     os.makedirs(plain, exist_ok=True)
+    folder = os.path.join(projects, 'acme')              # holds the repos acme/shop and acme/admin
+    for sub in ('shop', 'admin'):
+        os.makedirs(os.path.join(folder, sub, '.git'), exist_ok=True)
+        with open(os.path.join(folder, sub, '.git', 'HEAD'), 'w') as f:
+            f.write('ref: refs/heads/main\n')
     db = os.path.join(root, 'conversation_summaries.db')
     con = sqlite3.connect(db)
     for s in SCHEMA:
@@ -56,14 +64,19 @@ def make(root, now, projects):
         (KILLED, 'Abandoned spike', now - 900, [plain], 'CASCADE_RUN_STATUS_IDLE', 0, 1, ''),
         (OLD, 'Ancient', now - 30 * 86400, [plain], 'CASCADE_RUN_STATUS_IDLE', 0, 0, ''),
         (STALE, 'Forgotten run', now - 3600, [], 'CASCADE_RUN_STATUS_RUNNING', 0, 0, ''),
+        (LEAD, 'Tune the shop assistant', now - 120, [folder], 'CASCADE_RUN_STATUS_IDLE', 0, 0, ''),
+        (HELPER_A, '', now - 100, [folder], 'CASCADE_RUN_STATUS_IDLE', 0, 0, LEAD),
+        (HELPER_B, '', now - 90, [folder], 'CASCADE_RUN_STATUS_RUNNING', 0, 0, LEAD),
     ]
+    agents = {HELPER_A: 'verifier', HELPER_B: 'monitor'}
     for cid, title, t, ws, status, nfi, killed, parent in rows:
         con.execute('INSERT INTO conversation_summaries (conversation_id, title, preview, step_count, last_modified_time,'
                     ' workspace_uris, status, not_fully_idle, killed, last_user_input_time, parent_conversation_id,'
-                    ' raw_summary) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+                    ' raw_summary, agent_name, nesting_depth) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                     (cid, title, 'PRIVATE-PREVIEW-TEXT', 3, iso(t), json.dumps(['file://' + p.replace(' ', '%20')
                                                                                 for p in ws]),
-                     status, nfi, killed, iso(t), parent, b'PRIVATE-RAW-SUMMARY'))
+                     status, nfi, killed, iso(t), parent, b'PRIVATE-RAW-SUMMARY', agents.get(cid, ''),
+                     1 if parent else 0))
     con.commit()
     con.close()
     with open(os.path.join(root, 'annotations', IDLE + '.pbtxt'), 'w') as f:
@@ -87,7 +100,13 @@ def make(root, now, projects):
          'cache_read_tokens': 500, 'content': 'The totals are fixed.'},
     ])
     os.utime(tr, (now - 20, now - 20))
-    return {'db': db, 'worktree': wt, 'main': main, 'plain': plain, 'transcript': tr}
+    hb = write_transcript(root, HELPER_B, [
+        {'step_index': 0, 'source': 'MODEL', 'type': 'PLANNER_RESPONSE', 'status': 'DONE', 'model': 'gemini-test-flash',
+         'input_tokens': 700, 'cache_read_tokens': 0},
+        {'step_index': 1, 'source': 'MODEL', 'type': 'GENERIC', 'status': 'DONE', 'content': 'x' * 300000},
+    ])
+    os.utime(hb, (now - 90, now - 90))
+    return {'db': db, 'worktree': wt, 'main': main, 'plain': plain, 'transcript': tr, 'folder': folder}
 
 
 def write_transcript(root, cid, lines, full=True):

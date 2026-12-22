@@ -39,6 +39,7 @@ WRITE_ROUTES = [
     ('PATCH', re.compile(r'^/api/v2/projects/([^/]+)$'), lambda m, b: W.patch_project(m.group(1), b)),
     ('POST', re.compile(r'^/api/v2/inbox/accept$'), lambda m, b: W.inbox_accept(b)),
     ('POST', re.compile(r'^/api/v2/inbox/classify$'), lambda m, b: W.inbox_classify(b)),
+    ('POST', re.compile(r'^/api/v2/inbox/autofile/undo$'), lambda m, b: W.autofile_undo(b)),
     ('POST', re.compile(r'^/api/v2/runs/([^/]+)/stop$'), lambda m, b: W.run_stop(m.group(1), b)),
     ('POST', re.compile(r'^/api/v2/runs/([^/]+)/message$'), lambda m, b: W.run_message(m.group(1), b)),
     ('POST', re.compile(r'^/api/v2/docs$'), lambda m, b: W.add_doc(b)),

@@ -321,6 +321,33 @@ def inbox_classify(body):
     return {'started': True, 'message': msg}
 
 
+def autofile_undo(body):
+    """POST /api/v2/inbox/autofile/undo {issue_id}: a task the hub filed itself goes back to Unsorted and stays there
+    (agent_hub.autofile)."""
+    from .. import autofile
+    iid = body.get('issue_id')
+    if not isinstance(iid, str) or not iid.strip():
+        raise WriteError(400, tr('Needs issue_id'))
+    st = get_store()
+    if not st.has_issue(iid.strip()):
+        raise WriteError(404, tr('No such task on the board: {ref}', ref=iid.strip()))
+    had = autofile.undo(st, iid.strip())
+    invalidate()
+    return {'undone': had}
+
+
+def autofile_tick():
+    """One autofile pass over the current board (the server's background loop)."""
+    from .. import autofile
+    c = cfg()
+    d = B.dispatch_module()
+    binary = d.runner_bin(c, 'claude-print') if d else None
+    filed = autofile.tick(get_store(c), get_board(), c, binary)
+    if filed:
+        invalidate()
+    return filed
+
+
 def events_seen(body):
     ids = body.get('ids')
     if not isinstance(ids, list) or len(ids) > 1000 or not all(isinstance(i, int) and not isinstance(i, bool)

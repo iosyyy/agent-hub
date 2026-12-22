@@ -31,3 +31,34 @@ for (const skin of ['material3', 'board-v2'] as const) {
     });
   }
 }
+
+// Its two sub-agents (verifier, monitor) are helpers on the same task: one card, not three; the newest sub-agent has
+// no model yet and still draws the Gemini logo (from its source); the panel lists both under the conversation.
+for (const skin of ['material3', 'board-v2'] as const) {
+  test(`Antigravity sub-agents fold into one card and are listed in the panel · ${skin}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/?skin=${skin}`);
+    const card = page.locator('.card[data-issue="i_ag_cart"]');
+    await card.scrollIntoViewIfNeeded();
+    await expect(page.locator('.card[data-issue^="i_ag"]')).toHaveCount(1);
+    // the card's agent is the newest sub-agent (live, no model): still the Gemini logo
+    const av = card.locator('.av.ag');
+    await expect(av).toHaveAttribute('aria-label', 'Antigravity · Conversation "monitor"');
+    await expect(av.locator('svg.agent-logo[data-vendor="gemini"]')).toBeVisible();
+    await expect(card.locator('.av', { hasText: /^Ge$/ })).toHaveCount(0);
+    await page.goto(`/?skin=${skin}&issue=i_ag_cart`);
+    const panel = page.locator('.panel');
+    await expect(panel.locator('h2')).toHaveText('Cart totals in the checkout');
+    const ws = panel.locator('.ws');
+    await expect(ws).toHaveCount(3);
+    await expect(ws.filter({ hasText: 'verifier · gemini-test-pro' })).toHaveCount(1);
+    const monitor = ws.filter({ hasText: 'monitor' });
+    await expect(monitor.locator('svg.agent-logo[data-vendor="gemini"]')).toBeVisible();
+    await expect(monitor.locator('.sub-of')).toHaveText('↳ Sub-agent of "Cart totals in the checkout"');
+    await expect(panel.locator('.ws svg.agent-logo[data-vendor="gemini"]')).toHaveCount(3);
+    expect(errors).toEqual([]);
+  });
+}

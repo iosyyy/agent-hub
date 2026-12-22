@@ -79,7 +79,7 @@ def prompt_hash(text):
 
 def record_beat(st, b, now=None):
     """Upsert one heartbeat. b: {session, agent, event, state?, needs?, cwd?, transcript?, model?, ts?, prompt_hash?,
-    prompt_excerpt?}. A state of None keeps the previous one (events that say nothing about it)."""
+    prompt_excerpt?, tool?}. The first prompt excerpt a session sent is kept (first_excerpt). A state of None keeps the previous one (events that say nothing about it)."""
     sid = norm_session(b.get('session'))
     if not sid:
         raise ValueError(tr('The heartbeat has no session'))
@@ -99,10 +99,13 @@ def record_beat(st, b, now=None):
                'n': int(o.get('n') or 0) + 1,
                'prompt_hash': b.get('prompt_hash') or o.get('prompt_hash'),
                'prompt_excerpt': (b.get('prompt_excerpt') or o.get('prompt_excerpt') or '')[:200] or None,
-               'told': o.get('told')}
+               'first_excerpt': (o.get('first_excerpt') or b.get('prompt_excerpt') or '')[:200] or None,
+               'tool': (str(b.get('tool') or '')[:60] or o.get('tool')) or None,
+               'told': o.get('told'), 'nudged_at': o.get('nudged_at')}
         db.execute('INSERT OR REPLACE INTO hook_beat(session, agent, event, state, needs, cwd, transcript, model, ts, '
-                   'first_ts, n, prompt_hash, prompt_excerpt, told) VALUES (:session,:agent,:event,:state,:needs,:cwd,'
-                   ':transcript,:model,:ts,:first_ts,:n,:prompt_hash,:prompt_excerpt,:told)', row)
+                   'first_ts, n, prompt_hash, prompt_excerpt, first_excerpt, tool, told, nudged_at) VALUES (:session,'
+                   ':agent,:event,:state,:needs,:cwd,:transcript,:model,:ts,:first_ts,:n,:prompt_hash,:prompt_excerpt,'
+                   ':first_excerpt,:tool,:told,:nudged_at)', row)
     return row
 
 
@@ -112,6 +115,11 @@ def beats(st):
 
 def set_told(st, session, told):
     st.db.execute('UPDATE hook_beat SET told=? WHERE session=?', (told, norm_session(session)))
+
+
+def set_nudged(st, session, now=None):
+    """The end-of-turn nudge went out now (agent_hub.autofile files the task itself if it stays unfiled)."""
+    st.db.execute('UPDATE hook_beat SET nudged_at=? WHERE session=?', (now or time.time(), norm_session(session)))
 
 
 def recent_beats(st, now=None, window_s=86400):
@@ -498,12 +506,16 @@ def apply_beats(records, st, now=None):
         if b['model'] and not r.model:
             from .discover import _util as U
             r.model = U.model_name(b['model'])
+        if r.extra.get('title_placeholder') and b.get('first_excerpt'):
+            # a conversation its app has not named yet ("Antigravity · folder"): the first thing the user asked
+            r.title = ' '.join(b['first_excerpt'].split())[:80]
+            r.extra['title_placeholder'] = False
         ts = float(b['ts'] or 0)
         fresh = now - ts < LIVE_S
         ended = b['state'] == 'done' and ts >= (r.last_at or 0) - 5
         if not b['state'] or not (fresh or ended):
             continue
-        info = {'agent': b['agent'], 'event': b['event'], 'at': ts}
+        info = {'agent': b['agent'], 'event': b['event'], 'at': ts, **({'tool': b['tool']} if b.get('tool') else {})}
         if ts > best.get(id(r), (0,))[0]:
             best[id(r)] = (ts, b['state'], b.get('needs') or '', 'hook', info, r)
     for sid, c in cs.items():
@@ -557,15 +569,20 @@ def apply_claims(g, records, st, user_manual=None):
                 issues[tid] = {'id': tid, 'key': '', 'title': seed.get('title') or tid,
                                'project_id': seed.get('project_id'), 'anchor': k, 'members': [],
                                'membership': {'source': 'agent', 'evidence': tr(CLAIM_EVIDENCE), 'locked': False}}
-            old = issues.get(cur)
-            if old is not None and k in old['members']:
-                old['members'].remove(k)
-                if not old['members']:
-                    del issues[cur]
-                elif old['anchor'] == k:
-                    old['anchor'] = old['members'][0]
-            issues[tid]['members'].append(k)
-            place[k] = {'issue': tid, 'source': 'agent', 'evidence': CLAIM_EVIDENCE, 'locked': False}
+            # an Antigravity sub-agent follows its parent conversation (grouping.helpers_of)
+            for hk in [k] + [x for x, pl in place.items() if pl.get('helper_of') == k and pl.get('issue') == cur]:
+                old = issues.get(cur)
+                if old is not None and hk in old['members']:
+                    old['members'].remove(hk)
+                    if not old['members']:
+                        del issues[cur]
+                    elif old['anchor'] == hk:
+                        old['anchor'] = old['members'][0]
+                issues[tid]['members'].append(hk)
+                if hk == k:
+                    place[k] = {'issue': tid, 'source': 'agent', 'evidence': CLAIM_EVIDENCE, 'locked': False}
+                else:
+                    place[hk] = {**place[hk], 'issue': tid}
             cur = tid
         pid = c.get('project_id')
         it = issues.get(cur)

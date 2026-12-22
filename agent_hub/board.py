@@ -202,8 +202,37 @@ def _workspace(r, infos, cfg):
             'branch': r.branch, 'worktree': r.worktree, 'cwd': r.cwd, 'open_url': r.open_url, 'repo': _repo_short(r, cfg),
             'progress': pages[0] if pages else None, 'pages': pages, 'prs': prs, 'report': r.report, 'needs': r.needs,
             'context': {'used': r.context_used, 'window': r.context_window} if r.context_used else None,
-            'last_at': r.last_at, **({'run': r.extra['run']} if r.extra.get('run') else {}),
-            **({'chat': r.extra['chat']} if r.extra.get('chat') else {})}
+            'last_at': r.last_at, 'vendor': vendor_of(r), **({'run': r.extra['run']} if r.extra.get('run') else {}),
+            **({'chat': r.extra['chat']} if r.extra.get('chat') else {}),
+            **({'agent_name': r.extra['agent_name']} if r.extra.get('agent_name') else {}),
+            **({'dirs': list(r.extra['workspaces'])} if len(r.extra.get('workspaces') or []) > 1 else {})}
+
+
+SOURCE_VENDOR = {'antigravity': 'gemini', 'codex': 'openai', 'desktop': 'claude', 'claude-cli': 'claude'}
+EXECUTOR_VENDOR = {'gemini': 'gemini', 'antigravity': 'gemini', 'codex': 'openai', 'claude': 'claude',
+                   'claude-print': 'claude'}
+
+
+def vendor_of(r):
+    """The agent's vendor for its logo, from the source when the model does not say (an Antigravity sub-agent
+    without a model is still Gemini): 'claude' | 'openai' | 'gemini' | ''."""
+    v = (r.extra or {}).get('vendor')
+    if v in ('claude', 'openai', 'gemini'):
+        return v
+    run = (r.extra or {}).get('run') or {}
+    for k in ('executor', 'runner'):
+        if run.get(k) in EXECUTOR_VENDOR:
+            return EXECUTOR_VENDOR[run[k]]
+    return SOURCE_VENDOR.get(r.source, '')
+
+
+def _parent_titles(ws, by_key):
+    """workspace['parent_title']: the conversation that spawned it, when that one is on the board too."""
+    by_native = {r.native_id: r for r in by_key.values()}
+    for k, r in by_key.items():
+        p = by_native.get(r.parent_native_id) if r.parent_native_id else None
+        if p is not None and p is not r:
+            ws[k]['parent_title'] = p.title
 
 
 def _attach_workspace_extras(store, ws):
@@ -339,8 +368,11 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
     user_manual = store.memberships()
     g = G.group(records, prefixes, manual=user_manual, pr_titles=pr_titles, seeds=store.issue_seeds())
     CL.apply_claims(g, records, store, user_manual)   # what agents declared beats inference, not the user's moves
+    from . import autofile
+    autofile.apply(g, store)                          # tasks the hub filed itself when their agent did not
     by_key = {G.skey(r): r for r in records}
     ws = {k: _workspace(r, infos, cfg) for k, r in by_key.items()}
+    _parent_titles(ws, by_key)
     _attach_workspace_extras(store, ws)
     issue_manual = store.issue_manual()
     project_manual = store.project_manual()
@@ -357,7 +389,9 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
         open_prs = [p for w in wss for p in w['prs'] if p['state'] == 'OPEN']
         steps = sorted([(p.get('recent') or [{}])[0] for w in wss for p in w['pages'] if p.get('recent')],
                        key=lambda s: s.get('ts') or '', reverse=True)
-        ctx = next((w['context'] for w in sorted(wss, key=lambda w: -w['last_at']) if w['context']), None)
+        # the conversation's own context, not a sub-agent's (an Antigravity helper on the same task)
+        ctx = next((w['context'] for w in sorted(wss, key=lambda w: (bool(w.get('agent_name') and w.get('parent_title')),
+                                                                    -w['last_at'])) if w['context']), None)
         overrides = {by_key[k].extra.get('override') for k in members}
         if man.get('archived') is not None:
             archived = bool(man['archived'])
@@ -491,7 +525,7 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
         [{'id': ws[k]['id'], 'issue_id': issue_of.get(k), 'source': by_key[k].source, 'native_id': by_key[k].native_id,
           'snapshot': cur[k]} for k in by_key], now=now)
     events = [e for e in store.events(50) if e['kind'] in ('needs_attention', 'run_failed', 'run_done', 'ci_red',
-                                                            'pr_ready', 'major')]
+                                                            'pr_ready', 'major', 'ai_filed')]
 
     activity, events_24h = store.activity_24h(now)
 

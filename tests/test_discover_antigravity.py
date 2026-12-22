@@ -27,14 +27,15 @@ class AntigravityTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_rows_in_window(self):
-        self.assertEqual(set(self.by), {A.RUN, A.IDLE, A.CHILD, A.KILLED, A.STALE})
+        self.assertEqual(set(self.by), {A.RUN, A.IDLE, A.CHILD, A.KILLED, A.STALE, A.LEAD, A.HELPER_A, A.HELPER_B})
         self.assertTrue(self.health.ok)
-        self.assertIn('5 conversations', self.health.note)
+        self.assertIn('8 conversations', self.health.note)
         self.assertTrue(all(r.source == 'antigravity' for r in self.recs))
 
     def test_state_mapping(self):
         st = {k: r.state for k, r in self.by.items()}
-        self.assertEqual(st, {A.RUN: 'running', A.IDLE: 'idle', A.CHILD: 'idle', A.KILLED: 'done', A.STALE: 'idle'})
+        self.assertEqual(st, {A.RUN: 'running', A.IDLE: 'idle', A.CHILD: 'idle', A.KILLED: 'done', A.STALE: 'idle',
+                              A.LEAD: 'idle', A.HELPER_A: 'idle', A.HELPER_B: 'running'})
         self.assertEqual(AG.state_of('CASCADE_RUN_STATUS_WAITING_FOR_USER', 0, 0, NOW, NOW, 60), 'waiting')
         self.assertEqual(AG.state_of('CASCADE_RUN_STATUS_ERROR', 0, 0, NOW, NOW, 60), 'failed')
         self.assertEqual(AG.state_of('CASCADE_RUN_STATUS_IDLE', 1, 0, NOW, NOW, 60), 'running')
@@ -59,6 +60,32 @@ class AntigravityTest(unittest.TestCase):
         self.assertEqual(self.by[A.RUN].context_used, 2000)
         self.assertEqual(self.by[A.IDLE].model, 'Gemini')
         self.assertEqual(self.by[A.RUN].extra['vendor'], 'gemini')
+
+    def test_subagent_is_named_after_its_agent(self):
+        a, b = self.by[A.HELPER_A], self.by[A.HELPER_B]
+        self.assertEqual((a.title, b.title), ('verifier', 'monitor'))
+        self.assertTrue(a.extra['subagent'])
+        self.assertEqual(a.extra['depth'], 1)
+        self.assertFalse(a.extra['title_placeholder'])
+        self.assertEqual((a.parent_native_id, a.root_native_id), (A.LEAD, A.LEAD))
+        self.assertEqual(a.model, 'Gemini')                       # no transcript: the vendor still says Gemini
+        self.assertEqual(a.extra['vendor'], 'gemini')
+        self.assertFalse(self.by[A.LEAD].extra['subagent'])
+
+    def test_model_found_past_a_long_tool_output(self):
+        b = self.by[A.HELPER_B]
+        self.assertEqual((b.model, b.context_used, b.context_window), ('gemini-test-flash', 700, 1_000_000))
+        self.assertEqual(self.by[A.RUN].context_window, 1_000_000)
+        self.assertEqual(self.by[A.IDLE].context_window, 0)       # no usage known: no bar
+
+    def test_untitled_conversation_is_a_placeholder(self):
+        con = sqlite3.connect(self.p['db'])
+        con.execute("UPDATE conversation_summaries SET title='' WHERE conversation_id=?", (A.LEAD,))
+        con.commit()
+        con.close()
+        r = {x.native_id: x for x in AG.discover(self.cfg)[0]}[A.LEAD]
+        self.assertEqual(r.title, 'Antigravity · acme')
+        self.assertTrue(r.extra['title_placeholder'])
 
     def test_parent_child(self):
         c = self.by[A.CHILD]
@@ -169,10 +196,34 @@ class AntigravityBoardTest(unittest.TestCase):
         self.assertEqual(ci['id'], i['id'])
         self.assertIn('antigravity', [h['source'] for h in self.b['health']])
 
+    def test_subagents_fold_into_the_parent_task(self):
+        i, w = self.ws(A.LEAD)
+        hi, hw = self.ws(A.HELPER_A)
+        bi, bw = self.ws(A.HELPER_B)
+        self.assertEqual((hi['id'], bi['id']), (i['id'], i['id']))        # one card, not three
+        self.assertEqual(i['title'], 'Tune the shop assistant')
+        self.assertEqual(len(i['workspaces']), 3)
+        self.assertEqual(i['derived_from'], '')
+        self.assertEqual((hw['agent_name'], hw['title'], hw['parent_title']),
+                         ('verifier', 'verifier', 'Tune the shop assistant'))
+        self.assertEqual(hw['vendor'], 'gemini')
+        self.assertEqual(i['context']['used'], 700)     # the conversation itself has none: a helper's bar
+        self.assertEqual(w['vendor'], 'gemini')
+        self.assertNotIn('parent_title', w)
+        self.assertEqual(sum(1 for x in self.b['issues'] if any(
+            v['native_id'] in (A.LEAD, A.HELPER_A, A.HELPER_B) for v in x['workspaces'])), 1)
+
+    def test_folder_of_a_space_glob_lands_in_that_space(self):
+        from agent_hub import board
+        cfg = {**self.cfg, 'spaces': [{'key': 'ACME', 'name': 'Acme', 'repos': [self.p['folder'] + '/*']}]}
+        b = board.build(cfg, store=self.store, block_prs=True)
+        i = next(x for x in b['issues'] if any(v['native_id'] == A.LEAD for v in x['workspaces']))
+        self.assertEqual(i['space'], 'ACME')
+
     def test_gemini_filter_chip(self):
         g = [a for a in self.b['agents'] if a['profile'] == 'gemini']
         self.assertEqual(len(g), 1)
-        self.assertEqual((g[0]['label'], g[0]['cap'], g[0]['running']), ('Gemini', 0, 1))
+        self.assertEqual((g[0]['label'], g[0]['cap'], g[0]['running']), ('Gemini', 0, 2))
 
 
 class AntigravityConversation(unittest.TestCase):

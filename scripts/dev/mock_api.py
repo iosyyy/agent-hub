@@ -191,8 +191,9 @@ def mock_h1(b):
     b['wip'] = {}
 
 
-# A Google Antigravity (Gemini) conversation discovered on this machine, not filed yet (Unsorted): its card shows
-# the Gemini mark and the filter bar gets a Gemini chip (fictional data).
+# A Google Antigravity (Gemini) conversation discovered on this machine, not filed yet (Unsorted), with two
+# sub-agents folded into its task: its card shows the Gemini mark and the filter bar gets a Gemini chip (fictional
+# data).
 AG_TASK = 'i_ag_cart'
 
 
@@ -207,16 +208,28 @@ def mock_antigravity(b):
              last_at=now - 120)
     w.pop('run', None)
     w.pop('chat', None)
+    w['vendor'] = 'gemini'
+    # two sub-agents of the conversation: helpers on the same task, named after their agent; the newest has no
+    # model yet, so its card avatar comes from the source (Antigravity = Gemini)
+    helpers = []
+    for n, (name, model, live, ago) in enumerate((('verifier', 'gemini-test-pro', False, 300),
+                                                 ('monitor', '', True, 30)), 1):
+        h = copy.deepcopy(w)
+        h.update(id=f'w_ag_bbbbbbb{n}', native_id=f'bbbbbbb{n}-2222-4222-8222-00000000000{n}', title=name,
+                 agent_name=name, parent_title=w['title'], model=model, live=live,
+                 state='running' if live else 'idle', branch='', last_at=now - ago)
+        helpers.append(h)
     b['issues'].append(with_v3({
         **{k: copy.deepcopy(v) for k, v in tmpl.items() if k not in ('workspaces', 'docs', 'runs')},
         'id': AG_TASK, 'key': '', 'title': 'Cart totals in the checkout', 'type': 'task', 'project_id': None,
         'repo': 'agent-hub', 'column': 'running', 'column_source': 'derived', 'needs': None, 'last_step': '',
-        'context': None, 'workspaces': [w], 'docs': [], 'runs': [], 'space': 'HUB', 'seq': 31, 'last_at': now - 120,
+        'context': None, 'workspaces': [w] + helpers, 'docs': [], 'runs': [], 'space': 'HUB', 'seq': 31,
+        'last_at': now - 30,
         'tags': [], 'relations': [], 'children': [], 'parent_id': None, 'priority': None, 'approvals': [],
         'run_requests': [], 'ci_red': False, 'claims': [],
         'membership': {'source': 'inbox', 'evidence': 'no ticket, spawn link or shared branch / PR', 'locked': False}}))
-    b['agents'].append({'profile': 'gemini', 'label': 'Gemini', 'running': 1, 'cap': 0})
-    b['health'].append({'source': 'antigravity', 'ok': True, 'count': 1, 'note': 'Antigravity: 1 conversations'})
+    b['agents'].append({'profile': 'gemini', 'label': 'Gemini', 'running': 2, 'cap': 0})
+    b['health'].append({'source': 'antigravity', 'ok': True, 'count': 3, 'note': 'Antigravity: 3 conversations'})
 
 
 # The task page's sample (design/issue-page.html): HUB-1 "Local agent dashboard" in "Agent Hub local workbench", worked on by

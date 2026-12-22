@@ -21,7 +21,11 @@ Payload fields verified 2026-12-20: Claude Code 2.1.336 (the hook inputs built i
 Antigravity (`hub hook antigravity <event>`, a plugin hooks.json under ~/.gemini/config/plugins/agent-hub, written by
 `hub agents install --antigravity`) sends camelCase payloads: conversationId, transcriptPath (its sibling
 transcript_full.jsonl is the full transcript), cwd or workspacePaths[], hookEventName, lastUserInput and invocationNum
-(PreInvocation), continuationActive (Stop). Events, as seen in the app's own plugin hooks (2026-12):
+(PreInvocation), continuationActive and terminationReason (Stop), toolCall {name, args, id} (tool events). Kept: the
+conversation id, the full transcript path, cwd (else the first workspace path), the first turn's prompt (hash + 200
+characters; the session's first one is kept as a title for a conversation the app has not named), the tool name, and
+whether this Stop may get one more step (only terminationReason NO_TOOL_CALL or none, and not a continuation). No
+model in the payload: discovery reads it from the transcript. Events, as seen in the app's own plugin hooks (2026-12):
   antigravity  SessionStart idle · PreInvocation running (the first of a turn, invocationNum 0, counts as
                UserPromptSubmit and may get the note) · PostToolUse running · Stop idle
 Its replies: a note is {"injectSteps": [{"systemMessage": {"systemMessage": text}}], "terminationBehavior": ""};
@@ -88,13 +92,19 @@ def normalize(agent, event, p):
              'transcript_path': _full_transcript(p.get('transcriptPath') or p.get('transcript_path')),
              'model': p.get('model') if isinstance(p.get('model'), str) else ''}
         ev = native
+        tc = p.get('toolCall') if isinstance(p.get('toolCall'), dict) else {}
+        if isinstance(tc.get('name'), str) and tc['name']:
+            q['tool_name'] = tc['name']
         if native == 'PreInvocation':
             first = p.get('invocationNum') in (None, 0, '0')
             ev = 'UserPromptSubmit' if first else 'PreInvocation'
             if first and isinstance(p.get('lastUserInput'), str):
                 q['prompt'] = p['lastUserInput']
         elif native == 'Stop':
-            q['stop_hook_active'] = bool(p.get('continuationActive'))
+            # one more step only when the turn ended on its own (no tool call left), as the app's own Stop hooks
+            # check: a cancelled or failed turn (terminationReason set to something else) is left alone
+            reason = str(p.get('terminationReason') or '')
+            q['stop_hook_active'] = bool(p.get('continuationActive')) or (reason not in ('', 'NO_TOOL_CALL'))
         q['hook_event_name'] = ev
         return ev, q, native
     if agent == 'gemini':
@@ -124,6 +134,8 @@ def beat_of(agent, event, p, now=None):
          'model': str(p.get('model') or '') if isinstance(p.get('model'), str) else '', 'ts': now or time.time()}
     if event == 'Stop':
         b['stop_active'] = bool(p.get('stop_hook_active'))
+    if event == 'PostToolUse' and isinstance(p.get('tool_name'), str) and p['tool_name']:
+        b['tool'] = p['tool_name'][:60]
     if event == 'UserPromptSubmit' and isinstance(p.get('prompt'), str):
         b['prompt_hash'] = CL.prompt_hash(p['prompt'])
         b['prompt_excerpt'] = p['prompt'][:200]
@@ -236,7 +248,8 @@ def run(agent, event, raw, port=None, data_dir=None, now=None):
         port = config.get().app_port
     reply = None
     try:
-        reply = post(b, port, 1.4 if b['event'] in CONTEXT_EVENTS else 0.8)
+        # Stop waits like the context events: its reply may carry the end-of-turn ask, which the hub marks as sent
+        reply = post(b, port, 1.4 if b['event'] in CONTEXT_EVENTS + ('Stop',) else 0.8)
     except Exception as e:
         try:
             spool(b, data_dir)

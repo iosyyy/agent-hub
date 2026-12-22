@@ -9,7 +9,7 @@ import { useShell } from '@/components/shell-context';
 import { useIssuePickers } from '@/features/issues/pickers';
 import { workspaceTabs } from '@/features/workspace-tabs';
 import { t } from '@/i18n';
-import { deleteRelation, stopRun } from '@/lib/api';
+import { deleteRelation, stopRun, undoAutofile } from '@/lib/api';
 import {
   claimText,
   colLabel,
@@ -22,6 +22,7 @@ import {
   RELATION_LABEL,
   SOURCE_LABEL,
   STATE_SOURCE_LABEL,
+  withIssue,
 } from '@/lib/board';
 import { CAT_SOURCE_LABEL, categoryOf } from '@/lib/hierarchy';
 import { useAction } from '@/lib/mutations';
@@ -96,8 +97,20 @@ const el = (e: MouseEvent<HTMLElement>) => e.currentTarget as HTMLElement;
  *  auto-filed / pinned by hand / status inferred tags and the running card's last step here. */
 export function PanelRows({ board, issue: i }: { board: Board | undefined; issue: Issue }) {
   const pk = useIssuePickers(board);
+  const { fixture } = useShell();
+  const act = useAction(fixture);
   const p = projectById(board, i.project_id);
   const auto = isAutoMember(board, i);
+  const aiFiled = !!p && i.membership?.source === 'ai';
+  const undoAi = () =>
+    act(() => undoAutofile(i.id), {
+      ok: t('Back in Unsorted'),
+      optimistic: (b) =>
+        withIssue(b, i.id, {
+          project_id: null,
+          membership: { source: 'inbox', evidence: '', locked: false },
+        }),
+    });
   const ws = i.workspaces[0];
   const src = ws ? (SOURCE_LABEL[ws.source] ?? ws.source) : '';
   const parent = issueById(board, i.parent_id);
@@ -190,7 +203,17 @@ export function PanelRows({ board, issue: i }: { board: Board | undefined; issue
           <LinkAction onClick={(e) => pk.project(el(e), i)} title={t('Change requirement')}>
             {t('Change')}
           </LinkAction>
-          {auto ? (
+          {aiFiled ? (
+            <>
+              {' '}
+              <span className="tag ai" title={i.membership.evidence}>
+                {t('Filed by AI')}
+              </span>{' '}
+              <LinkAction onClick={undoAi} title={t("Back to Unsorted; AI won't file it again")}>
+                {t('Undo')}
+              </LinkAction>
+            </>
+          ) : auto ? (
             <>
               {' '}
               <span className="tag">

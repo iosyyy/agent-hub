@@ -61,6 +61,7 @@ function WorkspaceBlock({
   const m3 = useSkin() === 'material3';
   const tone = useToneColor();
   const kind = WS_KIND[w.source] ?? w.source;
+  const muted = { color: m3 ? 'var(--md-sys-color-on-surface-variant)' : 'var(--ter)' };
   // worktree · branch; a run with neither (a Codex one-off) shows its folder, so runs of one folded card differ
   const home = /^\/Users\/[^/]+/;
   const folder = !w.worktree && !w.branch && w.cwd ? w.cwd.replace(home, '~') : '';
@@ -96,8 +97,9 @@ function WorkspaceBlock({
   return (
     <div className="ws">
       <div className="h">
-        <Avatar model={w.model} />
+        <Avatar model={w.model} vendor={w.vendor} />
         <b>
+          {w.agent_name ? `${w.agent_name} · ` : ''}
           {w.model || t('Unknown model')} · {kind}
         </b>
         {w.live ? (
@@ -112,6 +114,12 @@ function WorkspaceBlock({
           <span className="tag guess">{t('status inferred')}</span>
         ) : null}
       </div>
+      {w.parent_title ? (
+        <div className="sub-of" style={{ fontSize: 12, ...muted }}>
+          <span aria-hidden="true">↳ </span>
+          {t('Sub-agent of "{title}"', { title: w.parent_title })}
+        </div>
+      ) : null}
       {where ? (
         <div
           className="mono"

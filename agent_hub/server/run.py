@@ -33,7 +33,27 @@ def serve(idle_watch=True):
     threading.Thread(target=c.serve_forever, daemon=True, name='content').start()
     threading.Thread(target=_warm_board, daemon=True, name='warm-board').start()
     threading.Thread(target=_docs_loop, daemon=True, name='docs-loop').start()
+    threading.Thread(target=_autofile_loop, daemon=True, name='autofile').start()
     a.serve_forever()
+
+
+AUTOFILE_EVERY_S = 60
+
+
+def _autofile_loop():
+    """Tasks whose agent was asked to file them and did not: the hub files them itself (agent_hub.autofile)."""
+    import time
+    time.sleep(AUTOFILE_EVERY_S)
+    while True:
+        try:
+            from . import writes as W
+            W.autofile_tick()
+        except Exception:
+            pass
+        finally:
+            from ..store import close_thread
+            close_thread()
+        time.sleep(AUTOFILE_EVERY_S)
 
 
 def _docs_loop():

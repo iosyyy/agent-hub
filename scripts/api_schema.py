@@ -113,6 +113,7 @@ class Membership(TypedDict):
     source: str
     evidence: str
     locked: bool
+    filed_at: NotRequired[float]
 
 
 class ProgressStep(TypedDict):
@@ -214,6 +215,10 @@ class Workspace(TypedDict):
     run: NotRequired[Run | None]
     dev: NotRequired[DevServer | None]
     state_source: NotRequired[StateSource]
+    vendor: NotRequired[Literal['claude', 'openai', 'gemini', '']]
+    agent_name: NotRequired[str]
+    parent_title: NotRequired[str]
+    dirs: NotRequired[list[str]]
 
 
 class Claim(TypedDict):

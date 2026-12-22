@@ -1,9 +1,11 @@
 """AI suggestions for Unsorted.
 
 One `claude -p` call (no tools, no MCP, no saved session, a budget cap, a JSON schema) reads the inbox tasks and the
-requirements and answers per task: put it in requirement X, make a new requirement, archive it, or leave it. It sees
-only what the board already shows — titles, sources, repo, branch, folder names, age — never a transcript. Nothing is
-applied: the answers become the inbox's Suggestions and a person confirms each one.
+requirements and answers per task: put it in requirement X, make a new requirement, archive it, or leave it, with a
+confidence (high / medium / low). It sees only what the board already shows — titles, sources, repo, branch, folder
+names, age — never a transcript. The answers become the inbox's Suggestions and a person confirms each one; the one
+exception is agent_hub.autofile, which applies a high-confidence "put it in X" / "new requirement" itself for a task
+whose agent was asked to file it and did not.
 
 State lives in config_kv `inbox.ai`: {state: running|done|failed, at, finished_at, cost, error, items: {issue_id: {...}}}.
 """
@@ -25,6 +27,7 @@ TIMEOUT_S = 240
 STALE_RUNNING_S = TIMEOUT_S + 60
 ACTIONS = ('project', 'new', 'archive', 'keep')
 MAX_CATEGORIZE = 80
+CONFIDENCE = ('high', 'medium', 'low')
 
 SCHEMA = {
     'type': 'object',
@@ -37,13 +40,14 @@ SCHEMA = {
             'new_title': {'type': 'string'},
             'reason': {'type': 'string'},
             'category': {'type': 'string', 'enum': list(CATEGORIES)},
+            'confidence': {'type': 'string', 'enum': list(CONFIDENCE)},
         },
         'required': ['issue_id', 'action', 'reason'],
     }}},
     'required': ['items'],
 }
 
-PROMPT = N_('You are sorting the "Unsorted" tasks of a local agent workspace. Each task is one or a few AI coding conversations; a requirement is a group of related tasks.\nJudge only from the titles, sources, repos, branches, directory names and times given below; do not make anything up.\n\nGive each unsorted task one suggestion (action):\n- project: it clearly belongs to an existing requirement; give its project_id (only ids listed below)\n- new: it fits no existing requirement but deserves one of its own; give a short new_title (at most 8 words)\n- archive: a one-off small thing, a test, small talk, or an exploration that no longer matters\n- keep: not sure; leave it\nreason: one sentence of evidence, at most 20 words. When unsure, use keep; fewer suggestions are better.\nGive every task (including the "tasks without a category" below) a category (kind of work), one of: {menu}.\nFor the "tasks without a category" give only the category; action is always keep.\n\nExisting requirements (JSON):\n{projects}\n\nUnsorted tasks (JSON):\n{items}\n\nTasks without a category (JSON):\n{categorize}\n')
+PROMPT = N_('You are sorting the "Unsorted" tasks of a local agent workspace. Each task is one or a few AI coding conversations; a requirement is a group of related tasks.\nJudge only from the titles, sources, repos, branches, directory names and times given below; do not make anything up.\n\nGive each unsorted task one suggestion (action):\n- project: it clearly belongs to an existing requirement; give its project_id (only ids listed below)\n- new: it fits no existing requirement but deserves one of its own; give a short new_title (at most 8 words)\n- archive: a one-off small thing, a test, small talk, or an exploration that no longer matters\n- keep: not sure; leave it\nreason: one sentence of evidence, at most 20 words. When unsure, use keep; fewer suggestions are better.\nconfidence: high only when the evidence is clear (the hub may file the task by itself on a high one), else medium or low.\nGive every task (including the "tasks without a category" below) a category (kind of work), one of: {menu}.\nFor the "tasks without a category" give only the category; action is always keep.\n\nExisting requirements (JSON):\n{projects}\n\nUnsorted tasks (JSON):\n{items}\n\nTasks without a category (JSON):\n{categorize}\n')
 
 _lock = threading.Lock()
 
@@ -99,6 +103,8 @@ def clean(raw, items, projects):
         if iid not in ids or act not in ACTIONS or iid in out:
             continue
         rec = {'action': act, 'reason': str(a.get('reason') or '')[:60]}
+        if a.get('confidence') in CONFIDENCE and iid not in only:
+            rec['confidence'] = a['confidence']
         if a.get('category') in CATEGORIES:
             rec['category'] = a['category']
         elif iid in only:
@@ -207,7 +213,7 @@ def merge(board_suggestions, store, board_issues, projects=()):
         if iid in have or iid not in inbox or a.get('action') == 'keep':
             continue
         rec = {'issue_id': iid, 'project_id': a.get('project_id') or '', 'evidence': 'AI' + punct('colon') + (a.get('reason') or ''),
-               'source': 'ai', 'action': a.get('action')}
+               'source': 'ai', 'action': a.get('action'), **({'confidence': a['confidence']} if a.get('confidence') else {})}
         if a.get('new_title'):
             rec['new_title'] = a['new_title']
             hit = by_title.get(a['new_title'].strip().lower())
