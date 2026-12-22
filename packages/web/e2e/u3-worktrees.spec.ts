@@ -130,9 +130,8 @@ test('worktrees clean-up: keyboard select, dry run first; cancel keeps everythin
       await expect(row(page, 'hub-task-9d8d')).toHaveCount(1); // the dry run removed nothing
     } else {
       await btn(page, skin, 'Clean up 2').first().click();
-      await expect(page.locator('.toast').last()).toContainText(
-        'Removed 2 worktrees, freed 1.9 GB; skipped 1',
-      );
+      // only what the dry run listed is sent, so nothing is skipped at this point
+      await expect(page.locator('.toast').last()).toHaveText('Removed 2 worktrees, freed 1.9 GB');
       await expect(row(page, 'quiet-fox-91')).toHaveCount(0);
       await expect(row(page, 'hub-task-9d8d')).toHaveCount(0);
       await expect(row(page, 'welcome-fix')).toHaveCount(1);
