@@ -85,6 +85,14 @@ class FakeHandler:
 
 
 class StreamTest(unittest.TestCase):
+    def test_what_counts_as_a_change(self):
+        def tag(now, note, ok=True, issues=()):
+            return RS.tag_of({'now': now, 'issues': list(issues), 'health': [{'source': 'github', 'ok': ok, 'note': note}]})
+        one = tag(1, 'PRs read 4 s ago')
+        self.assertEqual(one, tag(2, 'PRs read 6 s ago'))
+        self.assertNotEqual(one, tag(1, 'PRs read 4 s ago', issues=[1]))
+        self.assertNotEqual(tag(1, 'gh is missing', ok=False), tag(1, 'gh is signed out', ok=False))
+
     def test_an_event_per_change_not_per_look(self):
         a, b = {'now': 1, 'issues': []}, {'now': 2, 'issues': [1]}
         looks = [a, a, {'now': 9, 'issues': []}, b]            # the third differs only in the clock

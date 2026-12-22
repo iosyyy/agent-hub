@@ -22,7 +22,7 @@ def tag_of(board):
     """The board's content as a short tag, worked out once per build whatever the number of open pages."""
     with _lock:
         if _tag['of'] is not board:
-            basis = json.dumps({k: v for k, v in board.items() if k != 'now'}, ensure_ascii=False).encode()
+            basis = json.dumps(W.board_basis(board), ensure_ascii=False).encode()
             _tag.update(of=board, tag=hashlib.sha1(basis).hexdigest()[:20])
         return _tag['tag']
 

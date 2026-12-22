@@ -66,13 +66,12 @@ class Base(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
 
-    def send_json(self, obj, code=200, etag=False, etag_ignore=()):
+    def send_json(self, obj, code=200, etag=False, etag_of=None):
         body = json.dumps(obj, ensure_ascii=False).encode()
         if etag and code == 200:
             import hashlib
-            # fields that change on every build without the content changing (the board's `now`) stay out of the tag
-            basis = (json.dumps({k: v for k, v in obj.items() if k not in etag_ignore}, ensure_ascii=False).encode()
-                     if etag_ignore and isinstance(obj, dict) else body)
+            # etag_of leaves out what changes on every build without the content changing
+            basis = json.dumps(etag_of(obj), ensure_ascii=False).encode() if etag_of else body
             tag = '"' + hashlib.sha1(basis).hexdigest()[:20] + '"'
             if (self.headers.get('If-None-Match') or '').strip() == tag:
                 self.send_response(304)
