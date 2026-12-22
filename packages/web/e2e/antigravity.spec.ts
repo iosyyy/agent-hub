@@ -43,9 +43,11 @@ for (const skin of ['material3', 'board-v2'] as const) {
     await page.goto(`/?skin=${skin}`);
     const card = page.locator('.card[data-issue="i_ag_cart"]');
     await card.scrollIntoViewIfNeeded();
-    await expect(page.locator('.card', { hasText: 'verifier' })).toHaveCount(0);
-    await expect(page.locator('.card', { hasText: 'monitor' })).toHaveCount(0);
-    await expect(card.locator('svg.agent-logo[data-vendor="gemini"]')).toBeVisible();
+    await expect(page.locator('.card[data-issue^="i_ag"]')).toHaveCount(1);
+    // the card's agent is the newest sub-agent (live, no model): still the Gemini logo
+    const av = card.locator('.av.ag');
+    await expect(av).toHaveAttribute('aria-label', 'Antigravity · Conversation "monitor"');
+    await expect(av.locator('svg.agent-logo[data-vendor="gemini"]')).toBeVisible();
     await expect(card.locator('.av', { hasText: /^Ge$/ })).toHaveCount(0);
     await page.goto(`/?skin=${skin}&issue=i_ag_cart`);
     const panel = page.locator('.panel');
