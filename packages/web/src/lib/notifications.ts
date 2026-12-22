@@ -13,9 +13,8 @@ import { issueById, needsMe, taskId } from './board';
 const CHURN = new Set(['needs_attention', 'run_done', 'turn_done']);
 
 /** The bell's fold (the timeline has its own, features/timeline/rows.ts). Runs of one task's events (newest first)
- *  become one row that
- *  keeps them: three or more back-to-back turn events (Needs you / Turn finished), or two or more identical ones
- *  (the same text again, e.g. a repeated Waiting for your approval). */
+ *  become one row that keeps them: three or more back-to-back turn events (Needs you / Turn finished), or two or more
+ *  identical ones (the same text again, e.g. a repeated Waiting for your approval). */
 export function foldChurn(items: BoardEvent[]): { e: BoardEvent; folded: BoardEvent[] }[] {
   const out: { e: BoardEvent; folded: BoardEvent[] }[] = [];
   let i = 0;

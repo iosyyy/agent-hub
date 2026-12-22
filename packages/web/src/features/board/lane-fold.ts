@@ -4,10 +4,10 @@ import { useMemo, useSyncExternalStore } from 'react';
 
 import { parseFolded, toggleFolded } from '@/lib/lanes';
 
-// Folded sets remembered in this browser: board lanes (design B: "Lanes fold; folded state remembered in this
-// browser") and the docs tree's requirement groups (design D1, "fold remembered like lanes").
+// Sets of keys remembered in this browser: the folded board lanes (design B: "Lanes fold; folded state remembered in
+// this browser") and the docs list's open groups (design U2: they start folded).
 export const LANES_KEY = 'agent-hub.lanes.folded';
-export const DOC_GROUPS_KEY = 'agent-hub.docs.folded';
+export const DOC_GROUPS_KEY = 'agent-hub.docs.open';
 
 function foldStore(storageKey: string) {
   const listeners = new Set<() => void>();
@@ -36,7 +36,7 @@ function foldStore(storageKey: string) {
       window.removeEventListener('storage', onStorage);
     };
   };
-  /** The set of folded keys (empty on the server and before hydration). */
+  /** The set of keys (empty on the server and before hydration). */
   const useFolded = (): Set<string> => {
     const raw = useSyncExternalStore(subscribe, read, () => '[]');
     return useMemo(() => parseFolded(raw), [raw]);
@@ -50,7 +50,7 @@ export const useFoldedLanes = lanes.useFolded;
 
 const docGroups = foldStore(DOC_GROUPS_KEY);
 export const toggleDocGroup = docGroups.toggle;
-export const useFoldedDocGroups = docGroups.useFolded;
+export const useOpenDocGroups = docGroups.useFolded;
 
 // Lane order dragged by hand: a JSON list of lane keys in this browser.
 // Lanes in the list come first in that order; any other lane follows in the fixed ID order (laneOrder).

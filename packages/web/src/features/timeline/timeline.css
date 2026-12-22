@@ -1,5 +1,6 @@
 /* The timeline (design U1). Both skins carry the board-v2 tokens (--line, --ink, --ter, --blue, --green, --red,
-   --yellow), so one sheet serves both; sizes are the artboard's inline styles. */
+   --yellow), so one sheet serves both; sizes are the artboard's inline styles.
+   `:root .main` on a button's rule beats board-v2's own `button` reset. */
 .tmhead {
   display: flex;
   align-items: center;
@@ -9,7 +10,7 @@
 .tmhead .pchips {
   gap: 8px;
 }
-.main .tmhead .pchip {
+:root .main .tmhead .pchip {
   padding: 7px 8px;
 }
 :root[data-skin] .tmhead .fbar {
@@ -144,7 +145,7 @@ a.tms:focus-visible {
 .tmbox.bytask .tmrow {
   grid-template-columns: 92px 14px minmax(0, 1fr);
 }
-.main .tmmore {
+:root .main .tmmore {
   padding: 6px 0;
   border: 0;
   background: none;
@@ -154,19 +155,19 @@ a.tms:focus-visible {
   font-weight: 600;
   cursor: pointer;
 }
-.main .tmmore:hover {
+:root .main .tmmore:hover {
   text-decoration: underline;
 }
-.main .tmmore:focus-visible {
+:root .main .tmmore:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 1px;
 }
-.main .tmmore[disabled] {
+:root .main .tmmore[disabled] {
   color: var(--ter);
   cursor: default;
   text-decoration: none;
 }
-.main .bytask section .tmmore {
+:root .main .bytask section .tmmore {
   margin-left: 126px;
 }
 .tmnote {
@@ -186,7 +187,7 @@ a.tms:focus-visible {
   .tmbox.bytask .tmrow {
     grid-template-columns: 78px 14px minmax(0, 1fr);
   }
-  .main .bytask section .tmmore {
+  :root .main .bytask section .tmmore {
     margin-left: 104px;
   }
   /* the text goes under the kind word and may take two lines */

@@ -39,3 +39,23 @@ design #3a1f2c/#f797d2 · spec #2e2f32/#cecfd2 · progress page #13302f/#6cc3e0.
 - Search: doc text goes into the FTS index; ⌘K finds docs.
 - Blog: deterministic, no model call: per day the docs written, PRs opened / merged, needs-attention items, from
   events already stored. Meeting minutes also appear as their own posts with their first conclusion paragraph.
+
+## U2: the docs page, redrawn (picked 2026-12-22)
+Replaces the Pages tab of D1 above; the Blog tab is unchanged. Code: `packages/web/src/features/docs/` (`docs.css` for
+both skins).
+- No breadcrumb and no big title: the tabs, then a 340 px list and the reader card.
+- List, top: the text filter; type chips with counts (All, Spec, Report, Minutes, Design draft; the other types behind
+  "More", whose menu shows their counts, and the one picked there takes the chip's place). The text filter is `?q=`, the
+  type `?type=`; the counts follow the text filter and the project.
+- "Last 7 days": 8 rows, then "Show all N". Then "By requirement": folded groups with counts, requirements first, one
+  "No requirement (<project>)" group per project. The open groups are remembered in this browser. A group shows 30 docs,
+  then 100 more per click. A selected doc that is in no visible list opens its group.
+- A row has two lines: type and title; "task ID · who wrote it · when". A doc of no task says its project instead; the
+  writer is left out when no conversation is known to have written the file (the hub cannot tell a person from an agent
+  that wrote through the shell).
+- With no doc in the URL the most recent one is shown; it is chosen once, so a newer doc never replaces what is being
+  read. On a phone the list comes first and nothing opens by itself.
+- Reader: type chip, task ID · author · time · path (the full path is the tooltip), Full screen, Open the original, File
+  under…; the title; the body with a 180 px rail at its right: Contents, Related items (requirement, tasks, and the PRs of
+  the tasks that wrote it or were linked), Same requirement, History. A card narrower than 640 px puts the rail under
+  the body.

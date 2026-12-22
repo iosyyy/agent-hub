@@ -37,7 +37,7 @@ const subscribePhone = (fn: () => void) => {
 };
 const isPhone = () => typeof window.matchMedia === 'function' && window.matchMedia(PHONE).matches;
 /** True at phone width (≤ 760 px), where the filter row is one button that opens a sheet. */
-function usePhone(): boolean {
+export function usePhone(): boolean {
   return useSyncExternalStore(subscribePhone, isPhone, () => false);
 }
 

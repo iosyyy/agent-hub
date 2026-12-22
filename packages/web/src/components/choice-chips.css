@@ -1,10 +1,11 @@
-/* One-of-many chips (designs U1, U2). Both skins carry the board-v2 tokens, so one sheet serves both. */
+/* One-of-many chips (designs U1, U2). Both skins carry the board-v2 tokens, so one sheet serves both.
+   `:root .main` on a button's rule beats board-v2's own `button` reset. */
 .pchips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-.main .pchip {
+:root .main .pchip {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -21,14 +22,14 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.main .pchip:hover {
+:root .main .pchip:hover {
   background: color-mix(in srgb, var(--ink) 11%, transparent);
 }
-.main .pchip.on {
+:root .main .pchip.on {
   background: var(--blueb);
   color: var(--bluet);
 }
-.main .pchip:focus-visible {
+:root .main .pchip:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 1px;
 }
@@ -36,7 +37,7 @@
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 760px) {
-  .main .pchip {
+  :root .main .pchip {
     padding: 6px 10px;
   }
 }

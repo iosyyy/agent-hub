@@ -362,61 +362,19 @@
 /* ---- Docs space (design D1, docs/design-d1.md): the same structure as board-v2's D1 rules, Material 3 tokens
    (no new look). Type chips keep the spec's bg / fg inline. ---- */
 [data-skin=material3]{
-  .docs-wrap{flex:1;min-width:0;min-height:0;display:flex;gap:20px;padding:14px 24px 0}
-  .dtree{width:300px;flex:none;display:flex;flex-direction:column;gap:2px;overflow:auto;padding-bottom:16px}
-  .dfilter{flex:none;height:32px;display:flex;align-items:center;gap:6px;padding:0 10px;border:1px solid var(--md-sys-color-outline);border-radius:6px;color:var(--md-sys-color-on-surface-variant);margin-bottom:8px;cursor:text}
-  .dfilter{position:sticky;top:0;z-index:1;background:var(--md-sys-color-surface-container-low);box-shadow:0 8px 0 var(--md-sys-color-surface-container-low)}
-  .dfilter:focus-within{border-color:var(--md-sys-color-primary)}
-  .dfilter svg{flex:none}
-  .dfilter input{flex:1;height:30px;border:0;padding:0;background:none;outline:0;color:var(--md-sys-color-on-surface);font-size:14px}
-  .dfilter input::placeholder{color:var(--md-sys-color-on-surface-variant);opacity:1}
-  .dspace{display:flex;flex-direction:column;gap:2px}
-  .dspace+.dspace{margin-top:12px}
-  .dsh{display:flex;align-items:center;gap:8px;padding:4px 4px 2px;font-size:12px;line-height:16px;font-weight:500;color:var(--md-sys-color-on-surface-variant)}
-  .dsh .sq{width:10px;height:10px;border-radius:3px;flex:none}
-  .dsh .sn{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  .dgroup{display:flex;flex-direction:column;gap:2px}
-  .dgh{display:flex;align-items:center;gap:6px;width:100%;padding:6px 4px 2px;border:0;background:none;font-size:12px;line-height:16px;font-weight:600;color:var(--md-sys-color-on-surface-variant);text-align:left;cursor:pointer}
-  .dgh .car{flex:none;width:10px}
-  .dgh .sq{width:8px;height:8px;border-radius:2px;flex:none}
-  .dgh .gn{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  .drow{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 18px;border-radius:6px;text-decoration:none;font-size:13px;line-height:20px;color:var(--md-sys-color-on-surface)}
-  .drow:hover{background:var(--md-sys-color-surface-container-highest)}
-  .drow.on{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-primary)}
-  .drow .tt{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .dchip{flex:none;align-self:flex-start;display:inline-block;padding:0 6px;border-radius:4px;font-size:11px;line-height:18px;font-weight:600;white-space:nowrap}
-  .drow .dchip{margin-top:1px}
-  .dmore{align-self:flex-start;margin:2px 0 4px 18px;border:0;background:none;padding:0;font-size:12px;line-height:16px;color:var(--md-sys-color-on-surface-variant);cursor:pointer;text-align:left}
-  .dmore:hover{color:var(--md-sys-color-on-surface);text-decoration:underline}
   .dmsg{padding:4px;font-size:12px;line-height:16px;color:var(--md-sys-color-on-surface-variant)}
   .dmsg.bad{color:var(--md-sys-color-error)}
   .dskel{display:flex;flex-direction:column;gap:6px;padding:4px}
   .dskel i{display:block;height:20px;border-radius:4px;background:linear-gradient(90deg,var(--md-sys-color-surface-container-high),var(--md-sys-color-surface-container-highest),var(--md-sys-color-surface-container-high));background-size:200% 100%;animation:bv2-sk 1.2s infinite}
   .dskel.big i{height:18px}.dskel.big i:nth-child(2){width:80%}.dskel.big i:nth-child(3){width:60%}
   .dskel.posts i{height:96px;border-radius:8px}
-  /* reader: column colour, radius 12 */
-  .dreader{flex:1;min-width:0;background:var(--md-sys-color-surface-container);border-radius:var(--md-sys-shape-corner-large);padding:24px 32px;margin-bottom:16px;display:flex;flex-direction:column;gap:14px;overflow:auto}
-  .dreader.html{overflow:hidden}
-  .dhead{display:flex;align-items:center;gap:10px;flex:none}
-  .dpath{min-width:0;font-size:12px;line-height:16px;color:var(--md-sys-color-on-surface-variant);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  .dhead .dchip{align-self:center}
+  /* the page list and the reader: packages/web/src/features/docs/docs.css (design U2) */
   .dbtn{flex:none;height:28px;padding:0 10px;border:1px solid var(--md-sys-color-outline);border-radius:6px;background:none;color:var(--md-sys-color-on-surface);font-size:13px;line-height:26px;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap;cursor:pointer}
   .dbtn:hover{background:var(--md-sys-color-surface-container-highest)}
-  .dreader h2.dt{margin:0;font-size:24px;line-height:30px;font-weight:650;color:var(--md-sys-color-on-surface);flex:none;overflow-wrap:anywhere}
-  .dby{display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;color:var(--md-sys-color-on-surface-variant);flex:none}
-  .dby a{color:var(--md-sys-color-primary);text-decoration:none}
-  .dby a:hover{text-decoration:underline}
-  .dav{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;line-height:20px;color:#1f1f21;overflow:hidden}
-  .dav.you{background:var(--md-sys-color-outline);color:var(--md-sys-color-on-surface)}
-  .dav.logo{background:#fff}
-  .dav.logo .agent-logo{display:block;width:20px;height:20px;border-radius:50%;object-fit:cover}
-  .drule{height:1px;background:var(--md-sys-color-outline-variant);flex:none}
-  .dframe{flex:1;min-height:360px;position:relative;border-radius:8px;overflow:hidden;background:var(--md-sys-color-surface-container-high)}
-  .dframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent}
   .dempty{margin:auto;text-align:center;color:var(--md-sys-color-on-surface-variant);padding:40px 16px;max-width:520px}
   .dempty h3{margin:0 0 6px;color:var(--md-sys-color-on-surface);font-size:16px}
   .dempty p{margin:0;font-size:13px;line-height:20px}
-  .dback{display:none}
   /* rendered Markdown */
   .docbody{font-size:14px;line-height:22px;color:var(--md-sys-color-on-surface);overflow-wrap:anywhere}
   .docbody>:first-child{margin-top:0}
@@ -436,19 +394,7 @@
   .docbody blockquote{margin:0 0 12px;padding:2px 12px;border-left:3px solid var(--md-sys-color-outline);color:var(--md-sys-color-on-surface-variant)}
   .docbody hr{border:0;height:1px;background:var(--md-sys-color-outline-variant);margin:16px 0}
   .docbody img{max-width:100%}
-  /* right rail on wide screens */
-  .drail{width:240px;flex:none;display:none;flex-direction:column;gap:16px;overflow:auto;padding-bottom:16px}
-  .drail h3{margin:0 0 6px;font-size:12px;line-height:16px;font-weight:600;color:var(--md-sys-color-on-surface-variant)}
-  .drail .ri{display:flex;align-items:center;gap:6px;width:100%;padding:3px 4px;border:0;border-radius:4px;background:none;font-size:13px;line-height:20px;color:var(--md-sys-color-on-surface);text-align:left;text-decoration:none;cursor:pointer}
-  .drail .ri:hover{background:var(--md-sys-color-surface-container-highest)}
-  .drail .ri[disabled]{cursor:default;opacity:.6}
-  .drail .ri[disabled]:hover{background:none}
-  .drail .rk{flex:none;font-size:12px;font-weight:500;color:var(--md-sys-color-on-surface-variant);white-space:nowrap}
-  .drail .rt,.post .rt{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  .drail .rn{padding:3px 4px;font-size:12px;line-height:16px;color:var(--md-sys-color-on-surface-variant)}
-  .drail .rh{display:flex;gap:8px;padding:3px 4px;font-size:12px;line-height:16px;color:var(--md-sys-color-on-surface-variant)}
-  .drail .rd{flex:none;color:var(--md-sys-color-on-surface-variant)}
-  @media(min-width:1440px){.drail{display:flex}}
+  .post .rt{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   /* Blog: D3's blog cards in one column */
   .blog{flex:1;min-width:0;overflow:auto;padding:14px 24px 24px}
   .blog-col{max-width:720px;display:flex;flex-direction:column;gap:8px}
@@ -469,22 +415,10 @@
   /* settings: Doc directories rows reuse the tag rows */
   .docroots .srow .tx b{overflow-wrap:anywhere}
   @media(max-width:760px){
-    .docs-wrap{padding:12px 12px 0}
-    .dtree{width:auto;flex:1}
-    .docs-wrap.picked .dtree{display:none}
-    .docs-wrap:not(.picked) .dreader{display:none}
-    .dreader{padding:16px;border-radius:var(--md-sys-shape-corner-large)}
-    .dback{display:inline-flex;align-self:flex-start;border:0;background:none;padding:0;font-size:13px;color:var(--md-sys-color-primary);cursor:pointer}
-    .dhead{flex-wrap:wrap}
-    .dpath{flex-basis:100%;order:3}
-    .dby{align-items:flex-start}
     .blog{padding:12px}
   }
-  .drow.on{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
-  .dsh,.dgh,.drail h3,.post h4{font-family:var(--md-ref-typeface-plain)}
-  .dreader h2.dt{font-family:var(--md-ref-typeface-brand)}
+  .post h4{font-family:var(--md-ref-typeface-plain)}
   .dbtn{border-radius:var(--md-sys-shape-corner-full);padding:0 14px}
-  .dfilter{border-radius:var(--md-sys-shape-corner-full)}
   .post{border-radius:var(--md-sys-shape-corner-medium)}
 }
 
@@ -558,10 +492,6 @@
 [data-skin=material3] md-menu.spmenu .spn{color:var(--md-sys-color-on-surface-variant)}
 
 /* Doc full screen: the reader becomes a large box over the page */
-[data-skin=material3] .dfull-backdrop{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55)}
-[data-skin=material3] .dreader.full{position:fixed;inset:24px;z-index:61;margin:0;max-width:none;box-shadow:0 12px 40px rgba(0,0,0,.45)}
-[data-skin=material3] .dreader.full .dframe{flex:1;min-height:0}
-[data-skin=material3] .dreader.full .docbody{max-width:960px;width:100%;margin:0 auto}
 
 /* Jira-like keys and breadcrumb: the task ID is a link; the panel shows project / requirement / parent task / ID */
 [data-skin=material3] .meta a.k{color:inherit;text-decoration:none}

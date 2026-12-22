@@ -28,8 +28,9 @@ export type UrlState = Filters & {
   /** Page parameters, read only here (/project?id=&tab=, /doc?id=); kept as they are when the store writes. */
   id: string;
   tab: string;
-  /** /docs: the selected doc (`?doc=`), read here and written by setDocs. */
+  /** /docs: the selected doc (`?doc=`) and the type filter (`?type=`), read here and written by setDocs. */
   doc: string;
+  type: string;
 };
 
 export const URL_KEYS = [
@@ -84,6 +85,7 @@ export function parseSearch(search: string): UrlState {
     id: sp.get('id') ?? '',
     tab: sp.get('tab') ?? '',
     doc: sp.get('doc') ?? '',
+    type: sp.get('type') ?? '',
   };
 }
 
@@ -154,9 +156,9 @@ type Actions = {
   /** The right-hand chat pane: a chat id, 'new' for a new chat, '' to close. */
   setChat: (id: string) => void;
   setSkinPreview: (skin: string) => void;
-  /** /docs: the selected doc, the tab (Pages '' / Blog 'blog') and the tree filter (`q`). Selecting a doc or switching
-   *  the tab is a history step (Back returns), typing in the filter replaces. */
-  setDocs: (patch: Partial<Pick<UrlState, 'doc' | 'tab' | 'q'>>) => void;
+  /** /docs: the selected doc, the tab (Pages '' / Blog 'blog'), the text filter (`q`) and the type filter. Selecting a
+   *  doc or switching the tab is a history step (Back returns), filtering replaces. */
+  setDocs: (patch: Partial<Pick<UrlState, 'doc' | 'tab' | 'q' | 'type'>>) => void;
   /** Re-read the URL (popstate, in-app navigation). */
   syncFromUrl: () => void;
 };
@@ -176,6 +178,7 @@ const initial = (): UrlState => ({
   id: '',
   tab: '',
   doc: '',
+  type: '',
 });
 
 function mirror(s: UrlState, mode: 'push' | 'replace') {
@@ -275,7 +278,7 @@ export const useUrlState = create<UrlState & Actions>()((set, get) => ({
     if (typeof window === 'undefined') return;
     const s = get();
     const sp = new URLSearchParams(toSearch(s, window.location.search));
-    for (const k of ['doc', 'tab'] as const) {
+    for (const k of ['doc', 'tab', 'type'] as const) {
       if (s[k]) sp.set(k, s[k]);
       else sp.delete(k);
     }

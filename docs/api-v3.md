@@ -443,6 +443,26 @@ Read only: no limits and no alerts (the budget cap stays in dispatch).
 - `not_counted`: a model without a price (`no_price`, with its tokens) and a source whose conversations hold no
   usage the hub reads (`no_usage`: Gemini CLI sessions). They are listed, never added as $0.
 
+## Q · Timeline (agent_hub/timeline.py, server/routes_events.py; page `/timeline`)
+- `GET /api/v2/events[?kinds=merged,ci_red][&space=<KEY>][&project=<id>][&issue=<id>][&before=<next>][&limit=100]` →
+  `{events: [TimelineEvent], next}`: the events of the board's tasks, newest first, read only. `next` goes back in as
+  `before` for the older page, null when there is none; `limit` is 1..500 (default 100); an unknown kind, a bad
+  `before` or a `limit` that is not a number is a 400. The board payload keeps carrying only the 50 newest bell events.
+- Kinds: `merged`, `ci_red`, `needs_attention`, `review` (moved to In review), `done` — the page's "Important" — and
+  `turn_done`, `progress`, `start`, `run_done`, `run_failed`, `pr_ready`, `major`, `ai_filed`.
+- `TimelineEvent`: `{id, ts, kind, issue_id, text}` plus what the event is about, when known: `pr {url, repo, number,
+  title}`, `ci {fail, pass, failed: [names]}` (the checks when they failed), `wants {kind: approval | dispatch, tool,
+  summary}`, `by` + `claimed` (start: the agent that claimed the task, or the hub run's profile), `progress` ("72" or
+  "3/5"), `detail` (what the agent asked or reported, or the error).
+- Where they come from: the `event` table. The board build's snapshot diff, dispatch and approvals write most kinds as
+  before. After it, `timeline.record` adds, each once (`dedupe`): `merged` from the board's `merged_prs` at GitHub's
+  merge time (also a merge the hub was off for), `review` / `done` from `today.log` (§ N), `start` and `progress` from
+  the agents' claims (§ M) at the claim's and the report's time. So the first build after an update fills in what those
+  sources still hold: 7 days of merges, up to 300 moves, each conversation's claim and its latest report. A hub run's start is stored as `major` (key `run|<id>|1|start`) and read back as `start`. These
+  five kinds are not in the board payload, the bell or the 24-hour count.
+- Store v13: `event.data` (JSON). Events stored before it have no failed checks and no "what it waits for"; their PR,
+  approval and run request are found by their `dedupe` key.
+
 ## Where wave-3 routes live
 Each track adds `agent_hub/server/routes_<track>.py` exposing `READ`, `WRITE` (POST / PATCH / DELETE) and, for SSE,
 `STREAM` lists (see agent_hub/server/plugins.py). app.py and writes.py are not edited by feature tracks.

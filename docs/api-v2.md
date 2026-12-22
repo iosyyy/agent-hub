@@ -207,8 +207,8 @@ Spec: `docs/design-d1.md` "Data". Code: `agent_hub/doc_scan.py` (discovery, back
 
 DocItem: `{id, title, type: prd|meeting|codex_review|report|design|spec|progress, type_label, source: found|copied,
 path, rel, root, format: md|html|txt, date, url, author: {name, model, session_title, session_id, source, at},
-project_id, requirement: {how: manual|ticket|author|null, evidence}, ref_count}`. `author.name` is `you` when
-no agent wrote the file. `ref_count` = tasks whose sessions read it + tasks it is linked to by hand.
+project_id, requirement: {how: manual|ticket|author|null, evidence}, ref_count, task: {id, key} | null}`. `author.name` is `you` when
+no agent wrote the file. `task` is the board's task it was linked to by hand, else the one whose conversation wrote it. `ref_count` = tasks whose sessions read it + tasks it is linked to by hand.
 
 Board: `docs_count`. Search: found docs live in `doc_fts` (kept by the scan) and come back as `kind: "doc"`,
 `href: "#/d/<id>"`. Since store v8 the index keeps no text (contentless FTS5, `doc_found.text` NULL): `hit` is read

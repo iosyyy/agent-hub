@@ -1,19 +1,21 @@
 'use client';
 
-import type { Board, DocDetail, DocItem, DocTypeInfo } from '@shared/types';
+import './docs.css';
+
+import type { Board, DocDetail, DocItem, Pr } from '@shared/types';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { useShell } from '@/components/shell-context';
+import { prTime } from '@/features/prs/prs';
 import { t } from '@/i18n';
 import { ApiError, linkDoc } from '@/lib/api';
 import { colLabel, issueById, projectById, projectName, taskId } from '@/lib/board';
-import { dateText, dayText, tildePath } from '@/lib/docs';
+import { dateText, shortPath, typeWord, whenText, writtenAt } from '@/lib/docs';
 import { errorMessage, useAction } from '@/lib/mutations';
 import { useDocDetail } from '@/lib/queries';
 import { docFrameUrl, safeUrl } from '@/lib/urls';
 
-import { DocAvatar, TypeChip } from './bits';
 import { docHref } from './DocTree';
 
 type Props = {
@@ -21,7 +23,7 @@ type Props = {
   board: Board | undefined;
   /** The doc as the tree has it: shown at once while the detail loads. */
   fromTree: DocItem | undefined;
-  types: DocTypeInfo[] | undefined;
+  now: number;
   /** The space name, for a doc with no requirement. */
   spaceName: string;
   onSelect: (id: string) => void;
@@ -41,7 +43,7 @@ const HOW: Record<string, string> = {
   },
 };
 
-/** The requirement picker behind Link to a requirement…: requirements, No requirement, Back to automatic (only after a manual move). */
+/** The requirement picker behind File under…: requirements, No requirement, Back to automatic (only after a manual move). */
 export function linkChoices(
   board: Board | undefined,
   doc: Pick<DocItem, 'project_id' | 'requirement'>,
@@ -76,17 +78,12 @@ export function linkBody(value: string) {
   return { project_id: value.replace(/^p:/, '') };
 }
 
-/** D1's reader (column colour, radius 12) and, on wide screens, its right rail (Contents, Linked tasks, Other docs in this requirement, History). */
-export function DocPane({
-  id,
-  board,
-  fromTree,
-  types,
-  spaceName,
-  onSelect,
-  onOpenIssue,
-  onBack,
-}: Props) {
+const PR_ROWS = 5;
+
+/** The reader (design U2): type, task ID, author, time and path in one line with the three actions; the title; the
+ *  body; and at the right (under the body where there is no room) the contents, what the doc belongs to, the other docs
+ *  of its requirement and its history. */
+export function DocPane({ id, board, now, fromTree, spaceName, onSelect, onOpenIssue, onBack }: Props) {
   const q = useDocDetail(id);
   const { pick, fixture } = useShell();
   const act = useAction(fixture);
@@ -114,40 +111,39 @@ export function DocPane({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [full]);
 
-  if (!doc) {
+  const failed = (
+    <div className="dempty" role="alert">
+      <h3>{notFound ? t('Doc not found') : t('Couldn\'t load doc')}</h3>
+      <p>{notFound ? t('It may have been moved or deleted') : errorMessage(q.error, t('empty response'))}</p>
+    </div>
+  );
+  const loading = (
+    <div className="dskel big" aria-label={t('Loading…')}>
+      <i />
+      <i />
+      <i />
+    </div>
+  );
+  const back = (
+    <button type="button" className="dback" onClick={onBack}>
+      {t('← Pages')}
+    </button>
+  );
+  if (!doc)
     return (
       <article className="dreader" aria-busy={q.isPending}>
-        <button type="button" className="dback" onClick={onBack}>
-          {t('← Pages')}
-        </button>
-        {q.isPending ? (
-          <div className="dskel big" aria-label={t('Loading')}>
-            <i />
-            <i />
-            <i />
-          </div>
-        ) : (
-          <div className="dempty" role={q.error ? 'alert' : undefined}>
-            <h3>{notFound ? t('Doc not found') : t('Couldn\'t load doc')}</h3>
-            <p>
-              {notFound
-                ? t('It may have been moved or deleted')
-                : errorMessage(q.error, t('empty response'))}
-            </p>
-          </div>
-        )}
+        {back}
+        {q.isPending ? loading : failed}
       </article>
     );
-  }
 
-  const tps = d?.types ?? types;
-  const proj = projectById(board, doc.project_id);
   const contentPort = board?.capabilities?.content_port;
   const frame = docFrameUrl(d?.frame_url || doc.url, contentPort);
   const openUrl = safeUrl(doc.url);
   const isHtml = !!d && d.body_html == null;
-  const when = doc.author?.at || doc.date;
-  const model = doc.author?.model || (doc.author?.name !== t('you') ? doc.author?.name : '') || '';
+  const task = issueById(board, doc.task?.id);
+  const taskKey = doc.task?.key || (task ? taskId(task) : '');
+  const model = doc.author?.session_id ? doc.author.model || doc.author.name : '';
   const link = (anchor: HTMLElement) =>
     pick({
       anchor,
@@ -181,249 +177,267 @@ export function DocPane({
   };
   const hash =
     frameHash.id === doc.id && frameHash.hash ? `#${encodeURIComponent(frameHash.hash)}` : '';
+  const facts = [
+    taskKey ? (
+      <button key="task" type="button" className="dtask" onClick={() => onOpenIssue(doc.task!.id)}>
+        {taskKey}
+      </button>
+    ) : null,
+    model ? (
+      <span
+        key="by"
+        title={
+          doc.author.session_title ? t('by "{session_title}"', { session_title: doc.author.session_title }) : undefined
+        }
+      >
+        {model}
+      </span>
+    ) : null,
+    whenText(writtenAt(doc), now, true),
+    <span key="path" title={doc.path || undefined}>
+      {shortPath(doc)}
+    </span>,
+  ].filter(Boolean);
 
   return (
     <>
-      {full ? (
-        <div className="dfull-backdrop" aria-hidden="true" onClick={() => setFull(false)} />
-      ) : null}
+      {full ? <div className="dfull-backdrop" aria-hidden="true" onClick={() => setFull(false)} /> : null}
       <article
         className={['dreader', isHtml && 'html', full && 'full'].filter(Boolean).join(' ')}
         aria-label={doc.title}
         role={full ? 'dialog' : undefined}
         aria-modal={full ? true : undefined}
       >
-        <button type="button" className="dback" onClick={onBack}>
-          {t('← Pages')}
-        </button>
+        {back}
         <div className="dhead">
-          <TypeChip types={tps} type={doc.type} label={doc.type_label} />
-          <span className="dpath" title={doc.path}>
-            {tildePath(doc.path) || doc.rel}
+          <span className="dtchip" data-type={doc.type}>
+            {typeWord(doc.type, doc.type_label)}
           </span>
-          <span className="grow" />
-          {openUrl ? (
-            <a
-              className="dbtn"
-              href={openUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={t('Open original in a new tab')}
-            >
-              {t('Open the original')}
-            </a>
-          ) : (
+          <span className="dmeta">
+            {facts.map((x, n) => (
+              <Fragment key={n}>
+                {n ? ' · ' : ''}
+                {x}
+              </Fragment>
+            ))}
+          </span>
+          <span className="dacts">
             <button
               type="button"
-              className="dbtn"
-              disabled
-              title={t('This doc has no URL')}
+              className="dact"
+              aria-pressed={full}
+              title={full ? t('Exit full screen (Esc)') : t('Full screen')}
+              onClick={() => setFull((v) => !v)}
             >
-              {t('Open the original')}
+              {full ? t('✕ Exit full screen') : t('⤢ Full screen')}
             </button>
-          )}
-          <button
-            type="button"
-            className="dbtn"
-            aria-haspopup="dialog"
-            onClick={(e) => link(e.currentTarget)}
-          >
-            {t('Link to a requirement…')}
-          </button>
-          <button
-            type="button"
-            className="dbtn dfull-btn"
-            aria-pressed={full}
-            title={full ? t('Exit full screen (Esc)') : t('Full screen')}
-            onClick={() => setFull((v) => !v)}
-          >
-            {full ? t('✕ Exit full screen') : t('⤢ Full screen')}
-          </button>
-        </div>
-        <h2 className="dt">{doc.title}</h2>
-        <div className="dby">
-          <DocAvatar author={doc.author} />
-          <span>
-            {[
-              model || t('you'),
-              model && doc.author?.session_title
-                ? t('by "{session_title}"', {
-                    session_title: doc.author.session_title,
-                  })
-                : '',
-              dayText(when),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-            {proj ? (
-              <>
-                {t(' · requirement ')}
-                <a
-                  href={`/project?id=${encodeURIComponent(proj.id)}`}
-                  title={doc.requirement?.evidence || HOW[doc.requirement?.how ?? ''] || undefined}
-                >
-                  {projectName(proj)}
-                </a>
-              </>
+            {openUrl ? (
+              <a
+                className="dact"
+                href={openUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={t('Open original in a new tab')}
+              >
+                {t('Open the original')}
+              </a>
             ) : (
-              <>
-                {' · '}
-                <span
-                  title={
-                    doc.requirement?.evidence ||
-                    (spaceName ? t('Listed under {spaceName}', { spaceName }) : undefined)
-                  }
-                >
-                  {t('No requirement')}
-                </span>
-              </>
+              <button type="button" className="dact" disabled title={t('This doc has no URL')}>
+                {t('Open the original')}
+              </button>
             )}
-            {doc.ref_count
-              ? t(' · used by {ref_count} tasks', { ref_count: doc.ref_count })
-              : ''}
+            <button type="button" className="dact" aria-haspopup="dialog" onClick={(e) => link(e.currentTarget)}>
+              {t('File under…')}
+            </button>
           </span>
         </div>
-        <div className="drule" />
-        {q.isPending ? (
-          <div className="dskel big" aria-label={t('Loading…')}>
-            <i />
-            <i />
-            <i />
+        <h2 className="dt">{doc.title}</h2>
+        <div className="dcols">
+          <div className="dmain">
+            {q.isPending ? (
+              loading
+            ) : q.error && !d ? (
+              failed
+            ) : isHtml ? (
+              frame ? (
+                <div className="dframe">
+                  <iframe
+                    key={doc.id}
+                    title={doc.title}
+                    src={frame + hash}
+                    sandbox={frameSandbox(frame)}
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+              ) : (
+                <div className="dempty">
+                  <h3>{t('HTML page, shown via the content port')}</h3>
+                  <p>{t('Content port is off. Use "Open the original"')}</p>
+                </div>
+              )
+            ) : d?.body_html ? (
+              // body_html is rendered and escaped by the server (docs/api-v2.md: Markdown / text rendered and escaped)
+              <div className="docbody" ref={bodyRef} dangerouslySetInnerHTML={{ __html: d.body_html }} />
+            ) : (
+              <div className="dempty">
+                <p>{t('This doc is empty')}</p>
+              </div>
+            )}
           </div>
-        ) : q.error ? (
-          <div className="dempty" role="alert">
-            <h3>{notFound ? t('Doc not found') : t('Couldn\'t load doc')}</h3>
-            <p>
-              {notFound
-                ? t('It may have been moved or deleted')
-                : errorMessage(q.error, t('empty response'))}
-            </p>
-          </div>
-        ) : isHtml ? (
-          frame ? (
-            <div className="dframe">
-              <iframe
-                key={doc.id}
-                title={doc.title}
-                src={frame + hash}
-                sandbox={frameSandbox(frame)}
-                referrerPolicy="no-referrer"
-              />
-            </div>
-          ) : (
-            <div className="dempty">
-              <h3>{t('HTML page, shown via the content port')}</h3>
-              <p>
-                {t(
-                  'Content port is off. Use "Open the original"',
-                )}
-              </p>
-            </div>
-          )
-        ) : d?.body_html ? (
-          // body_html is rendered and escaped by the server (docs/api-v2.md: Markdown / text rendered and escaped)
-          <div
-            className="docbody"
-            ref={bodyRef}
-            dangerouslySetInnerHTML={{ __html: d.body_html }}
-          />
-        ) : (
-          <div className="dempty">
-            <p>{t('This doc is empty')}</p>
-          </div>
-        )}
+          {d ? (
+            <DocRail d={d} board={board} spaceName={spaceName} onJump={jump} onSelect={onSelect} onOpenIssue={onOpenIssue} />
+          ) : null}
+        </div>
       </article>
-      {d ? (
-        <aside className="drail" aria-label={t('Doc info')}>
-          <section>
-            <h3>{t('Contents')}</h3>
-            {d.toc.length ? (
-              d.toc.map((tv, i) => (
-                <button
-                  key={`${tv.anchor ?? ''}:${i}`}
-                  type="button"
-                  className="ri toc"
-                  style={{ paddingLeft: 4 + Math.max(0, tv.level - 1) * 12 }}
-                  disabled={!tv.anchor}
-                  onClick={() => jump(tv.anchor)}
-                >
-                  <span className="rt">{tv.text}</span>
-                </button>
-              ))
-            ) : (
-              <div className="rn">{t('No headings')}</div>
-            )}
-          </section>
-          <section>
-            <h3>{t('Linked tasks')}</h3>
-            {d.linked_issues.length ? (
-              d.linked_issues.map((li) => {
-                const it = issueById(board, li.id);
-                const how =
-                  li.how === 'linked'
-                    ? t('linked')
-                    : li.how === 'wrote'
-                      ? t('wrote it')
-                      : t('read it');
-                return (
-                  <button
-                    key={li.id}
-                    type="button"
-                    className="ri"
-                    title={`${how} · ${colLabel(li.column)}`}
-                    onClick={() => onOpenIssue(li.id)}
-                  >
-                    <span className="rk">{(it && taskId(it)) || li.id}</span>
-                    <span className="rt">{li.title}</span>
-                  </button>
-                );
-              })
-            ) : (
-              <div className="rn">{t('No linked tasks')}</div>
-            )}
-          </section>
-          <section>
-            <h3>{t('Same requirement')}</h3>
-            {d.siblings.length ? (
-              d.siblings.map((s) => (
-                <a
-                  key={s.id}
-                  className="ri"
-                  href={docHref(s.id)}
-                  onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-                    e.preventDefault();
-                    onSelect(s.id);
-                  }}
-                >
-                  <TypeChip types={tps} type={s.type} label={s.type_label} />
-                  <span className="rt">{s.title}</span>
-                </a>
-              ))
-            ) : (
-              <div className="rn">
-                {doc.project_id ? t('No other docs') : t('Not linked to a requirement')}
-              </div>
-            )}
-          </section>
-          <section>
-            <h3>{t('History')}</h3>
-            {d.history.map((h, i) => (
-              <div key={`${h.sha}:${i}`} className="rh" title={h.sha || undefined}>
-                <span className="rd">{dateText(h.at)}</span>
-                <span className="rt">{[h.who, h.text].filter(Boolean).join(' · ')}</span>
-              </div>
-            ))}
-            {d.copies.length ? (
-              <div className="rn">
-                {t('{n} more copies with the same content', { n: d.copies.length })}
-              </div>
-            ) : null}
-          </section>
-        </aside>
-      ) : null}
     </>
   );
+}
+
+/** Contents; what the doc belongs to (its requirement, its tasks and their PRs); the other docs there; its history. */
+function DocRail({
+  d,
+  board,
+  spaceName,
+  onJump,
+  onSelect,
+  onOpenIssue,
+}: {
+  d: DocDetail;
+  board: Board | undefined;
+  spaceName: string;
+  onJump: (anchor: string | null) => void;
+  onSelect: (id: string) => void;
+  onOpenIssue: (id: string) => void;
+}) {
+  const [allPrs, setAllPrs] = useState(false);
+  const doc = d.doc;
+  const proj = projectById(board, doc.project_id);
+  const prs = docPrs(board, d);
+  return (
+    <aside className="drail" aria-label={t('Doc info')}>
+      <section>
+        <h3>{t('Contents')}</h3>
+        {d.toc.length ? (
+          d.toc.map((tv, i) => (
+            <button
+              key={`${tv.anchor ?? ''}:${i}`}
+              type="button"
+              className="ri toc"
+              style={{ paddingLeft: Math.max(0, tv.level - 1) * 10 }}
+              disabled={!tv.anchor}
+              title={tv.text}
+              onClick={() => onJump(tv.anchor)}
+            >
+              <span className="rt">{tv.text}</span>
+            </button>
+          ))
+        ) : (
+          <div className="rn">{t('No headings')}</div>
+        )}
+      </section>
+      <section>
+        <h3>{t('Related items')}</h3>
+        {proj ? (
+          <a
+            className="ri"
+            href={`/project?id=${encodeURIComponent(proj.id)}`}
+            title={doc.requirement?.evidence || HOW[doc.requirement?.how ?? ''] || undefined}
+          >
+            <span className="rt">{projectName(proj)}</span>
+          </a>
+        ) : (
+          <div
+            className="rn"
+            title={
+              doc.requirement?.evidence || (spaceName ? t('Listed under {spaceName}', { spaceName }) : undefined)
+            }
+          >
+            {t('No requirement')}
+          </div>
+        )}
+        {d.linked_issues.map((li) => {
+          const it = issueById(board, li.id);
+          const how =
+            li.how === 'linked' ? t('linked') : li.how === 'wrote' ? t('wrote it') : t('read it');
+          return (
+            <button
+              key={li.id}
+              type="button"
+              className="ri"
+              title={`${li.title} · ${how} · ${colLabel(li.column)}`}
+              onClick={() => onOpenIssue(li.id)}
+            >
+              <span className="rk">{(it && taskId(it)) || li.id}</span>
+              <span className="rt">{li.title}</span>
+            </button>
+          );
+        })}
+        {(allPrs ? prs : prs.slice(0, PR_ROWS)).map((p) => (
+          <a
+            key={p.url}
+            className="ri"
+            href={safeUrl(p.url) || undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={`${p.repo} #${p.number} · ${p.title}`}
+          >
+            <span className="rk">PR #{p.number}</span>
+            <span className="rt">{p.title}</span>
+          </a>
+        ))}
+        {prs.length > PR_ROWS ? (
+          <button type="button" className="ri more" aria-expanded={allPrs} onClick={() => setAllPrs((x) => !x)}>
+            {allPrs ? t('Show less') : t('{n} more', { n: prs.length - PR_ROWS })}
+          </button>
+        ) : null}
+      </section>
+      {d.siblings.length ? (
+        <section>
+          <h3>{t('Same requirement')}</h3>
+          {d.siblings.map((s) => (
+            <a
+              key={s.id}
+              className="ri"
+              href={docHref(s.id)}
+              title={s.title}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                e.preventDefault();
+                onSelect(s.id);
+              }}
+            >
+              <span className="rk dty" data-type={s.type}>
+                {typeWord(s.type, s.type_label)}
+              </span>
+              <span className="rt">{s.title}</span>
+            </a>
+          ))}
+        </section>
+      ) : null}
+      <section>
+        <h3>{t('History')}</h3>
+        {d.history.map((h, i) => (
+          <div key={`${h.sha}:${i}`} className="rh" title={[h.sha, h.who, h.text].filter(Boolean).join(' · ')}>
+            <span className="rd">{dateText(h.at)}</span>
+            <span className="rt">{[h.who, h.text].filter(Boolean).join(' · ')}</span>
+          </div>
+        ))}
+        {d.copies.length ? (
+          <div className="rn">{t('{n} more copies with the same content', { n: d.copies.length })}</div>
+        ) : null}
+      </section>
+    </aside>
+  );
+}
+
+/** The PRs of the tasks a doc was linked to or written by (a task that only read it says nothing about it), newest
+ *  first. */
+export function docPrs(board: Board | undefined, d: Pick<DocDetail, 'linked_issues'>) {
+  const seen = new Map<string, Pr>();
+  for (const li of d.linked_issues)
+    if (li.how !== 'read')
+      for (const w of issueById(board, li.id)?.workspaces ?? []) for (const p of w.prs ?? []) seen.set(p.url, p);
+  return [...seen.values()].sort((a, b) => prTime(b) - prTime(a));
 }
 
 /** Docs run sandboxed with no origin. A progress page (/p/<id>/ on the read-only content port) keeps that port's

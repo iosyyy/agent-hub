@@ -4,7 +4,7 @@ import type { Board, BoardEvent, Issue, TimelineEvent } from '@shared/types';
 
 import { agentShort, checksText } from '@/features/prs/prs';
 import { t } from '@/i18n';
-import { hhmm, repoShort, taskId } from '@/lib/board';
+import { clockTime, daysAgo, hhmm, repoShort, taskId } from '@/lib/board';
 import { titleText } from '@/views/bits';
 
 /** A conversation ending a turn (the server tells it apart from `run_done`, a hub run that finished). It happens all day
@@ -44,21 +44,6 @@ export function dayLabel(ts: number, now: number): string {
   if (diff === 1) return t('Yesterday');
   const md = t('{v0}/{v1}', { v0: d.getMonth() + 1, v1: d.getDate() });
   return d.getFullYear() === n.getFullYear() ? md : t('{md}, {v0}', { v0: d.getFullYear(), md });
-}
-
-/** Whole local calendar days between a time and now (0 = today). */
-export function daysAgo(ts: number, now: number): number {
-  const start = (s: number) => {
-    const x = new Date(s * 1000);
-    return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  };
-  return Math.round((start(now) - start(ts)) / 86400000);
-}
-
-/** 15:02 (local). */
-export function clockTime(ts: number): string {
-  const d = new Date(ts * 1000);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
 /** The time of a row that has no day heading over it: 15:02, Yesterday 15:02, 12-18 15:02. */

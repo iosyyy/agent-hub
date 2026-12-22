@@ -7,6 +7,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Timeline, design U1: Important (merged, CI failed, needs you, moved to In review, done; the default), All, or By task;
+  the choice is remembered. A row is the clock time, the kind in its colour, the task ID and the subject, with a grey
+  second line for the failed checks, what the agent asked, or the first and last time of a fold. "Show earlier" goes back
+  as far as the hub has events: the page reads the new `GET /api/v2/events` instead of the board's 50 newest. Merges,
+  moves to In review and Done, starts and agents' progress reports are now recorded as events (store v13).
+- Docs, design U2: type chips with counts, "Last 7 days" first, then folded groups by requirement with one "No
+  requirement (project)" group per project; rows say the task ID, who wrote the doc and when; the most recent doc opens
+  when none is chosen. The reader shows its facts and actions in one line and carries contents, related tasks and PRs,
+  other docs and history at the right. The Blog tab is unchanged.
 - The board, slimmer (board R1, docs/design-b.md § Board R1). Board, List, PRs & CI and Timeline lose their breadcrumb
   and big title; the view tabs share one row with the filter controls: the agent logos side by side, one
   Filter menu with a count (the text filter first, then Repo / Priority / Tag), Group, and a View menu (Only in

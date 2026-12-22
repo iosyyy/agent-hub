@@ -270,6 +270,21 @@ export function ago(ts: number, now: number): string {
   return t('{v0} d ago', { v0: Math.floor(d / 86400) });
 }
 
+/** Whole local calendar days between a time and now (0 = today). */
+export function daysAgo(ts: number, now: number): number {
+  const start = (s: number) => {
+    const x = new Date(s * 1000);
+    return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  };
+  return Math.round((start(now) - start(ts)) / 86400000);
+}
+
+/** 15:02 (local). */
+export function clockTime(ts: number): string {
+  const d = new Date(ts * 1000);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 export function hhmm(ts: number): string {
   const d = new Date((Number(ts) || 0) * 1000);
   const p = (n: number) => String(n).padStart(2, '0');
