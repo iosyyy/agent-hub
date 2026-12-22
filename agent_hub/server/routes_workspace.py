@@ -1,5 +1,5 @@
 """Track I routes (docs/api-v3.md § I): repo settings, processes, dev server, open, workspace rename / pin / archive,
-duplicate, delete, worktrees, new session, settings and slash commands. Loaded by agent_hub.server.plugins.
+duplicate, delete, new session, settings and slash commands. Loaded by agent_hub.server.plugins.
 
 DELETE /api/v2/workspaces/<wid> takes confirm / force from the JSON body or the query (?confirm=1&force=1; app.py copies a
 DELETE query into missing body keys).
@@ -70,10 +70,6 @@ def get_dev(m, q):
         ws = WO.resolve(m.group(1), cfg)
         return {'dev': WO.dev_state(WO._store(cfg), ws['wid'])}
     return _call(go)
-
-
-def get_worktrees(m, q):
-    return _call(WO.list_worktrees, sizes=_q(q, 'sizes', '1') != '0')
 
 
 def get_settings(m, q):
@@ -149,13 +145,6 @@ def delete_workspace(m, body):
     return _call(WO.delete_workspace, m.group(1), confirm=_flag(body.get('confirm')), force=_flag(body.get('force')))
 
 
-def cleanup_worktrees(m, body):
-    dry = body.get('dry_run', True)
-    if not isinstance(dry, bool):
-        raise WriteError(400, tr('dry_run can only be true / false'))
-    return _call(WO.cleanup_worktrees, dry_run=dry)
-
-
 def new_session(m, body):
     text = _text(body)
     images = body.get('images')
@@ -169,7 +158,6 @@ READ = [
     (r'^/api/v2/runs/' + ID + r'/processes$', get_processes),
     (r'^/api/v2/processes/' + ID + r'/log$', get_process_log),
     (r'^/api/v2/workspaces/' + WID + r'/dev$', get_dev),
-    (r'^/api/v2/worktrees$', get_worktrees),
     (r'^/api/v2/settings$', get_settings),
     (r'^/api/v2/agents/' + ID + r'/slash-commands$', get_slash_commands),
 ]
@@ -183,7 +171,6 @@ WRITE = [
     ('PATCH', r'^/api/v2/workspaces/' + WID + r'$', patch_workspace),
     ('DELETE', r'^/api/v2/workspaces/' + WID + r'$', delete_workspace),
     ('POST', r'^/api/v2/workspaces/' + WID + r'/duplicate$', duplicate_workspace),
-    ('POST', r'^/api/v2/worktrees/cleanup$', cleanup_worktrees),
     ('POST', r'^/api/v2/runs/' + ID + r'/new-session$', new_session),
     ('POST', r'^/api/v2/executors/' + ID + r'/check$', check_executor),
 ]

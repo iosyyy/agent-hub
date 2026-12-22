@@ -1565,6 +1565,18 @@ ZH: dict[str, str] = {
         '写不了 agent 的配置：{v0}',
     'range can only be today / 7d / 30d':
         'range 只能是 today / 7d / 30d',
+    'dry_run and confirm can only be true / false':
+        'dry_run 和 confirm 只能是 true / false',
+    'paths must be a list of worktree paths':
+        'paths 要是 worktree 路径列表',
+    'Too many paths (at most {n})':
+        '路径太多（上限 {n} 个）',
+    'Load the worktree list first':
+        '先打开 worktree 列表',
+    'Not a worktree in the current list: {p}':
+        '当前列表里没有这个 worktree：{p}',
+    'Cleaning up needs confirmation (confirm: true)':
+        '清理要确认（confirm: true）',
     'images must be a list of image paths':
         'images 要是图片路径列表',
     '{v0} is missing':

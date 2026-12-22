@@ -1,308 +1,294 @@
 'use client';
 
 import '../workspace-tabs/styles';
+import './worktrees.css';
 
-import { Button, Dialog, IconButton, Switch, useSkin, useToast } from '@agent-hub/ui';
+import { Button, Chip, ChipSet, Menu, useToast } from '@agent-hub/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { t, tn } from '@/i18n';
-import { issueById } from '@/lib/board';
-import { useBoard } from '@/lib/queries';
+import { t } from '@/i18n';
 
-import { Note, StateBadge } from '../workspace-tabs/bits';
-import { del, enc, errMsg, getJson, post } from '../workspace-tabs/http';
-import type { CleanupReply, WorktreeRow } from '../workspace-tabs/types';
-import { sizeText } from '../workspace-tabs/workspace';
-import { cleanupResult, OPEN_APPS, shortPath, summary, widOf } from './worktrees';
+import { Note } from '../workspace-tabs/bits';
+import { enc, errMsg, getJson, post } from '../workspace-tabs/http';
+import { CleanupDialog } from './CleanupDialog';
+import type { CleanupReply, WorktreeList, WorktreeRow } from './types';
+import {
+  cleanupResult,
+  type Filter,
+  filterLabel,
+  FILTERS,
+  OPEN_APPS,
+  rowSize,
+  shown,
+  splitPath,
+  STATE_TONE,
+  stateHint,
+  stateLabel,
+  summary,
+  totalSize,
+  whoText,
+} from './worktrees';
 
-const NO_RUN = (): string => t('No run; can\'t open here');
+const KEY = ['worktrees'];
+const POLL_MS = 1500;
 
-/** /worktrees: hub worktrees with size and run, open in editor / terminal / Finder, delete, orphan clean-up (§ I). */
+/**
+ * /worktrees: every linked git worktree of the repos the hub knows, whoever made it, with its maker, task, size and
+ * state. Clean-up is always a dry run first; nothing is removed before the confirm (docs/api-v3.md § I).
+ */
 export function WorktreesView() {
-  const m3 = useSkin() === 'material3';
   const toast = useToast();
   const qc = useQueryClient();
-  const { data } = useBoard();
-  const board = data?.board;
+  const router = useRouter();
   const q = useQuery({
-    queryKey: ['worktrees'],
-    queryFn: async () =>
-      (await getJson<{ worktrees: WorktreeRow[] }>('/api/v2/worktrees')).worktrees,
+    queryKey: KEY,
+    queryFn: () => getJson<WorktreeList>('/api/v2/worktrees'),
     retry: false,
+    // a scan or the size workers are still going: ask again until they are done
+    refetchInterval: (query) =>
+      query.state.data?.scanning || query.state.data?.sizes_pending ? POLL_MS : false,
   });
-  const rows = q.data ?? [];
+  const rows = q.data?.worktrees ?? [];
   const sum = summary(rows);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [menuFor, setMenuFor] = useState<string | null>(null);
   const [dry, setDry] = useState<CleanupReply | null>(null);
-  const [deleting, setDeleting] = useState<WorktreeRow | null>(null);
-  const [force, setForce] = useState(false);
-  const refresh = () => qc.invalidateQueries({ queryKey: ['worktrees'] });
   const fail = (e: unknown) => toast.show(errMsg(e), 'error');
+  const selected = rows.filter((w) => picked.has(w.path)).map((w) => w.path);
 
+  const refresh = useMutation({
+    mutationFn: () => getJson<WorktreeList>('/api/v2/worktrees?refresh=1'),
+    onSuccess: (r) => qc.setQueryData(KEY, r),
+    onError: fail,
+  });
   const preview = useMutation({
-    mutationFn: () => post<CleanupReply>('/api/v2/worktrees/cleanup', { dry_run: true }),
-    onSuccess: (r) =>
-      r.would_remove.length
-        ? setDry(r)
-        : toast.show(t('No orphan worktrees'), 'ok'),
+    mutationFn: (paths: string[]) =>
+      post<CleanupReply>('/api/v2/worktrees/cleanup', { paths, dry_run: true }),
+    onSuccess: setDry,
     onError: fail,
   });
   const clean = useMutation({
-    mutationFn: () => post<CleanupReply>('/api/v2/worktrees/cleanup', { dry_run: false }),
+    mutationFn: (paths: string[]) =>
+      post<CleanupReply>('/api/v2/worktrees/cleanup', { paths, dry_run: false, confirm: true }),
     onSuccess: (r) => {
       setDry(null);
-      toast.show(cleanupResult(r), r.kept.length ? 'info' : 'ok');
-      refresh();
+      setPicked(new Set());
+      toast.show(cleanupResult(r), r.skipped.length ? 'info' : 'ok');
+      void qc.invalidateQueries({ queryKey: KEY });
     },
     onError: fail,
   });
   const open = useMutation({
-    mutationFn: (v: { wid: string; app: string }) =>
-      post<{ opened: string; dir: string }>(`/api/v2/workspaces/${enc(v.wid)}/open`, {
-        app: v.app,
-      }),
+    mutationFn: (v: { path: string; app: string }) =>
+      post<{ opened: string; dir: string }>('/api/v2/worktrees/open', v),
     onSuccess: (r) => toast.show(t('Opened {dir}', { dir: r.dir }), 'ok'),
     onError: fail,
   });
-  const remove = useMutation({
-    mutationFn: (v: { wid: string; force: boolean }) =>
-      del(
-        `/api/v2/workspaces/${enc(v.wid)}?confirm=1${v.force ? '&force=1' : ''}`,
-        v.force ? { confirm: 1, force: 1 } : { confirm: 1 },
-      ),
-    onSuccess: () => {
-      toast.show(t('Workspace deleted'), 'ok');
-      setDeleting(null);
-      setForce(false);
-      refresh();
-      qc.invalidateQueries({ queryKey: ['board'] });
-    },
-    onError: fail,
-  });
+  const toggle = (path: string) =>
+    setPicked((old) => {
+      const next = new Set(old);
+      if (!next.delete(path)) next.add(path);
+      return next;
+    });
+  const scanning = !!q.data?.scanning || refresh.isPending;
+  const list = shown(rows, filter);
 
   return (
-    <>
-      <div className="head">
-        <div className="crumb">{t('Settings / Worktrees')}</div>
-        <div className="title">
-          <h1>Worktree</h1>
-          {q.data ? (
-            <span className="tag">
-              {sum.count} {t(' · total')} {sum.size}
-            </span>
-          ) : null}
-          {sum.orphans ? (
-            <span className="tag guess">
-              {tn(sum.orphans, '{n} orphan', '{n} orphans')}
-            </span>
-          ) : null}
-        </div>
-      </div>
-      <div className="bar">
-        <span className="why">
-          {t(
-            'Worktrees made by dispatches. Orphans have no run',
-          )}
-        </span>
-        <span className="grow" />
-        <Button icon="refresh" onClick={refresh}>
+    <div className="wt">
+      <div className="wt-head">
+        <h1>Worktree</h1>
+        {q.data ? (
+          <span className="wt-sum">
+            {t('{n} · {size} total', { n: sum.count, size: totalSize(sum.kb, sum.partial) })}
+          </span>
+        ) : null}
+        {scanning ? (
+          <span className="wt-sum" role="status">
+            {t('Scanning…')}
+          </span>
+        ) : null}
+        <span className="wt-grow" />
+        <Button icon="refresh" onClick={() => refresh.mutate()} disabled={scanning}>
           {t('Refresh')}
         </Button>
         <Button
           variant="primary"
-          icon="cleaning_services"
-          onClick={() => preview.mutate()}
-          disabled={preview.isPending || !sum.orphans}
-          title={
-            sum.orphans
-              ? t('Shows a dry run first')
-              : t('No orphans')
-          }
+          onClick={() => preview.mutate(selected)}
+          disabled={!selected.length || preview.isPending}
+          title={t('Shows a dry run first')}
         >
-          {t('Clean up orphans…')}
+          {t('Clean up selected…')}
         </Button>
       </div>
-      <div className="page">
-        {q.isLoading ? (
-          <Note>{t('Loading worktrees…')}</Note>
-        ) : null}
-        {q.error ? (
-          <Note error>
-            {t('Couldn\'t load worktrees: ')}
-            {errMsg(q.error)}
-          </Note>
-        ) : null}
-        {q.data && !rows.length ? <Note>{t('No worktrees yet')}</Note> : null}
-        {rows.length ? (
-          <div className="wtl">
-            <div className="wtr hd">
-              <span>{t('Path')}</span>
-              <span>{t('Size')}</span>
-              <span className="rs">{t('Run')}</span>
-              <span />
-            </div>
-            {rows.map((w) => {
-              const wid = widOf(board, w);
-              const key = issueById(board, w.issue_id)?.key;
-              return (
-                <div className={w.orphaned ? 'wtr orph' : 'wtr'} key={w.path}>
-                  <div className="p">
-                    <span className="mono" title={w.path}>
-                      {shortPath(w)}
-                    </span>
-                    <span>
-                      {w.repo} · {w.branch || t('(no branch)')}
-                      {w.orphaned ? (
-                        <>
-                          {' · '}
-                          <b
-                            style={{ color: m3 ? 'var(--md-sys-color-warning)' : 'var(--yellow)' }}
-                          >
-                            {t('orphan')}
-                          </b>
-                        </>
-                      ) : null}
-                    </span>
-                  </div>
-                  <span className="sz">{sizeText(w.size_kb)}</span>
-                  <span className="rs">
-                    {w.orphaned || !w.run_state ? (
-                      <span className="why">{t('no run')}</span>
-                    ) : (
-                      <>
-                        <StateBadge state={w.run_state} />
-                        {key && key !== '—' ? ` · ${key}` : ''}
-                      </>
-                    )}
-                  </span>
-                  <div className="ops">
-                    {wid && !w.orphaned ? (
-                      <Button
-                        variant={m3 ? 'text' : 'secondary'}
-                        className="sm"
-                        href={`/worktrees/view?wid=${enc(wid)}`}
-                      >
-                        {t('Open')}
-                      </Button>
-                    ) : null}
-                    {OPEN_APPS.map((a) =>
-                      m3 ? (
-                        <IconButton
-                          key={a.app}
-                          icon={a.icon}
-                          label={wid && !w.orphaned ? a.title : NO_RUN()}
-                          disabled={!wid || w.orphaned || open.isPending}
-                          onClick={() => open.mutate({ wid, app: a.app })}
-                        />
-                      ) : (
-                        <Button
-                          key={a.app}
-                          className="sm"
-                          disabled={!wid || w.orphaned || open.isPending}
-                          title={wid && !w.orphaned ? a.title : NO_RUN()}
-                          onClick={() => open.mutate({ wid, app: a.app })}
-                        >
-                          {a.label}
-                        </Button>
-                      ),
-                    )}
-                    {wid && !w.orphaned ? (
-                      m3 ? (
-                        <IconButton
-                          icon="delete"
-                          label={t('Delete')}
-                          onClick={() => setDeleting(w)}
-                        />
-                      ) : (
-                        <Button variant="danger" className="sm" onClick={() => setDeleting(w)}>
-                          {t('Delete')}
-                        </Button>
-                      )
-                    ) : null}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : null}
-      </div>
-      <Dialog
-        open={!!dry}
-        onClose={() => setDry(null)}
-        title={t('Clean up orphan worktrees · dry run')}
-        actions={
-          <>
-            <Button variant={m3 ? 'text' : 'secondary'} onClick={() => setDry(null)}>
-              {t('Cancel')}
-            </Button>
-            <Button variant="danger" onClick={() => clean.mutate()} disabled={clean.isPending}>
-              {t('Delete {n}', { n: dry?.would_remove.length ?? 0 })}
-            </Button>
-          </>
-        }
-      >
-        <div className="hint" style={m3 ? undefined : { marginBottom: 12 }}>
-          {t('Dry run: {n} will be deleted. Ones with changes and all branches are kept', {
-            n: dry?.would_remove.length ?? 0,
-          })}
+      <div className="wt-tiles">
+        <div className="wt-tile ok">
+          <b>{totalSize(sum.cleanableKb, sum.partial)}</b>
+          <span>{t('Can clean up (task done)')}</span>
         </div>
-        <div className="dry">
-          {(dry?.would_remove ?? []).map((w) => (
-            <div className="it" key={w.path}>
-              <span className="mono" title={w.path}>
-                {shortPath(w)}
-              </span>
-              <span>{sizeText(w.size_kb)}</span>
-            </div>
+        <div className="wt-tile">
+          <b>{sum.makers.claude}</b>
+          <span>{t('Made by Claude')}</span>
+        </div>
+        <div className="wt-tile">
+          <b>{sum.makers.antigravity}</b>
+          <span>{t('Made by Antigravity')}</span>
+        </div>
+        <div className="wt-tile">
+          <b>{sum.makers.hub}</b>
+          <span>{t('Made by Agent Hub dispatch')}</span>
+        </div>
+      </div>
+      <div className="wt-chips" role="group" aria-label={t('Filter')}>
+        <ChipSet label={t('Filter')}>
+          {FILTERS.map((f) => (
+            <Chip
+              key={f}
+              label={`${filterLabel(f)} ${sum.filters[f]}`}
+              selected={filter === f}
+              onClick={() => setFilter(f)}
+            />
+          ))}
+        </ChipSet>
+      </div>
+      {q.error ? (
+        <Note error>
+          {t('Couldn\'t load worktrees: ')}
+          {errMsg(q.error)}
+        </Note>
+      ) : null}
+      {q.data?.error ? (
+        <Note error>
+          {t('The last scan failed: ')}
+          {q.data.error}
+        </Note>
+      ) : null}
+      {q.isLoading || (scanning && !rows.length) ? <Note>{t('Scanning worktrees…')}</Note> : null}
+      {q.data && !scanning && !rows.length ? <Note>{t('No worktrees yet')}</Note> : null}
+      {rows.length && !list.length ? <Note>{t('Nothing here')}</Note> : null}
+      {list.length ? (
+        <div className="wt-table" role="table" aria-label="Worktree">
+          <div className="wt-row hd" role="row">
+            <span role="columnheader" />
+            <span role="columnheader">{t('Path')}</span>
+            <span role="columnheader">{t('Made by · Task')}</span>
+            <span role="columnheader">{t('Size')}</span>
+            <span role="columnheader">{t('Status')}</span>
+            <span role="columnheader" />
+          </div>
+          {list.map((w, n) => (
+            <Row
+              key={w.path}
+              w={w}
+              anchor={`wt-open-${n}`}
+              picked={picked.has(w.path)}
+              onPick={() => toggle(w.path)}
+              menuOpen={menuFor === w.path}
+              onMenu={(on) => setMenuFor(on ? w.path : null)}
+              onOpen={(app) => open.mutate({ path: w.path, app })}
+              onWorkspace={() => router.push(`/worktrees/view?wid=${enc(w.wid ?? '')}`)}
+              onClean={() => preview.mutate([w.path])}
+              busy={preview.isPending}
+            />
           ))}
         </div>
-      </Dialog>
-      <Dialog
-        open={!!deleting}
-        onClose={() => setDeleting(null)}
-        title={t('Delete this workspace?')}
-        actions={
+      ) : null}
+      <CleanupDialog
+        dry={dry}
+        busy={clean.isPending}
+        onClose={() => setDry(null)}
+        onConfirm={(paths) => clean.mutate(paths)}
+      />
+    </div>
+  );
+}
+
+function Row({
+  w,
+  anchor,
+  picked,
+  onPick,
+  menuOpen,
+  onMenu,
+  onOpen,
+  onWorkspace,
+  onClean,
+  busy,
+}: {
+  w: WorktreeRow;
+  anchor: string;
+  picked: boolean;
+  onPick: () => void;
+  menuOpen: boolean;
+  onMenu: (on: boolean) => void;
+  onOpen: (app: string) => void;
+  onWorkspace: () => void;
+  onClean: () => void;
+  busy: boolean;
+}) {
+  const [head, tail] = splitPath(w.short);
+  const items = [
+    ...(w.wid
+      ? [{ id: 'workspace', label: t('Workspace'), icon: 'web_asset', onSelect: onWorkspace }]
+      : []),
+    ...OPEN_APPS.map((a) => ({
+      id: a.app,
+      label: a.label,
+      icon: a.icon,
+      onSelect: () => onOpen(a.app),
+    })),
+  ];
+  return (
+    <div className={picked ? 'wt-row on' : 'wt-row'} role="row">
+      <span className="wt-pick" role="cell">
+        <input
+          type="checkbox"
+          checked={picked}
+          onChange={onPick}
+          aria-label={t('Select {path}', { path: w.short })}
+        />
+      </span>
+      <span
+        className="wt-path mono"
+        role="cell"
+        title={w.branch ? `${w.path}\n${w.branch}` : w.path}
+      >
+        <span className="h">{head}</span>
+        <span className="t">{tail}</span>
+      </span>
+      <span className="wt-who" role="cell" title={w.task_title || undefined}>
+        {whoText(w)}
+      </span>
+      <b className="wt-size" role="cell">
+        {rowSize(w)}
+      </b>
+      <span className={`wt-state ${STATE_TONE[w.state]}`} role="cell" title={stateHint(w)}>
+        {stateLabel(w)}
+      </span>
+      <span className="wt-ops" role="cell">
+        <span id={anchor} className="wt-open">
+          <Button variant="text" onClick={() => onMenu(!menuOpen)}>
+            {t('Open')}
+          </Button>
+          <Menu
+            open={menuOpen}
+            anchorId={anchor}
+            items={items}
+            onClose={() => onMenu(false)}
+            label={t('Open {path}', { path: w.short })}
+          />
+        </span>
+        {w.state === 'cleanable' ? (
           <>
-            <Button variant={m3 ? 'text' : 'secondary'} onClick={() => setDeleting(null)}>
-              {t('Cancel')}
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => deleting && remove.mutate({ wid: widOf(board, deleting), force })}
-              disabled={remove.isPending}
-            >
-              {t('Delete')}
+            <i aria-hidden="true">·</i>
+            <Button variant="text" onClick={onClean} disabled={busy} title={t('Shows a dry run first')}>
+              {t('Clean up')}
             </Button>
           </>
-        }
-      >
-        <div
-          className="mono"
-          style={{ fontSize: m3 ? 13 : 12.5, marginBottom: m3 ? undefined : 10 }}
-        >
-          {deleting ? shortPath(deleting) : ''}
-        </div>
-        <div className="hint" style={m3 ? undefined : { marginBottom: 12 }}>
-          {t(
-            'Stops the agent, runs cleanup, then removes the worktree. Merged branches are deleted. This can\'t be undone.',
-          )}
-        </div>
-        <label
-          className="chk"
-          style={
-            m3
-              ? undefined
-              : { display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, marginBottom: 6 }
-          }
-        >
-          <Switch
-            checked={force}
-            onChange={setForce}
-            label={t('Also delete unmerged branch')}
-          />
-          {t('Also delete unmerged branch')}
-        </label>
-      </Dialog>
-    </>
+        ) : null}
+      </span>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 """Track I workspace operations: processes API, dev server + live.json, open, rename / pin / archive, duplicate,
-delete (merged / unmerged branch), hub worktree list and orphan clean-up."""
+delete (merged / unmerged branch). The worktree list and clean-up: tests/test_worktrees.py."""
 import json
 import os
 import sys
@@ -428,41 +428,6 @@ class DeleteTest(Base):
 
 
 class WorktreesTest(Base):
-    def test_list_and_cleanup_orphans(self):
-        run = self.done_run()
-        orphan = os.path.join(self.env.repo, '.claude', 'worktrees', 'hub-orphan')
-        X.git('worktree', 'add', '-b', 'hub/orphan', orphan, cwd=self.env.repo)
-        other = os.path.join(self.tmp.name, 'not-hub')
-        X.git('worktree', 'add', '-b', 'mine', other, cwd=self.env.repo)
-        rows = {os.path.realpath(w['path']): w for w in W.list_worktrees()['worktrees']}
-        self.assertNotIn(os.path.realpath(other), rows)                 # only hub worktrees
-        mine = rows[os.path.realpath(run['worktree'])]
-        self.assertEqual((mine['run_id'], mine['issue_id'], mine['orphaned']), (run['id'], 'i_hand_1', False))
-        self.assertGreater(mine['size_kb'], 0)
-        o = rows[os.path.realpath(orphan)]
-        self.assertEqual((o['run_id'], o['orphaned'], o['branch'], o['repo']), (None, True, 'hub/orphan', 'agent-hub'))
-        dry = W.cleanup_worktrees(dry_run=True)
-        self.assertEqual([os.path.realpath(w['path']) for w in dry['would_remove']], [os.path.realpath(orphan)])
-        self.assertTrue(os.path.isdir(orphan))
-        out = W.cleanup_worktrees(dry_run=False)
-        self.assertEqual([os.path.realpath(w['path']) for w in out['removed']], [os.path.realpath(orphan)])
-        self.assertFalse(os.path.exists(orphan))
-        self.assertTrue(os.path.isdir(run['worktree']))
-        self.assertTrue(os.path.isdir(other))
-        self.assertIn('hub/orphan', X.git('branch', '--list', 'hub/orphan', cwd=self.env.repo))   # branches stay
-
-    def test_worktree_being_created_is_not_an_orphan(self):
-        # a run that is still preparing (queued / starting) owns hub-<its slug> even before it is recorded
-        R.insert(self.env.store, {'id': 'r_race000001', 'issue_id': 'i_hand_1', 'profile': 'opus', 'runner': 'claude-print',
-                                  'repo': 'agent-hub', 'repo_path': self.env.repo, 'slug': 'race-1', 'state': 'starting'})
-        wt = os.path.join(self.env.repo, '.claude', 'worktrees', 'hub-race-1')
-        X.git('worktree', 'add', '-b', 'hub/race-1', wt, cwd=self.env.repo)
-        row = next(w for w in W.list_worktrees()['worktrees'] if os.path.realpath(w['path']) == os.path.realpath(wt))
-        self.assertEqual((row['orphaned'], row['run_id']), (False, 'r_race000001'))
-        out = W.cleanup_worktrees(dry_run=False)
-        self.assertEqual(out['removed'], [])
-        self.assertTrue(os.path.isdir(wt))
-
     def test_worktree_recorded_before_copy_files(self):
         X.write(os.path.join(self.env.repo, '.env.local'), 'x')
         self.repo_conf(copy_files=['.env.local'])
@@ -479,15 +444,6 @@ class WorktreesTest(Base):
         finally:
             W.copy_files = real
         self.assertEqual(seen, [[(run['worktree'], run['branch'])]])
-
-    def test_dirty_orphan_kept(self):
-        orphan = os.path.join(self.env.repo, '.claude', 'worktrees', 'hub-dirty')
-        X.git('worktree', 'add', '-b', 'hub/dirty', orphan, cwd=self.env.repo)
-        X.write(os.path.join(orphan, 'README.md'), 'dirty\n')
-        out = W.cleanup_worktrees(dry_run=False)
-        self.assertEqual(out['removed'], [])
-        self.assertEqual(len(out['kept']), 1)
-        self.assertTrue(os.path.isdir(orphan))
 
 
 if __name__ == '__main__':
