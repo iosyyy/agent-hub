@@ -5,6 +5,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] — 2026-12-23
+
 ### Changed
 
 - Usage chart: a switch moves only the data. Another measure takes every column from its old height to the new one, 7 and
@@ -285,5 +287,6 @@ Needs macOS or Linux and Python 3.11 or newer. Run it again to update.
   grouping (manual lock > ticket > spawn tree > PR / branch > inbox); SQLite store; `GET /api/v2/board`; app port
   18800 and read-only content port 18801 with Host checks; the vanilla board UI built to `design/board-v2.html`.
 
-[Unreleased]: https://github.com/iosyyy/agent-hub/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/iosyyy/agent-hub/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/iosyyy/agent-hub/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/iosyyy/agent-hub/releases/tag/v0.3.0
