@@ -28,6 +28,7 @@ import type {
   PatchProjectBody,
   PlanReply,
   RelationType,
+  ReworkReply,
   Run,
   RunLogResponse,
   RunMessageBody,
@@ -276,6 +277,10 @@ export const planAct = (
   body: { on?: boolean; stop?: boolean; add_usd?: number } = {},
   fetchImpl?: Fetch,
 ) => write<OkReply & PlanReply>('POST', `/api/v2/plans/${enc(id)}/${act}`, body, fetchImpl);
+export const setRework = (rid: string, on: boolean, fetchImpl?: Fetch) =>
+  write<ReworkReply>('POST', `/api/v2/runs/${enc(rid)}/rework`, { on }, fetchImpl);
+export const sendRework = (rid: string, fetchImpl?: Fetch) =>
+  write<ReworkReply>('POST', `/api/v2/runs/${enc(rid)}/rework/send`, {}, fetchImpl);
 export const stopRun = (rid: string, fetchImpl?: Fetch) =>
   write<OkReply>('POST', `/api/v2/runs/${enc(rid)}/stop`, {}, fetchImpl);
 export const messageRun = (rid: string, body: RunMessageBody, fetchImpl?: Fetch) =>

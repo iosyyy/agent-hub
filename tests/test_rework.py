@@ -1,6 +1,9 @@
 """Auto rework (agent_hub.rework): what is sent back to a run, when, and when it stops. No network: the pull request is a
 dict in GitHub's shape."""
+import json
 import os
+import re
+import subprocess
 import sys
 import tempfile
 import threading
@@ -16,6 +19,8 @@ from agent_hub import handover as HO  # noqa: E402
 from agent_hub import rework as RW  # noqa: E402
 from agent_hub import run_prs as P  # noqa: E402
 from agent_hub import runs as R  # noqa: E402
+from agent_hub.server import routes_workspace as RT  # noqa: E402
+from agent_hub.server import writes as W  # noqa: E402
 from agent_hub.store import Store  # noqa: E402
 
 URL = 'https://github.com/acme/agent-hub/pull/12'
@@ -124,12 +129,12 @@ class ReworkTest(unittest.TestCase):
             self.checks(check('e2e', 'FAILURE'), head=head)
             self.assertEqual(self.tick(), [rid], n)
             self.done(rid)
-        self.checks(check('e2e', 'FAILURE'), head='ddd')
+        self.checks(check('e2e', 'FAILURE', 'the refund keeps the coupon'), head='ddd')
         for _ in range(3):
             self.assertEqual(self.tick(), [])
         rw = self.rw(rid)
         self.assertEqual([r['state'] for r in rw['rounds']], ['failed'] * 3)
-        self.assertEqual((rw['stopped'], rw['why']), (True, 'Stuck on the same check each time: e2e'))
+        self.assertEqual((rw['stopped'], rw['why']), (True, 'Stuck on the same check each time: e2e: the refund keeps the coupon'))
         self.assertEqual((len(self.sent()), len(self.notices())), (3, 1))
         self.assertIn('Stuck on the same check each time: e2e', self.notices()[0])
         # one more round on the user's click, and only one
@@ -320,6 +325,29 @@ class ReworkTest(unittest.TestCase):
             self.assertEqual(self.tick(), [])
         self.assertEqual((self.rw(rid)['stopped'], self.rw(rid)['why'], self.rw(rid)['rounds'][0]['state']), (True, 'The worktree is gone', 'failed'))
         self.assertEqual(len(self.notices()), 1)
+
+    def test_routes_take_only_true_or_false(self):
+        rid = self.begin()
+        path = re.match('(.+)', rid)
+        self.assertFalse(RT.post_rework(path, {'on': False})['run']['rework']['on'])
+        for body in ({}, {'on': 'yes'}, {'on': 1}):
+            with self.assertRaises(W.WriteError):
+                RT.post_rework(path, body)
+        with mock.patch.object(RW, 'read_pr', self.fetch), self.assertRaises(W.WriteError) as e:
+            RT.post_rework_send(path, {})
+        self.assertEqual(e.exception.status, 409)
+        self.assertNotIn('rework', W._dispatch_args({'profile': 'opus', 'rework': False}))
+        self.assertTrue(W._dispatch_args({'profile': 'opus', 'rework': True})['rework'])
+
+    def test_reading_github(self):
+        self.begin()
+        reply = json.dumps({'data': {'repository': {'pullRequest': self.pr}}})
+        with mock.patch.object(RW.G, 'gh', return_value=subprocess.CompletedProcess([], 0, reply, '')) as gh:
+            self.assertEqual(RW.read_pr(URL, '/tmp')['head'], 'aaa')
+            self.assertEqual([x for x in gh.call_args.args if '=' in x and not x.startswith('query=')], ['owner=acme', 'repo=agent-hub', 'n=12'])
+            gh.return_value = subprocess.CompletedProcess([], 1, '', 'HTTP 403')
+            self.assertIsNone(RW.read_pr(URL, '/tmp'))
+        self.assertIsNone(RW.read_pr('https://example.com/x', '/tmp'))
 
     # ------------------------------------------------------------ the board
 

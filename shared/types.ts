@@ -223,6 +223,7 @@ export type CiCounts = {
   skipped?: number;
   failed?: string[];
   log_url?: string;
+  at?: string;
 };
 
 export type Pr = {
@@ -255,6 +256,28 @@ export type RunHandover = {
   at: number;
 };
 
+export type ReworkRound = {
+  n: number;
+  at: number;
+  since: number;
+  ended_at: number | null;
+  kind: "ci" | "review" | "conflict";
+  text: string;
+  state: "fixing" | "fixed" | "failed";
+  checks: string[];
+  comments: number;
+  conflict: boolean;
+};
+
+/** Problems of the run's own PR go back to it (docs/api-v3.md § Auto rework). */
+export type Rework = {
+  on: boolean;
+  max: number;
+  stopped: boolean;
+  why: string;
+  rounds: ReworkRound[];
+};
+
 /** A run Agent Hub started itself (dispatch). */
 export type Run = {
   id: string;
@@ -272,6 +295,7 @@ export type Run = {
   session_id: string | null;
   sessions?: RunSession[];
   handover?: RunHandover;
+  rework?: Rework;
 };
 
 export type DevServer = {
@@ -612,6 +636,7 @@ export type CreateIssueBody = {
   tags?: string[];
   parent_id?: string | null;
   category?: Category;
+  rework?: boolean;
 };
 
 export type CreateIssueReply = {
@@ -699,6 +724,7 @@ export type DispatchBody = {
   repo?: string;
   note?: string;
   images?: string[];
+  rework?: boolean;
 };
 
 export type DispatchReply = {
@@ -733,6 +759,7 @@ export type HandoverBody = {
   budget_usd?: number;
   permission_mode?: string;
   note?: string;
+  rework?: boolean;
 };
 
 export type HandoverReply = {
@@ -818,6 +845,14 @@ export type PatchPlanBody = {
   par?: number;
   start_when?: "merged" | "done";
   rework?: boolean;
+};
+
+export type ReworkBody = {
+  on: boolean;
+};
+
+export type ReworkReply = {
+  run: Run;
 };
 
 export type RunMessageBody = {
