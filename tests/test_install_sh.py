@@ -6,8 +6,7 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
-import unittest
-from unittest import mock
+from unittest import TestCase, main, mock, skipUnless
 
 from agent_hub.server import cli
 
@@ -24,8 +23,8 @@ echo "$1 $(cat "$(dirname "$0")/../web-dist/index.html" 2>/dev/null)" >> "$HOME/
 """
 
 
-@unittest.skipUnless(shutil.which('tar') and shutil.which('python3'), 'needs tar and python3')
-class InstallShTest(unittest.TestCase):
+@skipUnless(shutil.which('tar') and shutil.which('python3'), 'needs tar and python3')
+class InstallShTest(TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -44,7 +43,7 @@ class InstallShTest(unittest.TestCase):
     def write(self, path, text):
         with open(path, 'w', encoding='utf-8') as fh:
             fh.write(text)
-        os.chmod(path, 0o755)
+        os.chmod(path, 0o700)
 
     def tar(self, name, files):
         with tarfile.open(os.path.join(self.dist, name), 'w:gz') as t:
@@ -66,8 +65,10 @@ class InstallShTest(unittest.TestCase):
         env = {'HOME': self.home, 'DIST': self.dist, 'PATH': self.bin + ':/usr/bin:/bin:/usr/sbin'}
         r = subprocess.run(['sh', os.path.join(ROOT, 'install.sh'), *args], env=env, capture_output=True, text=True, timeout=30)
         calls = os.path.join(self.home, 'calls')
-        done = open(calls, encoding='utf-8').read().split('\n')[:-1] if os.path.exists(calls) else []
-        return r, done
+        if not os.path.exists(calls):
+            return r, []
+        with open(calls, encoding='utf-8') as fh:
+            return r, fh.read().splitlines()
 
     def test_latest_release_is_installed_with_its_web_app(self):
         r, calls = self.run_it()
@@ -83,7 +84,7 @@ class InstallShTest(unittest.TestCase):
         self.assertEqual((r.returncode, calls), (1, []))
 
 
-class StopWithoutLsofTest(unittest.TestCase):
+class StopWithoutLsofTest(TestCase):
     def test_the_hub_says_its_own_pid(self):
         with mock.patch.object(cli, 'listening_pids', return_value=[]), mock.patch.object(cli.os, 'kill') as kill, \
                 mock.patch.object(cli, 'hub_version', return_value={'pid': 4242}), \
@@ -99,4 +100,4 @@ class StopWithoutLsofTest(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    unittest.main()
+    main()
