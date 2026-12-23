@@ -19,7 +19,7 @@ const STATES = {
   fix: { mark: 'Checks running', rows: ['CI failed: e2e, lint', 'Round 1: sent to Claude, being fixed'], act: ['Stop it'], badge: 'Rework 1/3', col: 'running' },
   rev: { mark: 'Changes requested', rows: ['Round 1: CI failed, fixed', 'The review left 2 comments', 'Round 2: sent to Claude, being fixed'], act: ['Stop it'], badge: 'Rework 2/3', col: 'running' },
   ok: { mark: 'Can be merged', rows: ['Round 1: CI failed, fixed', 'Round 2: 2 review comments, addressed', 'All checks passed, waiting for you to merge'], act: ['Go to merge'], badge: 'Can be merged', col: 'review' },
-  stop: { mark: '1 check failed', rows: ['Round 1: lint, fixed', 'Round 2: e2e still failing', 'Round 3: e2e still failing, waiting for you'], act: ['Write to it', 'Hand over…', 'Try another round'], badge: 'Not fixed in 3 rounds', col: 'attention' },
+  stop: { mark: '1 check failed', rows: ['Round 1: lint, fixed', 'Round 2: e2e still failing', 'Round 3: e2e still failing, waiting for you'], act: ['Write to it', 'Hand over…', 'Try another round'], badge: '3 rounds failed', col: 'attention' },
   desk: { mark: '2 checks failed', rows: ['CI failed: e2e, lint'], act: ['Hand over…', 'Copy the failure'], badge: 'CI failed', col: 'attention' },
 };
 

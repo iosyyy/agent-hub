@@ -708,7 +708,7 @@ export const zh = {
   'All checks passed, waiting for you to merge': '检查全过，等你合并',
   'All checks passed, waiting for review': '检查全过，等评审',
   'Rework {n}/{max}': '返工 {n}/{max}',
-  'Not fixed in {n} rounds': '修了 {n} 轮没好',
+  '{n} rounds failed': '修了 {n} 轮没好',
   'Rework stopped': '返工停下了',
   'Desktop': '桌面',
   'Tablet 768': '平板 768',

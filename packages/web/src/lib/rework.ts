@@ -143,7 +143,7 @@ export function reworkBadge(i: Issue): Marked | null {
     return {
       text:
         rw.rounds.length >= rw.max
-          ? t('Not fixed in {n} rounds', { n: rw.rounds.length })
+          ? t('{n} rounds failed', { n: rw.rounds.length })
           : t('Rework stopped'),
       tone: 'bad',
       title: rw.why,

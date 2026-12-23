@@ -57,7 +57,7 @@ describe('the PR card', () => {
     expect(texts(w)).toEqual([
       'ok Round 1: lint, fixed', 'bad Round 2: e2e still failing', 'bad Round 3: e2e still failing, waiting for you "Same check"',
     ]);
-    expect(badge(w, true)).toEqual({ text: 'Not fixed in 3 rounds', tone: 'bad', title: 'Same check' });
+    expect(badge(w, true)).toEqual({ text: '3 rounds failed', tone: 'bad', title: 'Same check' });
     const early = ws(pr({ ci: red }), { stopped: true, why: 'The budget is used up' });
     expect(texts(early)).toEqual(['bad CI failed: e2e, lint', 'bad Stopped, waiting for you "The budget is used up"']);
     expect(badge(early, true)?.text).toBe('Rework stopped');
