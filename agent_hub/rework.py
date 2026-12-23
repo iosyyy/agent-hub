@@ -245,12 +245,14 @@ def _stop(rw, run, why):
     rw.update(stopped=True, why=_cut(why, 300), turn=int(run.get('turn') or 1))
 
 
-def _why_out_of_rounds(rw):
-    """Names the checks every failed round was stuck on, when there are any."""
+def _why_out_of_rounds(rw, facts):
+    """Names the checks every failed round was stuck on, when there are any, with what they say."""
     failed = [set(r.get('checks') or []) for r in rw['rounds'] if r['state'] == 'failed']
     stuck = set.intersection(*failed) if failed else set()
     if stuck and len(failed) > 1:
-        return tr('Stuck on the same check each time: {names}', names=punct('list').join(sorted(stuck)))
+        said = {b['name']: b['note'] for f in facts.values() for b in f['bad'].values()}
+        return tr('Stuck on the same check each time: {names}', names=punct('semi').join(
+            n + (punct('colon') + said[n] if said.get(n) else '') for n in sorted(stuck)))
     return tr('All {n} rounds are used', n=rw['max'])
 
 
@@ -294,7 +296,7 @@ def step(cfg, run, rw, facts, now):
     elif cannot:
         _stop(rw, run, cannot)
     elif len(rw['rounds']) >= rw['max']:
-        _stop(rw, run, _why_out_of_rounds(rw))
+        _stop(rw, run, _why_out_of_rounds(rw, facts))
     elif all(s in sent for p in wrong for s in p['sigs']):
         _stop(rw, run, run.get('error') or tr('It ended its turn without pushing a fix'))
     else:
@@ -341,7 +343,7 @@ def _idle(run):
     return run['state'] not in R.ACTIVE and not D.pending_of(run) and not run.get('deleted_at')
 
 
-def tick(store, cfg=None, fetch=read_pr, now=None):
+def tick(store, cfg=None, fetch=None, now=None):
     """One pass over the runs with auto rework on, or with a round still open. Returns the ids that got a message."""
     cfg, now, out = cfg or D._load_cfg(), now or time.time(), []
     for run in R.all_runs(store):
@@ -355,7 +357,7 @@ def tick(store, cfg=None, fetch=read_pr, now=None):
             continue
         _read_at[run['id']] = now
         try:
-            if _look(store, cfg, run, _facts(run, fetch), now):
+            if _look(store, cfg, run, _facts(run, fetch or read_pr), now):
                 out.append(run['id'])
         except Exception as e:                    # one bad run does not keep the others waiting
             print(f"agent-hub rework {run['id']}: {type(e).__name__}: {e}")
@@ -411,7 +413,7 @@ def set_on(run_id, on, cfg=None):
     return change(store, run_id, fn)
 
 
-def send_now(run_id, cfg=None, fetch=read_pr, now=None):
+def send_now(run_id, cfg=None, fetch=None, now=None):
     """The user's click: sends what is wrong now once, also when it was sent before or auto rework is off. After a stop it
     adds one round."""
     cfg, now = cfg or D._load_cfg(), now or time.time()
@@ -421,7 +423,7 @@ def send_now(run_id, cfg=None, fetch=read_pr, now=None):
         raise D.DispatchError(tr('Run not found'), 404)
     if not _idle(run):
         raise D.DispatchError(tr('It is still working. Send when it stops'), 409)
-    facts = _facts(run, fetch) if run.get('prs') and P.branches(run) else {}
+    facts = _facts(run, fetch or read_pr) if run.get('prs') and P.branches(run) else {}
     if facts is None:
         raise D.DispatchError(tr("Couldn't read the PR from GitHub. Try again"), 502)
     mine = [f for f in facts.values() if f['state'] == 'OPEN' and f['own']]
