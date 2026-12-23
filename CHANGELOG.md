@@ -5,6 +5,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Usage chart: a switch moves only the data. Another measure takes every column from its old height to the new one, 7 and
+  30 days zoom the time axis, and nothing drops to zero first.
+
+### Fixed
+
+- Usage: `codex-auto-review` is free with a ChatGPT sign-in and takes nothing of the plan; the table says Free
+  and it is no longer listed as missing a price. Any model whose rates in `pricing.models` are all 0 reads as free.
+
 ## [0.3.0] — 2026-12-23
 
 A local board for the coding agents on your machine: Claude Code, Codex and Google Antigravity (Gemini). It finds their

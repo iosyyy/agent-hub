@@ -307,6 +307,17 @@ class Report(Base):
                          ('Fix the cart total', 'i_1', 8.0, day(2), day(0)))
         self.assertEqual(s['codex:t1']['models'], ['codex-auto-review', 'gpt-6.3-astra'])   # its sub-thread is folded in
 
+    def test_a_model_with_every_rate_at_zero_is_free(self):
+        self.seed()
+        self.cfg['pricing'] = {**self.cfg['pricing'], 'models': {**self.cfg['pricing']['models'],
+                                                                 'codex-auto-review': {'input': 0, 'output': 0, 'cache_read': 0}}}
+        r = self.report('7d')
+        m = {x['model']: x for x in r['by_model']}
+        x = m['codex-auto-review']
+        self.assertEqual((x['free'], x['cost'], x['plan'], x['tokens']), (True, 0.0, 0.0, 2_000_000))
+        self.assertFalse(m['gpt-6.3-astra']['free'])
+        self.assertEqual(r['not_counted'], [])
+
     def test_one_day_by_hour(self):
         self.claude_file('s1', [assistant('msg_1', ts=iso(1, hour=9), input_tokens=1_000_000),
                                 assistant('msg_2', model='claude-sonnet-5-5', ts=iso(1, hour=9), input_tokens=1_000_000),

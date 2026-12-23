@@ -15,14 +15,17 @@ import {
 } from './spend';
 import { SpendView } from './SpendView';
 
-const drawn = vi.hoisted(() => ({ last: null as null | { series: { id: string; data: { name: string; value: number }[] }[] } }));
+const drawn = vi.hoisted(() => ({ last: null as null | { series: { id: string; data: { name: string; value: number[] }[] }[] } }));
 vi.mock('./echarts-bars', () => ({
   mount: () => ({ set: (o: never) => (drawn.last = o), resize: () => {}, dispose: () => {} }),
 }));
 /** The drawn values of one column, bottom to top, without the empty ones. */
 const column = (name: string) =>
   drawn.last!.series
-    .map((x) => [x.id, x.data.find((d) => d.name === name)?.value ?? 0] as const)
+    .map((x) => {
+      const [, lo = 0, hi = 0] = x.data.find((d) => d.name === name)?.value ?? [];
+      return [x.id, Number((hi - lo).toFixed(6))] as const;
+    })
     .filter(([, v]) => v > 0);
 
 vi.mock('@agent-hub/ui/lib/material', () => ({ useMaterial: (on: boolean) => on }));
@@ -39,6 +42,7 @@ const model = (over: Partial<SpendModel>): SpendModel => ({
   tokens: 100_500_000,
   cost: 30,
   plan: 2,
+  free: false,
   estimated: true,
   ...over,
 });
@@ -244,6 +248,17 @@ describe('Usage page', () => {
     fireEvent.click(screen.getByText('Show tokens'));
     expect(req()).toEqual(['19.8M', '14.1M', '8.3M']);
     expect(document.querySelector('.spd-left')).toBeNull();
+  });
+
+  it('a free model reads Free in the table and is not listed as missing', async () => {
+    const free = { free: true, cost: 0, plan: 0 };
+    const by_model = MODELS.map((x) => (x.model === 'codex-auto-review' ? { ...x, ...free } : x));
+    stubApi({ 'GET /api/v2/spend': { ...report(), by_model } });
+    renderUi(<SpendView />);
+    await screen.findByText('API billing · Total, 7 days');
+    expect(document.querySelector('.spd-left')).toBeNull();
+    const row = document.querySelector('[data-row="codex-auto-review"]')!;
+    expect(cellsOf(row).slice(5)).toEqual(['9.0M', 'Free', 'Free', '0%']);
   });
 
   it('a click on a day opens its hours, and back; the legend hides a model', async () => {
