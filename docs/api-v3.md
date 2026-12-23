@@ -180,6 +180,8 @@ carries `wip` ({column: max}) from settings `ui.wip` (PATCH /api/v2/settings {ui
   - It stops (`stopped`, `why`, one `needs_attention` event) after the last round, when the budget is used up, when the
     agent asked something, when it ended its turn without a push, or when the message could not be sent. The stop is
     over when nothing is wrong any more or the user wrote to the run.
+  - The agent pushes. When its turn ended well with a commit it did not push (Codex has no network by default), the hub
+    pushes that commit to the same branch, never forced.
   - `POST /api/v2/runs/<id>/rework/send` `{}` → `{run}` sends the current problems once, also while it is off; after a
     stop it adds one round. 409 when the run is working, has no open PR of its own, its checks are still running or
     nothing is wrong; 502 when GitHub did not answer.

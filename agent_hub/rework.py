@@ -10,7 +10,8 @@ go on it stops, says why and leaves the rest to the user.
                 A round is claimed in the database before its message goes out, so two hubs cannot send it twice
   strangers     comments are passed on only from people with write access or membership, quoted as data
 
-State: the run's `rework` column. The agent pushes; the hub never does, and nobody merges here.
+State: the run's `rework` column. The agent pushes; when it committed a fix but could not (Codex has no network by
+default), the hub pushes that commit to the same branch, never forced. Nobody merges here.
 """
 from __future__ import annotations
 
@@ -305,6 +306,30 @@ def step(cfg, run, rw, facts, now):
     return []
 
 
+def _push_for(run, rw, facts):
+    """The agent ended its turn with a commit it did not push: the hub pushes it, to the PR's own branch and as a plain
+    push. True when something was pushed; when that fails too, the round ends as "without pushing a fix"."""
+    if not R.fixing(rw) or run['state'] != 'done' or run.get('needs'):
+        return False
+    pushed = False
+    for d, branch in P.branches(run):
+        for url, sent in rw['rounds'][-1]['prs'].items():
+            f = facts.get(url)
+            if not f or f['state'] != 'OPEN' or not f['own'] or f['branch'] != branch or f['head'] != sent['head']:
+                continue
+            here = G._out(G.git(d, 'rev-parse', 'HEAD'))
+            if not here or here == f['head'] or G.current_branch(d) != branch or G.git(d, 'merge-base', '--is-ancestor', f['head'], here).returncode:
+                continue
+            if G._out(G.git(d, 'rev-parse', '--verify', '-q', f'refs/remotes/origin/{branch}')) == here:
+                continue                          # pushed already; GitHub still shows the old commit
+            try:
+                G.push(d, f['base'])
+                pushed = True
+            except G.GitOpError as e:
+                print(f"agent-hub rework {run['id']}: {e.msg}")
+    return pushed
+
+
 # ---------------------------------------------------------------- the loop and the buttons
 
 def _tell(store, run, rw, now):
@@ -369,6 +394,8 @@ def _look(store, cfg, run, facts, now):
         return False
     old = run.get('rework')
     rw = _state(old)
+    if _push_for(run, rw, facts):
+        return False                              # judged by the checks of the new commit, at the next look
     send = step(cfg, run, rw, facts, now)
     changed = rw != _state(old)
     if changed and not R.swap(store, run['id'], 'rework', old, rw):

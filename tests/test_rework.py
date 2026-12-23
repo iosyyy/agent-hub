@@ -160,6 +160,38 @@ class ReworkTest(unittest.TestCase):
         self.tick()
         self.assertEqual(len(self.sent()), 1)
 
+    def test_a_fix_the_agent_could_not_push_is_pushed_by_the_hub(self):
+        rid = self.begin()
+        run = R.get(self.st, rid)
+        d, branch = run['worktree'], run['branch']
+
+        def git(*a, cwd=d):
+            r = subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', *a],
+                               cwd=cwd, capture_output=True, text=True, check=True)
+            return r.stdout.strip()
+        bare = os.path.join(self.tmp.name, 'rework-origin.git')
+        subprocess.run(['git', 'init', '-q', '--bare', bare], check=True)
+        git('remote', 'set-url' if 'origin' in git('remote').split() else 'add', 'origin', bare)
+        git('push', '-q', 'origin', branch)
+        sent = git('rev-parse', 'HEAD')
+        with mock.patch.object(RW, 'own', lambda run, f: True):
+            self.checks(check('e2e', 'FAILURE'), head=sent)
+            self.assertEqual(self.tick(), [rid])
+            self.done(rid)
+            git('commit', '-q', '--allow-empty', '-m', 'the fix')
+            R.update(self.st, rid, needs='Which currency?')
+            with mock.patch.object(RW, 'step', return_value=[]):
+                self.tick()
+            self.assertEqual(git('rev-parse', branch, cwd=bare), sent)       # it asks: what it has is not a finished fix
+            R.update(self.st, rid, needs=None)
+            self.assertEqual(self.tick(), [])
+            fix = git('rev-parse', 'HEAD')
+            self.assertEqual(git('rev-parse', branch, cwd=bare), fix)
+            self.assertEqual(self.rw(rid)['rounds'][0]['state'], 'fixing')
+            self.checks(check('e2e'), head=fix)
+            self.tick()
+        self.assertEqual(self.rw(rid)['rounds'][0]['state'], 'fixed')
+
     def test_a_question_and_a_used_up_budget_stop_it(self):
         rid = self.begin(budget_usd=0.5)
         self.env.set_ctl(mode='needs')
