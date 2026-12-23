@@ -155,6 +155,8 @@ class CiCounts(TypedDict, total=False):
     """Names of the failed checks (at most 5), only when some failed."""
     log_url: str
     """The first failed check's page ('' when gh gave none)."""
+    at: str
+    """ISO time the last check (with failures: the last failed one) finished."""
 
 
 class Pr(TypedDict):
@@ -189,6 +191,31 @@ class RunHandover(TypedDict):
     at: float
 
 
+class ReworkRound(TypedDict):
+    n: int
+    at: float
+    """When the problems were sent to the agent."""
+    since: float
+    """When they came up on GitHub."""
+    ended_at: float | None
+    kind: Literal['ci', 'review', 'conflict']
+    text: str
+    state: Literal['fixing', 'fixed', 'failed']
+    checks: list[str]
+    comments: int
+    conflict: bool
+
+
+class Rework(TypedDict):
+    """Problems of the run's own PR go back to it (docs/api-v3.md § Auto rework)."""
+
+    on: bool
+    max: int
+    stopped: bool
+    why: str
+    rounds: list[ReworkRound]
+
+
 class Run(TypedDict):
     """A run Agent Hub started itself (dispatch)."""
 
@@ -207,6 +234,7 @@ class Run(TypedDict):
     session_id: str | None
     sessions: NotRequired[list[RunSession]]
     handover: NotRequired[RunHandover]
+    rework: NotRequired[Rework]
 
 
 class DevServer(TypedDict):
@@ -574,6 +602,7 @@ class CreateIssueBody(TypedDict):
     tags: NotRequired[list[str]]
     parent_id: NotRequired[str | None]
     category: NotRequired[Category]
+    rework: NotRequired[bool]
 
 
 class CreateIssueReply(TypedDict):
@@ -663,6 +692,7 @@ class DispatchBody(TypedDict):
     repo: NotRequired[str]
     note: NotRequired[str]
     images: NotRequired[list[str]]
+    rework: NotRequired[bool]
 
 
 class DispatchReply(TypedDict):
@@ -701,9 +731,18 @@ class HandoverBody(TypedDict):
     budget_usd: NotRequired[float]
     permission_mode: NotRequired[str]
     note: NotRequired[str]
+    rework: NotRequired[bool]
 
 
 class HandoverReply(TypedDict):
+    run: Run
+
+
+class ReworkBody(TypedDict):
+    on: bool
+
+
+class ReworkReply(TypedDict):
     run: Run
 
 
@@ -1562,6 +1601,8 @@ EXPORTS = [
     "Pr",
     "RunSession",
     "RunHandover",
+    "ReworkRound",
+    "Rework",
     "Run",
     "DevServer",
     "Workspace",
@@ -1608,6 +1649,8 @@ EXPORTS = [
     "HandoverPreview",
     "HandoverBody",
     "HandoverReply",
+    "ReworkBody",
+    "ReworkReply",
     "RunMessageBody",
     "RunLogEntry",
     "RunLogResponse",

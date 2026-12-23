@@ -1,6 +1,8 @@
 'use client';
 
-import { Select, TextField, useSkin } from '@agent-hub/ui';
+import './rework-switch.css';
+
+import { Select, Switch, TextField, useSkin } from '@agent-hub/ui';
 import type { Board, Capabilities } from '@shared/types';
 import { type ReactNode, useState } from 'react';
 
@@ -37,7 +39,12 @@ const USE_BY_TEXT = {
   codex: { en: 'parallel slices, second checks', text: () => USE.codex! },
 };
 
-export type RunBody = { profile: string; budget_usd?: number; permission_mode?: string };
+export type RunBody = {
+  profile: string;
+  budget_usd?: number;
+  permission_mode?: string;
+  rework?: boolean;
+};
 
 /** Short Chinese text for an account failure (spend cap, quota), the CLI's own words otherwise. */
 export function blockedText(reason: string) {
@@ -75,6 +82,7 @@ export function useRunFields(caps: Capabilities | undefined, opts: { todo: boole
   const [who, setWho] = useState<string>(opts.todo ? 'todo' : 'free');
   const [budget, setBudget] = useState('');
   const [mode, setMode] = useState('');
+  const [rework, setRework] = useState(false);
   const profiles = caps?.profiles ?? [];
   // a tier whose CLI just failed for an account reason (spend cap, quota) is not "free"
   const usable = profiles.filter((p) => !p.blocked);
@@ -95,6 +103,7 @@ export function useRunFields(caps: Capabilities | undefined, opts: { todo: boole
         profile,
         ...(b !== null ? { budget_usd: b } : {}),
         ...(m ? { permission_mode: m } : {}),
+        ...(rework ? { rework } : {}),
       },
     };
   };
@@ -105,6 +114,8 @@ export function useRunFields(caps: Capabilities | undefined, opts: { todo: boole
     setBudget,
     mode,
     setMode,
+    rework,
+    setRework,
     free,
     profiles,
     caps,
@@ -112,6 +123,21 @@ export function useRunFields(caps: Capabilities | undefined, opts: { todo: boole
     value,
     dispatching: who !== 'todo',
   };
+}
+
+/** Auto rework, a choice of this one run: off unless switched on. */
+export function ReworkSwitch({ run }: { run: ReturnType<typeof useRunFields> }) {
+  return (
+    <div className="rwswitch">
+      <Switch checked={run.rework} onChange={run.setRework} label={t('Auto rework')} disabled={!run.dispatching} />
+      <div>
+        <b>{t('Auto rework')}</b>
+        <small>
+          {t('Failed checks, review comments and conflicts on its PR go back to it, up to {n} rounds', { n: 3 })}
+        </small>
+      </div>
+    </div>
+  );
 }
 
 export function RunFields({
@@ -237,6 +263,7 @@ export function RunFields({
           ]}
         />
       </div>
+      <ReworkSwitch run={run} />
       <div className="hint">
         {hint ?? t('Runs in a fresh worktree off origin/main and opens a draft PR. ')}
         <b>{t('Never merges')}</b>

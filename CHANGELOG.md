@@ -5,6 +5,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Auto rework, per task and off by default: when a check fails, a reviewer asks for changes or the branch conflicts, the
+  board sends it back to the agent that opened the pull request, up to 3 rounds. The agent may push to that one branch
+  without asking again and never merges. The task panel shows the pull request with every round, and "Send it to fix"
+  does it once by hand. Comments from people outside the repository are not passed on.
+
+### Changed
+
+- A board card says "CI failed" in a small badge at the bottom instead of a full-width line.
+
 ## [0.4.0] — 2026-12-23
 
 ### Added

@@ -26,6 +26,7 @@ import type {
   PatchIssueBody,
   PatchProjectBody,
   RelationType,
+  ReworkReply,
   Run,
   RunLogResponse,
   RunMessageBody,
@@ -261,6 +262,10 @@ export const getHandover = (wid: string, fetchImpl?: Fetch) =>
   read<HandoverPreview>(`/api/v2/workspaces/${enc(wid)}/handover`, fetchImpl);
 export const handOver = (wid: string, body: HandoverBody, fetchImpl?: Fetch) =>
   write<HandoverReply>('POST', `/api/v2/workspaces/${enc(wid)}/handover`, body, fetchImpl);
+export const setRework = (rid: string, on: boolean, fetchImpl?: Fetch) =>
+  write<ReworkReply>('POST', `/api/v2/runs/${enc(rid)}/rework`, { on }, fetchImpl);
+export const sendRework = (rid: string, fetchImpl?: Fetch) =>
+  write<ReworkReply>('POST', `/api/v2/runs/${enc(rid)}/rework/send`, {}, fetchImpl);
 export const stopRun = (rid: string, fetchImpl?: Fetch) =>
   write<OkReply>('POST', `/api/v2/runs/${enc(rid)}/stop`, {}, fetchImpl);
 export const messageRun = (rid: string, body: RunMessageBody, fetchImpl?: Fetch) =>

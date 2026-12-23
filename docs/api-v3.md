@@ -162,6 +162,28 @@ carries `wip` ({column: max}) from settings `ui.wip` (PATCH /api/v2/settings {ui
   tells it once that the task went to another agent. `brief` is the exact text added to the new run's prompt, put
   together from git, the progress page and the conversation file without a model call. The new run carries
   `handover: {wid, who, at}`.
+- Auto rework (`agent_hub/rework.py`): a failed check, a review or a merge conflict on a run's pull request goes back to
+  the run. Per run and off by default: `rework: true` in the bodies of dispatch, create-and-dispatch and hand over, or
+  `POST /api/v2/runs/<id>/rework` `{on}` → `{run}`. A hand-over does not carry it along.
+  - `run.rework` = `{on, max, stopped, why, rounds: [{n, at, since, ended_at, kind: ci|review|conflict, text,
+    state: fixing|fixed|failed, checks, comments, conflict}]}`. `since` is when the problem came up, `at` when it was
+    sent. `pr.ci.at` is when the last (failed) check finished.
+  - The server's background loop reads the PR with one `gh api graphql` call, at most once a minute per run, and only for
+    runs that have it on (or a round open), are not working and have an open PR. Only a PR whose head is the run's own
+    `hub/…` branch in the same repo counts.
+  - All problems go out as one message, at most 3 rounds. A round is written to the database with a conditional update
+    before its message is sent, so two hubs cannot send it twice. What was sent once (check names per commit, comment
+    ids, conflict per commit) is not sent again by itself. A review counts as answered by a new commit: GitHub keeps the
+    threads open until someone resolves them.
+  - Only comments whose `authorAssociation` is OWNER, MEMBER or COLLABORATOR are passed on, quoted and cut at 1,500
+    characters. The message allows commit and push to that one branch; no force push, no merge, no CI configuration.
+  - It stops (`stopped`, `why`, one `needs_attention` event) after the last round, when the budget is used up, when the
+    agent asked something, when it ended its turn without a push, or when the message could not be sent. The stop is
+    over when nothing is wrong any more or the user wrote to the run.
+  - `POST /api/v2/runs/<id>/rework/send` `{}` → `{run}` sends the current problems once, also while it is off; after a
+    stop it adds one round. 409 when the run is working, has no open PR of its own, its checks are still running or
+    nothing is wrong; 502 when GitHub did not answer.
+  - Column: a task whose round is open is In progress even with a red check; one that stopped with an open PR needs you.
 - Worktrees page (`agent_hub/worktrees.py`, routes in `server/routes_worktrees.py`): every linked git worktree of the
   repos the hub knows (config `repos` plus the main checkout of every workspace directory on the board), whoever made
   it. The main checkout is never a row.

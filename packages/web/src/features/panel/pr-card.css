@@ -1,0 +1,154 @@
+/* The PR card of a conversation (auto rework): one sheet for both skins, on the colour tokens they share. */
+.prcard,
+.rwbadge {
+  --rw-green: light-dark(#1f845a, #4bce97);
+  --rw-green-bg: light-dark(#dcfff1, #1c3329);
+  --rw-red: light-dark(#c9372c, #f87168);
+  --rw-red-bg: light-dark(#ffeceb, #42221f);
+  --rw-blue: light-dark(#0c66e4, #579dff);
+  --rw-blue-bg: light-dark(#e9f2ff, #1c2b41);
+}
+.prcard {
+  margin: 12px 0;
+  padding: 14px 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.prcard-h {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.prcard-h b {
+  font-weight: 600;
+}
+.prcard-h a {
+  color: var(--rw-blue);
+  text-decoration: none;
+}
+.prcard-h a:hover {
+  text-decoration: underline;
+}
+.prcard-st {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rw-blue);
+}
+.prcard-st.ok {
+  color: var(--rw-green);
+}
+.prcard-st.bad {
+  color: var(--rw-red);
+}
+.prcard-repo {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--ter);
+}
+.prcard-rows {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.prcard-rows li {
+  position: relative;
+  padding: 0 0 12px 22px;
+  font-size: 13.5px;
+}
+.prcard-rows li::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--rw-blue);
+}
+.prcard-rows li.ok::before {
+  background: var(--rw-green);
+}
+.prcard-rows li.bad::before {
+  background: var(--rw-red);
+}
+.prcard-rows li.blue::before {
+  animation: prcard-pulse 1.1s infinite;
+}
+.prcard-rows li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 17px;
+  bottom: -4px;
+  width: 1px;
+  background: var(--line);
+}
+.prcard-rows span {
+  color: var(--ter);
+  white-space: nowrap;
+}
+.prcard-rows q {
+  display: block;
+  margin-top: 4px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--cardh);
+  color: var(--sec);
+  font-size: 12.5px;
+  quotes: none;
+}
+@keyframes prcard-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prcard-rows li.blue::before {
+    animation: none;
+  }
+}
+.prcard-act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+:root[data-skin='board-v2'] .prcard .btn {
+  font-size: 13.5px;
+}
+:root[data-skin='board-v2'] .prcard .btn.prcard-tonal {
+  border-color: transparent;
+  background: var(--rw-blue-bg);
+  color: var(--rw-blue);
+}
+.prcard .rwswitch {
+  margin-top: 12px;
+}
+
+/* the board card's badge, on a line of its own: a five-column card has no room for it next to the task ID */
+.rwbadge {
+  align-self: flex-end;
+  max-width: 100%;
+  padding: 1px 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--rw-blue-bg);
+  color: var(--rw-blue);
+}
+.rwbadge.ok {
+  background: var(--rw-green-bg);
+  color: var(--rw-green);
+}
+.rwbadge.bad {
+  background: var(--rw-red-bg);
+  color: var(--rw-red);
+}

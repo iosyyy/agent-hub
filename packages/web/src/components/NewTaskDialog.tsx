@@ -26,6 +26,7 @@ import {
   MODE_LABEL,
   parseBudget,
   profileUse,
+  ReworkSwitch,
   useRunFields,
 } from '@/features/issues/run-fields';
 import { t } from '@/i18n';
@@ -645,6 +646,7 @@ export function NewTaskDialog({
         {board?.tags?.length ? chip('tags', t('Tags'), tagNames.join(', ') || NONE) : null}
         {chip('mode', t('Permission mode'), run.mode ? (MODE_LABEL[run.mode] ?? run.mode) : modeDefault)}
       </div>
+      <ReworkSwitch run={run} />
       {pop && pk ? (
         <Picker
           key={pop.id}
