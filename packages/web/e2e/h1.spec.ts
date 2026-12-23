@@ -96,7 +96,7 @@ for (const skin of SKINS) {
 test('new child task with a category, the user picks a category, WIP limit turns the head red', async ({ page }) => {
   const errors = await open(page, 'board-v2', '/project?id=p_hub-side');
   const pg = page.getByTestId('reqpage');
-  await expect(pg.locator('table.rtab .h1empty')).toContainText('No subtasks yet');
+  await expect(pg.locator('.pl-empty')).toContainText('No subtasks yet');
   // + Subtask -> pick QA -> New task prefilled with the requirement and the category
   await pg.getByRole('button', { name: '+ Subtask' }).click();
   await page.locator('.pal.pop .it', { hasText: 'QA / testing' }).click();
