@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import socketserver
+import sys
 import threading
 from http.server import ThreadingHTTPServer
 
@@ -50,19 +51,20 @@ RUNS_EVERY_S = 20
 
 
 def _runs_loop():
-    """What follows a hub run without a click: its PR shows on the task (agent_hub.run_prs)."""
+    """What follows a hub run without a click: its PR shows on the task (agent_hub.run_prs), the next tasks of a plan start
+    (agent_hub.plans)."""
     import time
     while True:
         time.sleep(RUNS_EVERY_S)
-        try:
-            from .. import run_prs
-            from . import writes as W
-            run_prs.tick(W.get_store())
-        except Exception:
-            pass
-        finally:
-            from ..store import close_thread
-            close_thread()
+        from .. import plans, run_prs
+        from ..store import close_thread
+        from . import writes as W
+        for step in (lambda: run_prs.tick(W.get_store()), lambda: plans.tick(W.cfg(), W.get_store())):
+            try:
+                step()
+            except Exception as e:      # one failing step does not stop the others; the next pass tries again
+                print(f'agent-hub runs: {type(e).__name__}: {e}', file=sys.stderr)
+        close_thread()
 
 
 def _autofile_loop():

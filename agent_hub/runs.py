@@ -39,6 +39,8 @@ COLUMNS = [
     ('handover', 'TEXT'),
     # agent_hub.run_prs: the URLs of the PRs opened from the run's own branches
     ('prs', 'TEXT'),
+    # agent_hub.plans: the local branch the worktree is cut from instead of the default branch
+    ('base_from', 'TEXT'),
 ]
 JSON_COLUMNS = ('tokens', 'repos', 'sessions', 'extra_args', 'images', 'pending', 'handover', 'prs')
 PROCESS_COLUMNS = [
