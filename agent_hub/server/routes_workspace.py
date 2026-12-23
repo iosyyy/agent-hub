@@ -9,10 +9,11 @@ from __future__ import annotations
 from .. import dispatch as D
 from .. import executors as E
 from .. import handover as HO
+from .. import rework as RW
 from .. import settings as S
 from .. import workspace_ops as WO
 from ..i18n import tr
-from .writes import WriteError
+from .writes import WriteError, rework_flag
 
 WID = r'(w_[A-Za-z0-9_.-]+)'
 ID = r'([A-Za-z0-9_.-]+)'
@@ -153,7 +154,16 @@ def post_handover(m, body):
     if not isinstance(body.get('profile'), str) or not body['profile']:
         raise WriteError(400, tr('Choose the agent that takes over'))
     return _call(HO.hand_over, m.group(1), body['profile'], budget_usd=budget, board=get_board,
-                 permission_mode=body.get('permission_mode') or None, note=_text(body, 'note', required=False))
+                 permission_mode=body.get('permission_mode') or None, note=_text(body, 'note', required=False),
+                 rework=rework_flag(body))
+
+
+def post_rework(m, body):
+    return {'run': _call(RW.set_on, m.group(1), rework_flag(body, 'on', required=True))}
+
+
+def post_rework_send(m, body):
+    return {'run': _call(RW.send_now, m.group(1))}
 
 
 def delete_workspace(m, body):
@@ -189,5 +199,7 @@ WRITE = [
     ('POST', r'^/api/v2/workspaces/' + WID + r'/duplicate$', duplicate_workspace),
     ('POST', r'^/api/v2/workspaces/' + WID + r'/handover$', post_handover),
     ('POST', r'^/api/v2/runs/' + ID + r'/new-session$', new_session),
+    ('POST', r'^/api/v2/runs/' + ID + r'/rework$', post_rework),
+    ('POST', r'^/api/v2/runs/' + ID + r'/rework/send$', post_rework_send),
     ('POST', r'^/api/v2/executors/' + ID + r'/check$', check_executor),
 ]

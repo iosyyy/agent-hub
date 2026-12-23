@@ -50,7 +50,8 @@ RUNS_EVERY_S = 20
 
 
 def _runs_loop():
-    """What follows a hub run without a click: its PR shows on the task (agent_hub.run_prs)."""
+    """What follows a hub run without a click: its PR shows on the task (agent_hub.run_prs), and with auto rework on its
+    problems go back to the agent (agent_hub.rework)."""
     import time
     while True:
         time.sleep(RUNS_EVERY_S)
@@ -58,6 +59,12 @@ def _runs_loop():
             from .. import run_prs
             from . import writes as W
             run_prs.tick(W.get_store())
+        except Exception:
+            pass
+        try:
+            from .. import rework
+            from . import writes as W
+            rework.tick(W.get_store())
         except Exception:
             pass
         finally:

@@ -324,7 +324,7 @@ def preview(wid, cfg=None, board=None):
     return out
 
 
-def hand_over(wid, profile, budget_usd=None, permission_mode=None, note=None, cfg=None, board=None):
+def hand_over(wid, profile, budget_usd=None, permission_mode=None, note=None, cfg=None, board=None, rework=False):
     """Stops the previous run (when it is the hub's own), takes the snapshot and starts the next agent on it."""
     given, cfg = cfg, cfg or D._load_cfg()
     look = _look(wid, cfg, board)
@@ -338,7 +338,7 @@ def hand_over(wid, profile, budget_usd=None, permission_mode=None, note=None, cf
     repos = {s['repo']: {'commit': s['commit'], 'tree': snapshot(s), 'base': s['base'], 'branch': s['branch']} for s in states}
     # a checkout the config does not know goes along with its path
     names = [e['repo'] if _same(cfg, store, e['repo'], e['path']) else {'repo': e['repo'], 'path': e['path']} for e, *_ in dirs]
-    new = D.start(iid, profile, budget_usd=budget_usd, permission_mode=permission_mode, note=note, cfg=given,
+    new = D.start(iid, profile, budget_usd=budget_usd, permission_mode=permission_mode, note=note, cfg=given, rework=rework,
                   repo=names[0] if len(names) == 1 else None, repos=names if len(names) > 1 else None,
                   handover={'wid': wid, 'who': info['who'], 'at': time.time(), 'repos': repos, 'brief': info['brief'], 'asks': info['asks']})
     return {'run': new}
