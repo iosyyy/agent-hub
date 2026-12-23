@@ -26,6 +26,7 @@ function shellWith(picks: PickRequest[], fixture = false): Shell {
     openPalette: vi.fn(),
     openHelp: vi.fn(),
     openDispatch: vi.fn(),
+    openHandover: vi.fn(),
     openDoc: vi.fn(),
     pick: (r) => picks.push(r),
     fixture,

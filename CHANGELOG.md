@@ -5,6 +5,18 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Hand over…: another agent goes on with a conversation's work, whoever started it (Claude, Codex, Gemini or a run of
+  the board). It gets a worktree of its own with the same commits and uncommitted files, and a brief of what was asked,
+  done and said, which you can read before you confirm. The first agent's worktree is not touched.
+
+### Fixed
+
+- A conversation on the board also shows the messages you sent while the agent was working, and no longer shows
+  background-task notices as if you had written them.
+- "Dispatch another" in the default look: its blocks no longer touch each other.
+
 ## [0.3.1] — 2026-12-23
 
 ### Changed

@@ -2,7 +2,7 @@
 
 import { Select, TextField, useSkin } from '@agent-hub/ui';
 import type { Board, Capabilities } from '@shared/types';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { t } from '@/i18n';
 
@@ -118,10 +118,13 @@ export function RunFields({
   run,
   board,
   showWho = true,
+  hint,
 }: {
   run: ReturnType<typeof useRunFields>;
   board: Board | undefined;
   showWho?: boolean;
+  /** What the run starts from, when that is not origin/main. */
+  hint?: ReactNode;
 }) {
   const m3 = useSkin() === 'material3';
   const caps = run.caps ?? board?.capabilities;
@@ -235,7 +238,7 @@ export function RunFields({
         />
       </div>
       <div className="hint">
-        {t('Runs in a fresh worktree off origin/main and opens a draft PR. ')}
+        {hint ?? t('Runs in a fresh worktree off origin/main and opens a draft PR. ')}
         <b>{t('Never merges')}</b>
       </div>
     </>

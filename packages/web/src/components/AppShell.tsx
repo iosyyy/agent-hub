@@ -20,6 +20,7 @@ import {
 
 import { FILTER_FOCUS } from '@/features/board/FilterBar';
 import { DispatchDialog, DocDialog, ProjectDialog } from '@/features/issues/dialogs';
+import { HandoverDialog } from '@/features/issues/HandoverDialog';
 import { HelpOverlay } from '@/features/keyboard/HelpOverlay';
 import { focusables, useShortcuts } from '@/features/keyboard/useShortcuts';
 import { CommandPalette } from '@/features/search/CommandPalette';
@@ -106,6 +107,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     null,
   );
   const [dispatchFor, setDispatchFor] = useState('');
+  const [handoverFor, setHandoverFor] = useState('');
   const [docFor, setDocFor] = useState<DocTarget | null>(null);
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
@@ -184,6 +186,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       openPalette: () => setPalette(true),
       openHelp: () => setHelp(true),
       openDispatch: (id) => setDispatchFor(id),
+      openHandover: (wid) => setHandoverFor(wid),
       openDoc: (tv) => setDocFor(tv),
       pick: (r) => setPicker(r),
       fixture,
@@ -325,6 +328,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           onClose={() => setDispatchFor('')}
           board={board}
           issueId={dispatchFor}
+          fixture={fixture}
+        />
+      ) : null}
+      {handoverFor ? (
+        <HandoverDialog
+          key={handoverFor}
+          onClose={() => setHandoverFor('')}
+          board={board}
+          wid={handoverFor}
           fixture={fixture}
         />
       ) : null}

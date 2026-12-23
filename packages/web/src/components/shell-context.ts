@@ -22,6 +22,8 @@ export type Shell = {
   openHelp: () => void;
   /** + Dispatch another */
   openDispatch: (issueId: string) => void;
+  /** Hand over…: another agent goes on with this conversation's work. */
+  openHandover: (workspaceId: string) => void;
   /** + Link a doc / + Add */
   openDoc: (target: DocTarget) => void;
   /** Opens the pick-one popover next to `anchor`. */
@@ -37,6 +39,7 @@ export const ShellContext = createContext<Shell>({
   openPalette: noop,
   openHelp: noop,
   openDispatch: noop,
+  openHandover: noop,
   openDoc: noop,
   pick: noop,
   fixture: false,

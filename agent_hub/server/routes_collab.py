@@ -159,11 +159,27 @@ def context_text(board, entry, st, hub_bin, sid=''):
     return f'need:{iid}{mkey}', '\n'.join(lines)
 
 
+def _left_note(st, board, entry, sid):
+    """Once per hand-over: the agent whose task went to another one is told so with its next prompt."""
+    from .. import handover as HO
+    i = next((x for x in board.get('issues') or [] if x['id'] == entry.get('issue_id')), None) or {}
+    for w in i.get('workspaces') or []:
+        if w['id'] == entry.get('workspace_id') or w.get('native_id') == sid:
+            rid, text = HO.left_note(st, i['id'], w['id'])
+            if rid and not st.kv_get('handover.told.' + rid):
+                st.kv_set('handover.told.' + rid, True)
+                return text
+    return ''
+
+
 def hook_context(st, row):
     sid = row['session']
     board, e = _board_with(st, sid)
     if not e:
         return _unknown_note(st, row, stop=False)
+    left = _left_note(st, board, e, sid)
+    if left:
+        return left                            # the task went to another agent: nothing to file or fill in
     key, text = context_text(board, e, st, os.path.join(C.REPO_DIR, 'bin', 'hub'), sid)
     told_raw = row.get('told') or ''
     told = told_raw.split('#')[0]

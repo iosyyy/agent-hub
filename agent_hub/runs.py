@@ -35,8 +35,10 @@ COLUMNS = [
     ('duplicate_of', 'TEXT'), ('images', 'TEXT'),
     # messages sent while the run was working: [{text, images?}], sent as the next turn once this one ends
     ('pending', 'TEXT'),
+    # agent_hub.handover: {wid, who, at, repos: {repo: {commit, tree, base, branch}}, brief, asks}
+    ('handover', 'TEXT'),
 ]
-JSON_COLUMNS = ('tokens', 'repos', 'sessions', 'extra_args', 'images', 'pending')
+JSON_COLUMNS = ('tokens', 'repos', 'sessions', 'extra_args', 'images', 'pending', 'handover')
 PROCESS_COLUMNS = [
     ('id', 'TEXT PRIMARY KEY'), ('run_id', 'TEXT'), ('wid', 'TEXT'), ('kind', 'TEXT NOT NULL'), ('state', 'TEXT NOT NULL'),
     ('pid', 'INTEGER'), ('pgid', 'INTEGER'), ('cmd', 'TEXT'), ('cwd', 'TEXT'), ('log', 'TEXT'), ('port', 'INTEGER'),
@@ -151,6 +153,8 @@ def to_json(run: dict, store=None) -> dict:
                                           'branch': run.get('branch'), 'base': run.get('base')}]
                                         if run.get('worktree') else [])
     out['sessions'] = run.get('sessions') or []
+    if run.get('handover'):
+        out['handover'] = {k: run['handover'].get(k) for k in ('wid', 'who', 'at')}
     out['wid'] = workspace_id(run['id'])
     if store is not None:
         procs = processes(store, run_id=run['id'])

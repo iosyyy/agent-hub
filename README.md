@@ -51,6 +51,8 @@ All pictures use the bundled fictional data (`scripts/dev/readme-media.mjs` make
 - **Dispatch and chat** — send a task to `claude -p` or `codex exec` in its own git worktree with an optional budget
   cap, follow its run live, message it, stop it, review the diff line by line, commit, push and open a _draft_ PR.
   Agent Hub never merges. Chat with local Claude Code / Codex from a side pane; chats render markdown and images.
+- **Hand over** — out of quota, or stuck? Another agent goes on from the same commits and uncommitted files, with a brief
+  of what was asked and done.
 - **Agents report their own work** — optional hooks and an MCP server let each session report its state, file
   itself under a requirement, name its task and claim unassigned work.
 - **Progress pages and docs** — each task can keep a progress page (design vs. build screenshots, live page, test

@@ -585,13 +585,18 @@ export function WorkspaceExtras({
   current?: boolean;
 }) {
   const m3 = useSkin() === 'material3';
-  const { fixture } = useShell();
+  const { fixture, openHandover } = useShell();
   const act = useAction(fixture);
   const pk = useIssuePickers(board);
   const toast = useToast();
   const [log, setLog] = useState(false);
   const run = w.run;
   const live = run && (run.state === 'running' || run.state === 'queued');
+  const from = run?.handover;
+  // the newest run that took this conversation's work over
+  const to = issue.workspaces
+    .filter((x) => x.run?.handover?.wid === w.id)
+    .sort((a, z) => z.run!.handover!.at - a.run!.handover!.at)[0];
   const stop = () => run && act(() => stopRun(run.id), { ok: t('Stopped') });
   const copyResume = async () =>
     (await copyText(w.resume ?? ''))
@@ -645,6 +650,14 @@ export function WorkspaceExtras({
           ) : null}
         </div>
       ) : null}
+      {from ? (
+        <div className="runline">{t('Handed over from {who} · {at}', { who: from.who, at: hhmm(from.at) })}</div>
+      ) : null}
+      {to?.run?.handover ? (
+        <div className="runline">
+          {t('Handed over to {who} · {at}', { who: to.model, at: hhmm(to.run.handover.at) })}
+        </div>
+      ) : null}
       {overview}
       <div className="wsact">
         {live ? btn(t('Stop'), stop, true) : null}
@@ -659,6 +672,9 @@ export function WorkspaceExtras({
           : null}
         {w.resume && !w.live ? btn(t('Copy terminal command'), () => void copyResume()) : null}
         {onChat ? btn(t('Chat on the board'), onChat, false, !!current) : null}
+        {board?.capabilities?.dispatch && !w.parent_title
+          ? btn(t('Hand over…'), () => openHandover(w.id))
+          : null}
         {btn(t('Move to…'), (e) => pk.move(el(e), issue, w))}
       </div>
       {run && log ? <RunLog runId={run.id} /> : null}

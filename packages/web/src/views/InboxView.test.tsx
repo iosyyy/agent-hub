@@ -110,6 +110,7 @@ function setup(skin: 'board-v2' | 'material3' = 'board-v2') {
     openPalette: vi.fn(),
     openHelp: vi.fn(),
     openDispatch: vi.fn(),
+    openHandover: vi.fn(),
     openDoc: vi.fn(),
     pick: (r) => picks.push(r),
     fixture: false,

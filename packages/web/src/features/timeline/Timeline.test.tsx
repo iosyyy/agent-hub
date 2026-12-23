@@ -17,6 +17,7 @@ const shell = {
   openPalette: vi.fn(),
   openHelp: vi.fn(),
   openDispatch: vi.fn(),
+  openHandover: vi.fn(),
   openDoc: vi.fn(),
   pick: vi.fn(),
   fixture: false,

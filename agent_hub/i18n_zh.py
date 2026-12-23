@@ -1988,6 +1988,52 @@ ZH: dict[str, str] = {
         '缺 issue_id',
     'sub-agent "{name}" of "{v1}"':
         '「{v1}」的子 agent「{name}」',
+    "Couldn't read the previous worktree: {v0}":
+        '读不到原来的 worktree：{v0}',
+    "Couldn't copy the uncommitted files: {v0}":
+        '未提交的文件复制失败：{v0}',
+    '## Handed over from {who}':
+        '## 由 {who} 转交而来',
+    'Another agent worked on this task before you. Continue from where it stopped: look at the code first (git log, git status, git diff) and do not redo what is finished.':
+        '在你之前有另一个 agent 做这个任务。请从它停下的地方接着做：先看代码（git log、git status、git diff），已经做完的不要重做。',
+    '### Code · {repo}':
+        '### 代码 · {repo}',
+    'Your branch starts at {commit}, the last commit of `{branch}`.':
+        '你的分支从 {commit} 开始，也就是 `{branch}` 的最后一个提交。',
+    'Commits since {base} ({n}):':
+        '相对 {base} 的提交（{n} 个）：',
+    'Uncommitted files ({n}), copied into your worktree uncommitted:':
+        '未提交的文件（{n} 个），已原样复制到你的 worktree，仍未提交：',
+    '- and {n} more':
+        '- 另外还有 {n} 个',
+    'Its new files are over 100 MB and were not copied; they are in {dir}.':
+        '它的新文件超过 100 MB，没有复制；原件在 {dir}。',
+    '### Pull requests':
+        '### PR',
+    'To continue one of them, ask before pushing, then push your commits to its branch instead of opening a second one.':
+        '要接着做其中某个 PR，推送前先问用户，再把提交推到它的分支，不要另开一个。',
+    '### Its progress':
+        '### 它的进度',
+    '### What the user asked':
+        '### 用户提过的要求',
+    '### Its last message':
+        '### 它的最后一条消息',
+    'The whole conversation, if you need more (read only): {path}':
+        '需要更多信息时，完整对话在这里（只读）：{path}',
+    'That conversation is still open in its own app. Work only in your own worktree.':
+        '那个对话在它自己的 app 里还开着。你只在自己的 worktree 里工作。',
+    'This conversation did not work in a git repo, so there is no code to hand over':
+        '这个对话没有在 git 仓库里工作，没有代码可以转交',
+    'This conversation is not on a task':
+        '这个对话不在任何任务上',
+    'another agent':
+        '另一个 agent',
+    '[Agent Hub] The user handed this task over to {label} (run {rid}). Do not continue the work here unless the user asks you to.':
+        '[Agent Hub] 用户已把这个任务转交给 {label}（run {rid}）。除非用户要求，否则不要在这里继续做。',
+    'Continuing {branch} at {commit}':
+        '接着 {branch} 的 {commit} 做',
+    'Choose the agent that takes over':
+        '请选择接手的 agent',
 }
 
 # agent_hub.i18n.punct: the Chinese punctuation between translated pieces.

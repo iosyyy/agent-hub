@@ -414,13 +414,23 @@ def parent_branch(store, issue, repo):
     return None
 
 
-def prepare_worktree(repo, slug, fetch_timeout=90, wt=None, base_ref=None):
+def prepare_worktree(repo, slug, fetch_timeout=90, wt=None, base_ref=None, take=None):
     """Creates <repo>/.claude/worktrees/hub-<slug> (or `wt`) on hub/<slug> from origin/<default> after a fetch (a
-    repo without origin: its local default branch; base_ref: that local branch, for sub-issues). Returns
-    (worktree, branch, base, note)."""
+    repo without origin: its local default branch; base_ref: that local branch, for sub-issues; take: another agent's
+    work, {commit, tree, base, branch} of agent_hub.handover). Returns (worktree, branch, base, note)."""
     wt = wt or os.path.join(repo, '.claude', 'worktrees', 'hub-' + slug)
     branch = 'hub/' + slug
     note = ''
+    if take:
+        from .handover import apply_tree
+        os.makedirs(os.path.dirname(wt), exist_ok=True)
+        r = _git(['worktree', 'add', '--no-track', '-b', branch, wt, take['commit']], repo, timeout=120)
+        if r.returncode != 0:
+            last = (r.stderr or r.stdout or '').strip().splitlines()[-1:] or ['']
+            raise DispatchError(tr("Couldn't create the worktree: {v0}", v0=last[0][:200]))
+        if take.get('tree'):
+            apply_tree(wt, take['tree'])
+        return wt, branch, take.get('base') or take['commit'], tr('Continuing {branch} at {commit}', branch=take.get('branch') or 'HEAD', commit=take['commit'][:10])
     if base_ref:
         if _git(['rev-parse', '--verify', '--quiet', 'refs/heads/' + base_ref], repo).returncode != 0:
             raise DispatchError(tr("The parent task's branch {base_ref} is gone", base_ref=base_ref))
@@ -523,6 +533,8 @@ def title_rule(run):
 def build_prompt(cfg, run, issue_body):
     open_pr = _disp(cfg).get('open_pr_needs_approval', True)
     body = (issue_body or '').strip() or tr('(No more description; work from the title. If anything is unclear, stop and ask as rule 5 says.)')
+    if (run.get('handover') or {}).get('brief'):
+        body += '\n\n' + run['handover']['brief']
     if run.get('note'):
         body += tr('\n\nMore details:') + run['note'].strip()
     if run.get('images'):
@@ -972,7 +984,8 @@ def _prepare(store, cfg, run, rd):
         e['worktree'] = target
         _record_worktrees(store, run, entries, multi)      # owned before `git worktree add`: orphan clean-up skips it
         wt, branch, base, note = prepare_worktree(e['path'], run['slug'], wt=target,
-                                                  base_ref=parent_branch(store, issue, e['repo']))
+                                                  base_ref=parent_branch(store, issue, e['repo']),
+                                                  take=((run.get('handover') or {}).get('repos') or {}).get(e['repo']))
         e.update(worktree=wt, branch=branch, base=base)
         _record_worktrees(store, run, entries, multi)
         if note:
@@ -1443,6 +1456,8 @@ def _permission(cfg, mode):
 
 
 def _repo_entry(cfg, store, name):
+    if isinstance(name, dict):              # {repo, path} from agent_hub.handover: the checkout a conversation worked in
+        return {'repo': name['repo'], 'path': name['path']}
     key = repo_key(cfg, name)
     if not key:
         raise DispatchError(tr('No local checkout of {name} found', name=name))
@@ -1452,13 +1467,8 @@ def _repo_entry(cfg, store, name):
     return {'repo': key, 'path': path}
 
 
-def start(issue_id, profile, budget_usd=None, permission_mode=None, repo=None, note=None, cfg=None, repos=None,
-          duplicate_of=None, images=None):
-    """Creates a run for the issue and starts it now when the caps allow, else queues it. Returns the run dict.
-    repos=[a, b, …] makes a multi-repo run: a worktree per repo, the first is the agent's cwd."""
-    given = cfg
-    cfg = cfg or _load_cfg()
-    store = _store(cfg)
+def check_profile(cfg, profile, permission_mode=None, budget_usd=None):
+    """(profile, executor, runner, permission mode, budget) of a dispatch, or DispatchError when it cannot run."""
     prof = (_disp(cfg).get('profiles') or {}).get(profile or '')
     if not isinstance(prof, dict) or not prof:
         raise DispatchError(tr('No such agent profile: {profile}', profile=profile))
@@ -1472,9 +1482,20 @@ def start(issue_id, profile, budget_usd=None, permission_mode=None, repo=None, n
     if mode == 'approve' and executor != 'claude':
         raise DispatchError(tr('Approval mode works with Claude profiles only'))
     budget = _budget(cfg, budget_usd)
-    imgs = check_images(cfg, images)
     if not (runner_bin(cfg, runner) if runner in E.RUNNER_EXECUTOR else E.find_bin(cfg, executor)):
         raise DispatchError(tr('Cannot find the ') + (_bin_name({'runner': runner, 'executor': executor})) + tr(' command; cannot dispatch'))
+    return prof, executor, runner, mode, budget
+
+
+def start(issue_id, profile, budget_usd=None, permission_mode=None, repo=None, note=None, cfg=None, repos=None,
+          duplicate_of=None, images=None, handover=None):
+    """Creates a run for the issue and starts it now when the caps allow, else queues it. Returns the run dict.
+    repos=[a, b, …] makes a multi-repo run: a worktree per repo, the first is the agent's cwd."""
+    given = cfg
+    cfg = cfg or _load_cfg()
+    store = _store(cfg)
+    prof, executor, runner, mode, budget = check_profile(cfg, profile, permission_mode, budget_usd)
+    imgs = check_images(cfg, images)
     if repos is not None:
         if not isinstance(repos, (list, tuple)) or not repos or not all(isinstance(x, str) and x for x in repos):
             raise DispatchError(tr('repos must be a list of repo names'))
@@ -1510,7 +1531,7 @@ def start(issue_id, profile, budget_usd=None, permission_mode=None, repo=None, n
         'state': 'queued', 'turn': 1, 'note': (note or '').strip() or None, 'approved_by': 'user',
         'session_id': str(uuid.uuid4()) if runner == 'claude-print' else None,
         'extra_args': extra or None, 'profile_mcp_config': prof.get('mcp_config') or None,
-        'run_dir': R.run_dir(_data_dir(cfg), rid), 'duplicate_of': duplicate_of, 'images': imgs or None,
+        'run_dir': R.run_dir(_data_dir(cfg), rid), 'duplicate_of': duplicate_of, 'images': imgs or None, 'handover': handover,
     })
     store.lock_membership(f'hub-run:{rid}', f'issue:{issue_id}', tr('Dispatched to this task'))
     ensure_scheduler(given)

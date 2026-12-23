@@ -1037,6 +1037,29 @@ class Mock:
                 )
             self.derive(i)
             return {'ok': True, 'run': {k: v for k, v in r.items() if k != '_until'}}
+        if len(seg) == 3 and seg[0] == 'workspaces' and seg[2] == 'handover':
+            i, w = next(((i, w) for i in b['issues'] for w in i['workspaces'] if w['id'] == seg[1]), (None, None))
+            if not w:
+                raise ApiErr(404, 'No such workspace')
+            run = w.get('run') or {}
+            active = run.get('state') in ('queued', 'running')
+            if method == 'GET':
+                branch = w.get('branch') or 'main'
+                return {
+                    'wid': w['id'], 'issue_id': i['id'], 'who': w['model'], 'vendor': w.get('vendor') or '',
+                    'stops': active, 'live': bool(w.get('live') and not run), 'missing': [],
+                    'code': [{'repo': i.get('repo') or 'agent-hub', 'branch': branch, 'base': 'origin/main', 'commit': '4f1c2d9ab0',
+                              'commit_count': 3, 'files': ['src/board.ts', 'src/board.test.ts'], 'big': False}],
+                    'brief': f"## Handed over from {w['model']}\n\nAnother agent worked on this task before you.\n\n"
+                             f"### What the user asked\n> {i['title']}",
+                }
+            if method == 'POST':
+                if active:
+                    run.update(state='stopped', ended_at=time.time())
+                    w.update(state='stopped', live=False)
+                r = self.start_run(i, body.get('profile'), body.get('budget_usd'), body.get('permission_mode') or 'auto', i.get('repo') or 'agent-hub')
+                r['handover'] = {'wid': w['id'], 'who': w['model'], 'at': time.time()}
+                return {'run': r}
         if method == 'POST' and len(seg) == 3 and seg[0] == 'runs' and seg[2] == 'stop':
             r = self.find_run(seg[1])
             if r['state'] not in ('running', 'queued'):

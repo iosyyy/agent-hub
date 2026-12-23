@@ -19,6 +19,7 @@ const shell = (pick: Shell['pick']): Shell => ({
   openPalette: vi.fn(),
   openHelp: vi.fn(),
   openDispatch: vi.fn(),
+  openHandover: vi.fn(),
   openDoc: vi.fn(),
   pick,
   fixture: false,

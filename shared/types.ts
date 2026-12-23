@@ -248,6 +248,13 @@ export type RunSession = {
   turns: number;
 };
 
+/** The conversation this run took the task over from (docs/api-v3.md § Hand over). */
+export type RunHandover = {
+  wid: string;
+  who: string;
+  at: number;
+};
+
 /** A run Agent Hub started itself (dispatch). */
 export type Run = {
   id: string;
@@ -264,6 +271,7 @@ export type Run = {
   error: string | null;
   session_id: string | null;
   sessions?: RunSession[];
+  handover?: RunHandover;
 };
 
 export type DevServer = {
@@ -693,6 +701,39 @@ export type DispatchBody = {
 
 export type DispatchReply = {
   ok: true;
+  run: Run;
+};
+
+export type HandoverCode = {
+  repo: string;
+  branch: string;
+  base: string;
+  commit: string;
+  commit_count: number;
+  files: string[];
+  big: boolean;
+};
+
+export type HandoverPreview = {
+  wid: string;
+  issue_id: string;
+  who: string;
+  vendor: string;
+  stops: boolean;
+  live: boolean;
+  code: HandoverCode[];
+  missing: string[];
+  brief: string;
+};
+
+export type HandoverBody = {
+  profile: string;
+  budget_usd?: number;
+  permission_mode?: string;
+  note?: string;
+};
+
+export type HandoverReply = {
   run: Run;
 };
 

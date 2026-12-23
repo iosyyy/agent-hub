@@ -155,10 +155,15 @@ class Converter:
     # ------------------------------------------------------------ transcripts of sessions started elsewhere
     def _claude_transcript(self, j):
         t = j.get('type')
+        a = j.get('attachment') if t == 'attachment' and isinstance(j.get('attachment'), dict) else {}
+        # a message the user sent while the agent worked
+        queued = a.get('type') == 'queued_command' and a.get('commandMode') in ('prompt', None) and not a.get('isMeta')
+        if queued:
+            t = 'user'
         if t not in ('user', 'assistant') or j.get('isMeta') or j.get('isSidechain') or j.get('isCompactSummary'):
             return []
         m = j.get('message') if isinstance(j.get('message'), dict) else {}
-        c = m.get('content')
+        c = a.get('prompt') if queued else m.get('content')
         out = []
         if t == 'user':
             if isinstance(c, str):
