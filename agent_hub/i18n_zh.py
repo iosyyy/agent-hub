@@ -2034,6 +2034,83 @@ ZH: dict[str, str] = {
         '接着 {branch} 的 {commit} 做',
     'Choose the agent that takes over':
         '请选择接手的 agent',
+    # agent_hub.plans
+    'This task is one of several the user approved together as a plan for “{goal}”.\nCommit your work on this branch. Do not push and do not open a pull request: Agent Hub does both once you are finished, so rule 6 needs no waiting here.\nThe other tasks (someone else does them, leave them alone):\n{others}':
+        '这个任务是用户一起批准的一组任务中的一个，整体目标是“{goal}”。\n把改动提交到这个分支。不要 push，也不要开 PR：你做完后由 Agent Hub 来做，所以第 6 条不用等人点头。\n其他任务由别的 agent 负责，不要动：\n{others}',
+    'Go on where you stopped and finish the task.':
+        '接着刚才停下的地方，把任务做完。',
+    'No such plan':
+        '没有这个方案',
+    'The plan changed meanwhile. Look at it again':
+        '方案刚被改过，再看一眼',
+    'Say what it should become':
+        '先写要做成什么样',
+    'Choose at least one repo':
+        '至少选一个仓库',
+    '{v0} cannot split a requirement; choose a Claude or Codex agent':
+        '{v0} 拆不了需求，换 Claude 或 Codex',
+    'The agent found nothing to split':
+        'agent 没拆出任务',
+    'The agent gave no usable answer (exit code {rc})':
+        'agent 没给出能用的结果（退出码 {rc}）',
+    'A plan has 1 to {n} tasks':
+        '一个方案最少 1 个、最多 {n} 个任务',
+    'Every task needs its own id':
+        '每个任务的 id 不能重复',
+    'Some tasks wait for each other':
+        '有任务互相等待，排不出先后',
+    'This plan can no longer be changed':
+        '这个方案已经不能改了',
+    'This plan was already started or dropped':
+        '这个方案已经开始或作废了',
+    'No such task in a plan under way':
+        '进行中的方案里没有这个任务',
+    'Its pull request was closed without merging':
+        'PR 没合并就关了',
+    'Your branch starts from {base}, the finished but not yet merged work of the task before.':
+        '你的分支从 {base} 开始，那是前一个任务做完但还没合并的代码。',
+    'This requirement already has a plan under way':
+        '这个需求已经有一个进行中的方案',
+    'Every task needs a title':
+        '每个任务都要有标题',
+    '“{title}” waits for a task that is not in the plan':
+        '“{title}”等的任务不在方案里',
+    '“{title}” needs a budget':
+        '“{title}”要填预算',
+    'At most {n} at the same time (dispatch.caps.global)':
+        '同时最多 {n} 个（dispatch.caps.global）',
+    'start_when can only be merged or done':
+        'start_when 只能是 merged 或 done',
+    'A plan that was started cannot be dropped; pause it':
+        '已经开始的方案不能作废，可以暂停',
+    'This plan is not under way':
+        '这个方案没有在进行',
+    'It is still working. Stop it first':
+        '还在做，先停下它',
+    'It is still working':
+        '还在做',
+    'Its budget is used up':
+        '预算用完了',
+    'Interrupted: Agent Hub was restarted':
+        '中断了：Agent Hub 重启过',
+    '**Done when:** ':
+        '**做到什么算完成：**',
+    'Stopped by you':
+        '你停下的',
+    'Plan finished · {n} tasks':
+        '方案做完了 · {n} 个任务',
+    'Could not start · {v0}: {error}':
+        '没能开始 · {v0}：{error}',
+    'It ended without committing its changes':
+        '结束时有改动没提交',
+    'No pull request: ':
+        '没开成 PR：',
+    'The split used up its ${v0:g}':
+        '拆任务的 ${v0:g} 用完了',
+    'goal and profile must be text':
+        'goal 和 profile 必须是文字',
+    'add_usd must be a number':
+        'add_usd 必须是数字',
 }
 
 # agent_hub.i18n.punct: the Chinese punctuation between translated pieces.

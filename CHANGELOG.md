@@ -5,6 +5,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Split into tasks, on the requirement page: an agent reads the code (it can change nothing) and proposes tasks, their order,
+  who does each and for how much, as a flow chart you can edit. Agree once and the board sends them in order, opens a draft
+  PR for each, and starts the next batch when you merged the ones before. A task that stops holds back only what depends on it.
+
+### Fixed
+
+- The pull request of a run started from the board now shows on its task, whoever opened it.
+
 ## [0.4.0] — 2026-12-23
 
 ### Added

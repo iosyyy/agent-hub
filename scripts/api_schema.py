@@ -444,6 +444,8 @@ class Profile(TypedDict):
     cap: int
     running: int
     queued: int
+    executor: NotRequired[str]
+    available: NotRequired[bool]
     # the CLI behind this tier last failed for an account reason (spend cap, quota) — agent_hub/health.py
     blocked: NotRequired[ProfileBlocked | None]
 
@@ -705,6 +707,93 @@ class HandoverBody(TypedDict):
 
 class HandoverReply(TypedDict):
     run: Run
+
+
+PlanTaskStatus = Literal["waiting", "queued", "running", "merge", "done", "skipped", "stopped", "asks"]
+
+
+class PlanPr(TypedDict):
+    url: str
+    number: int
+    state: str
+    fail: int
+    pending: int
+
+
+class PlanTask(TypedDict):
+    id: str
+    category: Category
+    title: str
+    body: str
+    accept: str
+    """How one can tell it is done."""
+    repo: str
+    profile: str
+    budget_usd: float
+    deps: list[str]
+    """Ids of the plan's tasks it waits for."""
+    issue_id: str
+    status: PlanTaskStatus
+    """merge: its pull request waits for the user; asks: the agent needs an answer."""
+    text: str
+    run_id: str
+    wid: str
+    pr: PlanPr | None
+    cost_usd: float
+
+
+class Plan(TypedDict):
+    id: str
+    project_id: str
+    state: Literal["splitting", "failed", "ready", "running", "paused", "done", "saved"]
+    goal: str
+    repos: list[str]
+    profile: str
+    par: int
+    max_par: int
+    start_when: Literal["merged", "done"]
+    rework: bool
+    tasks: list[PlanTask]
+    split_usd: float
+    spent_usd: float
+    cap_usd: float
+    uncapped: list[str]
+    """Agents in the plan whose spending the hub cannot cap."""
+    error: str | None
+    files: dict[str, int]
+    """What the splitting agent looked at so far, per repo."""
+    reading: str
+    created_at: float
+    started_at: float | None
+
+
+class PlanReply(TypedDict):
+    plan: Plan | None
+
+
+class SplitBody(TypedDict):
+    goal: str
+    repos: list[str]
+    profile: str
+
+
+class PlanEdit(TypedDict):
+    id: str
+    category: Category
+    title: str
+    body: str
+    accept: str
+    repo: str
+    profile: str
+    budget_usd: float
+    deps: list[str]
+
+
+class PatchPlanBody(TypedDict):
+    tasks: NotRequired[list[PlanEdit]]
+    par: NotRequired[int]
+    start_when: NotRequired[Literal["merged", "done"]]
+    rework: NotRequired[bool]
 
 
 class RunMessageBody(TypedDict):
@@ -1608,6 +1697,14 @@ EXPORTS = [
     "HandoverPreview",
     "HandoverBody",
     "HandoverReply",
+    "PlanTaskStatus",
+    "PlanPr",
+    "PlanTask",
+    "Plan",
+    "PlanReply",
+    "SplitBody",
+    "PlanEdit",
+    "PatchPlanBody",
     "RunMessageBody",
     "RunLogEntry",
     "RunLogResponse",

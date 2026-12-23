@@ -490,6 +490,8 @@ export type Profile = {
   cap: number;
   running: number;
   queued: number;
+  executor?: string;
+  available?: boolean;
   blocked?: ProfileBlocked | null;
 };
 
@@ -735,6 +737,87 @@ export type HandoverBody = {
 
 export type HandoverReply = {
   run: Run;
+};
+
+export type PlanTaskStatus = "waiting" | "queued" | "running" | "merge" | "done" | "skipped" | "stopped" | "asks";
+
+export type PlanPr = {
+  url: string;
+  number: number;
+  state: string;
+  fail: number;
+  pending: number;
+};
+
+export type PlanTask = {
+  id: string;
+  category: Category;
+  title: string;
+  body: string;
+  accept: string;
+  repo: string;
+  profile: string;
+  budget_usd: number;
+  deps: string[];
+  issue_id: string;
+  status: PlanTaskStatus;
+  text: string;
+  run_id: string;
+  wid: string;
+  pr: PlanPr | null;
+  cost_usd: number;
+};
+
+export type Plan = {
+  id: string;
+  project_id: string;
+  state: "splitting" | "failed" | "ready" | "running" | "paused" | "done" | "saved";
+  goal: string;
+  repos: string[];
+  profile: string;
+  par: number;
+  max_par: number;
+  start_when: "merged" | "done";
+  rework: boolean;
+  tasks: PlanTask[];
+  split_usd: number;
+  spent_usd: number;
+  cap_usd: number;
+  uncapped: string[];
+  error: string | null;
+  files: Record<string, number>;
+  reading: string;
+  created_at: number;
+  started_at: number | null;
+};
+
+export type PlanReply = {
+  plan: Plan | null;
+};
+
+export type SplitBody = {
+  goal: string;
+  repos: string[];
+  profile: string;
+};
+
+export type PlanEdit = {
+  id: string;
+  category: Category;
+  title: string;
+  body: string;
+  accept: string;
+  repo: string;
+  profile: string;
+  budget_usd: number;
+  deps: string[];
+};
+
+export type PatchPlanBody = {
+  tasks?: PlanEdit[];
+  par?: number;
+  start_when?: "merged" | "done";
+  rework?: boolean;
 };
 
 export type RunMessageBody = {

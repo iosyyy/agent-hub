@@ -40,6 +40,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import mock_docs  # docs space (design D1)
 import mock_j2  # J2: workspace UI routes (git / review / chats / settings / worktrees), kept in their own module
 import mock_live  # live conversations of dispatched runs and sessions started elsewhere
+import mock_plans  # Split into tasks
 import mock_setup_spend  # Setup check and Spend pages (designs T2 / T3)
 import mock_timeline  # GET /api/v2/events
 import mock_today  # the Today page and the PRs page's extra data
@@ -482,6 +483,7 @@ class Mock:
         self.dm = mock_docs.DocsMock(self)  # docs space (design D1)
         self.td = mock_today.TodayMock(self, lambda: self.handle('GET', '/api/v2/board', {}, {}))
         self.tl = mock_timeline.TimelineMock(self)
+        self.pl = mock_plans.PlansMock(self)
         self.ss = mock_setup_spend.SetupSpendMock(self)  # Setup check and Spend pages
 
     # ---- helpers ------------------------------------------------------------------------------
@@ -821,6 +823,12 @@ class Mock:
             return out
         out = self.td.handle(method, seg, q, body)  # Today
         if out is not mock_today.UNHANDLED:
+            return out
+        try:  # Split into tasks
+            out = self.pl.handle(method, seg, q, body)
+        except mock_plans.Err as e:
+            raise ApiErr(e.code, e.msg) from None
+        if out is not mock_plans.UNHANDLED:
             return out
         try:  # Setup check and Spend pages
             out = self.ss.handle(method, seg, q, body)

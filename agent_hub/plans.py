@@ -108,7 +108,7 @@ def _must_save(store, p, **fields):
 
 # ---------------------------------------------------------------- the split
 
-PROMPT = N_("""You split one requirement into tasks for coding agents. Read the code first (you have read-only access); change nothing.
+PROMPT = """You split one requirement into tasks for coding agents. Read the code first (you have read-only access); change nothing.
 
 Requirement: {title}
 What it should become:
@@ -127,7 +127,7 @@ Rules:
 - budget_usd: an upper limit in dollars, usually 1 to 5. Give simple work to the cheaper agent.
 - Do not repeat work that is already there or already a task.
 - Write title, body and done_when in {language}. A title has at most 12 words and no prefix.
-""")
+"""
 
 
 def schema(repos, profiles):
@@ -176,7 +176,7 @@ def _docs(cfg, store, board, project_id):
 def _prompt(cfg, store, board, project, goal, repos, profiles):
     have = [f"- {i['title']} ({i['column']})" for i in board.get('issues') or []
             if i.get('project_id') == project['id'] and not i.get('archived') and i.get('title')]
-    return tr(PROMPT).format(
+    return PROMPT.format(
         title=project.get('title') or project['id'], goal=goal, docs=_docs(cfg, store, board, project['id']),
         have='\nTasks it already has:\n' + '\n'.join(have) + '\n' if have else '',
         repos='\n'.join(f"- {_short(cfg, k)}: {path}" for k, path in repos),
@@ -284,6 +284,7 @@ def _ask(cfg, store, plan_id, prompt, form, places, prof, runner, tmp):
             rc = proc.wait()
         finally:
             timer.cancel()
+            proc.stdout.close()
         err.seek(0)
         tail = err.read()[-600:].strip().splitlines()[-1:] or ['']
     if runner == 'codex-exec' and not res['error']:
@@ -638,8 +639,7 @@ def view(cfg, store, p):
             if pr:
                 ci = pr[1].get('ci') or {}
                 x['pr'] = {'url': pr[0], 'number': int(pr[1].get('number') or pr[0].rstrip('/').rsplit('/', 1)[-1] or 0),
-                           'state': pr[1].get('state') or 'OPEN', 'fail': int(ci.get('fail') or 0), 'pending': int(ci.get('pending') or 0),
-                           'pass': int(ci.get('pass') or 0)}
+                           'state': pr[1].get('state') or 'OPEN', 'fail': int(ci.get('fail') or 0), 'pending': int(ci.get('pending') or 0)}
         tasks.append(x)
     capped = {k for k, v in profs.items() if E.executor_of(v) == 'claude'}
     out.update(tasks=tasks, rework=bool(p['rework']), split_usd=round(float(p['cost_usd'] or 0), 2), spent_usd=round(spent, 2),

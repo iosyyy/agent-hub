@@ -507,6 +507,31 @@ Read only: no limits and no alerts (the budget cap stays in dispatch).
 - Store v13: `event.data` (JSON). Events stored before it have no failed checks and no "what it waits for"; their PR,
   approval and run request are found by their `dedupe` key.
 
+## R · Split into tasks (agent_hub/plans.py, server/routes_plans.py; on the requirement page)
+
+One read-only agent call reads the code and answers with 1 to 12 tasks; the user edits them and agrees once; then the hub
+works them off in order. Table `plan`, one row per plan, its tasks as JSON; `rev` makes each write a compare-and-set.
+
+- `GET /api/v2/projects/<pid>/plan` → `{plan | null}`: the newest plan that was not dropped. `state`: `splitting`, `failed`
+  (`error`), `ready` (waits for the user), `running`, `paused`, `done`, `saved`. Each task carries `status` (`waiting`,
+  `queued`, `running`, `merge`: its PR waits for the user, `done`, `skipped`, `stopped`, `asks`), `text`, `pr`, `cost_usd`.
+- `POST /api/v2/projects/<pid>/plan` `{goal, repos, profile}` starts the split. Claude runs with the tools Read, Grep and Glob
+  only and a cap of $1; Codex with `-s read-only` (it has no spending cap). Other executors are refused. The prompt carries
+  the requirement's documents (PRD first, 12,000 characters) and the tasks it already has.
+- `PATCH /api/v2/plans/<id>` `{tasks?, par?, start_when?, rework?}` while `ready`. Refused: a circle, an unknown repo or agent,
+  no title, no budget. `par` is at most `dispatch.caps.global`.
+- `POST …/start` creates the tasks (with `blocked_by` relations) and sends the first ones; `…/save` only creates them;
+  `…/drop` throws the plan away or cancels the split; `…/pause` `{on, stop?}`: nothing new starts, with `stop` the agents at
+  work stop too and go on when the pause ends.
+- `POST …/tasks/<tid>/resume` `{add_usd?}`: a stopped task goes on in its own conversation, or its PR is tried again;
+  `…/skip`: the tasks behind it no longer wait for it.
+
+The background loop (every 20 s) does the rest: a run that ended with commits is pushed and gets a draft PR from the hub
+itself (the agent is told not to), one without commits is finished, and a task starts once everything in its `deps` is
+settled. `start_when: "merged"` counts a task as settled when its PR is merged, so every branch starts from the default
+branch; `"done"` goes on at once and cuts the next branch from the finished one in the same repo. The PR's base is always the
+default branch. Nothing is merged by the hub.
+
 ## Where wave-3 routes live
 Each track adds `agent_hub/server/routes_<track>.py` exposing `READ`, `WRITE` (POST / PATCH / DELETE) and, for SSE,
 `STREAM` lists (see agent_hub/server/plugins.py). app.py and writes.py are not edited by feature tracks.
