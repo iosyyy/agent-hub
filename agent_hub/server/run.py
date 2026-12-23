@@ -41,10 +41,28 @@ def serve(idle_watch=True):
     threading.Thread(target=_warm_board, daemon=True, name='warm-board').start()
     threading.Thread(target=_docs_loop, daemon=True, name='docs-loop').start()
     threading.Thread(target=_autofile_loop, daemon=True, name='autofile').start()
+    threading.Thread(target=_runs_loop, daemon=True, name='runs').start()
     a.serve_forever()
 
 
 AUTOFILE_EVERY_S = 60
+RUNS_EVERY_S = 20
+
+
+def _runs_loop():
+    """What follows a hub run without a click: its PR shows on the task (agent_hub.run_prs)."""
+    import time
+    while True:
+        time.sleep(RUNS_EVERY_S)
+        try:
+            from .. import run_prs
+            from . import writes as W
+            run_prs.tick(W.get_store())
+        except Exception:
+            pass
+        finally:
+            from ..store import close_thread
+            close_thread()
 
 
 def _autofile_loop():
