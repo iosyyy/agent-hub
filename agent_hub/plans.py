@@ -615,7 +615,10 @@ def where(store, t):
     if t.get('pr_error'):
         return 'stopped', t['pr_error'], run, pr
     if any(i.get('state') in (None, '', 'OPEN') for _, i in prs):
-        return 'merge', '', run, pr
+        rw = run.get('rework') or {}
+        if R.fixing(rw):
+            return 'running', '', run, pr             # its last fix is being checked
+        return ('stopped', rw.get('why') or '', run, pr) if rw.get('stopped') else ('merge', '', run, pr)
     if prs:
         return 'stopped', tr('Its pull request was closed without merging'), run, pr
     return 'ended', '', run, None                # tick() looks at the worktree and opens the PR
@@ -749,7 +752,8 @@ def _send(cfg, store, p, t, now):
     if p['start_when'] == 'done':                   # start from the open branch of a task before it in the same repo
         base = next((now[d][2]['branch'] for d in t['deps'] if now[d][0] == 'merge' and now[d][2] and now[d][2]['repo'] == D.repo_key(cfg, t['repo'])), '')
     try:
-        D.start(t['issue_id'], t['profile'], budget_usd=t['budget_usd'], repo=t['repo'], note=_note(p, t, base), cfg=cfg, base_from=base or None)
+        D.start(t['issue_id'], t['profile'], budget_usd=t['budget_usd'], repo=t['repo'], note=_note(p, t, base), cfg=cfg, base_from=base or None,
+                rework=bool(p['rework']))
         return 1
     except Exception as e:
         t['error'] = (str(e) or type(e).__name__)[:300]

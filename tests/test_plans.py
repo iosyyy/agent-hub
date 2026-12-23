@@ -209,6 +209,16 @@ class RunTest(Base):
         self.until(p, a='merge')
         self.assertEqual(R.all_runs(self.st)[0]['turn'], 1)                        # the agent was not bothered
 
+    def test_auto_rework_is_passed_on_and_its_stop_is_the_tasks(self):
+        p = self.begin(rework=True)
+        self.until(p, a='merge')
+        run = R.all_runs(self.st)[0]
+        self.assertTrue(run['rework']['on'])
+        R.update(self.st, run['id'], rework={'on': True, 'rounds': [{'state': 'fixing'}]})
+        self.assertEqual(self.at(p)['a'], 'running')
+        R.update(self.st, run['id'], rework={'on': True, 'stopped': True, 'why': 'Stuck on e2e', 'rounds': [{'state': 'failed'}]})
+        self.assertEqual((self.at(p)['a'], self.view(p)['tasks'][0]['text']), ('stopped', 'Stuck on e2e'))
+
     def test_starting_twice_sends_once(self):
         p = self.begin()
         with self.assertRaises(P.PlanError):

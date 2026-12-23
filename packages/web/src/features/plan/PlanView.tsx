@@ -2,7 +2,7 @@
 
 import './plan.css';
 
-import { Button, Select, useToast } from '@agent-hub/ui';
+import { Button, Select, Switch, useToast } from '@agent-hub/ui';
 import type { Board, PatchPlanBody, Plan, PlanTask } from '@shared/types';
 import { useEffect, useRef, useState } from 'react';
 
@@ -204,6 +204,10 @@ function Ready({ board, plan, fixture }: Props) {
               { value: 'done', label: t('as soon as the ones before finish') },
             ]}
           />
+        </label>
+        <label title={t('Failed checks, review comments and conflicts on its PR go back to it, up to {n} rounds', { n: 3 })}>
+          <Switch checked={plan.rework} onChange={(rework) => term({ rework })} label={t('Auto rework')} />
+          {t('Auto rework')}
         </label>
         <span className="pl-note">{t('Each task gets a draft PR. Merging stays with you')}</span>
         <span className="pl-acts">

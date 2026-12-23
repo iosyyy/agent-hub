@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 
+from . import runs as R
 from .i18n import tr
 
 DEFAULT_BRANCHES = frozenset({'', 'main', 'master', 'dev', 'develop', 'HEAD', 'trunk', 'staging', 'release'})
@@ -140,6 +141,20 @@ def helpers_of(recs, by_native, manual=None):
 IDLE_STAYS_S = 24 * 3600   # like Jira: a task stays In progress between turns; only a day without activity resolves it
 
 
+def _rework(w):
+    return (w.get('run') or {}).get('rework') or {}
+
+
+def being_fixed(w) -> bool:
+    """A problem of this run's PR was sent back to its agent and the result is not in yet (agent_hub.rework)."""
+    return R.fixing(_rework(w))
+
+
+def gave_up(w) -> bool:
+    """Auto rework stopped and the PR is still open: it is the user's turn."""
+    return bool(_rework(w).get('stopped')) and any(p.get('state') == 'OPEN' for p in w.get('prs') or [])
+
+
 def derive_column(workspaces, pr_info=None, manual=None, now=None):
     """workspaces: [{'state', 'prs': [{'url','state','ci'}], 'last_at'}]. Returns (column, column_source).
     An agent ending a turn is not the task being done: with `now`, a session that is only idle
@@ -154,12 +169,12 @@ def derive_column(workspaces, pr_info=None, manual=None, now=None):
         for p in w.get('prs') or []:
             st = (pr_info.get(p.get('url')) or {}).get('state') or p.get('state')
             if st == 'OPEN':
-                open_prs.append({**p, **(pr_info.get(p.get('url')) or {})})
+                open_prs.append({**p, **(pr_info.get(p.get('url')) or {}), 'fixing': being_fixed(w)})
     states = {w.get('state') for w in workspaces}
-    ci_red = any(int((p.get('ci') or {}).get('fail') or 0) > 0 for p in open_prs)
-    if 'waiting' in states or ci_red:
+    ci_red = any(int((p.get('ci') or {}).get('fail') or 0) > 0 and not p['fixing'] for p in open_prs)
+    if 'waiting' in states or ci_red or any(gave_up(w) for w in workspaces):
         return 'attention', 'derived'
-    if 'running' in states:
+    if 'running' in states or any(p['fixing'] for p in open_prs):
         return 'running', 'derived'
     if open_prs:
         return 'review', 'derived'

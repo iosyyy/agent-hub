@@ -21,6 +21,7 @@ import time
 from . import __version__
 from . import grouping as G
 from . import locale_zh_matchers as ZHM
+from . import runs as R
 from .discover import _util as U
 from .discover import discover_all
 from .discover.progress import repo_of_path
@@ -62,10 +63,11 @@ def gh_fetch_pr(url):
         j = json.loads(r.stdout) if r.returncode == 0 else None
     except Exception:
         j = None
-    if not isinstance(j, dict):
-        return None
-    checks = j.get('statusCheckRollup') or []
+    return pr_shape(url, j) if isinstance(j, dict) else None
 
+
+def pr_shape(url, j):
+    checks = j.get('statusCheckRollup') or []
     return {'url': url, 'number': j.get('number') or 0, 'title': j.get('title') or '', 'state': j.get('state') or '',
             'draft': bool(j.get('isDraft')), 'review': j.get('reviewDecision') or '',
             'merge_state': j.get('mergeStateStatus') or '', 'branch': j.get('headRefName') or '',
@@ -79,7 +81,8 @@ CI_FAIL = ('FAILURE', 'ERROR', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED')
 
 def ci_counts(checks):
     """gh's statusCheckRollup -> {pass, fail, pending, skipped}; with failures also `failed` (the failed checks'
-    names, at most 5) and `log_url` (the first failed check's page)."""
+    names, at most 5) and `log_url` (the first failed check's page). `at`: when the last of them (of the failed ones,
+    with failures) finished."""
     def res(c):
         return (c.get('conclusion') or c.get('state') or c.get('status') or '').upper()
     bad = [c for c in checks if res(c) in CI_FAIL]
@@ -91,6 +94,9 @@ def ci_counts(checks):
         out['failed'] = [n for n in names if n][:5]
         out['log_url'] = next((u for u in (c.get('detailsUrl') or c.get('targetUrl') or '' for c in bad)
                                if isinstance(u, str) and u.startswith('https://')), '')
+    at = max((str(c.get('completedAt') or '') for c in bad or checks), default='')
+    if at > '0002':              # gh writes 0001-01-01 for a check that has not finished
+        out['at'] = at
     return out
 
 
@@ -287,7 +293,6 @@ def _attach_workspace_extras(store, ws):
         meta = {}
     devs = {}
     try:
-        from . import runs as R
         for p in R.processes(store, kind='dev'):
             if p.get('wid'):
                 devs[p['wid']] = p
@@ -372,7 +377,9 @@ def diff_events(store, prev, cur, recs_by_key, issue_of, now):
         if snap['state'] == 'waiting' and old.get('state') != 'waiting':
             n += bool(store.add_event('needs_attention', ref, tr('Needs you · {title}', title=title), dedupe=f'na|{k}|{snap["last_at"]}', ts=now,
                                       data={'detail': _short(r.needs, 160)} if r.needs else None))
-        if old.get('state') == 'running' and snap['state'] in ('idle', 'done'):
+        rw = (r.extra.get('run') or {}).get('rework')
+        reworking = R.reworking(rw)              # auto rework tells the user once, when it gives up
+        if old.get('state') == 'running' and snap['state'] in ('idle', 'done') and not (reworking and R.fixing(rw)):
             # a conversation ended a turn; that is not the task being done (the card stays where it is), so it is
             # worded as a turn, not as "Finished"
             n += bool(store.add_event('run_done', ref, tr('Turn finished · {title}', title=title), dedupe=f'done|{k}|{snap["last_at"]}', ts=now))
@@ -384,7 +391,7 @@ def diff_events(store, prev, cur, recs_by_key, issue_of, now):
             if not (o.get('known') and p.get('known')):
                 continue        # a PR whose state was not read last time (or now) cannot have changed
             label = url.rsplit('/', 3)[-3] + '#' + url.rsplit('/', 1)[-1] if url.count('/') >= 6 else url
-            if p['state'] == 'OPEN' and p['fail'] > 0 and not o.get('fail'):
+            if p['state'] == 'OPEN' and p['fail'] > 0 and not o.get('fail') and not reworking:
                 n += bool(store.add_event('ci_red', ref, tr('CI failed · {label}', label=label), dedupe=f'ci|{url}|{now:.0f}', ts=now,
                                           data={'ci': p['ci']} if p.get('ci') else None))
             if p['ready'] and not o.get('ready'):
@@ -461,6 +468,7 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
         anchor = by_key[gi['anchor']]
         waiting = [w for w in wss if w['state'] == 'waiting']
         open_prs = [p for w in wss for p in w['prs'] if p['state'] == 'OPEN']
+        fixing = {p['url'] for w in wss if G.being_fixed(w) for p in w['prs']}
         steps = sorted([(p.get('recent') or [{}])[0] for w in wss for p in w['pages'] if p.get('recent')],
                        key=lambda s: s.get('ts') or '', reverse=True)
         # the conversation's own context, not a sub-agent's (an Antigravity helper on the same task)
@@ -481,7 +489,7 @@ def build(cfg=None, store=None, block_prs=False, records=None, health=None):
             'created_by': man.get('created_by') or 'auto', 'body': man.get('body') or '',
             'column': col, 'column_source': col_src,
             'needs': (waiting[0]['needs'] or waiting[0]['report']) if waiting else '',
-            'ci_red': any(int((p.get('ci') or {}).get('fail') or 0) > 0 for p in open_prs),
+            'ci_red': any(int((p.get('ci') or {}).get('fail') or 0) > 0 for p in open_prs if p['url'] not in fixing),
             'last_step': (steps[0].get('text') or steps[0].get('step')) if steps else (wss[0]['report'] if wss else ''),
             'context': ctx, 'membership': gi['membership'], 'derived_from': gi.get('derived_from') or '',
             'state_guessed': all(w['state_guessed'] for w in wss),

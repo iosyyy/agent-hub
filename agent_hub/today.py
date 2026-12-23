@@ -20,6 +20,7 @@ import re
 import time
 from datetime import datetime
 
+from . import grouping as G
 from . import spend as S
 from .discover import _util as U
 
@@ -187,7 +188,10 @@ def _needs(issues) -> list:
         if (not aps and not rqs and i.get('column') == 'attention'
                 and any(w.get('state') == 'waiting' for w in i.get('workspaces') or [])):
             rows['question'].append({**base, 'kind': 'question', 'text': i.get('needs') or ''})
-        for p in _open_prs(i):
+        given_up = next((w for w in i.get('workspaces') or [] if G.gave_up(w)), None)
+        if given_up:
+            rows['question'].append({**base, 'kind': 'question', 'text': given_up['run']['rework'].get('why') or ''})
+        for p in [] if given_up else _open_prs({'workspaces': [w for w in i.get('workspaces') or [] if not G.being_fixed(w)]}):
             ci = p.get('ci') or {}
             if int(ci.get('fail') or 0) > 0:
                 rows['ci_failed'].append({**base, 'kind': 'ci_failed', 'pr': _pr_ref(p), 'fail': int(ci['fail']),
