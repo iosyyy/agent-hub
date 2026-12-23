@@ -127,7 +127,7 @@ function Requirement({ board, p, fixture }: { board: Board; p: Project; fixture:
       {splitting ? (
         <SplitDialog
           p={p}
-          goal={p.body || reqDescription(p, tasks) || projectName(p)}
+          goal={p.body || projectName(p)}
           caps={board.capabilities}
           last={plan && (plan.state === 'ready' || plan.state === 'failed') ? plan : null}
           fixture={fixture}
