@@ -21,18 +21,20 @@
 
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">Simplified Chinese</a></p>
 
-![The board: tasks grouped into requirement lanes across five columns](.github/readme/board.png)
+![Demo: open a task, follow its agent, look at the usage by model](.github/readme/demo.gif)
 
 ## Screenshots
 
-|                                                                                                 |                                                                                                      |
-| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| ![A task on its own page: description, subtasks, activity and details](.github/readme/task.png) | ![The live chat of a dispatched run, full screen, with markdown and images](.github/readme/chat.png) |
-| **Task page** — description, subtasks, activity, agent, PRs                                     | **Live chat** — markdown, images, full screen, follow the run                                        |
-| ![The docs space: a page tree, a rendered doc and its links](.github/readme/docs.png)           | ![Settings with the language switch](.github/readme/settings.png)                                    |
-| **Docs space** — the PRDs, specs and reports your agents wrote                                  | **Settings** — skins, light / dark, language, agent profiles                                         |
+|                                                                                                  |                                                                                                      |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| ![The board: tasks grouped into requirement lanes across five columns](.github/readme/board.png) | ![Usage by day and model, as plan quota, API price or tokens](.github/readme/usage.png)              |
+| **Board** — requirement lanes, five columns, who works on what                                   | **Usage** — per day, hour, model, task and conversation; plan quota, API price or tokens             |
+| ![A task on its own page: description, subtasks, activity and details](.github/readme/task.png)  | ![The live chat of a dispatched run, full screen, with markdown and images](.github/readme/chat.png) |
+| **Task page** — description, subtasks, activity, agent, PRs                                      | **Live chat** — markdown, images, full screen, follow the run                                        |
+| ![The docs space: a page tree, a rendered doc and its links](.github/readme/docs.png)            | ![Settings with the language switch](.github/readme/settings.png)                                    |
+| **Docs space** — the PRDs, specs and reports your agents wrote                                   | **Settings** — skins, light / dark, language, agent profiles                                         |
 
-All screenshots use the bundled fictional data (`scripts/dev/mock_api.py`).
+All pictures use the bundled fictional data (`scripts/dev/readme-media.mjs` makes them).
 
 ## Features
 
@@ -61,11 +63,22 @@ All screenshots use the bundled fictional data (`scripts/dev/mock_api.py`).
 
 ## Quick start
 
-Requirements: macOS or Linux, Python ≥ 3.11 (standard library only at runtime), Node ≥ 22 and pnpm ≥ 10 to build the
-web app. Optional: `git`, `gh` (PR and CI state), the Claude Code and / or Codex CLIs.
+macOS or Linux with Python ≥ 3.11 (standard library only):
 
 ```sh
-git clone <repository-url> agent-hub && cd agent-hub
+curl -fsSL https://raw.githubusercontent.com/iosyyy/agent-hub/main/install.sh | sh
+```
+
+It downloads the latest release, checks its checksums, installs to `~/.local/share/agent-hub/<version>/` and starts the hub
+on <http://127.0.0.1:18800>. Run it again to update. It does not touch your agents' settings. Optional: `git`, `gh` (PR and
+CI state), the Claude Code and / or Codex CLIs.
+
+### From source
+
+Needs Node ≥ 22 and pnpm ≥ 10 as well, to build the web app.
+
+```sh
+git clone https://github.com/iosyyy/agent-hub && cd agent-hub
 pnpm install
 bin/hub install        # builds the web app, copies this checkout to ~/.local/share/agent-hub/<version>/
 bin/hub ensure         # starts the hub if it is not running and prints its URL
@@ -96,7 +109,7 @@ What is written where:
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
 | Claude Code | `~/.claude/settings.json`: SessionStart, UserPromptSubmit, PostToolUse, Stop, SubagentStop, Notification, SessionEnd                       | `claude mcp add -s user agent-hub -- python3 <hub> mcp` (Claude stores it in `~/.claude.json`) |
 | Codex       | `$CODEX_HOME/hooks.json` (default `~/.codex`): SessionStart, UserPromptSubmit, PermissionRequest, PostToolUse, Stop, Interrupt, SessionEnd | `[mcp_servers.agent-hub]` in `$CODEX_HOME/config.toml`                                         |
-| Antigravity | its own plugin `~/.gemini/config/plugins/agent-hub/hooks.json`: SessionStart, PreInvocation, PostToolUse, Stop                              | the plugin's `mcp_config.json`, unless an `agent-hub` server is already configured             |
+| Antigravity | its own plugin `~/.gemini/config/plugins/agent-hub/hooks.json`: SessionStart, PreInvocation, PostToolUse, Stop                             | the plugin's `mcp_config.json`, unless an `agent-hub` server is already configured             |
 | Gemini CLI  | `~/.gemini/settings.json` (only when it exists): SessionStart, BeforeAgent, AfterTool, AfterAgent, Notification, SessionEnd                | `mcpServers.agent-hub` in the same file                                                        |
 
 - Every hook command ends in `2>/dev/null || true` and takes at most a few seconds, so a stopped or broken hub never

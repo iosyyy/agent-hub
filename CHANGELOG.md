@@ -5,51 +5,26 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-23
+
+A local board for the coding agents on your machine: Claude Code, Codex and Google Antigravity (Gemini). It finds their
+conversations by itself, groups them into tasks and requirements, and lets you start, follow and review runs.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/iosyyy/agent-hub/main/install.sh | sh
+```
+
+Needs macOS or Linux and Python 3.11 or newer. Run it again to update.
+
 ### Added
 
+- One-line install and update from a GitHub Release (`install.sh`): checks the checksums, needs only Python 3.11, no Node.
 - The board shows a change when it happens: `GET /api/v2/board/stream` tells open pages, which then fetch the board; without
   it they poll every 5 seconds as before.
 - A conversation that is not running has "Copy terminal command" (`claude --resume …` / `codex resume …` in its folder), for
   Claude Code and Codex conversations and hub runs.
 - A requirement that is done with nothing new for 7 days is archived: it leaves the sidebar and the pickers. New work
   brings it back; one you pin or unarchive yourself stays.
-
-### Changed
-
-- Timeline, design U1: Important (merged, CI failed, needs you, moved to In review, done; the default), All, or By task;
-  the choice is remembered. A row is the clock time, the kind in its colour, the task ID and the subject, with a grey
-  second line for the failed checks, what the agent asked, or the first and last time of a fold. "Show earlier" goes back
-  as far as the hub has events: the page reads the new `GET /api/v2/events` instead of the board's 50 newest. Merges,
-  moves to In review and Done, starts and agents' progress reports are now recorded as events (store v13).
-- Docs, design U2: type chips with counts, "Last 7 days" first, then folded groups by requirement with one "No
-  requirement (project)" group per project; rows say the task ID, who wrote the doc and when; the most recent doc opens
-  when none is chosen. The reader shows its facts and actions in one line and carries contents, related tasks and PRs,
-  other docs and history at the right. The Blog tab is unchanged.
-- The requirement page, design U4 (docs/design-h1.md § Requirement page). The tree of all themes and requirements is
-  gone and the content takes its width. Under the title: done / total, in progress, PRs merged so far and the spend
-  of the last 7 days (an estimate, linked to the Spend page; a dash while the hub counts usage for the first time),
-  then one bar. The subtask table gains the planned finish of the task's type as a cell that opens a calendar, and a
-  click anywhere on a row opens the task. Activity, Docs and PRs are tabs. Rename, Rename with AI, Unpin and Archive
-  are in the "⋯" menu next to + Subtask and View on board. At phone width it is one column and a subtask takes two
-  lines.
-- The board, slimmer (board R1, docs/design-b.md § Board R1). Board, List, PRs & CI and Timeline lose their breadcrumb
-  and big title; the view tabs share one row with the filter controls: the agent logos side by side, one
-  Filter menu with a count (the text filter first, then Repo / Priority / Tag), Group, and a View menu (Only in
-  progress, Show archived). `/` opens the Filter menu with the cursor in the text filter. The filters that are set
-  show under the row as removable chips with Clear. The five columns keep equal widths; the heads stay on screen. Lanes have no grey placeholder cells; a lane header is the fold
-  chevron, one mark, the title, the theme chip, done/total and a bar. Cards drop the requirement picker inside a
-  requirement lane and show two tags, then "+N". At phone width the filter row is one Filter button that opens the
-  same controls in a sheet. The top bar's right side is the bell and a "⋯" menu holding language, light / dark, the
-  skin preview and the banner toggle.
-
-### Fixed
-
-- Status chips that are buttons (requirement page, task panel) keep their colour; the skins' button reset won.
-- board-v2: the top bar's ≡ button no longer stretches across the bar (it shared a class with the sidebar's rows),
-  so the brand sits on the left and the search has its width again.
-
-### Added
-
 - Unsorted, design R2 (2026-12-22): three tabs (With suggestion / No suggestion / Filed by AI), tasks that share a
   destination in one group with Confirm all, one primary button and a more menu per row, check boxes with a bulk bar
   (shift extends, the group box takes all), the folded one-off Codex runs as one "archive" row, Undo for what the hub
@@ -64,11 +39,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   Install (the installer's dry run in a confirm dialog first, `POST /api/v2/setup/install`), Test (the executor
   check) or How (steps for what only you can do: trusting hooks in Codex, restarting Antigravity, signing in).
   The board shows a one-line banner linking there while no agent has the hub's hooks.
-- Spend page (`/spend`, `GET /api/v2/spend?range=today|7d|30d`): cost and tokens per day by vendor, by requirement
-  and by agent tier, from the usage the Claude Code, Codex and Antigravity transcripts already hold (scanned
-  incrementally into `spend_day`). Prices come from config `pricing.models`; every figure the CLI did not report itself
-  is marked "est.", and models without a price or sources without usage are listed as "Not counted". Read only.
-
 - Google Antigravity (Gemini) support: its conversations (`~/.gemini/antigravity/conversation_summaries.db`, read
   only) are workspaces on the board with task keys, spaces and spawn trees; the Chat tab follows their transcript
   read-only. `hub hook antigravity <event>` reads Antigravity's own payload and answers in its format;
@@ -86,7 +56,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   day's hours, the legend hides a model; tables by model (input, output, cache read, cache write), conversation,
   requirement and agent. One switch for the whole page: plan quota, API billing or tokens; the last choice is kept.
   Plan quota is what the usage took of the weekly limits, read from what the tools leave on disk, at what the plan costs a
-  month (config `pricing.plans`). The chart is drawn with ECharts (Apache-2.0), loaded with the page: bars, figures and
+  month (config `pricing.plans`). API prices come from `pricing.models`; estimates are marked, and models without a price are listed as not counted. The chart is drawn with ECharts (Apache-2.0), loaded with the page: bars, figures and
   rows move to their new place when the measure, the range or the day changes.
 - Worktrees: disk use by last use, with a clean-up button per band; a Last used column; sort by size or last use. A
   worktree nothing touched for 30 days can be cleaned up even when its task is open or it has unpushed commits: those stay
@@ -97,7 +67,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   what is skipped and why; other tools' worktrees under their own heading) and removes only on confirm, with
   `git worktree remove` (never forced) and `git worktree prune`; every path is checked again at that moment and
   branches are never deleted.
-
   Select all takes only what can be cleaned up. The dry run names the ignored files that would be deleted with a
   worktree (`.env`, notes, a local database; not `node_modules` or build output), because git removes those silently.
 - GitHub project setup: `CI` workflow (Python 3.11–3.13 on Linux, ruff, generated types, web typecheck /
@@ -105,7 +74,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   a tag-driven `Release` workflow (source and web tarballs, notes from this file, dry run by hand), Dependabot for npm
   and GitHub Actions, issue forms, a pull request template, a Code of Conduct, a security policy with private
   reporting, and `.editorconfig`.
-
 - Requirement hierarchy, design H1 (store v7, docs/design-h1.md): Theme → Requirement (ID `<SPACE>-R<n>`, never renumbered) →
   tasks by category. The requirement page is replaced by the picked artboard (theme tree, crumb, child table by
   category with a segmented Done / In progress / To do bar, details panel), with Jira's extras: + New subtask with a
@@ -123,7 +91,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   `list_unclaimed`. `hub agents install|uninstall [--claude] [--codex] [--dry-run]` merges the hooks and the MCP server
   into Claude Code / Codex config (backups first), `hub agents check` says whether hooks fired. The task panel shows
   `hook report` / `agent report` and a Declared by the agent line.
-
 - Spaces and task IDs like Jira (store v5): every task belongs to a space (the configured `spaces`, any other repo
   its own auto space, MISC for none), found from the repos its sessions edit (worktrees folded, removed ones too), else
   their working dir; tasks are numbered per space (`SHOP-12`), never renumbered, a moved task keeps its old ID as an
@@ -131,7 +98,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   `GET/PUT /api/v2/settings/spaces`.
 - Sub-tasks from the spawn tree: a task whose session was spawned from another task's session gets it as parent
   (`parent_id` / `children`); a parent set or cleared by hand wins and sticks.
-
 - Docs space back end (design D1): docs found in place under `docs.roots` (default `~/.claude/reports`,
   `@progress`, `@repos`), typed by path, deduped by real path and content hash, authors from
   Claude Write / Edit and Codex apply_patch tool calls (incremental by transcript offset, background pass every 60 s),
@@ -149,14 +115,63 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Today page (`/today`, `GET /api/v2/today`): what changed since you last looked — five numbers, then Needs you
   (approvals and questions waiting, failed CI, maybe stuck), Got done (a PR merged, a task moved to Done or into In
   review; a conversation turn ending does not count), Running now (agent, its own progress and status line) and
-  today's spend of every agent on the machine (the Spend page's figures, by hour). "Mark all as seen" moves the time the page counts from and reads
-  every notification; opening the page does not. The sidebar entry is not wired yet.
+  today's spend of every agent on the machine (the Usage page's figures, by hour). "Mark all as seen" moves the time the page counts from and reads
+  every notification; opening the page does not.
 - Maybe stuck: a task in In progress whose running session had no activity for `board.stuck_minutes` (config,
   default 30) says "Maybe stuck · 42 min" in red above its card's footer row (`stuck` / `stuck_min` on the board's issue).
   It does not move the card and is not part of "Needs me".
+- Next.js front end (`packages/web`, official create-next-app template) built as a static export and served by the
+  Python server at `/`; the phase-1 page moves to `/classic/`.
+- Two UI skins with the same pages and behaviour: `board-v2` (Classic) and `material3` (Material
+  Web 2.5.0, M3 tokens generated from #2DA44E). `?skin=` previews; `capabilities.ui.skin` picks the deployed one.
+- `packages/ui`: skin-aware components (Button, IconButton, Chip, TextField, TextArea, Select, Dialog, Menu, Tabs,
+  Switch, LinearProgress, Fab, NavRail, Card, Toast, Tooltip), skin and theme providers.
+- `design/board-m3.html`: the Material 3 draft (board, issue panel, chat pane, new-task dialog, settings).
+- `shared/types.ts` generated from the Python side; `pnpm generate-types[:check]`.
+- Repo norms: pnpm workspace scripts, AGENTS.md, CONTRIBUTING / SECURITY / RELEASING, CI workflow, Vitest and
+  Playwright suites, ruff config, `pnpm dev` with a fixture server.
+- Board actions (docs/api-v2.md phase 2): hand-made issues and requirements, move / archive / manual column,
+  priority, tags, sub-issues, relations, inbox accept, docs as pages on the content port (`hub doc add`),
+  full-text search, list view, ⌘K with actions, keyboard chords, drag between columns, bell, danmaku.
+- Dispatch: `claude -p` / `codex exec` runs in their own git worktree with a progress page, budget caps, queue and
+  per-repo writer limit, stop, follow-up messages, new sessions, setup / cleanup / dev scripts (config file only),
+  dev-server preview through the live proxy, multi-repo runs, sub-issue branch inheritance, run log.
+- Code review and git per workspace: diff with inline comments sent to the agent, commit, push, rebase (with
+  conflict help), target branch, draft PR create / update, PR comments; merging stays off (`never_merge`).
+- MCP server (`bin/hub mcp`): agents read and create issues, report progress, attach docs and request runs; tool
+  approvals through `--permission-prompt-tool` with allow / deny / always-allow on the board.
+- Chat with local Claude Code / Codex from the board (right-hand pane and workspace tab), streamed over SSE,
+  continuing Desktop / CLI conversations as forks; sessions stay in the CLIs' own local stores.
+- Settings page (profiles, switches, skin, tags, repos), worktrees page with orphan clean-up, executors for more
+  agent CLIs (detected; only installed ones run).
 
 ### Changed
 
+- Timeline, design U1: Important (merged, CI failed, needs you, moved to In review, done; the default), All, or By task;
+  the choice is remembered. A row is the clock time, the kind in its colour, the task ID and the subject, with a grey
+  second line for the failed checks, what the agent asked, or the first and last time of a fold. "Show earlier" goes back
+  as far as the hub has events: the page reads the new `GET /api/v2/events` instead of the board's 50 newest. Merges,
+  moves to In review and Done, starts and agents' progress reports are now recorded as events (store v13).
+- Docs, design U2: type chips with counts, "Last 7 days" first, then folded groups by requirement with one "No
+  requirement (project)" group per project; rows say the task ID, who wrote the doc and when; the most recent doc opens
+  when none is chosen. The reader shows its facts and actions in one line and carries contents, related tasks and PRs,
+  other docs and history at the right. The Blog tab is unchanged.
+- The requirement page, design U4 (docs/design-h1.md § Requirement page). The tree of all themes and requirements is
+  gone and the content takes its width. Under the title: done / total, in progress, PRs merged so far and the spend
+  of the last 7 days (an estimate, linked to the Usage page; a dash while the hub counts usage for the first time),
+  then one bar. The subtask table gains the planned finish of the task's type as a cell that opens a calendar, and a
+  click anywhere on a row opens the task. Activity, Docs and PRs are tabs. Rename, Rename with AI, Unpin and Archive
+  are in the "⋯" menu next to + Subtask and View on board. At phone width it is one column and a subtask takes two
+  lines.
+- The board, slimmer (board R1, docs/design-b.md § Board R1). Board, List, PRs & CI and Timeline lose their breadcrumb
+  and big title; the view tabs share one row with the filter controls: the agent logos side by side, one
+  Filter menu with a count (the text filter first, then Repo / Priority / Tag), Group, and a View menu (Only in
+  progress, Show archived). `/` opens the Filter menu with the cursor in the text filter. The filters that are set
+  show under the row as removable chips with Clear. The five columns keep equal widths; the heads stay on screen. Lanes have no grey placeholder cells; a lane header is the fold
+  chevron, one mark, the title, the theme chip, done/total and a bar. Cards drop the requirement picker inside a
+  requirement lane and show two tags, then "+N". At phone width the filter row is one Filter button that opens the
+  same controls in a sheet. The top bar's right side is the bell and a "⋯" menu holding language, light / dark, the
+  skin preview and the banner toggle.
 - Timeline: a conversation ending a turn reads "Turn finished" (it was "Finished", although the board no longer
   treats a turn end as the task being done). A task's back-to-back repeats are one row with "× N" at the latest
   time, across other tasks' events; turn rows are quieter (small grey dot, muted text) than Needs you, CI failed,
@@ -197,7 +212,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   in the locale files (`agent_hub/i18n_zh.py`, `agent_hub/locale_zh_matchers.py` for words matched in agent and user
   text, `config/runner-prompt.zh.md`, `README.zh-CN.md`, `packages/web/src/i18n/zh.ts`); `tests/test_no_chinese.py`
   enforces it. Tests assert English; `tests/test_i18n.py` covers Chinese.
-
 - Documents are stored once (store v8). `add_doc` / `hub doc add` / `POST /api/v2/docs` link the original file
   instead of copying it: a hard link for spec / design / anything titled or named PRD (survives the original being
   moved or deleted), a symbolic link otherwise, and a symbolic link with a `note` when a hard link is impossible
@@ -205,23 +219,29 @@ versions follow [Semantic Versioning](https://semver.org/).
   text: `doc_fts` is a contentless FTS5 index (`contentless_delete=1`, SQLite >= 3.43; older SQLite keeps one copy
   in the index), `doc_found.text` is NULL, search reads the file for its snippet. About 22 MB less on a busy machine
   once the database is vacuumed.
-
 - Sidebar redesigned (S3, 2026-12-20) with a project switcher (P2): pick a space and the board, list, PR, timeline,
   inbox and docs follow `?space=`; requirement cards with progress and agents; a 24-hour activity chart. Board payload
   gains `activity_24h` (events per local hour over the last 24 h) and `events_24h`.
-
 - Material 3 is the default skin (2026-12-20), in the board-v2 colours (M3 roles generated from the board-v2 palette),
   with design B's board: the same card content and order, logo tier pills, filter-chip pickers, the Sources footer.
   board-v2 stays selectable. The page no longer opens unstyled: Material Web is bundled to `/m3/material.js`, loaded
   from `<head>`, and every md-* element has a first-paint style with its final box (e2e `fouc.spec.ts`).
-
 - Bell and timeline fold back-to-back turn events (Needs you / Finished) and identical repeats of one task; the badge
   counts rows.
 - Switching views (tabs and `G` chords) keeps the filters, the chat pane and a `?skin` preview.
 - ⌘K shows a result's whole sub line when the match is in it.
+- Dispatch and chat default to Claude Code's `auto` permission mode: under `acceptEdits` with no prompts every
+  Bash call was denied, so agents could not commit or test.
+- `<data>/config.json` holds overrides only; an unedited full copy of shipped defaults is migrated (backup kept).
+- `hub install` builds the web app and takes `--skin`.
 
 ### Fixed
 
+- An update without `lsof` (many Linux machines): the hub's own pid is used to stop the old process.
+- Docs list in English: a two-word kind (Codex review) no longer runs into the title.
+- Status chips that are buttons (requirement page, task panel) keep their colour; the skins' button reset won.
+- board-v2: the top bar's ≡ button no longer stretches across the bar (it shared a class with the sidebar's rows),
+  so the brand sits on the left and the search has its width again.
 - One requirement showed hundreds of unrelated docs: every file under a folder its conversation had run in was
   attached to it. A requirement whose tasks changed files in one project and merely ran a helper in another was
   listed under the other project (a 1 : 1 tie went to the first configured project); changed files now outweigh a
@@ -246,42 +266,6 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Content-hashed `/_next/static/` files are cached by the browser; HTML and the API stay `no-store`.
 - The board's ETag leaves out `now`, so an unchanged board polls as a 304.
 
-## [0.3.0] — 2026-12-20
-
-### Added
-
-- Next.js front end (`packages/web`, official create-next-app template) built as a static export and served by the
-  Python server at `/`; the phase-1 page moves to `/classic/`.
-- Two UI skins with the same pages and behaviour: `board-v2` (the approved draft, default) and `material3` (Material
-  Web 2.5.0, M3 tokens generated from #2DA44E). `?skin=` previews; `capabilities.ui.skin` picks the deployed one.
-- `packages/ui`: skin-aware components (Button, IconButton, Chip, TextField, TextArea, Select, Dialog, Menu, Tabs,
-  Switch, LinearProgress, Fab, NavRail, Card, Toast, Tooltip), skin and theme providers.
-- `design/board-m3.html`: the Material 3 draft (board, issue panel, chat pane, new-task dialog, settings).
-- `shared/types.ts` generated from the Python side; `pnpm generate-types[:check]`.
-- Repo norms: pnpm workspace scripts, AGENTS.md, CONTRIBUTING / SECURITY / RELEASING, CI workflow, Vitest and
-  Playwright suites, ruff config, `pnpm dev` with a fixture server.
-- Board actions (docs/api-v2.md phase 2): hand-made issues and requirements, move / archive / manual column,
-  priority, tags, sub-issues, relations, inbox accept, docs as pages on the content port (`hub doc add`),
-  full-text search, list view, ⌘K with actions, keyboard chords, drag between columns, bell, danmaku.
-- Dispatch: `claude -p` / `codex exec` runs in their own git worktree with a progress page, budget caps, queue and
-  per-repo writer limit, stop, follow-up messages, new sessions, setup / cleanup / dev scripts (config file only),
-  dev-server preview through the live proxy, multi-repo runs, sub-issue branch inheritance, run log.
-- Code review and git per workspace: diff with inline comments sent to the agent, commit, push, rebase (with
-  conflict help), target branch, draft PR create / update, PR comments; merging stays off (`never_merge`).
-- MCP server (`bin/hub mcp`): agents read and create issues, report progress, attach docs and request runs; tool
-  approvals through `--permission-prompt-tool` with allow / deny / always-allow on the board.
-- Chat with local Claude Code / Codex from the board (right-hand pane and workspace tab), streamed over SSE,
-  continuing Desktop / CLI conversations as forks; sessions stay in the CLIs' own local stores.
-- Settings page (profiles, switches, skin, tags, repos), worktrees page with orphan clean-up, executors for more
-  agent CLIs (detected; only installed ones run).
-
-### Changed
-
-- Dispatch and chat default to Claude Code's `auto` permission mode: under `acceptEdits` with no prompts every
-  Bash call was denied, so agents could not commit or test.
-- `<data>/config.json` holds overrides only; an unedited full copy of shipped defaults is migrated (backup kept).
-- `hub install` builds the web app and takes `--skin`.
-
 ## [0.2.0] — 2026-12-18
 
 ### Added
@@ -292,5 +276,4 @@ versions follow [Semantic Versioning](https://semver.org/).
   18800 and read-only content port 18801 with Host checks; the vanilla board UI built to `design/board-v2.html`.
 
 [Unreleased]: https://github.com/iosyyy/agent-hub/compare/v0.3.0...HEAD
-[0.3.0]: https://github.com/iosyyy/agent-hub/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/iosyyy/agent-hub/releases/tag/v0.2.0
+[0.3.0]: https://github.com/iosyyy/agent-hub/releases/tag/v0.3.0
