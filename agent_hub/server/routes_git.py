@@ -348,6 +348,9 @@ def git_pr_create(m, body):
         G.push(d, base)
         auto_title, auto_body = _pr_text(ctx, ref)
         pr = G.pr_create(d, base, branch, title or auto_title or branch, text or auto_body)
+    if ctx['run']:
+        from .. import run_prs
+        run_prs.add(W.get_store(), ctx['run']['id'], pr.get('url'))
     return {'pr': pr}
 
 

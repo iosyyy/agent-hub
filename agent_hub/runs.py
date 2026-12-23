@@ -37,8 +37,10 @@ COLUMNS = [
     ('pending', 'TEXT'),
     # agent_hub.handover: {wid, who, at, repos: {repo: {commit, tree, base, branch}}, brief, asks}
     ('handover', 'TEXT'),
+    # agent_hub.run_prs: the URLs of the PRs opened from the run's own branches
+    ('prs', 'TEXT'),
 ]
-JSON_COLUMNS = ('tokens', 'repos', 'sessions', 'extra_args', 'images', 'pending', 'handover')
+JSON_COLUMNS = ('tokens', 'repos', 'sessions', 'extra_args', 'images', 'pending', 'handover', 'prs')
 PROCESS_COLUMNS = [
     ('id', 'TEXT PRIMARY KEY'), ('run_id', 'TEXT'), ('wid', 'TEXT'), ('kind', 'TEXT NOT NULL'), ('state', 'TEXT NOT NULL'),
     ('pid', 'INTEGER'), ('pgid', 'INTEGER'), ('cmd', 'TEXT'), ('cwd', 'TEXT'), ('log', 'TEXT'), ('port', 'INTEGER'),
