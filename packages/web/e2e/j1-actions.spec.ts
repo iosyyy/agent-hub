@@ -40,6 +40,31 @@ for (const skin of SKINS) {
   test.describe(`J1 · ${skin}`, () => {
     test.use({ viewport: { width: 1440, height: 900 } });
 
+    test('hand a running conversation over to another agent', async ({ page }) => {
+      const errors = await open(page, skin);
+      const id = await newIssue(page, `J1 hand over ${skin}`);
+      await page.request.post(`/api/v2/issues/${id}/dispatch`, { headers: W, data: { profile: 'opus' } });
+      await page.goto(`/?skin=${skin}&issue=${id}`);
+      const ws = page.locator('.panel .ws');
+      await expect(ws).toHaveCount(1);
+      await ws.getByText('Hand over…', { exact: true }).click();
+      const dlg = page.locator('.runform');
+      await expect(dlg.locator('.ho-code')).toContainText('3 commits · 2 uncommitted files');
+      await dlg.locator('.who label, .opt', { hasText: 'Codex' }).first().click();
+      await dlg.locator('.ho-brief summary').click();
+      await expect(dlg.locator('.ho-text')).toContainText('What the user asked');
+      // nothing sticks out of the dialog, and its blocks do not touch
+      const [a, z] = [await dlg.locator('.ho').boundingBox(), await dlg.locator('.who, .opts').first().boundingBox()];
+      expect(z!.y - (a!.y + a!.height)).toBeGreaterThan(20);
+      expect(await dlg.locator('.ho').evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+      await button(page, 'Stop and hand over').click();
+      await expect(toast(page, /Handed over/)).toBeVisible();
+      await expect(ws).toHaveCount(2);
+      await expect(ws.filter({ hasText: 'Handed over to' })).toHaveCount(1);
+      await expect(ws.filter({ hasText: 'Handed over from' })).toHaveCount(1);
+      expect(errors).toEqual([]);
+    });
+
     test('create → dispatch → stop', async ({ page }) => {
       const errors = await open(page, skin);
       await expect(page.locator('.card').first()).toBeVisible();

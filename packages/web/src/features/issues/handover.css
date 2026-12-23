@@ -1,0 +1,94 @@
+/* The dialogs that start a run: Dispatch another and Hand over…. */
+[data-skin='material3'] md-dialog.runform {
+  width: min(640px, 94vw);
+  max-width: 640px;
+  max-height: min(780px, calc(100% - 48px));
+}
+
+/* What is handed over. One layout; the two skins only differ in their colour tokens. */
+.ho,
+.ho-brief {
+  --ho-line: var(--line);
+  --ho-soft: var(--ter);
+  --ho-bg: var(--cardh);
+  --ho-warn: var(--red);
+  font-size: 13px;
+}
+[data-skin='material3'] .ho,
+[data-skin='material3'] .ho-brief {
+  --ho-line: var(--md-sys-color-outline-variant);
+  --ho-soft: var(--md-sys-color-on-surface-variant);
+  --ho-bg: var(--md-sys-color-surface-container);
+  --ho-warn: var(--md-sys-color-error);
+}
+.ho {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--ho-line);
+  border-radius: 12px;
+}
+:root[data-skin='board-v2'] .ho {
+  margin-bottom: 12px;
+  border-radius: 6px;
+}
+.ho-from {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+.ho-from > div {
+  min-width: 0;
+}
+.ho-from b,
+.ho-from small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ho-from small,
+.ho-wait {
+  color: var(--ho-soft);
+  font-size: 12px;
+}
+.ho-code {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--ho-bg);
+  font-size: 12.5px;
+}
+.ho-code .mono {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ho p {
+  margin: 0;
+}
+.ho-warn {
+  color: var(--ho-warn);
+  font-size: 12.5px;
+}
+.ho-brief summary {
+  cursor: pointer;
+  color: var(--ho-soft);
+  font-size: 13px;
+}
+.ho-text {
+  max-height: 260px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--ho-line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}

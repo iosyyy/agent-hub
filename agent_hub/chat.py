@@ -266,7 +266,7 @@ def _first_cwd(path, key='cwd'):
 # ---------------------------------------------------------------- reading messages back from the CLIs' files
 
 SKIP_USER = ('<command-', '<local-command', '<environment_context>', '<user_instructions>', '<permissions',
-             '# AGENTS.md', '<system-reminder>')
+             '# AGENTS.md', '<system-reminder>', '<task-notification>')
 
 
 def read_claude_messages(sid, cfg, cwd=None, limit=1000):

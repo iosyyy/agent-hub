@@ -16,6 +16,9 @@ import type {
   DocsRootsReply,
   DocsRootsWriteReply,
   DocsTree,
+  HandoverBody,
+  HandoverPreview,
+  HandoverReply,
   InboxAcceptBody,
   IssueMetaBody,
   MoveSessionBody,
@@ -254,6 +257,10 @@ export const moveSession = (body: MoveSessionBody, fetchImpl?: Fetch) =>
 // ---- runs -------------------------------------------------------------------------------------------
 export const dispatchIssue = (id: string, body: DispatchBody, fetchImpl?: Fetch) =>
   write<DispatchReply>('POST', `/api/v2/issues/${enc(id)}/dispatch`, body, fetchImpl);
+export const getHandover = (wid: string, fetchImpl?: Fetch) =>
+  read<HandoverPreview>(`/api/v2/workspaces/${enc(wid)}/handover`, fetchImpl);
+export const handOver = (wid: string, body: HandoverBody, fetchImpl?: Fetch) =>
+  write<HandoverReply>('POST', `/api/v2/workspaces/${enc(wid)}/handover`, body, fetchImpl);
 export const stopRun = (rid: string, fetchImpl?: Fetch) =>
   write<OkReply>('POST', `/api/v2/runs/${enc(rid)}/stop`, {}, fetchImpl);
 export const messageRun = (rid: string, body: RunMessageBody, fetchImpl?: Fetch) =>

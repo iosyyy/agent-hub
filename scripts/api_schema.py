@@ -181,6 +181,14 @@ class RunSession(TypedDict):
     turns: int
 
 
+class RunHandover(TypedDict):
+    """The conversation this run took the task over from (docs/api-v3.md § Hand over)."""
+
+    wid: str
+    who: str
+    at: float
+
+
 class Run(TypedDict):
     """A run Agent Hub started itself (dispatch)."""
 
@@ -198,6 +206,7 @@ class Run(TypedDict):
     error: str | None
     session_id: str | None
     sessions: NotRequired[list[RunSession]]
+    handover: NotRequired[RunHandover]
 
 
 class DevServer(TypedDict):
@@ -658,6 +667,43 @@ class DispatchBody(TypedDict):
 
 class DispatchReply(TypedDict):
     ok: Literal[True]
+    run: Run
+
+
+class HandoverCode(TypedDict):
+    repo: str
+    branch: str
+    base: str
+    commit: str
+    commit_count: int
+    files: list[str]
+    big: bool
+    """New files over 100 MB: only the changes to tracked files go along."""
+
+
+class HandoverPreview(TypedDict):
+    wid: str
+    issue_id: str
+    who: str
+    vendor: str
+    stops: bool
+    """A run of the hub's own that is still working: it is stopped first."""
+    live: bool
+    """Still open in another app: the hub cannot stop it."""
+    code: list[HandoverCode]
+    missing: list[str]
+    """Repos where neither the worktree nor the branch is left: the next agent starts from the default branch."""
+    brief: str
+
+
+class HandoverBody(TypedDict):
+    profile: str
+    budget_usd: NotRequired[float]
+    permission_mode: NotRequired[str]
+    note: NotRequired[str]
+
+
+class HandoverReply(TypedDict):
     run: Run
 
 
@@ -1515,6 +1561,7 @@ EXPORTS = [
     "CiCounts",
     "Pr",
     "RunSession",
+    "RunHandover",
     "Run",
     "DevServer",
     "Workspace",
@@ -1557,6 +1604,10 @@ EXPORTS = [
     "SuggestNameReply",
     "DispatchBody",
     "DispatchReply",
+    "HandoverCode",
+    "HandoverPreview",
+    "HandoverBody",
+    "HandoverReply",
     "RunMessageBody",
     "RunLogEntry",
     "RunLogResponse",

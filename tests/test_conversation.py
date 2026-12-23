@@ -251,5 +251,17 @@ class Http(unittest.TestCase):
         self.assertEqual(st, 404)
 
 
+class SentWhileWorking(unittest.TestCase):
+    def test_a_message_sent_while_the_agent_worked_is_shown(self):
+        from agent_hub.conversation import Converter
+
+        def feed(**a):
+            return Converter('claude').feed({'type': 'attachment', 'attachment': {'type': 'queued_command', 'commandMode': 'prompt', **a}})
+        self.assertEqual(feed(prompt='And the logo'), [('user', {'text': 'And the logo'})])
+        self.assertEqual(feed(prompt=[{'type': 'text', 'text': 'Here'}]), [('user', {'text': 'Here'})])
+        for other in ({'prompt': 'x', 'isMeta': True}, {'prompt': 'x', 'commandMode': 'task-notification'}, {'prompt': '<task-notification>x</task-notification>'}):
+            self.assertEqual(feed(**other), [])
+
+
 if __name__ == '__main__':
     unittest.main()

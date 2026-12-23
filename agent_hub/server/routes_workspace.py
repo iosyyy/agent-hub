@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from .. import dispatch as D
 from .. import executors as E
+from .. import handover as HO
 from .. import settings as S
 from .. import workspace_ops as WO
 from ..i18n import tr
@@ -141,6 +142,20 @@ def duplicate_workspace(m, body):
     return _call(WO.duplicate, m.group(1))
 
 
+def get_handover(m, q):
+    from .writes import get_board
+    return _call(HO.preview, m.group(1), board=get_board)
+
+
+def post_handover(m, body):
+    from .writes import get_board
+    budget = body.get('budget_usd')
+    if not isinstance(body.get('profile'), str) or not body['profile']:
+        raise WriteError(400, tr('Choose the agent that takes over'))
+    return _call(HO.hand_over, m.group(1), body['profile'], budget_usd=budget, board=get_board,
+                 permission_mode=body.get('permission_mode') or None, note=_text(body, 'note', required=False))
+
+
 def delete_workspace(m, body):
     return _call(WO.delete_workspace, m.group(1), confirm=_flag(body.get('confirm')), force=_flag(body.get('force')))
 
@@ -158,6 +173,7 @@ READ = [
     (r'^/api/v2/runs/' + ID + r'/processes$', get_processes),
     (r'^/api/v2/processes/' + ID + r'/log$', get_process_log),
     (r'^/api/v2/workspaces/' + WID + r'/dev$', get_dev),
+    (r'^/api/v2/workspaces/' + WID + r'/handover$', get_handover),
     (r'^/api/v2/settings$', get_settings),
     (r'^/api/v2/agents/' + ID + r'/slash-commands$', get_slash_commands),
 ]
@@ -171,6 +187,7 @@ WRITE = [
     ('PATCH', r'^/api/v2/workspaces/' + WID + r'$', patch_workspace),
     ('DELETE', r'^/api/v2/workspaces/' + WID + r'$', delete_workspace),
     ('POST', r'^/api/v2/workspaces/' + WID + r'/duplicate$', duplicate_workspace),
+    ('POST', r'^/api/v2/workspaces/' + WID + r'/handover$', post_handover),
     ('POST', r'^/api/v2/runs/' + ID + r'/new-session$', new_session),
     ('POST', r'^/api/v2/executors/' + ID + r'/check$', check_executor),
 ]

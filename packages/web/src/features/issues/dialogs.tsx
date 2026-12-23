@@ -1,5 +1,7 @@
 'use client';
 
+import './handover.css';
+
 import { Button, Dialog, Select, TextArea, TextField, useSkin, useToast } from '@agent-hub/ui';
 import type { Board, DocKind } from '@shared/types';
 import { useState } from 'react';
@@ -155,7 +157,7 @@ export function DispatchDialog({
       open={open}
       onClose={onClose}
       title={t('Dispatch another')}
-      className="newtask"
+      className="runform"
       actions={
         <Actions
           onClose={onClose}

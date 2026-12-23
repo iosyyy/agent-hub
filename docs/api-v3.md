@@ -152,6 +152,16 @@ carries `wip` ({column: max}) from settings `ui.wip` (PATCH /api/v2/settings {ui
   `DELETE /api/v2/workspaces/<wid>` with body `{"confirm": 1, "force"?: 1}` (plug-in write routes do not see the query
   string; hub runs only: stop the agent, let its cleanup finish, `git worktree remove`, delete branch if merged or
   `force=1`).
+- Hand over (`agent_hub/handover.py`): another agent goes on with a conversation's work. `GET
+  /api/v2/workspaces/<wid>/handover` → `{wid, issue_id, who, vendor, stops, live, code: [{repo, branch, base, commit,
+  commit_count, files, big}], missing, brief}` and changes nothing. `POST` with `{profile, budget_usd?,
+  permission_mode?, note?}` → `{run}`: the new run gets its own worktree and `hub/…` branch at the source's HEAD, with
+  the uncommitted files copied in uncommitted (ignored files, `.live-progress/` and nested worktrees are not; over
+  100 MB of new files only tracked changes are). The source's worktree, index and branch are only read. A hub run that
+  is still active is stopped first (`stops`); a conversation of another app keeps running (`live`), and its next hook
+  tells it once that the task went to another agent. `brief` is the exact text added to the new run's prompt, put
+  together from git, the progress page and the conversation file without a model call. The new run carries
+  `handover: {wid, who, at}`.
 - Worktrees page (`agent_hub/worktrees.py`, routes in `server/routes_worktrees.py`): every linked git worktree of the
   repos the hub knows (config `repos` plus the main checkout of every workspace directory on the board), whoever made
   it. The main checkout is never a row.
