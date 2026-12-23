@@ -1,0 +1,38 @@
+/* Auto rework: the switch with its line of help, in the dialogs that start a run and on the PR card. */
+.rwswitch {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 20px;
+}
+/* the design's 36 × 20 switch */
+.rwswitch md-switch {
+  flex: none;
+  --md-switch-track-width: 36px;
+  --md-switch-track-height: 20px;
+  --md-switch-handle-width: 12px;
+  --md-switch-handle-height: 12px;
+  --md-switch-selected-handle-width: 14px;
+  --md-switch-selected-handle-height: 14px;
+  --md-switch-pressed-handle-width: 16px;
+  --md-switch-pressed-handle-height: 16px;
+  --md-switch-state-layer-size: 28px;
+}
+.rwswitch b {
+  font-weight: 600;
+}
+.rwswitch small {
+  display: block;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--ter);
+}
+:root[data-skin='board-v2'] .runform .rwswitch {
+  margin-bottom: 12px;
+}
+.newtask .rwswitch {
+  padding-bottom: 14px;
+}

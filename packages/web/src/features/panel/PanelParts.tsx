@@ -44,6 +44,7 @@ import {
 import { CategoryChip } from '../hierarchy/bits';
 import { EstimateEdit } from '../hierarchy/EstimateEdit';
 import { copyText } from '../workspace-tabs/bits';
+import { PrCard } from './PrCard';
 import { PrList } from './PrList';
 
 /** After a value: ✦ when the task's agent set it (set_meta); other sources say where it came from. */
@@ -658,6 +659,7 @@ export function WorkspaceExtras({
           {t('Handed over to {who} · {at}', { who: to.model, at: hhmm(to.run.handover.at) })}
         </div>
       ) : null}
+      <PrCard board={board} w={w} onMessage={onMessage} />
       {overview}
       <div className="wsact">
         {live ? btn(t('Stop'), stop, true) : null}

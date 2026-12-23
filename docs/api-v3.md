@@ -162,6 +162,30 @@ carries `wip` ({column: max}) from settings `ui.wip` (PATCH /api/v2/settings {ui
   tells it once that the task went to another agent. `brief` is the exact text added to the new run's prompt, put
   together from git, the progress page and the conversation file without a model call. The new run carries
   `handover: {wid, who, at}`.
+- Auto rework (`agent_hub/rework.py`): a failed check, a review or a merge conflict on a run's pull request goes back to
+  the run. Per run and off by default: `rework: true` in the bodies of dispatch, create-and-dispatch and hand over, or
+  `POST /api/v2/runs/<id>/rework` `{on}` → `{run}`. A hand-over does not carry it along.
+  - `run.rework` = `{on, max, stopped, why, rounds: [{n, at, since, ended_at, kind: ci|review|conflict, text,
+    state: fixing|fixed|failed, checks, comments, conflict}]}`. `since` is when the problem came up, `at` when it was
+    sent. `pr.ci.at` is when the last (failed) check finished.
+  - The server's background loop reads the PR with one `gh api graphql` call, at most once a minute per run, and only for
+    runs that have it on (or a round open), are not working and have an open PR. Only a PR whose head is the run's own
+    `hub/…` branch in the same repo counts.
+  - All problems go out as one message, at most 3 rounds. A round is written to the database with a conditional update
+    before its message is sent, so two hubs cannot send it twice. What was sent once (check names per commit, comment
+    ids, conflict per commit) is not sent again by itself. A review counts as answered by a new commit: GitHub keeps the
+    threads open until someone resolves them.
+  - Only comments whose `authorAssociation` is OWNER, MEMBER or COLLABORATOR are passed on, quoted and cut at 1,500
+    characters. The message allows commit and push to that one branch; no force push, no merge, no CI configuration.
+  - It stops (`stopped`, `why`, one `needs_attention` event) after the last round, when the budget is used up, when the
+    agent asked something, when it ended its turn without a push, or when the message could not be sent. The stop is
+    over when nothing is wrong any more or the user wrote to the run.
+  - The agent pushes. When its turn ended well with a commit it did not push (Codex has no network by default), the hub
+    pushes that commit to the same branch, never forced.
+  - `POST /api/v2/runs/<id>/rework/send` `{}` → `{run}` sends the current problems once, also while it is off; after a
+    stop it adds one round. 409 when the run is working, has no open PR of its own, its checks are still running or
+    nothing is wrong; 502 when GitHub did not answer.
+  - Column: a task whose round is open is In progress even with a red check; one that stopped with an open PR needs you.
 - Worktrees page (`agent_hub/worktrees.py`, routes in `server/routes_worktrees.py`): every linked git worktree of the
   repos the hub knows (config `repos` plus the main checkout of every workspace directory on the board), whoever made
   it. The main checkout is never a row.
@@ -506,6 +530,31 @@ Read only: no limits and no alerts (the budget cap stays in dispatch).
   five kinds are not in the board payload, the bell or the 24-hour count.
 - Store v13: `event.data` (JSON). Events stored before it have no failed checks and no "what it waits for"; their PR,
   approval and run request are found by their `dedupe` key.
+
+## R · Split into tasks (agent_hub/plans.py, server/routes_plans.py; on the requirement page)
+
+One read-only agent call reads the code and answers with 1 to 12 tasks; the user edits them and agrees once; then the hub
+works them off in order. Table `plan`, one row per plan, its tasks as JSON; `rev` makes each write a compare-and-set.
+
+- `GET /api/v2/projects/<pid>/plan` → `{plan | null}`: the newest plan that was not dropped. `state`: `splitting`, `failed`
+  (`error`), `ready` (waits for the user), `running`, `paused`, `done`, `saved`. Each task carries `status` (`waiting`,
+  `queued`, `running`, `merge`: its PR waits for the user, `done`, `skipped`, `stopped`, `asks`), `text`, `pr`, `cost_usd`.
+- `POST /api/v2/projects/<pid>/plan` `{goal, repos, profile}` starts the split. Claude runs with the tools Read, Grep and Glob
+  only and a cap of $1; Codex with `-s read-only` (it has no spending cap). Other executors are refused. The prompt carries
+  the requirement's documents (PRD first, 12,000 characters) and the tasks it already has.
+- `PATCH /api/v2/plans/<id>` `{tasks?, par?, start_when?, rework?}` while `ready`. Refused: a circle, an unknown repo or agent,
+  no title, no budget. `par` is at most `dispatch.caps.global`.
+- `POST …/start` creates the tasks (with `blocked_by` relations) and sends the first ones; `…/save` only creates them;
+  `…/drop` throws the plan away or cancels the split; `…/pause` `{on, stop?}`: nothing new starts, with `stop` the agents at
+  work stop too and go on when the pause ends.
+- `POST …/tasks/<tid>/resume` `{add_usd?}`: a stopped task goes on in its own conversation, or its PR is tried again;
+  `…/skip`: the tasks behind it no longer wait for it.
+
+The background loop (every 20 s) does the rest: a run that ended with commits is pushed and gets a draft PR from the hub
+itself (the agent is told not to), one without commits is finished, and a task starts once everything in its `deps` is
+settled. `start_when: "merged"` counts a task as settled when its PR is merged, so every branch starts from the default
+branch; `"done"` goes on at once and cuts the next branch from the finished one in the same repo. The PR's base is always the
+default branch. Nothing is merged by the hub.
 
 ## Where wave-3 routes live
 Each track adds `agent_hub/server/routes_<track>.py` exposing `READ`, `WRITE` (POST / PATCH / DELETE) and, for SSE,

@@ -37,8 +37,14 @@ COLUMNS = [
     ('pending', 'TEXT'),
     # agent_hub.handover: {wid, who, at, repos: {repo: {commit, tree, base, branch}}, brief, asks}
     ('handover', 'TEXT'),
+    # agent_hub.run_prs: the URLs of the PRs opened from the run's own branches
+    ('prs', 'TEXT'),
+    # agent_hub.plans: the local branch the worktree is cut from instead of the default branch
+    ('base_from', 'TEXT'),
+    # agent_hub.rework: {on, max, stopped, why, turn, rounds: [{…, prs: {url: what was sent}}]}
+    ('rework', 'TEXT'),
 ]
-JSON_COLUMNS = ('tokens', 'repos', 'sessions', 'extra_args', 'images', 'pending', 'handover')
+JSON_COLUMNS = ('tokens', 'repos', 'sessions', 'extra_args', 'images', 'pending', 'handover', 'prs', 'rework')
 PROCESS_COLUMNS = [
     ('id', 'TEXT PRIMARY KEY'), ('run_id', 'TEXT'), ('wid', 'TEXT'), ('kind', 'TEXT NOT NULL'), ('state', 'TEXT NOT NULL'),
     ('pid', 'INTEGER'), ('pgid', 'INTEGER'), ('cmd', 'TEXT'), ('cwd', 'TEXT'), ('log', 'TEXT'), ('port', 'INTEGER'),
@@ -101,6 +107,14 @@ def update(store, run_id, only_state=None, **fields):
     return cur.rowcount > 0
 
 
+def swap(store, run_id, column, old, new):
+    """Writes a JSON column only while it still holds `old` (as get() returned it), so of two hub processes that decide
+    the same thing one wins. True for the winner."""
+    ensure(store)
+    cur = store.db.execute(f'UPDATE run SET {column}=? WHERE id=? AND {column} IS ?', (_enc(column, new), run_id, _enc(column, old)))
+    return cur.rowcount > 0
+
+
 def get(store, run_id):
     ensure(store)
     r = store.db.execute('SELECT * FROM run WHERE id=?', (run_id,)).fetchone()
@@ -155,12 +169,35 @@ def to_json(run: dict, store=None) -> dict:
     out['sessions'] = run.get('sessions') or []
     if run.get('handover'):
         out['handover'] = {k: run['handover'].get(k) for k in ('wid', 'who', 'at')}
+    out['rework'] = rework_json(run.get('rework'))
     out['wid'] = workspace_id(run['id'])
     if store is not None:
         procs = processes(store, run_id=run['id'])
         out['processes'] = [proc_json(p, tail=0) for p in procs]
         out['dev'] = dev_json(next((p for p in reversed(processes(store, wid=out['wid'])) if p['kind'] == 'dev'), None))
     return out
+
+
+REWORK_ROUNDS = 3
+ROUND_KEYS = ('n', 'at', 'since', 'ended_at', 'kind', 'text', 'state', 'checks', 'comments', 'conflict')
+
+
+def rework_json(rw) -> dict:
+    """Auto rework as the API shows it (docs/api-v3.md § Auto rework); what was sent for which commit stays inside."""
+    rw = rw or {}
+    return {'on': bool(rw.get('on')), 'max': int(rw.get('max') or REWORK_ROUNDS), 'stopped': bool(rw.get('stopped')),
+            'why': rw.get('why') or '', 'rounds': [{k: r.get(k) for k in ROUND_KEYS} for r in rw.get('rounds') or []]}
+
+
+def reworking(rw) -> bool:
+    """Auto rework is on and has not given up: what happens on this PR is the hub's to handle, not news for the user."""
+    return bool((rw or {}).get('on')) and not rw.get('stopped')
+
+
+def fixing(rw) -> bool:
+    """A round was sent and its result is not in yet."""
+    rounds = (rw or {}).get('rounds') or []
+    return bool(rounds) and rounds[-1].get('state') == 'fixing'
 
 
 def _enc(k, v):

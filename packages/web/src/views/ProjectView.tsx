@@ -3,7 +3,7 @@
 import '@/features/hierarchy/requirement.css';
 
 import { Button } from '@agent-hub/ui';
-import type { Board, Category, Issue, Project } from '@shared/types';
+import type { Board, Category, Issue, Plan, Project } from '@shared/types';
 import Link from 'next/link';
 import { type MouseEvent, useState } from 'react';
 
@@ -15,6 +15,10 @@ import { archiveWrite, dateWrite, pinWrite } from '@/features/hierarchy/req-writ
 import { ReqDetails } from '@/features/hierarchy/ReqDetails';
 import { ReqTabs } from '@/features/hierarchy/ReqTabs';
 import { useIssuePickers } from '@/features/issues/pickers';
+import { onPage, underWay } from '@/features/plan/plan';
+import { PlanHeadActions, PlanView } from '@/features/plan/PlanView';
+import { SplitDialog } from '@/features/plan/SplitDialog';
+import { usePlan } from '@/features/plan/use-plan';
 import type { Measure } from '@/features/spend/chart';
 import { Est } from '@/features/spend/Est';
 import { MEASURE_KEY, MEASURES, money } from '@/features/spend/spend';
@@ -98,34 +102,62 @@ export function ProjectView() {
         </div>
       </>
     );
+  return <Requirement key={p.id} board={board} p={p} fixture={!!data?.fixture} />;
+}
+
+function Requirement({ board, p, fixture }: { board: Board; p: Project; fixture: boolean }) {
+  const s = useUrlState();
   const sel = issueById(board, s.issue);
   const tasks = childRows(board, p, false);
+  const plan = usePlan(p.id, fixture);
+  const [splitting, setSplitting] = useState(false);
+  const split = () => setSplitting(true);
+  const shown = onPage(plan) ? plan : null;
+  const part = { board, p, tasks, fixture, plan: shown, onSplit: split };
   return (
     <div className="reqwrap">
       <div className="reqpage" data-testid="reqpage">
-        <div className="rqp" key={p.id}>
-          <ReqHead board={board} p={p} tasks={tasks} fixture={!!data?.fixture} />
-          <ReqDetails board={board} p={p} tasks={tasks} />
-          <ReqBody board={board} p={p} tasks={tasks} fixture={!!data?.fixture} />
+        <div className={shown ? 'rqp wide' : 'rqp'}>
+          <ReqHead {...part} />
+          {shown ? null : <ReqDetails board={board} p={p} tasks={tasks} />}
+          {shown ? <PlanBody {...part} plan={shown} /> : <ReqBody {...part} />}
         </div>
       </div>
       {sel ? <IssuePanel board={board} issue={sel} onClose={s.closeIssue} /> : null}
+      {splitting ? (
+        <SplitDialog
+          p={p}
+          goal={p.body || projectName(p)}
+          caps={board.capabilities}
+          last={plan && (plan.state === 'ready' || plan.state === 'failed') ? plan : null}
+          fixture={fixture}
+          onClose={() => setSplitting(false)}
+        />
+      ) : null}
     </div>
   );
 }
 
-type PartProps = { board: Board; p: Project; tasks: Issue[]; fixture: boolean };
+type PartProps = {
+  board: Board;
+  p: Project;
+  tasks: Issue[];
+  fixture: boolean;
+  /** The plan when it has the page (being made, waiting for a yes, under way). */
+  plan: Plan | null;
+  onSplit: () => void;
+};
 type Progress = ReturnType<typeof progressOf>;
 
 /** Crumb (project / theme / requirement ID), title with its actions, one line of description. */
-function ReqHead({ board, p, tasks, fixture }: PartProps) {
+function ReqHead({ board, p, tasks, fixture, plan, onSplit }: PartProps) {
   const { openNew, pick } = useShell();
   const act = useAction(fixture);
   const [rename, setRename] = useState<string | null>(null);
   const [desc, setDesc] = useState<string | null>(null);
   const ai = useRenameAi(p, fixture);
   const space = (board.spaces ?? []).find((x) => x.key === p.space);
-  const description = reqDescription(p, tasks);
+  const description = (!p.body && plan?.goal) || reqDescription(p, tasks);
   const newChild = (anchor: HTMLElement) =>
     pick({
       anchor,
@@ -189,10 +221,23 @@ function ReqHead({ board, p, tasks, fixture }: PartProps) {
           </button>
         ) : null}
         <span className="rqp-acts">
-          <Button onClick={(e) => newChild(el(e))}>{t('+ Subtask')}</Button>
-          <Button href={`/?space=${encodeURIComponent(p.space ?? '')}`}>
-            {t('View on board')}
-          </Button>
+          {plan?.state === 'ready' ? (
+            <Button onClick={onSplit}>{t('Split again')}</Button>
+          ) : underWay(plan) ? (
+            <PlanHeadActions plan={plan!} fixture={fixture} />
+          ) : plan ? null : (
+            <>
+              <Button variant="tonal" onClick={onSplit}>
+                {t('Split into tasks')}
+              </Button>
+              <Button onClick={(e) => newChild(el(e))}>{t('+ Subtask')}</Button>
+            </>
+          )}
+          {!plan || underWay(plan) ? (
+            <Button href={`/?space=${encodeURIComponent(p.space ?? '')}`}>
+              {t('View on board')}
+            </Button>
+          ) : null}
           <ReqMenuButton
             p={p}
             className="rqp-more"
@@ -290,7 +335,36 @@ function ReqStats({ p, prog, merged }: { p: Project; prog: Progress; merged: num
 }
 
 /** The numbers, one segmented bar, the subtasks, linked tasks when there are any, then the tabs. */
-function ReqBody({ board, p, tasks, fixture }: PartProps) {
+/** The page while a plan has it: the plan, and under one at work what else the requirement holds. */
+function PlanBody({ board, p, tasks, fixture, plan, onSplit }: PartProps & { plan: Plan }) {
+  const s = useUrlState();
+  const ours = new Set(plan.tasks.map((x) => x.issue_id));
+  const others = tasks.filter((i) => !ours.has(i.id));
+  return (
+    <div className="rbody">
+      <PlanView board={board} plan={plan} fixture={fixture} onSplit={onSplit} />
+      {underWay(plan) ? (
+        <>
+          {others.length ? (
+            <>
+              <h2 className="rqp-others">{t('Not part of this plan')}</h2>
+              <Subtasks board={board} p={p} rows={others} fixture={fixture} />
+            </>
+          ) : null}
+          <ReqTabs
+            board={board}
+            p={p}
+            tasks={tasks}
+            prs={requirementPrs(board, childRows(board, p, true))}
+            onOpen={s.openIssue}
+          />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function ReqBody({ board, p, tasks, fixture, onSplit }: PartProps) {
   const s = useUrlState();
   const rows = s.archived ? childRows(board, p, true) : tasks;
   const prog = progressOf(tasks);
@@ -313,7 +387,11 @@ function ReqBody({ board, p, tasks, fixture }: PartProps) {
           <span className="h1t" style={{ flex: prog.todo || 1 }} />
         ) : null}
       </div>
-      <Subtasks board={board} p={p} rows={rows} fixture={fixture} />
+      {rows.length ? (
+        <Subtasks board={board} p={p} rows={rows} fixture={fixture} />
+      ) : (
+        <NoTasks p={p} onSplit={onSplit} />
+      )}
       {links.length ? (
         <section className="rsec" aria-label={t('Linked tasks')}>
           <div className="h1hd">
@@ -346,6 +424,23 @@ function ReqBody({ board, p, tasks, fixture }: PartProps) {
       ) : null}
       <ReqTabs board={board} p={p} tasks={rows} prs={prs} onOpen={s.openIssue} />
     </div>
+  );
+}
+
+/** A requirement without tasks: let an agent split it, or add one by hand. */
+function NoTasks({ p, onSplit }: { p: Project; onSplit: () => void }) {
+  const { openNew } = useShell();
+  return (
+    <section className="pl-empty">
+      <h2>{t('No subtasks yet')}</h2>
+      <p>{t('An agent reads the code, splits this into tasks and puts them in order. Nothing starts before you agree.')}</p>
+      <div>
+        <Button variant="primary" onClick={onSplit}>
+          {t('Split into tasks')}
+        </Button>
+        <Button onClick={() => openNew({ project_id: p.id })}>{t('Add one yourself')}</Button>
+      </div>
+    </section>
   );
 }
 
@@ -441,11 +536,6 @@ function Subtasks({
             </tr>
           );
         })}
-        {rows.length ? null : (
-          <tr className="h1empty">
-            <td colSpan={6}>{t('No subtasks yet')}</td>
-          </tr>
-        )}
       </tbody>
     </table>
   );

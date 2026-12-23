@@ -984,7 +984,7 @@ def _prepare(store, cfg, run, rd):
         e['worktree'] = target
         _record_worktrees(store, run, entries, multi)      # owned before `git worktree add`: orphan clean-up skips it
         wt, branch, base, note = prepare_worktree(e['path'], run['slug'], wt=target,
-                                                  base_ref=parent_branch(store, issue, e['repo']),
+                                                  base_ref=run.get('base_from') or parent_branch(store, issue, e['repo']),
                                                   take=((run.get('handover') or {}).get('repos') or {}).get(e['repo']))
         e.update(worktree=wt, branch=branch, base=base)
         _record_worktrees(store, run, entries, multi)
@@ -1234,7 +1234,7 @@ def _finish(store, cfg, run, rc, lost=None):
     elif needs:
         _event(store, 'needs_attention', run, tr('Needs you · {v0}: {v1}', v0=_title(run), v1=_short(needs, 60)), tag='needs',
                detail=_short(needs, 160))
-    else:
+    elif not (R.reworking(run.get('rework')) and R.fixing(run['rework'])):      # one notice when auto rework gives up, none per round
         _event(store, 'run_done', run, tr('Finished · {v0}', v0=_title(run)) + (punct('lparen') + f'${cost:.2f}' + punct('rparen') if cost else ''))
 
 
@@ -1488,9 +1488,10 @@ def check_profile(cfg, profile, permission_mode=None, budget_usd=None):
 
 
 def start(issue_id, profile, budget_usd=None, permission_mode=None, repo=None, note=None, cfg=None, repos=None,
-          duplicate_of=None, images=None, handover=None):
+          duplicate_of=None, images=None, handover=None, base_from=None, rework=False):
     """Creates a run for the issue and starts it now when the caps allow, else queues it. Returns the run dict.
-    repos=[a, b, …] makes a multi-repo run: a worktree per repo, the first is the agent's cwd."""
+    repos=[a, b, …] makes a multi-repo run: a worktree per repo, the first is the agent's cwd. rework=True: a failed
+    check, a review or a conflict on its PR goes back to it by itself (agent_hub.rework)."""
     given = cfg
     cfg = cfg or _load_cfg()
     store = _store(cfg)
@@ -1531,7 +1532,8 @@ def start(issue_id, profile, budget_usd=None, permission_mode=None, repo=None, n
         'state': 'queued', 'turn': 1, 'note': (note or '').strip() or None, 'approved_by': 'user',
         'session_id': str(uuid.uuid4()) if runner == 'claude-print' else None,
         'extra_args': extra or None, 'profile_mcp_config': prof.get('mcp_config') or None,
-        'run_dir': R.run_dir(_data_dir(cfg), rid), 'duplicate_of': duplicate_of, 'images': imgs or None, 'handover': handover,
+        'run_dir': R.run_dir(_data_dir(cfg), rid), 'duplicate_of': duplicate_of, 'images': imgs or None, 'handover': handover, 'base_from': base_from,
+        'rework': {'on': True} if rework else None,
     })
     store.lock_membership(f'hub-run:{rid}', f'issue:{issue_id}', tr('Dispatched to this task'))
     ensure_scheduler(given)

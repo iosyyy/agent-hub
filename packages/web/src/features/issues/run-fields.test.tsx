@@ -1,5 +1,5 @@
 import type { Board } from '@shared/types';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import fixture from '@/fixtures/board-v2.json';
 import { setLang } from '@/i18n';
@@ -96,6 +96,31 @@ describe('budget field', () => {
     const got = JSON.parse(screen.getByTestId('body').textContent ?? '{}') as { body: object };
     expect(got.body).not.toHaveProperty('budget_usd');
     expect(screen.getAllByText('Budget cap ($)').length).toBeGreaterThan(0);
+  });
+});
+
+describe('auto rework', () => {
+  it('is off, and goes along only once it is switched on', () => {
+    function Probe() {
+      const run = useRunFields(board.capabilities, { todo: false });
+      return (
+        <>
+          <RunFields run={run} board={board} />
+          <output data-testid="body">{JSON.stringify(run.value())}</output>
+        </>
+      );
+    }
+    render(
+      <Wrap>
+        <Probe />
+      </Wrap>,
+    );
+    const body = () => (JSON.parse(screen.getByTestId('body').textContent ?? '{}') as { body: object }).body;
+    const sw = screen.getByRole('switch', { name: 'Auto rework' });
+    expect(sw).toHaveAttribute('aria-checked', 'false');
+    expect(body()).not.toHaveProperty('rework');
+    fireEvent.click(sw);
+    expect(body()).toMatchObject({ rework: true });
   });
 });
 

@@ -11,10 +11,11 @@ State: queued / stopped -> idle, running -> running (waiting when its last text 
 from __future__ import annotations
 
 import os
+import re
 
 from .. import runs as R
 from ..i18n import punct, tr
-from ..model import SessionRecord, SourceHealth
+from ..model import PrRef, SessionRecord, SourceHealth
 from ..store import Store
 from . import _util as U
 
@@ -43,6 +44,17 @@ def run_session_ids(cfg) -> set:
         return set()
 
 
+PR_RX = re.compile(r'https://[^/]+/([^/]+/[^/]+)/pull/(\d+)')
+
+
+def _prs(run):
+    out = []
+    for url in run.get('prs') or []:
+        m = PR_RX.match(url)
+        out.append(PrRef(url=url, repo=m.group(1) if m else '', number=int(m.group(2)) if m else 0, branch=run.get('branch') or ''))
+    return out
+
+
 def to_record(run, store=None) -> SessionRecord:
     st = run.get('state')
     needs = run.get('needs') or ''
@@ -67,7 +79,7 @@ def to_record(run, store=None) -> SessionRecord:
         worktree=wt, state=state, state_guessed=False, needs=needs, report=report, last_at=last,
         root_native_id=run['id'], pid=run.get('pid') if st == 'running' else None,
         progress_dirs=[os.path.join(wt, '.live-progress')] if wt and os.path.isdir(os.path.join(wt, '.live-progress')) else [],
-        open_url='', extra={'run': R.to_json(run, store), 'issue_id': run.get('issue_id') or '', 'repo': run.get('repo') or ''})
+        prs=_prs(run), open_url='', extra={'run': R.to_json(run, store), 'issue_id': run.get('issue_id') or '', 'repo': run.get('repo') or ''})
 
 
 def discover(cfg):

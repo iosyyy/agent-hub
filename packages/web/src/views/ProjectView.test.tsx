@@ -340,7 +340,7 @@ describe('requirement page (design U4)', () => {
     useUrlState.setState({ id: 'p_empty' });
     const { page } = await show();
     expect(page.querySelector('.rcrumb')).toHaveTextContent('Agent Hub / HUB-R9');
-    expect(page.querySelector('table.rtab .h1empty')).toHaveTextContent('No subtasks yet');
+    expect(page.querySelector('.pl-empty')).toHaveTextContent('No subtasks yet');
     expect(stats(page).slice(0, 3)).toEqual([
       '0/0 Complete',
       '0 In progress',

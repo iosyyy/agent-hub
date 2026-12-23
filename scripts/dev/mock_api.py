@@ -40,6 +40,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import mock_docs  # docs space (design D1)
 import mock_j2  # J2: workspace UI routes (git / review / chats / settings / worktrees), kept in their own module
 import mock_live  # live conversations of dispatched runs and sessions started elsewhere
+import mock_plans  # Split into tasks
+import mock_rework
 import mock_setup_spend  # Setup check and Spend pages (designs T2 / T3)
 import mock_timeline  # GET /api/v2/events
 import mock_today  # the Today page and the PRs page's extra data
@@ -482,6 +484,7 @@ class Mock:
         self.dm = mock_docs.DocsMock(self)  # docs space (design D1)
         self.td = mock_today.TodayMock(self, lambda: self.handle('GET', '/api/v2/board', {}, {}))
         self.tl = mock_timeline.TimelineMock(self)
+        self.pl = mock_plans.PlansMock(self)
         self.ss = mock_setup_spend.SetupSpendMock(self)  # Setup check and Spend pages
 
     # ---- helpers ------------------------------------------------------------------------------
@@ -541,7 +544,7 @@ class Mock:
             c = 'todo'
         else:
             c = 'done'
-        i['column'] = c
+        i['column'] = mock_rework.column(i) or c
 
     def profile(self, name):
         return next((p for p in self.b['capabilities']['profiles'] if p['name'] == name), None)
@@ -646,7 +649,7 @@ class Mock:
             }
         )
 
-    def start_run(self, i, profile, budget, mode, repo=None):
+    def start_run(self, i, profile, budget, mode, repo=None, rework=False):
         p = self.profile(profile)
         if not p:
             raise ApiErr(400, f'No such profile: {profile}')
@@ -673,6 +676,7 @@ class Mock:
             'ended_at': None,
             'error': '',
             'session_id': rid + '-sess',
+            'rework': {**mock_rework.EMPTY, 'on': bool(rework), 'rounds': []},
         }
         if not queued:
             r['_until'] = time.time() + RUN_SECONDS
@@ -740,6 +744,16 @@ class Mock:
                     'evidence': 'AI: e2e', 'source': 'ai', 'action': act,
                     **({'new_title': body.get('target')} if act == 'new' else {}),
                     **({'confidence': body['confidence']} if body.get('confidence') else {})})
+            b['issues'].append(i)
+            return {'ok': True, 'issue_id': iid}
+        if method == 'POST' and seg == ['_mock', 'rework']:
+            # one task in a state of auto rework's PR card (mock_rework.STATES)
+            hub = next(x for x in b['issues'] if x['id'] == 'i_hub12')
+            iid = self.nid('i_rework_')
+            if body.get('state') not in mock_rework.STATES:
+                raise ApiErr(400, 'state')
+            i = mock_rework.task(hub, next(w for w in hub['workspaces'] if w.get('run')), iid, body['state'], time.time(), body)
+            i.update(space='E2E', seq=int(body.get('seq') or 13))
             b['issues'].append(i)
             return {'ok': True, 'issue_id': iid}
         if method == 'POST' and seg == ['_mock', 'event']:
@@ -822,6 +836,12 @@ class Mock:
         out = self.td.handle(method, seg, q, body)  # Today
         if out is not mock_today.UNHANDLED:
             return out
+        try:  # Split into tasks
+            out = self.pl.handle(method, seg, q, body)
+        except mock_plans.Err as e:
+            raise ApiErr(e.code, e.msg) from None
+        if out is not mock_plans.UNHANDLED:
+            return out
         try:  # Setup check and Spend pages
             out = self.ss.handle(method, seg, q, body)
         except mock_setup_spend.Err as e:
@@ -887,6 +907,7 @@ class Mock:
                         (float(body['budget_usd']) if body.get('budget_usd') else None),
                         body.get('permission_mode') or 'acceptEdits',
                         body.get('repo'),
+                        body.get('rework'),
                     )
                 except ApiErr:
                     b['issues'].remove(i)
@@ -1028,6 +1049,7 @@ class Mock:
                 (float(body['budget_usd']) if body.get('budget_usd') else None),
                 body.get('permission_mode') or 'acceptEdits',
                 body.get('repo'),
+                body.get('rework'),
             )
             if body.get('note'):
                 self.logs[r['id']].insert(1, {'ts': time.time(), 'kind': 'system', 'text': 'More details: ' + body['note']})
@@ -1057,9 +1079,13 @@ class Mock:
                 if active:
                     run.update(state='stopped', ended_at=time.time())
                     w.update(state='stopped', live=False)
-                r = self.start_run(i, body.get('profile'), body.get('budget_usd'), body.get('permission_mode') or 'auto', i.get('repo') or 'agent-hub')
+                r = self.start_run(i, body.get('profile'), body.get('budget_usd'), body.get('permission_mode') or 'auto', i.get('repo') or 'agent-hub', body.get('rework'))
                 r['handover'] = {'wid': w['id'], 'who': w['model'], 'at': time.time()}
                 return {'run': r}
+        r = mock_rework.handle(self, seg, body, RUN_SECONDS) if method == 'POST' else None
+        if r:
+            self.derive(next(i for i in b['issues'] for w in i['workspaces'] if w.get('run') is r))
+            return {'run': {k: v for k, v in r.items() if k[0] != '_'}}
         if method == 'POST' and len(seg) == 3 and seg[0] == 'runs' and seg[2] == 'stop':
             r = self.find_run(seg[1])
             if r['state'] not in ('running', 'queued'):

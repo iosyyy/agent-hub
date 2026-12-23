@@ -8,6 +8,8 @@ Behaviour comes from the JSON file named by env FAKE_RUNNER_CTL (read at start):
   child: true -> start a `sleep 60` child in the same process group and write its pid to <ctl dir>/child.pid
   cost: total_cost_usd in the result              (default 0.42)
   no_prompts_flag: true -> --help does not list --permission-prompts
+  plan: the structured answer of a call with --json-schema / --output-schema (agent_hub.plans)
+  commit: true -> commit one file named after the run in the working directory
   no_resume: true -> `codex exec --help` does not list resume
 Every invocation appends {argv, cwd, stdin, run_id, turn, env_claudecode} to <ctl dir>/calls.jsonl.
 Output: realistic stream-json (claude) or codex exec --json lines on stdout.
@@ -81,6 +83,14 @@ def main():
         with open(os.path.join(ctl_dir, 'child.pid'), 'w') as fh:
             fh.write(str(c.pid))
     mode = ctl.get('mode') or 'ok'
+    if '--json-schema' in argv or '--output-schema' in argv:
+        return split(argv, ctl, is_codex, mode)
+    if ctl.get('commit'):
+        name = 'by-' + (os.environ.get('AGENT_HUB_RUN_ID') or 'x')
+        with open(name, 'w') as fh:
+            fh.write('x')
+        subprocess.run(['git', 'add', name], check=True)
+        subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-qm', name], check=True)
     final = 'Needs you: Please confirm whether to change the public API' if mode == 'needs' else 'Fixed; tests 3/3 pass'
     if is_codex:
         resume = len(argv) > 1 and argv[1] == 'resume'
@@ -130,6 +140,26 @@ def main():
         {'type': 'text', 'text': final}]}})
     out({'type': 'result', 'subtype': 'success', 'is_error': False, 'session_id': sid, 'result': final,
          'total_cost_usd': float(ctl.get('cost', 0.42)), 'num_turns': 3, 'duration_ms': 1234})
+    return 0
+
+
+def split(argv, ctl, is_codex, mode):
+    if is_codex:
+        out({'type': 'item.completed', 'item': {'type': 'command_execution', 'command': 'cat ' + os.getcwd() + '/README.md'}})
+        wait(ctl)
+        if mode == 'fail':
+            out({'type': 'turn.failed', 'error': {'message': 'model refused'}})
+            return 1
+        with open(opt(argv, '-o'), 'w') as fh:
+            json.dump(ctl.get('plan'), fh)
+        return 0
+    out({'type': 'assistant', 'message': {'role': 'assistant', 'content': [
+        {'type': 'tool_use', 'id': 't', 'name': 'Read', 'input': {'file_path': os.getcwd() + '/README.md'}}]}})
+    wait(ctl)
+    if mode == 'budget':
+        out({'type': 'result', 'subtype': 'error_max_budget_usd', 'is_error': True, 'total_cost_usd': 1.0})
+        return 1
+    out({'type': 'result', 'subtype': 'success', 'is_error': False, 'total_cost_usd': 0.3, 'structured_output': ctl.get('plan')})
     return 0
 
 

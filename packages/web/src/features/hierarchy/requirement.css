@@ -7,7 +7,9 @@
   min-height: 0;
   overflow: auto;
   box-sizing: border-box;
-  padding: 20px 32px 32px;
+  --rq-px: 32px;
+  --rq-pb: 32px;
+  padding: 20px var(--rq-px) var(--rq-pb);
   background: var(--bg);
   color: var(--ink);
   font-size: 14px;
@@ -272,10 +274,6 @@
   border-radius: 50%;
   border: 1px dashed var(--line2);
   box-sizing: border-box;
-}
-.rtab .h1empty td {
-  padding-left: 14px;
-  color: var(--ter);
 }
 
 /* a planned date: text that turns into the date field while it is edited */
@@ -592,13 +590,30 @@
   .rqp-ag {
     grid-area: ag;
   }
-  .rtab .h1empty td {
-    display: block;
-    border: 0;
-  }
 }
 @media (max-width: 760px) {
   .reqpage {
-    padding: 14px 14px 24px;
+    --rq-px: 14px;
+    --rq-pb: 24px;
+    padding: 14px var(--rq-px) var(--rq-pb);
   }
+}
+
+/* ---- a plan has the page: no details column ---- */
+.rqp.wide {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100%;
+}
+.rqp.wide > .rbody {
+  display: flex;
+  flex-direction: column;
+}
+.rqp.wide > .rbody > * {
+  flex: none;
+}
+.rqp-others {
+  margin: 4px 0 8px;
+  color: var(--head);
+  font-size: 14px;
 }

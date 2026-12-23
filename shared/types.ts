@@ -223,6 +223,7 @@ export type CiCounts = {
   skipped?: number;
   failed?: string[];
   log_url?: string;
+  at?: string;
 };
 
 export type Pr = {
@@ -255,6 +256,28 @@ export type RunHandover = {
   at: number;
 };
 
+export type ReworkRound = {
+  n: number;
+  at: number;
+  since: number;
+  ended_at: number | null;
+  kind: "ci" | "review" | "conflict";
+  text: string;
+  state: "fixing" | "fixed" | "failed";
+  checks: string[];
+  comments: number;
+  conflict: boolean;
+};
+
+/** Problems of the run's own PR go back to it (docs/api-v3.md § Auto rework). */
+export type Rework = {
+  on: boolean;
+  max: number;
+  stopped: boolean;
+  why: string;
+  rounds: ReworkRound[];
+};
+
 /** A run Agent Hub started itself (dispatch). */
 export type Run = {
   id: string;
@@ -272,6 +295,7 @@ export type Run = {
   session_id: string | null;
   sessions?: RunSession[];
   handover?: RunHandover;
+  rework?: Rework;
 };
 
 export type DevServer = {
@@ -490,6 +514,8 @@ export type Profile = {
   cap: number;
   running: number;
   queued: number;
+  executor?: string;
+  available?: boolean;
   blocked?: ProfileBlocked | null;
 };
 
@@ -610,6 +636,7 @@ export type CreateIssueBody = {
   tags?: string[];
   parent_id?: string | null;
   category?: Category;
+  rework?: boolean;
 };
 
 export type CreateIssueReply = {
@@ -697,6 +724,7 @@ export type DispatchBody = {
   repo?: string;
   note?: string;
   images?: string[];
+  rework?: boolean;
 };
 
 export type DispatchReply = {
@@ -731,9 +759,99 @@ export type HandoverBody = {
   budget_usd?: number;
   permission_mode?: string;
   note?: string;
+  rework?: boolean;
 };
 
 export type HandoverReply = {
+  run: Run;
+};
+
+export type PlanTaskStatus = "waiting" | "queued" | "running" | "merge" | "done" | "skipped" | "stopped" | "asks";
+
+export type PlanPr = {
+  url: string;
+  number: number;
+  state: string;
+  fail: number;
+  pending: number;
+};
+
+export type PlanTask = {
+  id: string;
+  category: Category;
+  title: string;
+  body: string;
+  accept: string;
+  repo: string;
+  profile: string;
+  budget_usd: number;
+  deps: string[];
+  issue_id: string;
+  status: PlanTaskStatus;
+  text: string;
+  run_id: string;
+  wid: string;
+  pr: PlanPr | null;
+  cost_usd: number;
+};
+
+export type Plan = {
+  id: string;
+  project_id: string;
+  state: "splitting" | "failed" | "ready" | "running" | "paused" | "done" | "saved";
+  goal: string;
+  repos: string[];
+  profile: string;
+  par: number;
+  max_par: number;
+  start_when: "merged" | "done";
+  rework: boolean;
+  tasks: PlanTask[];
+  split_usd: number;
+  spent_usd: number;
+  cap_usd: number;
+  uncapped: string[];
+  error: string | null;
+  files: Record<string, number>;
+  reading: string;
+  created_at: number;
+  started_at: number | null;
+};
+
+export type PlanReply = {
+  plan: Plan | null;
+};
+
+export type SplitBody = {
+  goal: string;
+  repos: string[];
+  profile: string;
+};
+
+export type PlanEdit = {
+  id: string;
+  category: Category;
+  title: string;
+  body: string;
+  accept: string;
+  repo: string;
+  profile: string;
+  budget_usd: number;
+  deps: string[];
+};
+
+export type PatchPlanBody = {
+  tasks?: PlanEdit[];
+  par?: number;
+  start_when?: "merged" | "done";
+  rework?: boolean;
+};
+
+export type ReworkBody = {
+  on: boolean;
+};
+
+export type ReworkReply = {
   run: Run;
 };
 

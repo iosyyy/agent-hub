@@ -21,6 +21,7 @@
 [data-skin='material3'] md-dialog.newtask {
   --line: light-dark(var(--md-sys-color-outline-variant), var(--line2));
   --cardh: var(--md-sys-color-surface-container-highest);
+  max-height: min(640px, calc(100% - 48px)); /* Material's own 560 px cuts the last line on a phone */
 }
 [data-skin='material3'] md-dialog.newtask .dlgform {
   gap: 0;

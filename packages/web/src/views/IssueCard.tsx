@@ -1,5 +1,6 @@
 'use client';
 
+import '@/features/panel/pr-card.css';
 import './stuck.css';
 
 import { Card, useSkin } from '@agent-hub/ui';
@@ -26,6 +27,7 @@ import {
   taskId,
 } from '@/lib/board';
 import { CAT_SOURCE_LABEL, categoryOf, catLong } from '@/lib/hierarchy';
+import { reworkBadge } from '@/lib/rework';
 import { issuePageHref, useUrlState } from '@/lib/url-state';
 
 import {
@@ -62,6 +64,16 @@ function StuckMark({ issue }: { issue: Issue }) {
       {t('Maybe stuck · {min} min', { min })}
     </div>
   );
+}
+
+/** How the PR's checks and auto rework stand, right above the meta row. */
+function ReworkBadge({ issue }: { issue: Issue }) {
+  const b = reworkBadge(issue);
+  return b ? (
+    <div className={`rwbadge ${b.tone}`} title={b.title}>
+      {b.text}
+    </div>
+  ) : null;
 }
 
 export type CardDrag = {
@@ -120,7 +132,6 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, 
   const ws = handlingWorkspace(i);
   const prs = issuePrs(i).filter((x) => x.state === 'OPEN');
   const pr = prs[0];
-  const fail = prs.reduce((n, x) => n + (ciOf(x).fail || 0), 0);
   const showCtx = !grouped && (i.column === 'attention' || i.column === 'running');
   const tags = issueTags(board, i);
   const id = taskId(i);
@@ -156,15 +167,6 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, 
         </div>
       ) : null}
       <CardApprovals board={board} issue={i} />
-      {i.ci_red ? (
-        <div className="need ci-red">
-          <NeedIcon />
-          <span>
-            {t('CI failed')}
-            {fail ? t(' {fail}', { fail }) : ''}
-          </span>
-        </div>
-      ) : null}
       {parent ? (
         <button
           type="button"
@@ -204,6 +206,7 @@ function IssueCardB({ board, issue: i, selected, onOpen, drag, grouped = false, 
         </div>
       ) : null}
       <StuckMark issue={i} />
+      <ReworkBadge issue={i} />
       <div className="meta">
         <CardCategory issue={i} />
         {id ? (
@@ -283,7 +286,6 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false,
   const ws = handlingWorkspace(i);
   const prs = issuePrs(i).filter((x) => x.state === 'OPEN');
   const pr = prs[0];
-  const fail = prs.reduce((n, x) => n + (ciOf(x).fail || 0), 0);
   const showCtx = !grouped && (i.column === 'attention' || i.column === 'running');
   const tags = issueTags(board, i);
   const id = taskId(i);
@@ -320,15 +322,6 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false,
         </div>
       ) : null}
       <CardApprovals board={board} issue={i} />
-      {i.ci_red ? (
-        <div className="need ci-red">
-          <Sym name="error" />
-          <span>
-            {t('CI failed')}
-            {fail ? t(' {fail}', { fail }) : ''}
-          </span>
-        </div>
-      ) : null}
       {parent ? (
         <button
           type="button"
@@ -383,6 +376,7 @@ function IssueCardM3({ board, issue: i, selected, onOpen, drag, grouped = false,
         </div>
       ) : null}
       <StuckMark issue={i} />
+      <ReworkBadge issue={i} />
       <div className="meta">
         <CardCategory issue={i} />
         {id ? (

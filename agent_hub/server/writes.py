@@ -385,7 +385,16 @@ def _dispatch_args(body):
     imgs = _images(body)
     if imgs:
         out['images'] = imgs
+    if rework_flag(body):
+        out['rework'] = True
     return out
+
+
+def rework_flag(body, key='rework', required=False):
+    v = body.get(key)
+    if not isinstance(v, bool) and (required or v is not None):
+        raise WriteError(400, tr('{key} must be true or false', key=key))
+    return bool(v)
 
 
 def _images(body):
