@@ -46,7 +46,7 @@ export type Series = { id: string; label: string; slot: number | null; value: nu
 export const modelValue = (x: SpendModel, m: Measure): number => x[m] ?? 0;
 
 /** Models with usage that the measure has no figure for (no price, or no quota data): said under the chart, because a
- *  model that is just missing looks as if it had not been counted. */
+ *  model that is just missing looks as if it had not been counted. A free model has one: nothing. */
 export const unmeasured = (models: SpendModel[], m: Measure): SpendModel[] =>
   models.filter((x) => x[m] === null && x.tokens > 0).sort((a, b) => b.tokens - a.tokens);
 

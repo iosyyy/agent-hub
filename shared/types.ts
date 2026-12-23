@@ -1167,6 +1167,7 @@ export type SpendModel = {
   tokens: number;
   cost: number | null;
   plan: number | null;
+  free: boolean;
   estimated: boolean;
 };
 

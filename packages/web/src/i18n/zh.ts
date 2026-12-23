@@ -1048,6 +1048,7 @@ export const zh = {
   'Archived automatically: done, nothing new for 7 days': '已自动归档：做完 7 天没有新动静',
   'Not drawn, no quota data:': '没有额度数据，图里没画：',
   'Not drawn, no price:': '没有价目，图里没画：',
+  Free: '免费',
   'Show tokens': '看 token',
   'est.': '估算',
   'API billing, last 7 days': '近 7 天 API 计费',

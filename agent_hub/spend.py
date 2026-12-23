@@ -140,6 +140,12 @@ def price_for(table, model):
     return table[best] if best is not None else None
 
 
+def is_free(table, model):
+    """True for a model whose table entry has every rate at 0: it costs nothing and takes nothing of a plan."""
+    p = price_for(table, model)
+    return bool(p) and not any(p.values())
+
+
 def cost_of(price, row):
     """USD for one spend_day row. Missing cache prices fall back: cache_write_1h -> cache_write -> input, cache_read
     -> input."""
@@ -748,7 +754,8 @@ def report(cfg, store, range_='7d', now=None):
                    'input': v['input'], 'output': v['output'], 'cache_read': v['cache_read'],
                    'cache_write': v['cache_write'] + v['cache_write_1h'], 'tokens': v['tokens'],
                    'cost': money(v['cost']) if v['priced'] else None,
-                   'plan': money(v['plan']) if v['priced'] and (quota.get(v['vendor']) or {}).get('rate') else None, 'estimated': v['estimated']}
+                   'plan': 0.0 if is_free(table, m) else money(v['plan']) if v['priced'] and (quota.get(v['vendor']) or {}).get('rate') else None,
+                   'free': is_free(table, m), 'estimated': v['estimated']}
                   for m, v in models.items() if v['tokens']]
     model_rows.sort(key=lambda x: (-(x['cost'] or 0), -x['tokens']))
     not_counted = [{'source': 'no-price', 'label': m, 'reason': 'no_price', 'count': len(u['sessions']),

@@ -5,34 +5,31 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { t } from '@/i18n';
 import { stillMotion } from '@/lib/motion';
 
-import { type BarsInput, barsOption, PLOT, sumsOf } from './bars';
+import { type BarsInput, barsOption, type Drawn, PLOT, sumsOf } from './bars';
 import { type Col, color, fmt, type Measure, percent, type Series, stackOf } from './chart';
 import type { Bars } from './echarts-bars';
 
+type Shown = Omit<BarsInput, 'narrow' | 'still'>;
+
 /** The drawn part: ECharts, loaded when it is first needed. It only draws; the columns over it take the pointer and the
  *  keyboard. */
-function Drawing(x: Omit<BarsInput, 'narrow' | 'still' | 'floor'>) {
+function Drawing({ cols, all, measure, hidden, focus }: Shown) {
   const box = useRef<HTMLDivElement>(null);
   const bars = useRef<Bars | null>(null);
-  const latest = useRef(x);
-  // what is drawn: the measure and the columns
-  const drawn = useRef('');
+  const latest = useRef<Shown>({ cols, all, measure, hidden, focus });
+  const drawn = useRef<Drawn | null>(null);
   const draw = () => {
     if (!bars.current) return;
-    const now = latest.current;
-    const meaning = [now.measure, ...now.cols.map((c) => c.id)].join();
-    const input = { ...now, narrow: window.innerWidth <= 580, still: stillMotion() };
-    // new columns or another measure rise from the axis; a hidden model or fresh figures just move
-    bars.current.set(
-      barsOption(input),
-      drawn.current === meaning ? undefined : barsOption({ ...input, floor: true }),
-    );
-    drawn.current = meaning;
+    const input = { ...latest.current, narrow: window.innerWidth <= 580, still: stillMotion() };
+    const next = barsOption(input, drawn.current);
+    drawn.current = next.drawn;
+    bars.current.set(next.option);
   };
+  // a hovered column renders this again with the same data: nothing to draw then
   useEffect(() => {
-    latest.current = x;
+    latest.current = { cols, all, measure, hidden, focus };
     draw();
-  });
+  }, [cols, all, measure, hidden, focus]);
   useEffect(() => {
     let gone = false;
     let watch: ResizeObserver | undefined;
@@ -50,6 +47,7 @@ function Drawing(x: Omit<BarsInput, 'narrow' | 'still' | 'floor'>) {
       watch?.disconnect();
       bars.current?.dispose();
       bars.current = null;
+      drawn.current = null;
     };
   }, []);
   return <div className="uc-draw" ref={box} aria-hidden="true" />;

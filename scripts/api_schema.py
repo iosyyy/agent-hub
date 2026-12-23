@@ -1131,6 +1131,8 @@ class SpendModel(TypedDict):
     """null = the model has no price."""
     plan: float | None
     """null = no price, or its vendor's quota is unknown."""
+    free: bool
+    """Costs nothing and takes nothing of the plan (every rate in config pricing.models is 0)."""
     estimated: bool
 
 

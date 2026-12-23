@@ -319,7 +319,7 @@ export function SpendView() {
                     <span role="cell">{tokensText(x.cache_write)}</span>
                     <span role="cell">{tokensText(x.tokens)}</span>
                     <b role="cell" title={x.cost === null ? t('no price') : undefined}>
-                      {x.cost === null ? '—' : money(x.cost)}
+                      {x.free ? t('Free') : x.cost === null ? '—' : money(x.cost)}
                     </b>
                     <b
                       role="cell"
@@ -329,7 +329,7 @@ export function SpendView() {
                           : t('{pct} of ${usd} a month', { pct: planPercent(x.plan, month), usd: month })
                       }
                     >
-                      {x.plan === null ? '—' : money(x.plan)}
+                      {x.free ? t('Free') : x.plan === null ? '—' : money(x.plan)}
                     </b>
                     <span role="cell">{percent(modelValue(x, measure), total)}</span>
                   </div>

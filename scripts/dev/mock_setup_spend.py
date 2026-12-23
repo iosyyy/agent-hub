@@ -171,10 +171,10 @@ class SetupSpendMock:
             models.append({'model': m, 'vendor': v, 'slot': slot, 'conversations': 3, 'input': tok // 50, 'output': tok // 40,
                            'cache_read': tok - tok // 50 - tok // 40 - tok // 25, 'cache_write': tok // 25, 'tokens': tok,
                            'cost': round(cost_of[v] * share, 4), 'plan': round(cost_of[v] * share * PLAN[v], 4) if PLAN[v] else None,
-                           'estimated': True})
+                           'free': False, 'estimated': True})
         models.append({'model': 'codex-auto-review', 'vendor': 'openai', 'slot': None, 'conversations': 5, 'input': 90_000,
-                       'output': 10_000, 'cache_read': 1_100_000, 'cache_write': 0, 'tokens': 1_200_000, 'cost': None,
-                       'plan': None, 'estimated': False})
+                       'output': 10_000, 'cache_read': 1_100_000, 'cache_write': 0, 'tokens': 1_200_000, 'cost': 0.0,
+                       'plan': 0.0, 'free': True, 'estimated': True})
         sessions = [{'key': f'mock:{n}', 'title': title, 'source': {'claude': 'claude-cli', 'openai': 'codex', 'gemini': 'antigravity'}[v],
                      'vendor': v, 'issue_id': iid, 'models': [m for m, mv, *_ in MODELS if mv == v][:2], 'first_day': days[0]['day'],
                      'last_day': days[-1]['day'], 'tokens': int(WEEK_TOKENS * f * k), 'cost': round(total * k, 2),
@@ -204,7 +204,7 @@ class SetupSpendMock:
                          'estimated': True}
                         for tier, label, vendor, conv, tokens, cost in TIERS],
             'not_counted': [{'source': 'antigravity', 'label': 'Antigravity', 'reason': 'no_usage', 'count': 2, 'tokens': 0},
-                            {'source': 'no-price', 'label': 'codex-auto-review', 'reason': 'no_price', 'count': 5,
+                            {'source': 'no-price', 'label': 'my-local-model', 'reason': 'no_price', 'count': 5,
                              'tokens': 1_200_000}],
             'scanning': False, 'scanned_at': time.time() - 20,
         }

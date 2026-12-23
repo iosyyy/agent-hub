@@ -133,7 +133,7 @@ for (const skin of SKINS) {
     await measure.getByText('API billing', { exact: true }).click();
     await expect(page.locator('.uc-legend button')).toHaveText([/^claude-opus-5-5/, /^gpt-6.3-astra/, /^claude-fable-5-2/, /^gemini-4-neon/, /^claude-sonnet-5-5/, /^Other/]);
     // the drawing is there, and its columns sit under the ones that take the pointer
-    const paths = page.locator('.uc-draw svg path[fill^="var(--viz-0)"]');
+    const paths = page.locator('.uc-draw svg [fill^="var(--viz-0)"]');
     await expect(paths.first()).toBeVisible();
     await page.waitForTimeout(700); // the bars have grown
     const hit = (await page.locator('.uc-col').last().boundingBox())!;
@@ -153,6 +153,19 @@ for (const skin of SKINS) {
     const [t, c] = [(await tip.boundingBox())!, (await page.locator('.uc-plot').boundingBox())!];
     expect(t.x).toBeGreaterThanOrEqual(c.x - 1);
     expect(t.x + t.width).toBeLessThanOrEqual(c.x + c.width + 1);
+    // another measure: no column goes through zero on the way to its new height
+    const seen = await page.evaluate(async () => {
+      const bars = () => Math.max(...[...document.querySelectorAll<SVGGraphicsElement>('.uc-draw svg [fill^="var(--viz-0)"]')].map((e) => e.getBBox().height));
+      [...document.querySelectorAll<HTMLElement>('[role="group"][aria-label="Measure"] button')].find((b) => b.textContent === 'Tokens')!.click();
+      const heights: number[] = [];
+      for (let i = 0; i < 30; i += 1) {
+        await new Promise((r) => requestAnimationFrame(r));
+        heights.push(bars());
+      }
+      return Math.min(...heights);
+    });
+    expect(seen).toBeGreaterThan(20);
+    await measure.getByText('API billing', { exact: true }).click();
     // a day opens on its hours, and back
     await page.locator('.uc-col').last().click();
     await expect(page.locator('.uc-col')).toHaveCount(24);
