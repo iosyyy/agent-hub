@@ -558,6 +558,7 @@ class WorkspaceMock:
             return {
                 'worktrees': copy.deepcopy(self.worktrees),
                 'scanning': False,
+                'updating': False,
                 'scanned_at': 1766300000.0,
                 'took_ms': 840,
                 'sizes_pending': 0,

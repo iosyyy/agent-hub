@@ -1246,6 +1246,7 @@ export const zh = {
   'Range': '时间范围',
   "Couldn't load usage: ": '花费加载失败：',
   'Counting usage for the first time…': '首次统计用量中…',
+  'Adding the latest usage…': '正在补上最新的用量…',
   'No usage in this range': '这段时间没有用量',
   'Product': '产品',
   'Design': '设计',

@@ -4,8 +4,8 @@ import './spend.css';
 
 import { Button, useSkin } from '@agent-hub/ui';
 import { Segmented } from '@agent-hub/ui/components/Segmented';
-import type { SpendHours } from '@shared/types';
-import { useQuery } from '@tanstack/react-query';
+import type { SpendHour, SpendHours } from '@shared/types';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
 import { AgentLogo } from '@/components/AgentLogo';
@@ -55,6 +55,13 @@ import { UsageChart } from './UsageChart';
 import { useSpend } from './use-spend';
 
 const FIRST = 10; // conversations listed before "N more"
+const NO_HOURS: SpendHour[] = Array.from({ length: 24 }, (_, hour) => ({
+  hour,
+  cost: 0,
+  plan: 0,
+  tokens: 0,
+  models: {},
+}));
 const EST_TIP = (): string => t("Estimated from list prices; a subscription isn't billed per token");
 const PLAN_TIP = (): string =>
   t('The share of your plans’ weekly limits it took, at what the plans cost a month');
@@ -132,11 +139,12 @@ export function SpendView() {
   // one day has no days to compare: it opens on its hours
   const day = range === 'today' ? (r?.range === 'today' ? r.to : null) : picked;
   const h = useQuery({
-    queryKey: ['spend', 'day', day],
+    // read again whenever the report has newer counts
+    queryKey: ['spend', 'day', day, r?.scanned_at],
     queryFn: () => getJson<SpendHours>(`/api/v2/spend?day=${day}`),
     enabled: !!day && !r?.scanning,
     retry: false,
-    refetchInterval: 60_000,
+    placeholderData: keepPreviousData,
   });
   const quota = r?.quota ?? [];
   const rated = quota.some((v) => v.rated);
@@ -148,8 +156,9 @@ export function SpendView() {
   const all = series(byModel, measure);
   const every = series(byModel, 'tokens');
   const left = unmeasured(byModel, measure);
-  // the days stay on screen until the hours are here, then turn into them
-  const hours = day && h.data?.day === day ? h.data.hours : null;
+  const read = day && h.data?.day === day ? h.data : null;
+  // the days stay on screen until the hours are here, then turn into them; today has one day only: its hours start empty
+  const hours = read?.hours ?? (range === 'today' && day && !h.error ? NO_HOURS : null);
   const total = models.reduce((n, x) => n + modelValue(x, measure), 0);
   type Row = { cost: number; plan: number; tokens: number };
   const val = (x: Row) => x[measure];
@@ -164,7 +173,7 @@ export function SpendView() {
   useSlidingRows(convRows, shown.map((x) => x.key).join());
   const hit = cacheHit(byModel);
   const best = r ? peak(r.by_day, measure) : null;
-  const empty = !!r && !r.scanning && !r.totals.tokens && !r.not_counted.length;
+  const empty = !!r && !r.scanning && !r.updating && !r.totals.tokens && !r.not_counted.length;
 
   return (
     <div className="spd">
@@ -200,6 +209,10 @@ export function SpendView() {
       {r?.scanning ? (
         <div className="spd-note" role="status">
           {t('Counting usage for the first time…')}
+        </div>
+      ) : r?.updating ? (
+        <div className="spd-note" role="status">
+          {t('Adding the latest usage…')}
         </div>
       ) : null}
       {r ? (
@@ -256,7 +269,7 @@ export function SpendView() {
                 <span className="spd-hint">{day ? longDay(day) : t('Click a day for its hours')}</span>
               )}
             </div>
-            {day && h.data && !h.data.kept ? (
+            {read && !read.kept ? (
               <div className="spd-note in">{t('No hourly figures for this day')}</div>
             ) : (
               <UsageChart

@@ -475,24 +475,69 @@ class Background(Base):
             s = SP.ensure_scan(self.cfg, self.store, wait=True)
         self.assertEqual((s['running'], s['ever'], s['error']), (False, True, 'RuntimeError: boom'))
 
+    def stale(self):
+        """A database whose last pass was yesterday, with usage written since."""
+        self.scan()
+        self.store.kv_set('spend.scanned_at', time.time() - 86400)
+        SP._scan_state.pop(self.store.path, None)
+        self.claude_file('s1', [assistant('msg_1', input_tokens=1_000_000)])
+
+    def test_the_first_look_after_a_while_waits_for_the_new_counts(self):
+        self.stale()
+        s = SP.fresh_scan(self.cfg, self.store, wait_s=20)
+        self.assertEqual((s['running'], s['updating']), (False, False))
+        self.assertEqual(SP.report(self.cfg, self.store, 'today', NOW)['totals']['tokens'], 1_000_000)
+        with mock.patch.object(SP, 'scan') as scan:                       # looked a moment ago: nothing to wait for
+            self.assertFalse(SP.fresh_scan(self.cfg, self.store)['updating'])
+            scan.assert_not_called()
+
+    def test_a_slow_pass_is_said_not_waited_for(self):
+        import threading
+        self.stale()
+        go = threading.Event()
+        self.addCleanup(go.set)
+        with mock.patch.object(SP, 'scan', side_effect=lambda *a: go.wait(20) and {'failed': 0}):
+            t0 = time.time()
+            s = SP.fresh_scan(self.cfg, self.store, wait_s=0.2)
+            self.assertLess(time.time() - t0, 5)
+            self.assertEqual((s['running'], s['updating']), (True, True))
+            go.set()
+            s = SP.fresh_scan(self.cfg, self.store, wait_s=20)
+        self.assertEqual((s['running'], s['updating']), (False, False))
+
+    def test_the_first_pass_and_a_crashed_one_are_not_updating(self):
+        import threading
+        SP._scan_state.pop(self.store.path, None)
+        go = threading.Event()
+        self.addCleanup(go.set)
+        with mock.patch.object(SP, 'scan', side_effect=lambda *a: go.wait(20) and {'failed': 0}):
+            s = SP.fresh_scan(self.cfg, self.store, wait_s=20)            # `scanning` says it: no wait
+            self.assertEqual((s['running'], s['ever'], s['updating']), (True, False, False))
+            go.set()
+            SP._scan_state[self.store.path]['at'] = time.time()
+        self.stale()
+        with mock.patch.object(SP, 'scan', side_effect=RuntimeError('boom')):
+            s = SP.fresh_scan(self.cfg, self.store, wait_s=20)
+        self.assertEqual((s['running'], s['updating']), (False, False))
+
     def test_route(self):
         from agent_hub.server import routes_spend as R
         from agent_hub.server import writes as W
         self.claude_file('s1', [assistant('msg_1', input_tokens=1_000_000)])
         real = SP.report                                          # the route reports the real today: pin it to the test's
         with mock.patch.object(SP, 'report', side_effect=lambda c, st, r: real(c, st, r, NOW)), mock.patch.object(W, 'cfg', return_value=self.cfg), mock.patch.object(W, 'get_store', return_value=self.store), \
-                mock.patch.object(SP, 'ensure_scan', return_value={'running': False, 'at': 5.0, 'ever': True}):
+                mock.patch.object(SP, 'fresh_scan', return_value={'running': False, 'at': 5.0, 'ever': True, 'updating': True}):
             SP.scan(self.cfg, self.store)
             out = R.get_spend(None, {'range': ['today']})
-            self.assertEqual((out['range'], out['scanning'], out['scanned_at']), ('today', False, 5.0))
+            self.assertEqual((out['range'], out['scanning'], out['updating'], out['scanned_at']), ('today', False, True, 5.0))
             self.assertEqual(out['totals']['cost'], 4.0)
         with mock.patch.object(W, 'cfg', return_value=self.cfg), mock.patch.object(W, 'get_store', return_value=self.store), \
-                mock.patch.object(SP, 'ensure_scan', return_value={'running': True, 'at': 0.0, 'ever': False}), \
+                mock.patch.object(SP, 'fresh_scan', return_value={'running': True, 'at': 0.0, 'ever': False, 'updating': False}), \
                 mock.patch.object(SP, 'report', return_value={'not_counted': [{'source': 'antigravity'}]}):
             out = R.get_spend(None, {})
             self.assertEqual((out['scanning'], out['not_counted'], out['scanned_at']), (True, [], None))
         with mock.patch.object(W, 'cfg', return_value=self.cfg), mock.patch.object(W, 'get_store', return_value=self.store), \
-                mock.patch.object(SP, 'ensure_scan', return_value={'running': False, 'at': 5.0, 'ever': True}):
+                mock.patch.object(SP, 'fresh_scan', return_value={'running': False, 'at': 5.0, 'ever': True, 'updating': True}):
             with self.assertRaises(W.WriteError):
                 R.get_spend(None, {'range': ['year']})
 
