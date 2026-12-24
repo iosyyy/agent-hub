@@ -5,6 +5,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.1] — 2026-12-24
+
 ### Fixed
 
 - Usage no longer opens empty when nobody looked at it for a while. The first answer used to be the counts of the last visit,
@@ -328,7 +330,8 @@ Needs macOS or Linux and Python 3.11 or newer. Run it again to update.
   grouping (manual lock > ticket > spawn tree > PR / branch > inbox); SQLite store; `GET /api/v2/board`; app port
   18800 and read-only content port 18801 with Host checks; the vanilla board UI built to `design/board-v2.html`.
 
-[Unreleased]: https://github.com/iosyyy/agent-hub/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/iosyyy/agent-hub/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/iosyyy/agent-hub/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/iosyyy/agent-hub/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/iosyyy/agent-hub/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/iosyyy/agent-hub/compare/v0.3.0...v0.3.1

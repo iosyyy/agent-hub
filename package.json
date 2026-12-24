@@ -1,6 +1,6 @@
 {
   "name": "agent-hub",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "description": "A local workspace for the coding agents running on this machine",
   "license": "MIT",
