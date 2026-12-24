@@ -5,6 +5,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Usage no longer opens empty when nobody looked at it for a while. The first answer used to be the counts of the last visit,
+  so on a new day "Today" showed nothing for up to a minute; now it waits for the new counts, and says so when they take longer.
+- Usage, "Today": the chart no longer shows the whole day as one column before it turns into hours.
+- Usage asks again after 5 seconds, not a minute, when the hub did not answer.
+
 ## [0.5.0] — 2026-12-23
 
 ### Added

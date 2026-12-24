@@ -120,6 +120,7 @@ const report = (over: Partial<SpendReport> = {}): SpendReport => ({
     { source: 'no-price', label: 'codex-auto-review', reason: 'no_price', count: 5, tokens: 1_200_000 },
   ],
   scanning: false,
+  updating: false,
   scanned_at: 1,
   ...over,
 });
@@ -328,6 +329,36 @@ describe('Usage page', () => {
     const measure = within(screen.getByRole('group', { name: 'Measure' }));
     expect(measure.queryByRole('button', { name: 'Plan quota' })).toBeNull();
     expect(measure.getByRole('button', { name: 'API billing' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('says that the figures are still being caught up, not that there are none', async () => {
+    const old = { totals: none, by_model: [], by_session: [], sessions: 0, by_requirement: [], by_tier: [], not_counted: [] };
+    let n = 0;
+    stubApi({ 'GET /api/v2/spend': () => (n++ ? report() : report({ ...old, updating: true })) });
+    renderUi(<SpendView />);
+    expect(await screen.findByText('Adding the latest usage…')).toHaveAttribute('role', 'status');
+    expect(screen.queryByText('No usage in this range')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('Adding the latest usage…')).toBeNull(), { timeout: 5000 });
+    expect(n).toBeGreaterThan(1); // asked again in seconds, not a minute
+  });
+
+  it('today never draws the whole day as one column while its hours are on their way', async () => {
+    localStorage.setItem('ah.usage.range', 'today');
+    let send: (h: SpendHours) => void = () => {};
+    const later = new Promise<SpendHours>((ok) => {
+      send = ok;
+    });
+    const day = report().to;
+    stubApi({ 'GET /api/v2/spend': report({ range: 'today', days: 1, by_day: [DAYS.at(-1)!] }) });
+    const stub = globalThis.fetch;
+    vi.stubGlobal('fetch', async (u: string, o?: RequestInit) =>
+      u.includes('day=') ? new Response(JSON.stringify(await later)) : stub(u, o),
+    );
+    const { container } = renderUi(<SpendView />);
+    await screen.findByText('Per hour');
+    expect(container.querySelectorAll('.uc-col')).toHaveLength(24);
+    send(hours({ day }));
+    await waitFor(() => expect(container.querySelector('.uc-col[aria-label^="09:00"]')).toHaveAttribute('aria-label', expect.stringContaining('6.00')));
   });
 
   it('says so while the first count runs, when there is nothing, and when the request fails', async () => {

@@ -29,7 +29,7 @@ def today_get(m, q):
         if not math.isfinite(since) or since < 0:
             raise W.WriteError(400, tr('since must be a time in seconds'))
     c = W.cfg()
-    S.ensure_scan(c, W.get_store(c))          # keeps today's spend fresh; at most one background pass a minute
+    S.fresh_scan(c, W.get_store(c))           # keeps today's spend fresh; at most one background pass a minute
     return T.build(W.get_board(), W.get_store(c), c, since=since, space=(q.get('space') or [''])[0].strip() or None)
 
 

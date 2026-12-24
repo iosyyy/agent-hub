@@ -1386,6 +1386,7 @@ export type SpendReport = {
   by_tier: SpendTier[];
   not_counted: SpendNotCounted[];
   scanning: boolean;
+  updating: boolean;
   scanned_at: number | null;
 };
 

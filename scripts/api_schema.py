@@ -1410,6 +1410,8 @@ class SpendReport(TypedDict):
     not_counted: list[SpendNotCounted]
     scanning: bool
     """True while the first pass over the transcripts of this data dir is still running."""
+    updating: bool
+    """The counts are old (nobody asked for a while) and a pass is catching up: ask again in a moment."""
     scanned_at: float | None
 
 

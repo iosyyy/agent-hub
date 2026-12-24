@@ -430,7 +430,7 @@ and placement through hooks, and agents can see every board and claim work.
     `last_at`.
   - `spend`: the Spend page's local day (§ P): `total_usd`, a line per agent (`by`), 24 `hours`, `estimated`, and
     `scanning` while the transcripts have not been read through once. The request starts the same background scan as
-    `/api/v2/spend` (at most one a minute).
+    `/api/v2/spend` (at most one a minute), and waits for it as that one does.
   - `since` defaults to the stored `seen_at`; never marked = the last 24 hours. `space` keeps one project's tasks
     (spend stays the whole hub's). 400 for a `since` that is not a time.
 - `POST /api/v2/today/seen` -> `{ok, seen_at}`: "Mark all as seen". `seen_at` (config_kv `today.seen_at`, one value:
@@ -482,7 +482,7 @@ Read only: no limits and no alerts (the budget cap stays in dispatch).
   to, totals: {cost, daily_average, tokens, estimated, top_task: {id, key, title, cost, estimated} | null},
   by_day: [{day, cost, tokens, vendors: {claude, openai, gemini}}], by_requirement: [{id | null, title, key, tasks,
   tokens, cost, estimated}], by_tier: [{tier, label, vendor, conversations, tokens, cost, estimated}],
-  not_counted: [{source, label, reason: no_price | no_usage, count, tokens}], scanning, scanned_at}`. Days are local
+  not_counted: [{source, label, reason: no_price | no_usage, count, tokens}], scanning, updating, scanned_at}`. Days are local
   calendar days, oldest first, every day of the range present. `by_requirement` ends with `id: null` (Unsorted). The
   requirement page reads its own row of it (`range=7d`); a requirement without a row cost nothing in the range.
 - Source: the token usage the agents' own transcripts hold (numbers and model names only): Claude Code
@@ -495,6 +495,8 @@ Read only: no limits and no alerts (the budget cap stays in dispatch).
   route of its own) reads them: `{day, cost, tokens, estimated, vendors: {claude, openai, gemini}, hours: [24 costs],
   hour_tokens: [24], scanning}`; it starts no scan, and its hours add up to `cost`. A background pass runs at
   most once a minute when the page asks; `scanning: true` only while the first pass of a data dir is still running.
+  When the last pass is older than 150 s (nobody looked for a while) the request waits up to 2 s for the new one;
+  `updating: true` = it is not through yet and the figures are still the old ones: ask again in a moment.
 - `by_day[].models`, `by_model` (input / output / cache read / cache write, conversations, a colour `slot` that is the same
   for every range), `by_session` (the 100 most expensive conversations; `sessions` counts all). A model's reasoning
   effort suffix is dropped. `GET /api/v2/spend?day=YYYY-MM-DD` is one local day by hour and model (`kept: false` when the

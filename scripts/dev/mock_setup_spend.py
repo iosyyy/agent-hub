@@ -206,7 +206,7 @@ class SetupSpendMock:
             'not_counted': [{'source': 'antigravity', 'label': 'Antigravity', 'reason': 'no_usage', 'count': 2, 'tokens': 0},
                             {'source': 'no-price', 'label': 'my-local-model', 'reason': 'no_price', 'count': 5,
                              'tokens': 1_200_000}],
-            'scanning': False, 'scanned_at': time.time() - 20,
+            'scanning': False, 'updating': False, 'scanned_at': time.time() - 20,
         }
 
     # ---- routes --------------------------------------------------------------------------------------

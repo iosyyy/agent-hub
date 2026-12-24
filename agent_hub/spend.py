@@ -40,6 +40,8 @@ VENDORS = ('claude', 'openai', 'gemini')
 FIELDS = ('input', 'output', 'cache_read', 'cache_write', 'cache_write_1h')
 SCAN_EVERY_S = 60.0
 RETRY_S = 5.0
+STALE_S = 150.0              # older counts miss what the agents used since: a request waits for the pass, at most WAIT_S
+WAIT_S = 2.0
 HOUR_KEEP_DAYS = 35
 OWN_TOOL = {'claude': 'claude', 'codex': 'openai'}       # session source -> the vendor whose plan it draws on
 SESSIONS_SHOWN = 100       # conversations listed under by_session, the most expensive first
@@ -479,6 +481,23 @@ def ensure_scan(cfg, store, wait=False):
             threading.Thread(target=run, name='spend-scan', daemon=True).start()
     with _scan_lock:
         return {'running': s['running'], 'at': s['at'], 'ever': bool(s['ever']), 'error': s['error']}
+
+
+
+def fresh_scan(cfg, store, wait_s=None):
+    """ensure_scan() for a request that shows the figures. When nobody asked for a while the stored counts are old (on the
+    first visit of a day they hold nothing of it), so this waits up to WAIT_S for the pass it started. `updating` in the
+    result: the counts are still the old ones, ask again soon. The very first pass is `ever`'s business: it can take long."""
+    s = ensure_scan(cfg, store)
+    old = time.time() - s['at'] > STALE_S
+    end = time.time() + (WAIT_S if wait_s is None else wait_s)
+    while s['ever'] and old and s['running'] and time.time() < end:
+        time.sleep(0.05)
+        with _scan_lock:
+            s = {**s, **{k: _scan_state[store.path][k] for k in ('running', 'at', 'error')}}
+        old = time.time() - s['at'] > STALE_S
+    # a pass that crashed would crash again: no point in asking every other second
+    return {**s, 'updating': bool(s['ever'] and old and not s['error'])}
 
 
 # ---------------------------------------------------------------- conversations -> tasks and requirements
