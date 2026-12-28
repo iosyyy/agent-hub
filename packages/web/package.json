@@ -39,7 +39,7 @@
     "eslint-config-next": "16.5.3",
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-simple-import-sort": "14.0.0",
-    "jsdom": "29.1.1",
+    "jsdom": "31.3.0",
     "rolldown": "1.5.1",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
